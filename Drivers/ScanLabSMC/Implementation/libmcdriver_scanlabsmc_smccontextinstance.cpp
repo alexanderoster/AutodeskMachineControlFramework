@@ -93,6 +93,7 @@ CSMCContextInstance::CSMCContextInstance(const std::string& sContextName, ISMCCo
 	m_sContextName (sContextName), 
 	m_nSerialNumber (0),
 	m_bSendToHardware (false),
+	m_bSimulationFileOutputEnabled (true),
 	m_LaserPowerPolicy (eLaserPowerPolicy::Clamp)
 {
 	if (pSDK.get() == nullptr)
@@ -116,7 +117,8 @@ CSMCContextInstance::CSMCContextInstance(const std::string& sContextName, ISMCCo
 
 	m_sIPAddress = pSMCConfiguration->GetIPAddress();
 
-	m_bSendToHardware = pSMCConfiguration->GetSendToHardware();	
+	m_bSendToHardware = pSMCConfiguration->GetSendToHardware();
+	m_bSimulationFileOutputEnabled = pSMCConfiguration->GetSimulationFileOutputEnabled();
 
 	eSMCConfigVersion configVersion = eSMCConfigVersion::Unknown;
 	auto versionInfo = m_pSDK->slsc_cfg_get_scanmotioncontrol_version();
@@ -251,7 +253,7 @@ LibMCDriver_ScanLabSMC::eLaserPowerPolicy CSMCContextInstance::GetLaserPowerPoli
 
 PSMCJobInstance CSMCContextInstance::BeginJob(const double dStartPositionX, const double dStartPositionY, const double dMaxPowerInWatts)
 {
-	return std::make_shared<CSMCJobInstance> (m_pContextHandle, m_pDriverEnvironment, dStartPositionX, dStartPositionY, m_pWorkingDirectory, m_sSimulationSubDirectory, m_bSendToHardware, dMaxPowerInWatts, m_LaserPowerPolicy);
+	return std::make_shared<CSMCJobInstance> (m_pContextHandle, m_pDriverEnvironment, dStartPositionX, dStartPositionY, m_pWorkingDirectory, m_sSimulationSubDirectory, m_bSendToHardware, m_bSimulationFileOutputEnabled, dMaxPowerInWatts, m_LaserPowerPolicy);
 }
 
 PSMCJobInstance CSMCContextInstance::GetUnfinishedJob()
