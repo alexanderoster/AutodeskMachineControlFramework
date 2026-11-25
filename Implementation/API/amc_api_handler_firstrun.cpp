@@ -123,8 +123,16 @@ void CAPIHandler_FirstRun::handleInformationRequest(CJSONWriter& writer, PAPIAut
 	if (!sAdminRole.empty())
 		pAdminRole = pAccessControl->findRole(sAdminRole, false);
 
-	writer.addBoolean(AMC_API_KEY_FIRSTRUN_AVAILABLE, pAdminRole.get() != nullptr);
+	std::string sUnavailableReason = pFirstRunHandler->getUnavailableReason(pAuth->getClientAddress());
+	if ((pAdminRole.get() == nullptr) && sUnavailableReason.empty())
+		sUnavailableReason = "noadminrole";
+
+	bool bGeneratedCode = (pFirstRunHandler->getSetupCodeMode() == eFirstRunSetupCodeMode::Generated);
+
+	writer.addBoolean(AMC_API_KEY_FIRSTRUN_AVAILABLE, sUnavailableReason.empty());
+	writer.addString(AMC_API_KEY_FIRSTRUN_UNAVAILABLEREASON, sUnavailableReason);
 	writer.addBoolean(AMC_API_KEY_FIRSTRUN_SETUPCODEREQUIRED, pFirstRunHandler->setupCodeIsRequiredFor(pAuth->getClientAddress()));
+	writer.addString(AMC_API_KEY_FIRSTRUN_SETUPCODESOURCE, bGeneratedCode ? "generated" : "server");
 	writer.addString(AMC_API_KEY_FIRSTRUN_WELCOMETITLE, pFirstRunHandler->getWelcomeTitle());
 	writer.addString(AMC_API_KEY_FIRSTRUN_WELCOMETEXT, pFirstRunHandler->getWelcomeText());
 	writer.addString(AMC_API_KEY_FIRSTRUN_GITHASH, m_pSystemState->getGitHash());

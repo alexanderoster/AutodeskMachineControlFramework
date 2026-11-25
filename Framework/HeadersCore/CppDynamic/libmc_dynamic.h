@@ -261,6 +261,15 @@ typedef LibMCResult (*PLibMCMCContext_RegisterLibraryPathPtr) (LibMC_MCContext p
 typedef LibMCResult (*PLibMCMCContext_SetTempBasePathPtr) (LibMC_MCContext pMCContext, const char * pTempBasePath);
 
 /**
+* sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+*
+* @param[in] pMCContext - MCContext instance.
+* @param[in] pSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+* @return error code or 0 (success)
+*/
+typedef LibMCResult (*PLibMCMCContext_SetFirstRunSetupCodePtr) (LibMC_MCContext pMCContext, const char * pSetupCode);
+
+/**
 * parses and initialises the state machines from a configuration XML.
 *
 * @param[in] pMCContext - MCContext instance.
@@ -469,6 +478,7 @@ typedef struct {
 	PLibMCAPIRequestHandler_SetClientAddressPtr m_APIRequestHandler_SetClientAddress;
 	PLibMCMCContext_RegisterLibraryPathPtr m_MCContext_RegisterLibraryPath;
 	PLibMCMCContext_SetTempBasePathPtr m_MCContext_SetTempBasePath;
+	PLibMCMCContext_SetFirstRunSetupCodePtr m_MCContext_SetFirstRunSetupCode;
 	PLibMCMCContext_ParseConfigurationPtr m_MCContext_ParseConfiguration;
 	PLibMCMCContext_SetParameterOverridePtr m_MCContext_SetParameterOverride;
 	PLibMCMCContext_StartAllThreadsPtr m_MCContext_StartAllThreads;

@@ -52,6 +52,38 @@ void writeUsage()
 	std::cout << "   --serveroutput: Server Output xml file to write. (default: amc_server.xml)" << std::endl;
 	std::cout << "   --tempdir: Temporary directory to write into server path. (default: no custom temp dir)" << std::endl;
 	std::cout << "   --client: Client variant to select (vue2 or svelte). (default: vue2)" << std::endl;
+	std::cout << "   --setupcode: Setup code for the first administrator account, 8 to 64 letters or digits. (default: random XXXX-XXXX)" << std::endl;
+}
+
+// Same alphabet as CFirstRunHandler: 32 characters without I, O, 0 and 1, so a byte modulo 32 is uniformly distributed.
+std::string generateSetupCode()
+{
+	const std::string sAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+	std::string sRandomHex = AMCCommon::CUtils::calculateRandomSHA256String(1);
+
+	std::string sCode;
+	for (uint32_t nIndex = 0; nIndex < 8; nIndex++) {
+		if (nIndex == 4)
+			sCode.push_back('-');
+		uint32_t nByte = (uint32_t)std::stoul(sRandomHex.substr(nIndex * 2, 2), nullptr, 16);
+		sCode.push_back(sAlphabet.at(nByte % sAlphabet.length()));
+	}
+
+	return sCode;
+}
+
+bool setupCodeIsValid(const std::string& sSetupCode)
+{
+	size_t nCharacters = 0;
+	for (char c : sSetupCode) {
+		if ((c == '-') || (c == ' '))
+			continue;
+		if (!(((c >= 'A') && (c <= 'Z')) || ((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9'))))
+			return false;
+		nCharacters++;
+	}
+
+	return (nCharacters >= 8) && (nCharacters <= 64);
 }
 
 
@@ -87,6 +119,7 @@ int main(int argc, char* argv[])
 		std::string sCustomTempDir = "";
 		std::string sServerOutputFileName = "amc_server.xml";
 		std::string sClientVariant = "";
+		std::string sSetupCode = "";
 		for (size_t argIdx = 0; argIdx < argumentList.size(); argIdx++) {
 
 			bool bHandled = false;
@@ -146,6 +179,15 @@ int main(int argc, char* argv[])
 				bHandled = true;
 			}
 
+			if (sArgument == "--setupcode") {
+				argIdx++;
+				if (argIdx >= argumentList.size())
+					throw std::runtime_error("missing setup code in argument");
+
+				sSetupCode = argumentList[argIdx];
+				bHandled = true;
+			}
+
 			if (!bHandled) {
 				std::cout << "Warning! Unknown argument passed: " << sArgument << std::endl;
 			}
@@ -167,6 +209,11 @@ int main(int argc, char* argv[])
 		
 		if (!sClientVariant.empty() && !AMCCommon::CUtils::stringIsValidAlphanumericNameString(sClientVariant))
 			throw std::runtime_error("invalid client variant: " + sClientVariant);
+
+		if (sSetupCode.empty())
+			sSetupCode = generateSetupCode();
+		else if (!setupCodeIsValid(sSetupCode))
+			throw std::runtime_error("invalid setup code: needs 8 to 64 letters or digits, separated by - or space");
 
 		std::cout << "Importing " << sConfigFileName << "..." << std::endl;
 		std::string sConfigAsString;
@@ -342,6 +389,8 @@ int main(int argc, char* argv[])
 		serverXMLStream << "  <server hostname=\"0.0.0.0\" port=\"8869\" " << sTempFolderXMLAttribute << "/>\n";
 		serverXMLStream << "  <data directory=\"data/\" database=\"sqlite\" sqlitedb=\"storage.db\" />\n";
 		serverXMLStream << "  <defaultpackage name=\""<< sDevPackagePrefix << "_package.xml\" githash=\"" << sDevPackagePrefix <<"\" sha256=\"" << sPackageSHA << "\" />\n";
+		serverXMLStream << "  <!-- Needed once, to create the first administrator account in the web client. -->\n";
+		serverXMLStream << "  <firstrun setupcode=\"" << sSetupCode << "\" />\n";
 		serverXMLStream << "</amc>\n";
 
 		std::string serverXMLString = serverXMLStream.str();
@@ -354,7 +403,7 @@ int main(int argc, char* argv[])
 		}
 		
 		{
-			std::cout << "Writing to " << sServerOutputFileName << ".." << std::endl;
+			std::cout << "Writing to " << sServerOutputFileName << " (contains the first-run setup code).." << std::endl;
 
 			AMCCommon::CExportStream_Native exportStream(sServerOutputFileName);
 			exportStream.writeBuffer((void*)serverXMLString.c_str(), serverXMLString.length());

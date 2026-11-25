@@ -365,6 +365,11 @@ void CMCContext::SetTempBasePath(const std::string& sTempBasePath)
 
 }
 
+void CMCContext::SetFirstRunSetupCode(const std::string& sSetupCode)
+{
+    m_pSystemState->getFirstRunHandlerInstance()->setServerSetupCode(sSetupCode);
+}
+
 
 void CMCContext::LoadClientPackage(const std::string& sResourcePath)
 {

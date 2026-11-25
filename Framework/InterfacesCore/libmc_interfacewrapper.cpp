@@ -707,6 +707,33 @@ LibMCResult libmc_mccontext_settempbasepath(LibMC_MCContext pMCContext, const ch
 	}
 }
 
+LibMCResult libmc_mccontext_setfirstrunsetupcode(LibMC_MCContext pMCContext, const char * pSetupCode)
+{
+	IBase* pIBaseClass = (IBase *)pMCContext;
+
+	try {
+		if (pSetupCode == nullptr)
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		std::string sSetupCode(pSetupCode);
+		IMCContext* pIMCContext = dynamic_cast<IMCContext*>(pIBaseClass);
+		if (!pIMCContext)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		pIMCContext->SetFirstRunSetupCode(sSetupCode);
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCResult libmc_mccontext_parseconfiguration(LibMC_MCContext pMCContext, const char * pXMLString)
 {
 	IBase* pIBaseClass = (IBase *)pMCContext;
@@ -1126,6 +1153,8 @@ LibMCResult LibMC::Impl::LibMC_GetProcAddress (const char * pProcName, void ** p
 		*ppProcAddress = (void*) &libmc_mccontext_registerlibrarypath;
 	if (sProcName == "libmc_mccontext_settempbasepath") 
 		*ppProcAddress = (void*) &libmc_mccontext_settempbasepath;
+	if (sProcName == "libmc_mccontext_setfirstrunsetupcode") 
+		*ppProcAddress = (void*) &libmc_mccontext_setfirstrunsetupcode;
 	if (sProcName == "libmc_mccontext_parseconfiguration") 
 		*ppProcAddress = (void*) &libmc_mccontext_parseconfiguration;
 	if (sProcName == "libmc_mccontext_setparameteroverride") 

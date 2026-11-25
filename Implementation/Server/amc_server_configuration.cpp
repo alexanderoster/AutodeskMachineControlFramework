@@ -227,6 +227,12 @@ CServerConfiguration::CServerConfiguration(const std::string& configurationXMLSt
 		}
 	}
 
+	// Optional setup code that protects the creation of the first administrator account.
+	// The format is checked by the core library.
+	auto firstRunNode = amcNode.child("firstrun");
+	if (!firstRunNode.empty())
+		m_sFirstRunSetupCode = firstRunNode.attribute("setupcode").as_string();
+
 	auto defaultPackageNode = amcNode.child("defaultpackage");
 	if (defaultPackageNode.empty ())
 		throw LibMC::ELibMCException(LIBMC_ERROR_DEFAULTPACKAGEMISSING, "Default package missing");
@@ -298,6 +304,11 @@ std::string CServerConfiguration::getPackageConfig()
 std::string CServerConfiguration::getBaseTempDirectory()
 {
 	return m_sBaseTempDirectory;
+}
+
+std::string CServerConfiguration::getFirstRunSetupCode()
+{
+	return m_sFirstRunSetupCode;
 }
 
 std::string CServerConfiguration::getLibraryPath(const std::string& sLibraryName)

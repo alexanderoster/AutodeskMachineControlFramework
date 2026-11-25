@@ -862,6 +862,7 @@ public:
 			case LIBMC_ERROR_FIRSTRUNADMINROLEINVALID: return "FIRSTRUNADMINROLEINVALID";
 			case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "INVALIDFIRSTRUNSETUPCODEMODE";
 			case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "FIRSTRUNNOTAVAILABLE";
+			case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "INVALIDSERVERSETUPCODE";
 		}
 		return "UNKNOWN";
 	}
@@ -1557,7 +1558,8 @@ public:
 			case LIBMC_ERROR_INVALIDSETUPCODE: return "Invalid setup code.";
 			case LIBMC_ERROR_FIRSTRUNADMINROLEINVALID: return "The first-run administrator role is invalid.";
 			case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "Invalid first-run setup code mode.";
-			case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available, because no administrator role could be determined.";
+			case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available.";
+			case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "Invalid setup code in the server configuration. It needs 8 to 64 letters or digits.";
 		}
 		return "unknown error";
 	}
@@ -1824,6 +1826,7 @@ public:
 	
 	inline void RegisterLibraryPath(const std::string & sLibraryName, const std::string & sLibraryPath, const std::string & sLibraryResource);
 	inline void SetTempBasePath(const std::string & sTempBasePath);
+	inline void SetFirstRunSetupCode(const std::string & sSetupCode);
 	inline void ParseConfiguration(const std::string & sXMLString);
 	inline void SetParameterOverride(const std::string & sParameterPath, const std::string & sParameterValue);
 	inline void StartAllThreads();
@@ -1965,6 +1968,7 @@ public:
 		pWrapperTable->m_APIRequestHandler_SetClientAddress = nullptr;
 		pWrapperTable->m_MCContext_RegisterLibraryPath = nullptr;
 		pWrapperTable->m_MCContext_SetTempBasePath = nullptr;
+		pWrapperTable->m_MCContext_SetFirstRunSetupCode = nullptr;
 		pWrapperTable->m_MCContext_ParseConfiguration = nullptr;
 		pWrapperTable->m_MCContext_SetParameterOverride = nullptr;
 		pWrapperTable->m_MCContext_StartAllThreads = nullptr;
@@ -2203,6 +2207,15 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MCContext_SetTempBasePath == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MCContext_SetFirstRunSetupCode = (PLibMCMCContext_SetFirstRunSetupCodePtr) GetProcAddress(hLibrary, "libmc_mccontext_setfirstrunsetupcode");
+		#else // _WIN32
+		pWrapperTable->m_MCContext_SetFirstRunSetupCode = (PLibMCMCContext_SetFirstRunSetupCodePtr) dlsym(hLibrary, "libmc_mccontext_setfirstrunsetupcode");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MCContext_SetFirstRunSetupCode == nullptr)
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -2466,6 +2479,10 @@ public:
 		
 		eLookupError = (*pLookup)("libmc_mccontext_settempbasepath", (void**)&(pWrapperTable->m_MCContext_SetTempBasePath));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_SetTempBasePath == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_mccontext_setfirstrunsetupcode", (void**)&(pWrapperTable->m_MCContext_SetFirstRunSetupCode));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_SetFirstRunSetupCode == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmc_mccontext_parseconfiguration", (void**)&(pWrapperTable->m_MCContext_ParseConfiguration));
@@ -2801,6 +2818,15 @@ public:
 	void CMCContext::SetTempBasePath(const std::string & sTempBasePath)
 	{
 		CheckError(m_pWrapper->m_WrapperTable.m_MCContext_SetTempBasePath(m_pHandle, sTempBasePath.c_str()));
+	}
+	
+	/**
+	* CMCContext::SetFirstRunSetupCode - sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+	* @param[in] sSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+	*/
+	void CMCContext::SetFirstRunSetupCode(const std::string & sSetupCode)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MCContext_SetFirstRunSetupCode(m_pHandle, sSetupCode.c_str()));
 	}
 	
 	/**

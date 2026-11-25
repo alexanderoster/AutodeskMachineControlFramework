@@ -783,7 +783,8 @@ typedef void * LibMC_pvoid;
 #define LIBMC_ERROR_INVALIDSETUPCODE 767 /** Invalid setup code. */
 #define LIBMC_ERROR_FIRSTRUNADMINROLEINVALID 768 /** The first-run administrator role is invalid. */
 #define LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE 769 /** Invalid first-run setup code mode. */
-#define LIBMC_ERROR_FIRSTRUNNOTAVAILABLE 770 /** The first-run setup is not available, because no administrator role could be determined. */
+#define LIBMC_ERROR_FIRSTRUNNOTAVAILABLE 770 /** The first-run setup is not available. */
+#define LIBMC_ERROR_INVALIDSERVERSETUPCODE 771 /** Invalid setup code in the server configuration. It needs 8 to 64 letters or digits. */
 
 /*************************************************************************************************************************
  Error strings for LibMC
@@ -1479,7 +1480,8 @@ inline const char * LIBMC_GETERRORSTRING (LibMCResult nErrorCode) {
     case LIBMC_ERROR_INVALIDSETUPCODE: return "Invalid setup code.";
     case LIBMC_ERROR_FIRSTRUNADMINROLEINVALID: return "The first-run administrator role is invalid.";
     case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "Invalid first-run setup code mode.";
-    case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available, because no administrator role could be determined.";
+    case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available.";
+    case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "Invalid setup code in the server configuration. It needs 8 to 64 letters or digits.";
     default: return "unknown error";
   }
 }

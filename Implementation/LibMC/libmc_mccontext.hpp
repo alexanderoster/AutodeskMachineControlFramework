@@ -138,6 +138,8 @@ public:
 
 	void SetTempBasePath(const std::string& sTempBasePath) override;
 
+	void SetFirstRunSetupCode(const std::string& sSetupCode) override;
+
 	void StartAllThreads() override;	
 
 	void TerminateAllThreads() override;

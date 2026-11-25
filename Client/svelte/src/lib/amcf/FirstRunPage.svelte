@@ -247,8 +247,13 @@
 						<div class="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
 							<TriangleAlert class="h-5 w-5 text-amber-500" /> This machine can not be set up yet
 						</div>
-						<p>No user account exists, and the configuration does not name a role for the first administrator.</p>
-						<p class="text-gray-500 dark:text-gray-400">Ask the machine builder to set <code class="px-1 rounded bg-gray-100 dark:bg-zinc-800">&lt;firstrun adminrole="..."/&gt;</code> in the access control of the machine configuration.</p>
+						{#if info.unavailableReason === 'nosetupcode'}
+							<p>No user account exists, and no setup code is configured for this machine.</p>
+							<p class="text-gray-500 dark:text-gray-400">Ask the machine builder to set <code class="px-1 rounded bg-gray-100 dark:bg-zinc-800">&lt;firstrun setupcode="..."/&gt;</code> in <code class="px-1 rounded bg-gray-100 dark:bg-zinc-800">amc_server.xml</code>.</p>
+						{:else}
+							<p>No user account exists, and the configuration does not name a role for the first administrator.</p>
+							<p class="text-gray-500 dark:text-gray-400">Ask the machine builder to set <code class="px-1 rounded bg-gray-100 dark:bg-zinc-800">&lt;firstrun adminrole="..."/&gt;</code> in the access control of the machine configuration.</p>
+						{/if}
 					</div>
 
 				<!-- Step: welcome -->
@@ -369,12 +374,16 @@
 							<h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Enter the setup code</h1>
 						</div>
 						<p class="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-							The server printed a one-time setup code to its console and log when it started, for example <span class="font-mono">7KQ4-M2XD</span>. It proves that you have access to the machine itself.
+							{#if info.setupCodeSource === 'generated'}
+								The server printed a setup code to its console and log when it started, for example <span class="font-mono">7KQ4-M2XD</span>. It proves that you have access to the machine itself.
+							{:else}
+								Enter the setup code that came with this machine, for example <span class="font-mono">7KQ4-M2XD</span>. You find it on the machine label or in the delivery documents. It proves that you have access to the machine itself.
+							{/if}
 						</p>
 
 						{@render errorBox()}
 
-						<input type="text" bind:value={setupCode} autocomplete="off" spellcheck="false" maxlength="16" placeholder="XXXX-XXXX"
+						<input type="text" bind:value={setupCode} autocomplete="off" spellcheck="false" maxlength="80" placeholder="XXXX-XXXX"
 							class="h-12 rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-center font-mono text-lg tracking-[0.3em] uppercase text-gray-900 dark:text-gray-100 placeholder:text-gray-300 dark:placeholder:text-zinc-600 outline-none focus:border-gray-900 dark:focus:border-gray-400" />
 
 						<div class="flex justify-between">

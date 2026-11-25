@@ -792,7 +792,8 @@
 		<error name="INVALIDSETUPCODE" code="767" description="Invalid setup code." />
 		<error name="FIRSTRUNADMINROLEINVALID" code="768" description="The first-run administrator role is invalid." />
 		<error name="INVALIDFIRSTRUNSETUPCODEMODE" code="769" description="Invalid first-run setup code mode." />
-		<error name="FIRSTRUNNOTAVAILABLE" code="770" description="The first-run setup is not available, because no administrator role could be determined." />
+		<error name="FIRSTRUNNOTAVAILABLE" code="770" description="The first-run setup is not available." />
+		<error name="INVALIDSERVERSETUPCODE" code="771" description="Invalid setup code in the server configuration. It needs 8 to 64 letters or digits." />
 				
 		
 		
@@ -937,6 +938,10 @@
 
 		<method name="SetTempBasePath" description="sets the base path for temporary files.">
 			<param name="TempBasePath" type="string" pass="in" description="Base path for temporary files." />
+		</method>
+
+		<method name="SetFirstRunSetupCode" description="sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.">
+			<param name="SetupCode" type="string" pass="in" description="Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits." />
 		</method>
 
 		<method name="ParseConfiguration" description="parses and initialises the state machines from a configuration XML.">

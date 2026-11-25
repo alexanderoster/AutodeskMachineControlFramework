@@ -283,6 +283,10 @@ void CServer::executeBlocking(const std::string& sConfigurationFileName)
 			m_pContext->RegisterLibraryPath(sLibraryName, m_pServerConfiguration->getLibraryPath(sLibraryName), m_pServerConfiguration->getResourcePath(sLibraryName));
 		}
 
+		std::string sFirstRunSetupCode = m_pServerConfiguration->getFirstRunSetupCode();
+		if (!sFirstRunSetupCode.empty())
+			m_pContext->SetFirstRunSetupCode(sFirstRunSetupCode);
+
 		m_pContext->Log("Loading " + m_pServerConfiguration->getPackageName() + " (" + m_pServerConfiguration->getPackageConfig() + ")", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
 		std::string sPackageConfigurationXML = m_pServerIO->readConfigurationString(m_pServerConfiguration->getPackageConfig());
 

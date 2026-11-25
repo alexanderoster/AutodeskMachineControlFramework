@@ -44,7 +44,7 @@ namespace AMC {
 
 	CFirstRunHandler::CFirstRunHandler(PLogger pLogger)
 		: m_pLogger(pLogger),
-		m_SetupCodeMode(eFirstRunSetupCodeMode::Required),
+		m_SetupCodeMode(eFirstRunSetupCodeMode::Server),
 		m_bIsFirstRun(false),
 		m_nFailedAttempts(0),
 		m_nBlockedUntilMicroseconds(0)
@@ -111,8 +111,10 @@ namespace AMC {
 	eFirstRunSetupCodeMode CFirstRunHandler::stringToSetupCodeMode(const std::string& sMode)
 	{
 		std::string sLowerMode = AMCCommon::CUtils::toLowerString(AMCCommon::CUtils::trimString(sMode));
-		if ((sLowerMode == "required") || sLowerMode.empty())
-			return eFirstRunSetupCodeMode::Required;
+		if ((sLowerMode == "server") || sLowerMode.empty())
+			return eFirstRunSetupCodeMode::Server;
+		if (sLowerMode == "generated")
+			return eFirstRunSetupCodeMode::Generated;
 		if (sLowerMode == "localhost")
 			return eFirstRunSetupCodeMode::Localhost;
 		if (sLowerMode == "none")
@@ -124,12 +126,42 @@ namespace AMC {
 	std::string CFirstRunHandler::setupCodeModeToString(eFirstRunSetupCodeMode mode)
 	{
 		switch (mode) {
-		case eFirstRunSetupCodeMode::Required: return "required";
+		case eFirstRunSetupCodeMode::Server: return "server";
+		case eFirstRunSetupCodeMode::Generated: return "generated";
 		case eFirstRunSetupCodeMode::Localhost: return "localhost";
 		case eFirstRunSetupCodeMode::None: return "none";
 		default:
 			throw ELibMCCustomException(LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE, std::to_string((uint32_t)mode));
 		}
+	}
+
+	bool CFirstRunHandler::isValidServerSetupCode(const std::string& sSetupCode)
+	{
+		std::string sNormalized = normalizeSetupCode(sSetupCode);
+		if ((sNormalized.length() < MinServerSetupCodeLength) || (sNormalized.length() > MaxServerSetupCodeLength))
+			return false;
+
+		for (char c : sNormalized) {
+			if (!(((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9'))))
+				return false;
+		}
+
+		return true;
+	}
+
+	void CFirstRunHandler::setServerSetupCode(const std::string& sSetupCode)
+	{
+		if (!isValidServerSetupCode(sSetupCode))
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDSERVERSETUPCODE);
+
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_sServerSetupCode = normalizeSetupCode(sSetupCode);
+	}
+
+	bool CFirstRunHandler::hasServerSetupCode()
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		return !m_sServerSetupCode.empty();
 	}
 
 	void CFirstRunHandler::setAdminRoleIdentifier(const std::string& sRoleIdentifier)
@@ -144,10 +176,20 @@ namespace AMC {
 		return m_sAdminRoleIdentifier;
 	}
 
-	bool CFirstRunHandler::isAvailable()
+	std::string CFirstRunHandler::getUnavailableReason(const std::string& sClientAddress)
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		return !m_sAdminRoleIdentifier.empty();
+		if (m_sAdminRoleIdentifier.empty())
+			return "noadminrole";
+
+		switch (m_SetupCodeMode) {
+		case eFirstRunSetupCodeMode::Server:
+			return m_sServerSetupCode.empty() ? "nosetupcode" : "";
+		case eFirstRunSetupCodeMode::Localhost:
+			return (m_sServerSetupCode.empty() && !isLoopbackAddress(sClientAddress)) ? "nosetupcode" : "";
+		default:
+			return "";
+		}
 	}
 
 	void CFirstRunHandler::setSetupCodeMode(eFirstRunSetupCodeMode mode)
@@ -216,16 +258,32 @@ namespace AMC {
 			return;
 		}
 
-		if (m_SetupCodeMode == eFirstRunSetupCodeMode::None) {
+		switch (m_SetupCodeMode) {
+		case eFirstRunSetupCodeMode::None:
 			logMessage("No user accounts exist. Open the web client to create the administrator account. The setup code is disabled, anyone who can reach the server can do this.", true);
-			return;
-		}
+			break;
 
-		regenerateSetupCodeNoLock();
-		std::string sMessage = "No user accounts exist. Open the web client to create the administrator account. Setup code: " + formatSetupCode(m_sSetupCode);
-		if (m_SetupCodeMode == eFirstRunSetupCodeMode::Localhost)
-			sMessage += " (not needed on this computer)";
-		logMessage(sMessage, true);
+		case eFirstRunSetupCodeMode::Generated:
+			regenerateSetupCodeNoLock();
+			logMessage("No user accounts exist. Open the web client to create the administrator account. Setup code: " + formatSetupCode(m_sSetupCode), true);
+			break;
+
+		case eFirstRunSetupCodeMode::Localhost:
+			m_sSetupCode = m_sServerSetupCode;
+			if (m_sSetupCode.empty())
+				logMessage("No user accounts exist. Open the web client on this computer to create the administrator account. Other computers can not do this, because amc_server.xml has no <firstrun setupcode=\"...\"/>.", true);
+			else
+				logMessage("No user accounts exist. Open the web client to create the administrator account. Other computers need the setup code from amc_server.xml.", true);
+			break;
+
+		default:
+			m_sSetupCode = m_sServerSetupCode;
+			if (m_sSetupCode.empty())
+				logMessage("No user accounts exist, but amc_server.xml has no <firstrun setupcode=\"...\"/>. Add a setup code there, or choose another setupcode mode in <firstrun> of the machine configuration.", true);
+			else
+				logMessage("No user accounts exist. Open the web client to create the administrator account with the setup code from amc_server.xml.", true);
+			break;
+		}
 	}
 
 	bool CFirstRunHandler::isFirstRun()
@@ -259,12 +317,15 @@ namespace AMC {
 		if ((m_SetupCodeMode == eFirstRunSetupCodeMode::Localhost) && isLoopbackAddress(sClientAddress))
 			return;
 
+		if (m_sSetupCode.empty())
+			throw ELibMCCustomException(LIBMC_ERROR_FIRSTRUNNOTAVAILABLE, "no setup code configured");
+
 		if (nNowMicroseconds < m_nBlockedUntilMicroseconds)
 			throw ELibMCCustomException(LIBMC_ERROR_INVALIDSETUPCODE, "too many attempts, wait a few seconds");
 
 		std::string sNormalized = normalizeSetupCode(sSetupCode);
 
-		bool bMatches = (!m_sSetupCode.empty()) && (sNormalized.length() == m_sSetupCode.length());
+		bool bMatches = (sNormalized.length() == m_sSetupCode.length());
 		uint32_t nDifference = 0;
 		for (size_t nIndex = 0; nIndex < m_sSetupCode.length(); nIndex++) {
 			char cGiven = (nIndex < sNormalized.length()) ? sNormalized.at(nIndex) : 0;
@@ -280,9 +341,15 @@ namespace AMC {
 		m_nBlockedUntilMicroseconds = nNowMicroseconds + FailedAttemptDelayMicroseconds;
 
 		if (m_nFailedAttempts >= MaxFailedSetupCodeAttempts) {
-			regenerateSetupCodeNoLock();
-			m_nBlockedUntilMicroseconds = nNowMicroseconds + RegeneratedCodeDelayMicroseconds;
-			logMessage("First-run: too many wrong setup codes from " + sClientAddress + ". New setup code: " + formatSetupCode(m_sSetupCode), true);
+			m_nFailedAttempts = 0;
+			m_nBlockedUntilMicroseconds = nNowMicroseconds + LockoutDelayMicroseconds;
+			if (m_SetupCodeMode == eFirstRunSetupCodeMode::Generated) {
+				regenerateSetupCodeNoLock();
+				logMessage("First-run: too many wrong setup codes from " + sClientAddress + ". New setup code: " + formatSetupCode(m_sSetupCode), true);
+			}
+			else {
+				logMessage("First-run: too many wrong setup codes from " + sClientAddress + ". Input is locked for a few seconds.", true);
+			}
 		}
 		else {
 			logMessage("First-run: wrong setup code from " + sClientAddress, true);
@@ -297,6 +364,7 @@ namespace AMC {
 
 		m_bIsFirstRun = false;
 		m_sSetupCode.clear();
+		m_sServerSetupCode.clear();
 		m_nFailedAttempts = 0;
 		m_nBlockedUntilMicroseconds = 0;
 

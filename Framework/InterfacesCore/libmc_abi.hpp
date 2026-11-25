@@ -274,6 +274,15 @@ LIBMC_DECLSPEC LibMCResult libmc_mccontext_registerlibrarypath(LibMC_MCContext p
 LIBMC_DECLSPEC LibMCResult libmc_mccontext_settempbasepath(LibMC_MCContext pMCContext, const char * pTempBasePath);
 
 /**
+* sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+*
+* @param[in] pMCContext - MCContext instance.
+* @param[in] pSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_mccontext_setfirstrunsetupcode(LibMC_MCContext pMCContext, const char * pSetupCode);
+
+/**
 * parses and initialises the state machines from a configuration XML.
 *
 * @param[in] pMCContext - MCContext instance.

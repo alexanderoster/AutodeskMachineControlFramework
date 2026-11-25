@@ -411,6 +411,12 @@ public:
 	virtual void SetTempBasePath(const std::string & sTempBasePath) = 0;
 
 	/**
+	* IMCContext::SetFirstRunSetupCode - sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+	* @param[in] sSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+	*/
+	virtual void SetFirstRunSetupCode(const std::string & sSetupCode) = 0;
+
+	/**
 	* IMCContext::ParseConfiguration - parses and initialises the state machines from a configuration XML.
 	* @param[in] sXMLString - XML Configuration String.
 	*/

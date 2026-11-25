@@ -56,10 +56,15 @@ namespace AMCUnitTest {
 			registerTest("LoopbackAddress", "Loopback address detection", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testLoopbackAddress, this));
 			registerTest("SetupCodeModes", "Setup code mode names round-trip and unknown names throw", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testSetupCodeModes, this));
 			registerTest("NotFirstRun", "With active users no setup code exists and verification fails", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testNotFirstRun, this));
+			registerTest("ServerSetupCodeFormat", "Server setup codes need 8 to 64 letters or digits", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testServerSetupCodeFormat, this));
 			registerTest("VerifySetupCode", "Correct code passes, wrong code fails", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testVerifySetupCode, this));
 			registerTest("FailedAttemptDelay", "A wrong code blocks further attempts for a moment", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testFailedAttemptDelay, this));
-			registerTest("CodeRegeneration", "Too many wrong codes replace the setup code", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testCodeRegeneration, this));
+			registerTest("ServerCodeLockout", "Too many wrong codes lock the input but keep the server code", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testServerCodeLockout, this));
+			registerTest("MissingServerCode", "Server mode without a code in amc_server.xml is unavailable", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testMissingServerCode, this));
+			registerTest("GeneratedMode", "Generated mode creates its own code and ignores the server code", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testGeneratedMode, this));
+			registerTest("CodeRegeneration", "Too many wrong codes replace a generated setup code", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testCodeRegeneration, this));
 			registerTest("LocalhostMode", "Localhost mode needs the code only for remote clients", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testLocalhostMode, this));
+			registerTest("LocalhostModeWithoutServerCode", "Without a server code only this computer can do the setup", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testLocalhostModeWithoutServerCode, this));
 			registerTest("NoneMode", "None mode needs no code", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testNoneMode, this));
 			registerTest("NoAdminRole", "Without an administrator role the setup is unavailable", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testNoAdminRole, this));
 			registerTest("Complete", "Completing the setup ends first-run mode", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_FirstRun::testComplete, this));
@@ -90,12 +95,20 @@ namespace AMCUnitTest {
 			}
 		}
 
-		std::shared_ptr<AMC::CFirstRunHandler> createFirstRunHandler(AMC::eFirstRunSetupCodeMode mode) {
+		const std::string ServerCode = "K7Q4-M2XD";
+
+		std::shared_ptr<AMC::CFirstRunHandler> createFirstRunHandler(AMC::eFirstRunSetupCodeMode mode, const std::string& sServerCode) {
 			auto pHandler = std::make_shared<AMC::CFirstRunHandler>(nullptr);
 			pHandler->setAdminRoleIdentifier("administrator");
 			pHandler->setSetupCodeMode(mode);
+			if (!sServerCode.empty())
+				pHandler->setServerSetupCode(sServerCode);
 			pHandler->initialize(false);
 			return pHandler;
+		}
+
+		std::shared_ptr<AMC::CFirstRunHandler> createFirstRunHandler(AMC::eFirstRunSetupCodeMode mode) {
+			return createFirstRunHandler(mode, ServerCode);
 		}
 
 		void testSetupCodeFormat() {
@@ -138,10 +151,10 @@ namespace AMCUnitTest {
 		}
 
 		void testSetupCodeModes() {
-			assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode("") == AMC::eFirstRunSetupCodeMode::Required, "Default is required");
+			assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode("") == AMC::eFirstRunSetupCodeMode::Server, "Default is the code from amc_server.xml");
 			assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(" Localhost ") == AMC::eFirstRunSetupCodeMode::Localhost);
 
-			for (auto mode : { AMC::eFirstRunSetupCodeMode::Required, AMC::eFirstRunSetupCodeMode::Localhost, AMC::eFirstRunSetupCodeMode::None }) {
+			for (auto mode : { AMC::eFirstRunSetupCodeMode::Server, AMC::eFirstRunSetupCodeMode::Generated, AMC::eFirstRunSetupCodeMode::Localhost, AMC::eFirstRunSetupCodeMode::None }) {
 				std::string sName = AMC::CFirstRunHandler::setupCodeModeToString(mode);
 				assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(sName) == mode, sName);
 			}
@@ -156,6 +169,31 @@ namespace AMCUnitTest {
 			assertTrue(bThrown, "Unknown setup code mode must throw");
 		}
 
+		void testServerSetupCodeFormat() {
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode("K7Q4-M2XD"));
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode("abcd efgh"), "Separators and case are ignored");
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode("0000-0000"), "Digits only are allowed");
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(std::string(64, 'A')));
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode("ABC-1234"), "Too short");
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(std::string(65, 'A')), "Too long");
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode("ABCD_EFGH"), "Only letters and digits");
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(""));
+
+			AMC::CFirstRunHandler handler(nullptr);
+			bool bThrown = false;
+			try {
+				handler.setServerSetupCode("SHORT");
+			}
+			catch (ELibMCInterfaceException& e) {
+				bThrown = (e.getErrorCode() == LIBMC_ERROR_INVALIDSERVERSETUPCODE);
+			}
+			assertTrue(bThrown, "An invalid server code must throw");
+			assertFalse(handler.hasServerSetupCode());
+
+			handler.setServerSetupCode("k7q4-m2xd");
+			assertTrue(handler.hasServerSetupCode());
+		}
+
 		void testNotFirstRun() {
 			AMC::CFirstRunHandler handler(nullptr);
 			handler.setAdminRoleIdentifier("administrator");
@@ -167,13 +205,13 @@ namespace AMCUnitTest {
 		}
 
 		void testVerifySetupCode() {
-			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Required);
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
 			assertTrue(pHandler->isFirstRun());
-			assertTrue(pHandler->isAvailable());
+			assertTrue(pHandler->getUnavailableReason("192.168.1.10").empty());
 
 			std::string sCode = pHandler->getCurrentSetupCode();
-			assertTrue(sCode.length() == 8, "A setup code is generated on initialization");
-			assertTrue(pHandler->setupCodeIsRequiredFor("127.0.0.1"), "Required mode also applies to this computer");
+			assertTrue(sCode == "K7Q4M2XD", "Server mode uses the code from amc_server.xml");
+			assertTrue(pHandler->setupCodeIsRequiredFor("127.0.0.1"), "Server mode also applies to this computer");
 
 			assertTrue(verifyErrorCode(*pHandler, "", "192.168.1.10", 0) == LIBMC_ERROR_INVALIDSETUPCODE, "Empty code");
 			assertTrue(verifyErrorCode(*pHandler, sCode.substr(0, 7), "192.168.1.10", 2 * Second) == LIBMC_ERROR_INVALIDSETUPCODE, "Truncated code");
@@ -185,7 +223,7 @@ namespace AMCUnitTest {
 		}
 
 		void testFailedAttemptDelay() {
-			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Required);
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
 			std::string sCode = pHandler->getCurrentSetupCode();
 
 			assertTrue(verifyErrorCode(*pHandler, "WRONGCODE", "192.168.1.10", 10 * Second) == LIBMC_ERROR_INVALIDSETUPCODE);
@@ -193,8 +231,44 @@ namespace AMCUnitTest {
 			assertTrue(verifyErrorCode(*pHandler, sCode, "192.168.1.10", 12 * Second) == 0, "The correct code passes after the delay");
 		}
 
+		void testServerCodeLockout() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+
+			uint64_t nNow = 100 * Second;
+			for (uint32_t nAttempt = 0; nAttempt < AMC::CFirstRunHandler::MaxFailedSetupCodeAttempts; nAttempt++) {
+				assertTrue(verifyErrorCode(*pHandler, "WRONGCODE", "192.168.1.10", nNow) == LIBMC_ERROR_INVALIDSETUPCODE);
+				nNow += 2 * Second;
+			}
+
+			assertTrue(pHandler->getCurrentSetupCode() == "K7Q4M2XD", "The server code is never replaced");
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, "192.168.1.10", nNow) == LIBMC_ERROR_INVALIDSETUPCODE, "Input is locked after too many failures");
+
+			nNow += AMC::CFirstRunHandler::LockoutDelayMicroseconds;
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, "192.168.1.10", nNow) == 0, "The server code passes after the lockout");
+		}
+
+		void testMissingServerCode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server, "");
+
+			assertTrue(pHandler->isFirstRun());
+			assertTrue(pHandler->getUnavailableReason("127.0.0.1") == "nosetupcode");
+			assertTrue(pHandler->getCurrentSetupCode().empty(), "No code is generated as a fallback");
+			assertTrue(verifyErrorCode(*pHandler, "", "127.0.0.1", 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+		}
+
+		void testGeneratedMode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Generated);
+
+			std::string sCode = pHandler->getCurrentSetupCode();
+			assertTrue(sCode.length() == 8, "A setup code is generated on initialization");
+			assertTrue(sCode != "K7Q4M2XD", "The server code is not used");
+			assertTrue(pHandler->getUnavailableReason("192.168.1.10").empty());
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, "192.168.1.10", 0) == LIBMC_ERROR_INVALIDSETUPCODE);
+			assertTrue(verifyErrorCode(*pHandler, sCode, "192.168.1.10", 2 * Second) == 0);
+		}
+
 		void testCodeRegeneration() {
-			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Required);
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Generated);
 			std::string sOldCode = pHandler->getCurrentSetupCode();
 
 			uint64_t nNow = 100 * Second;
@@ -210,7 +284,7 @@ namespace AMCUnitTest {
 
 			assertTrue(verifyErrorCode(*pHandler, sNewCode, "192.168.1.10", nNow) == LIBMC_ERROR_INVALIDSETUPCODE, "Longer block after regeneration");
 
-			nNow += AMC::CFirstRunHandler::RegeneratedCodeDelayMicroseconds;
+			nNow += AMC::CFirstRunHandler::LockoutDelayMicroseconds;
 			assertTrue(verifyErrorCode(*pHandler, sOldCode, "192.168.1.10", nNow) == LIBMC_ERROR_INVALIDSETUPCODE, "The old code is no longer valid");
 
 			nNow += 2 * Second;
@@ -219,8 +293,8 @@ namespace AMCUnitTest {
 
 		void testLocalhostMode() {
 			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost);
-			std::string sCode = pHandler->getCurrentSetupCode();
-			assertTrue(sCode.length() == 8, "Remote clients still need a code");
+			std::string sCode = ServerCode;
+			assertTrue(pHandler->getCurrentSetupCode() == "K7Q4M2XD", "Remote clients need the server code");
 
 			assertFalse(pHandler->setupCodeIsRequiredFor("127.0.0.1"));
 			assertFalse(pHandler->setupCodeIsRequiredFor("::1"));
@@ -229,6 +303,15 @@ namespace AMCUnitTest {
 			assertTrue(verifyErrorCode(*pHandler, "", "127.0.0.1", 0) == 0, "This computer needs no code");
 			assertTrue(verifyErrorCode(*pHandler, "", "192.168.1.10", 0) == LIBMC_ERROR_INVALIDSETUPCODE, "Remote clients need the code");
 			assertTrue(verifyErrorCode(*pHandler, sCode, "192.168.1.10", 2 * Second) == 0);
+		}
+
+		void testLocalhostModeWithoutServerCode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost, "");
+
+			assertTrue(pHandler->getUnavailableReason("127.0.0.1").empty(), "This computer can do the setup");
+			assertTrue(pHandler->getUnavailableReason("192.168.1.10") == "nosetupcode", "Other computers can not");
+			assertTrue(verifyErrorCode(*pHandler, "", "127.0.0.1", 0) == 0);
+			assertTrue(verifyErrorCode(*pHandler, "ANYTHING", "192.168.1.10", 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
 		}
 
 		void testNoneMode() {
@@ -243,13 +326,13 @@ namespace AMCUnitTest {
 			handler.initialize(false);
 
 			assertTrue(handler.isFirstRun());
-			assertFalse(handler.isAvailable());
+			assertTrue(handler.getUnavailableReason("192.168.1.10") == "noadminrole");
 			assertTrue(handler.getCurrentSetupCode().empty(), "No code without administrator role");
-			assertTrue(verifyErrorCode(handler, "", "192.168.1.10", 0) == LIBMC_ERROR_INVALIDSETUPCODE);
+			assertTrue(verifyErrorCode(handler, "", "192.168.1.10", 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
 		}
 
 		void testComplete() {
-			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Required);
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
 			std::string sCode = pHandler->getCurrentSetupCode();
 
 			pHandler->complete("admin", "192.168.1.10");

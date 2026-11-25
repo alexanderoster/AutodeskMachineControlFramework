@@ -80,6 +80,7 @@ namespace AMC {
 		std::string m_sServerPrivateKeyPEM;
 
 		std::string m_sBaseTempDirectory;
+		std::string m_sFirstRunSetupCode;
 
 		std::map<std::string, PServerLibrary> m_Libraries;
 
@@ -99,6 +100,9 @@ namespace AMC {
 		std::string getPackageAPIDocs ();
 		std::string getPackageConfig ();
 		std::string getBaseTempDirectory ();
+
+		// Empty if amc_server.xml has no <firstrun setupcode="..."/>.
+		std::string getFirstRunSetupCode ();
 
 		std::string getLibraryPath(const std::string & sLibraryName);
 		std::string getResourcePath(const std::string& sLibraryName);

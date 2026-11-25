@@ -59,7 +59,11 @@ export interface UsersMeta {
 export interface FirstRunInfo {
 	firstRun: boolean;
 	available: boolean;
+	/** Why the setup is not available: 'noadminrole', 'nosetupcode' or '' */
+	unavailableReason: string;
 	setupCodeRequired: boolean;
+	/** 'server': fixed code from amc_server.xml, 'generated': printed to the server console */
+	setupCodeSource: 'server' | 'generated';
 	welcomeTitle: string;
 	welcomeText: string;
 	gitHash: string;
@@ -195,7 +199,9 @@ export async function getFirstRunInfo(app: any): Promise<FirstRunInfo> {
 	return {
 		firstRun: data.firstrun === true,
 		available: data.available === true,
+		unavailableReason: String(data.unavailablereason || ''),
 		setupCodeRequired: data.setupcoderequired !== false,
+		setupCodeSource: data.setupcodesource === 'generated' ? 'generated' : 'server',
 		welcomeTitle: String(data.welcometitle || ''),
 		welcomeText: String(data.welcometext || ''),
 		gitHash: String(data.githash || ''),
@@ -358,9 +364,9 @@ const ERROR_MESSAGES: Record<number, string> = {
 	764: 'A user with this login already exists.',
 	765: 'The description is not valid.',
 	766: 'The setup has already been completed on another computer.',
-	767: 'The setup code is not correct. After several wrong codes a new one is shown in the server console.',
+	767: 'The setup code is not correct. After several wrong codes, input is locked for a few seconds.',
 	768: 'The administrator role of this machine is not configured correctly.',
-	770: 'The setup is not available, because no administrator role is configured.'
+	770: 'The setup is not available on this machine.'
 };
 
 export const ERROR_FIRSTRUN_ALREADY_COMPLETED = 766;

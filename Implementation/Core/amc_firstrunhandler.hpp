@@ -48,9 +48,13 @@ namespace AMC {
 	typedef std::shared_ptr<CFirstRunHandler> PFirstRunHandler;
 
 	enum class eFirstRunSetupCodeMode : uint32_t {
-		Required = 1,
-		Localhost = 2,
-		None = 3
+		// Fixed code from amc_server.xml, for example printed on a sticker. Never logged.
+		Server = 1,
+		// Random code per server start, written to the console and log.
+		Generated = 2,
+		// No code from this computer, other computers need the code from amc_server.xml.
+		Localhost = 3,
+		None = 4
 	};
 
 	class CFirstRunNextStep {
@@ -78,6 +82,7 @@ namespace AMC {
 		bool m_bIsFirstRun;
 
 		// Normalized form, without separator.
+		std::string m_sServerSetupCode;
 		std::string m_sSetupCode;
 		uint32_t m_nFailedAttempts;
 		uint64_t m_nBlockedUntilMicroseconds;
@@ -90,7 +95,9 @@ namespace AMC {
 
 		static const uint32_t MaxFailedSetupCodeAttempts = 5;
 		static const uint64_t FailedAttemptDelayMicroseconds = 1000000ULL;
-		static const uint64_t RegeneratedCodeDelayMicroseconds = 10000000ULL;
+		static const uint64_t LockoutDelayMicroseconds = 10000000ULL;
+		static const uint32_t MinServerSetupCodeLength = 8;
+		static const uint32_t MaxServerSetupCodeLength = 64;
 
 		CFirstRunHandler(PLogger pLogger);
 
@@ -109,9 +116,18 @@ namespace AMC {
 
 		static std::string setupCodeModeToString(eFirstRunSetupCodeMode mode);
 
+		// 8 to 64 letters or digits after normalization.
+		static bool isValidServerSetupCode(const std::string& sSetupCode);
+
+		// Code from amc_server.xml. Throws INVALIDSERVERSETUPCODE if the format is invalid.
+		void setServerSetupCode(const std::string& sSetupCode);
+		bool hasServerSetupCode();
+
 		void setAdminRoleIdentifier(const std::string& sRoleIdentifier);
 		std::string getAdminRoleIdentifier();
-		bool isAvailable();
+
+		// Empty if the setup can be done from this client address, otherwise "noadminrole" or "nosetupcode".
+		std::string getUnavailableReason(const std::string& sClientAddress);
 
 		void setSetupCodeMode(eFirstRunSetupCodeMode mode);
 		eFirstRunSetupCodeMode getSetupCodeMode();
@@ -130,8 +146,9 @@ namespace AMC {
 
 		bool setupCodeIsRequiredFor(const std::string& sClientAddress);
 
-		// Throws INVALIDSETUPCODE on mismatch. Repeated failures delay further attempts,
-		// and after MaxFailedSetupCodeAttempts the code is replaced by a new one.
+		// Throws INVALIDSETUPCODE on mismatch and FIRSTRUNNOTAVAILABLE if no code exists. Repeated
+		// failures delay further attempts. After MaxFailedSetupCodeAttempts, input is locked for
+		// LockoutDelayMicroseconds and a generated code is replaced by a new one.
 		void verifySetupCode(const std::string& sSetupCode, const std::string& sClientAddress, uint64_t nNowMicroseconds);
 
 		void complete(const std::string& sLogin, const std::string& sClientAddress);

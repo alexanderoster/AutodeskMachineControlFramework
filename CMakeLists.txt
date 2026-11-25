@@ -921,6 +921,7 @@ set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT a
 file(GLOB CREATE_PACKAGE_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/BuildScripts/createPackageXML.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_utils.cpp 
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_guid.cpp 
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_importstream_native.cpp 
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_exportstream_native.cpp 
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/crossguid/guid.cpp
