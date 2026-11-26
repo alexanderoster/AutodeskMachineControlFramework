@@ -265,6 +265,7 @@ protected:
 	PNLightAFXProfileSelectorInstance m_pNLightAFXSelectorInstance;
 
 	PRTCPowerMapping m_pPowerMapping;
+	LibMCDriver_ScanLab::eLaserPowerPolicy m_LaserPowerPolicy;
 
 	// Optional defocus correction based on laser power (for thermal lensing compensation).
 	// nullptr when disabled.
@@ -298,8 +299,10 @@ protected:
 
 	void addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordingMode oieRecordingMode, uint32_t nAttributeFilterID, int64_t nAttributeFilterValue, bool bFailIfNonAssignedDataExists);
 
-	// Fails if a segment profile has a modifier that the driver cannot execute, or a laser power range outside of the power calibration.
+	// Fails if a segment profile has a modifier that the driver cannot execute, or, with the Strict laser power policy, a laser power or laser power range outside of the power calibration.
 	void validateProfileModifiersOfLayer(LibMCEnv::CToolpathLayer* pLayer);
+
+	void checkLaserPowerIsInCalibratedRange(double dLaserPowerInWatts, const std::string& sProfileUUID);
 
 	// Returns false if the segment runs with its nominal power. Ramp values are in percent.
 	bool evaluatePolylinePowerModulation(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, std::vector<double>& linePowersInPercent);
@@ -605,6 +608,10 @@ public:
 	LibMCDriver_ScanLab_double MapPowerPercentageToWatts(const LibMCDriver_ScanLab_double dLaserPowerInPercent) override;
 
 	LibMCDriver_ScanLab_double MapPowerWattsToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts) override;
+
+	void SetLaserPowerPolicy(const LibMCDriver_ScanLab::eLaserPowerPolicy ePolicy) override;
+
+	LibMCDriver_ScanLab::eLaserPowerPolicy GetLaserPowerPolicy() override;
 
 	void SetPiecewiseLinearDefocusCorrectionByPower(const LibMCDriver_ScanLab_uint64 nCalibrationPointsBufferSize, const LibMCDriver_ScanLab::sDefocusCorrectionPoint* pCalibrationPointsBuffer) override;
 

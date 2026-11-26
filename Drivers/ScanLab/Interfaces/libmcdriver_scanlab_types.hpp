@@ -270,6 +270,8 @@ typedef void * LibMCDriver_ScanLab_pvoid;
 #define LIBMCDRIVER_SCANLAB_ERROR_MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE 1165 /** Minimum jump distance provided twice in profile. */
 #define LIBMCDRIVER_SCANLAB_ERROR_UNSUPPORTEDPROFILEMODIFIER 1166 /** Toolpath profile has a modifier that the driver cannot execute. */
 #define LIBMCDRIVER_SCANLAB_ERROR_MODIFIEDLASERPOWEROUTOFRANGE 1167 /** Modified laser power is outside of the calibrated laser power range. */
+#define LIBMCDRIVER_SCANLAB_ERROR_LASERPOWEROUTOFRANGE 1168 /** Laser power is outside of the calibrated laser power range. */
+#define LIBMCDRIVER_SCANLAB_ERROR_INVALIDLASERPOWERPOLICY 1169 /** Invalid laser power policy. */
 
 /*************************************************************************************************************************
  Error strings for LibMCDriver_ScanLab
@@ -452,6 +454,8 @@ inline const char * LIBMCDRIVER_SCANLAB_GETERRORSTRING (LibMCDriver_ScanLabResul
     case LIBMCDRIVER_SCANLAB_ERROR_MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE: return "Minimum jump distance provided twice in profile.";
     case LIBMCDRIVER_SCANLAB_ERROR_UNSUPPORTEDPROFILEMODIFIER: return "Toolpath profile has a modifier that the driver cannot execute.";
     case LIBMCDRIVER_SCANLAB_ERROR_MODIFIEDLASERPOWEROUTOFRANGE: return "Modified laser power is outside of the calibrated laser power range.";
+    case LIBMCDRIVER_SCANLAB_ERROR_LASERPOWEROUTOFRANGE: return "Laser power is outside of the calibrated laser power range.";
+    case LIBMCDRIVER_SCANLAB_ERROR_INVALIDLASERPOWERPOLICY: return "Invalid laser power policy.";
     default: return "unknown error";
   }
 }
@@ -479,6 +483,14 @@ namespace LibMCDriver_ScanLab {
   /*************************************************************************************************************************
    Declaration of enums
   **************************************************************************************************************************/
+  
+  /**
+  * enum class eLaserPowerPolicy - Handling of toolpath laser powers outside of the calibrated laser power range.
+  */
+  enum class eLaserPowerPolicy : LibMCDriver_ScanLab_int32 {
+    Strict = 0,
+    Clamp = 1
+  };
   
   enum class eLaserMode : LibMCDriver_ScanLab_int32 {
     CO2 = 0,
@@ -640,6 +652,7 @@ namespace LibMCDriver_ScanLab {
 } // namespace LibMCDriver_ScanLab;
 
 // define legacy C-names for enums, structs and function types
+typedef LibMCDriver_ScanLab::eLaserPowerPolicy eLibMCDriver_ScanLabLaserPowerPolicy;
 typedef LibMCDriver_ScanLab::eLaserMode eLibMCDriver_ScanLabLaserMode;
 typedef LibMCDriver_ScanLab::eLaserPort eLibMCDriver_ScanLabLaserPort;
 typedef LibMCDriver_ScanLab::eOIEOperationMode eLibMCDriver_ScanLabOIEOperationMode;

@@ -380,6 +380,8 @@ public:
 			case LIBMCDRIVER_SCANLAB_ERROR_MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE: return "MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE";
 			case LIBMCDRIVER_SCANLAB_ERROR_UNSUPPORTEDPROFILEMODIFIER: return "UNSUPPORTEDPROFILEMODIFIER";
 			case LIBMCDRIVER_SCANLAB_ERROR_MODIFIEDLASERPOWEROUTOFRANGE: return "MODIFIEDLASERPOWEROUTOFRANGE";
+			case LIBMCDRIVER_SCANLAB_ERROR_LASERPOWEROUTOFRANGE: return "LASERPOWEROUTOFRANGE";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDLASERPOWERPOLICY: return "INVALIDLASERPOWERPOLICY";
 		}
 		return "UNKNOWN";
 	}
@@ -562,6 +564,8 @@ public:
 			case LIBMCDRIVER_SCANLAB_ERROR_MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE: return "Minimum jump distance provided twice in profile.";
 			case LIBMCDRIVER_SCANLAB_ERROR_UNSUPPORTEDPROFILEMODIFIER: return "Toolpath profile has a modifier that the driver cannot execute.";
 			case LIBMCDRIVER_SCANLAB_ERROR_MODIFIEDLASERPOWEROUTOFRANGE: return "Modified laser power is outside of the calibrated laser power range.";
+			case LIBMCDRIVER_SCANLAB_ERROR_LASERPOWEROUTOFRANGE: return "Laser power is outside of the calibrated laser power range.";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDLASERPOWERPOLICY: return "Invalid laser power policy.";
 		}
 		return "unknown error";
 	}
@@ -1087,6 +1091,8 @@ public:
 	inline void SetPiecewiseLinearLaserPowerCalibration(const LibMCDriver_ScanLab_double dLaserPowerAt0Percent, const LibMCDriver_ScanLab_double dLaserPowerAt100Percent, const CInputVector<sLaserCalibrationPoint> & CalibrationPointsBuffer);
 	inline LibMCDriver_ScanLab_double MapPowerPercentageToWatts(const LibMCDriver_ScanLab_double dLaserPowerInPercent);
 	inline LibMCDriver_ScanLab_double MapPowerWattsToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts);
+	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
+	inline eLaserPowerPolicy GetLaserPowerPolicy();
 	inline void SetPiecewiseLinearDefocusCorrectionByPower(const CInputVector<sDefocusCorrectionPoint> & CalibrationPointsBuffer);
 	inline void DisableDefocusCorrectionByPower();
 	inline bool DefocusCorrectionByPowerIsEnabled();
@@ -1573,6 +1579,8 @@ public:
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearLaserPowerCalibration = nullptr;
 		pWrapperTable->m_RTCContext_MapPowerPercentageToWatts = nullptr;
 		pWrapperTable->m_RTCContext_MapPowerWattsToPercent = nullptr;
+		pWrapperTable->m_RTCContext_SetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_RTCContext_GetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower = nullptr;
 		pWrapperTable->m_RTCContext_DisableDefocusCorrectionByPower = nullptr;
 		pWrapperTable->m_RTCContext_DefocusCorrectionByPowerIsEnabled = nullptr;
@@ -3569,6 +3577,24 @@ public:
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_SetLaserPowerPolicy = (PLibMCDriver_ScanLabRTCContext_SetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_setlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_SetLaserPowerPolicy = (PLibMCDriver_ScanLabRTCContext_SetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_setlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_SetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_GetLaserPowerPolicy = (PLibMCDriver_ScanLabRTCContext_GetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_getlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_GetLaserPowerPolicy = (PLibMCDriver_ScanLabRTCContext_GetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_getlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_GetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower = (PLibMCDriver_ScanLabRTCContext_SetPiecewiseLinearDefocusCorrectionByPowerPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower");
 		#else // _WIN32
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower = (PLibMCDriver_ScanLabRTCContext_SetPiecewiseLinearDefocusCorrectionByPowerPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower");
@@ -5302,6 +5328,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_mappowerwattstopercent", (void**)&(pWrapperTable->m_RTCContext_MapPowerWattsToPercent));
 		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_MapPowerWattsToPercent == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_setlaserpowerpolicy", (void**)&(pWrapperTable->m_RTCContext_SetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_SetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_getlaserpowerpolicy", (void**)&(pWrapperTable->m_RTCContext_GetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_GetLaserPowerPolicy == nullptr) )
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower", (void**)&(pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower));
@@ -8003,6 +8037,27 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_MapPowerWattsToPercent(m_pHandle, dLaserPowerInWatts, &resultLaserPowerInPercent));
 		
 		return resultLaserPowerInPercent;
+	}
+	
+	/**
+	* CRTCContext::SetLaserPowerPolicy - Sets how toolpath laser powers outside of the calibrated laser power range are handled when adding layers. Strict fails the layer, Clamp limits the power to the calibrated range. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	void CRTCContext::SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_SetLaserPowerPolicy(m_pHandle, ePolicy));
+	}
+	
+	/**
+	* CRTCContext::GetLaserPowerPolicy - Returns how toolpath laser powers outside of the calibrated laser power range are handled when adding layers.
+	* @return Laser power policy.
+	*/
+	eLaserPowerPolicy CRTCContext::GetLaserPowerPolicy()
+	{
+		eLaserPowerPolicy resultPolicy = (eLaserPowerPolicy) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
+		
+		return resultPolicy;
 	}
 	
 	/**

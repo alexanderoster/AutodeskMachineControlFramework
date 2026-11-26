@@ -1945,6 +1945,18 @@ public:
 	virtual LibMCDriver_ScanLab_double MapPowerWattsToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts) = 0;
 
 	/**
+	* IRTCContext::SetLaserPowerPolicy - Sets how toolpath laser powers outside of the calibrated laser power range are handled when adding layers. Strict fails the layer, Clamp limits the power to the calibrated range. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	virtual void SetLaserPowerPolicy(const LibMCDriver_ScanLab::eLaserPowerPolicy ePolicy) = 0;
+
+	/**
+	* IRTCContext::GetLaserPowerPolicy - Returns how toolpath laser powers outside of the calibrated laser power range are handled when adding layers.
+	* @return Laser power policy.
+	*/
+	virtual LibMCDriver_ScanLab::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
+
+	/**
 	* IRTCContext::SetPiecewiseLinearDefocusCorrectionByPower - Sets a piecewise linear defocus correction table that maps laser power (in watts) to a defocus offset (in mm). This compensates for focus shift caused by thermal lensing at different power levels. The correction is automatically added to the Z defocus value during marking operations.
 	* @param[in] nCalibrationPointsBufferSize - Number of elements in buffer
 	* @param[in] pCalibrationPointsBuffer - Defocus correction points that map laser power to defocus offset. Power values MUST be non-negative and strictly increasing in the array. Array MUST NOT be empty.

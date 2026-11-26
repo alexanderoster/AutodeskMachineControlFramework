@@ -217,9 +217,16 @@
 		<error name="MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE" code="1165" description="Minimum jump distance provided twice in profile." />
 		<error name="UNSUPPORTEDPROFILEMODIFIER" code="1166" description="Toolpath profile has a modifier that the driver cannot execute." />
 		<error name="MODIFIEDLASERPOWEROUTOFRANGE" code="1167" description="Modified laser power is outside of the calibrated laser power range." />
+		<error name="LASERPOWEROUTOFRANGE" code="1168" description="Laser power is outside of the calibrated laser power range." />
+		<error name="INVALIDLASERPOWERPOLICY" code="1169" description="Invalid laser power policy." />
 
 	</errors>
 
+
+	<enum name="LaserPowerPolicy" description="Handling of toolpath laser powers outside of the calibrated laser power range.">
+	   <option name="Strict" value="0" />
+	   <option name="Clamp" value="1" />
+	</enum>
 
 	<enum name="LaserMode">
 	   <option name="CO2" value="0" />
@@ -1429,6 +1436,14 @@ Custom implementation
 		<method name="MapPowerWattsToPercent" description="Maps a laser power value to the laser power in percent.">
 			<param name="LaserPowerInWatts" type="double" pass="in" description="Laser Power in Watts" />
 			<param name="LaserPowerInPercent" type="double" pass="return" description="Laser Power in Percent" />
+		</method>
+
+		<method name="SetLaserPowerPolicy" description="Sets how toolpath laser powers outside of the calibrated laser power range are handled when adding layers. Strict fails the layer, Clamp limits the power to the calibrated range. Default is Clamp.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="in" description="Laser power policy." />
+		</method>
+
+		<method name="GetLaserPowerPolicy" description="Returns how toolpath laser powers outside of the calibrated laser power range are handled when adding layers.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
 		</method>
 
 		<method name="SetPiecewiseLinearDefocusCorrectionByPower" description="Sets a piecewise linear defocus correction table that maps laser power (in watts) to a defocus offset (in mm). This compensates for focus shift caused by thermal lensing at different power levels. The correction is automatically added to the Z defocus value during marking operations.">

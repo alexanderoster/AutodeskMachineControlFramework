@@ -58,6 +58,7 @@ using namespace LibMCDriver_ScanLab::Impl;
 
 #define RTCCONTEXT_MIN_LINESUBDIVISIONTHRESHOLD 0.001
 #define RTCCONTEXT_POWERRAMP_VALUETOLERANCEINWATTS 0.001
+#define RTCCONTEXT_LASERPOWERPOLICY_TOLERANCEINWATTS 0.001
 #define RTCCONTEXT_MAX_LINESUBDIVISIONTHRESHOLD 1000000.0
 
 #define RTCCONTEXT_MAXSEGMENTDELAY_ONEHOURIN100KHZ 3600UL * 100000UL
@@ -580,6 +581,7 @@ CRTCContext::CRTCContext(PRTCContextOwnerData pOwnerData, uint32_t nCardNo, bool
 		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
 
 	m_pPowerMapping = std::make_shared<CRTCPowerMapping>();
+	m_LaserPowerPolicy = eLaserPowerPolicy::Clamp;
 	m_pJumpFilter = std::make_shared<CRTCJumpFilter>();
 
 	if (pDriverEnvironment.get () == nullptr)
@@ -1819,6 +1821,35 @@ LibMCDriver_ScanLab_double CRTCContext::MapPowerWattsToPercent(const LibMCDriver
 
 	return dLaserPowerInPercent;
 
+}
+
+void CRTCContext::SetLaserPowerPolicy(const LibMCDriver_ScanLab::eLaserPowerPolicy ePolicy)
+{
+	switch (ePolicy) {
+	case eLaserPowerPolicy::Strict:
+	case eLaserPowerPolicy::Clamp:
+		break;
+	default:
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDLASERPOWERPOLICY, "invalid laser power policy: " + std::to_string((int)ePolicy));
+	}
+
+	m_LaserPowerPolicy = ePolicy;
+}
+
+LibMCDriver_ScanLab::eLaserPowerPolicy CRTCContext::GetLaserPowerPolicy()
+{
+	return m_LaserPowerPolicy;
+}
+
+void CRTCContext::checkLaserPowerIsInCalibratedRange(double dLaserPowerInWatts, const std::string& sProfileUUID)
+{
+	double d0PercentLaserPowerInWatts = m_pPowerMapping->get0PercentLaserPowerInWatts();
+	double d100PercentLaserPowerInWatts = m_pPowerMapping->get100PercentLaserPowerInWatts();
+
+	// The calibration limits themselves are valid, even after a round trip through single precision.
+	bool bIsInRange = (dLaserPowerInWatts >= d0PercentLaserPowerInWatts - RTCCONTEXT_LASERPOWERPOLICY_TOLERANCEINWATTS) && (dLaserPowerInWatts <= d100PercentLaserPowerInWatts + RTCCONTEXT_LASERPOWERPOLICY_TOLERANCEINWATTS);
+	if (!bIsInRange)
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_LASERPOWEROUTOFRANGE, "profile " + sProfileUUID + " has a laser power of " + std::to_string(dLaserPowerInWatts) + " W, outside of the calibrated range " + std::to_string(d0PercentLaserPowerInWatts) + " W - " + std::to_string(d100PercentLaserPowerInWatts) + " W");
 }
 
 
@@ -3429,6 +3460,9 @@ void CRTCContext::validateProfileModifiersOfLayer(LibMCEnv::CToolpathLayer* pLay
 
 		int64_t nLaserIndexOfProfile = (int64_t)round(pLayer->GetSegmentProfileDoubleValueDef(nSegmentIndex, "", "laserindex", 0));
 
+		if ((m_LaserPowerPolicy == eLaserPowerPolicy::Strict) && (nLaserIndexOfProfile == nCurrentLaserIndex) && pLayer->SegmentProfileHasValue(nSegmentIndex, "", "laserpower"))
+			checkLaserPowerIsInCalibratedRange(pLayer->GetSegmentProfileTypedValue(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserPower), sProfileUUID);
+
 		uint32_t nModifierCount = pLayer->GetSegmentProfileModifierCount(nSegmentIndex);
 		for (uint32_t nModifierIndex = 0; nModifierIndex < nModifierCount; nModifierIndex++) {
 			std::string sNamespace;
@@ -3450,7 +3484,7 @@ void CRTCContext::validateProfileModifiersOfLayer(LibMCEnv::CToolpathLayer* pLay
 				throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_UNSUPPORTEDPROFILEMODIFIER, "profile " + sProfileUUID + " has an unknown modification factor for " + sAttribute);
 
 			// Every modulated value lies between the min and max value of the modifier.
-			if (nLaserIndexOfProfile == nCurrentLaserIndex) {
+			if ((m_LaserPowerPolicy == eLaserPowerPolicy::Strict) && (nLaserIndexOfProfile == nCurrentLaserIndex)) {
 				double dPercent = 0.0;
 				if (!m_pPowerMapping->mapLaserPowerFromWattsToPercent(dMinValue, dPercent) || !m_pPowerMapping->mapLaserPowerFromWattsToPercent(dMaxValue, dPercent))
 					throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_MODIFIEDLASERPOWEROUTOFRANGE, "profile " + sProfileUUID + " modulates the laser power between " + std::to_string(dMinValue) + " W and " + std::to_string(dMaxValue) + " W");
@@ -3625,10 +3659,9 @@ void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordin
 			float fMarkSpeedInMMPerSecond = (float)pLayer->GetSegmentProfileTypedValue(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::Speed);
 			float fPowerInWatts = (float)pLayer->GetSegmentProfileTypedValue(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserPower);
 			
+			// Out of range powers are clamped. With the Strict laser power policy, validateProfileModifiersOfLayer has rejected them already.
 			double dPowerInPercent = 0.0;
-			if (!m_pPowerMapping->mapLaserPowerFromWattsToPercent((double)fPowerInWatts, dPowerInPercent)) {
-				// TODO: Throw exception?
-			}
+			m_pPowerMapping->mapLaserPowerFromWattsToPercent((double)fPowerInWatts, dPowerInPercent);
 				
 			float fLaserFocus = (float)pLayer->GetSegmentProfileTypedValue(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserFocus);
 			double dPreSegmentDelay = (float)pLayer->GetSegmentProfileTypedValueDef(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::PreSegmentDelay, 0.0);
