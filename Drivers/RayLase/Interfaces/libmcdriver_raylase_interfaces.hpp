@@ -639,6 +639,18 @@ public:
 	virtual void ClearAllPartSuppressions() = 0;
 
 	/**
+	* IRaylaseCard::SetLaserPowerPolicy - Sets how toolpath laser powers outside of the range between 0 and the maximum laser power are handled by lists that are created afterwards. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	virtual void SetLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy) = 0;
+
+	/**
+	* IRaylaseCard::GetLaserPowerPolicy - Returns how toolpath laser powers outside of the range between 0 and the maximum laser power are handled.
+	* @return Laser power policy.
+	*/
+	virtual LibMCDriver_Raylase::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
+
+	/**
 	* IRaylaseCard::RemovePartSuppression - Removes a part suppression that was added before. Does nothing if part suppression does not exist.
 	* @param[in] sPartUUID - UUID of a part
 	*/

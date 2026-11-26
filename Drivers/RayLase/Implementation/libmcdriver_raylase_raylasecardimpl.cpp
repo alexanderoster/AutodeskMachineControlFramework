@@ -60,6 +60,7 @@ CRaylaseCardImpl::CRaylaseCardImpl(PRaylaseSDK pSDK, const std::string& sCardNam
         m_pDriverEnvironment (pDriverEnvironment), 
         m_pWorkingDirectory (pWorkingDirectory),
         m_dMaxLaserPowerInWatts (dMaxLaserPowerInWatts),
+        m_LaserPowerPolicy (LibMCDriver_Raylase::eLaserPowerPolicy::Clamp),
         m_nAssignedLaserIndex (0)
 
 {
@@ -322,6 +323,24 @@ void CRaylaseCardImpl::clearAllPartSuppressions()
     m_PartSuppressions.clear();
 }
 
+void CRaylaseCardImpl::setLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy)
+{
+    switch (ePolicy) {
+    case LibMCDriver_Raylase::eLaserPowerPolicy::Strict:
+    case LibMCDriver_Raylase::eLaserPowerPolicy::Clamp:
+        break;
+    default:
+        throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDLASERPOWERPOLICY, "invalid laser power policy: " + std::to_string((int)ePolicy));
+    }
+
+    m_LaserPowerPolicy = ePolicy;
+}
+
+LibMCDriver_Raylase::eLaserPowerPolicy CRaylaseCardImpl::getLaserPowerPolicy()
+{
+    return m_LaserPowerPolicy;
+}
+
 void CRaylaseCardImpl::removePartSuppression(const std::string& sPartUUID)
 {
     auto pUtils = m_pDriverEnvironment->CreateCryptoContext();
@@ -349,7 +368,7 @@ LibMCEnv::PDriverEnvironment CRaylaseCardImpl::getDriverEnvironment()
 
 PRaylaseCardList CRaylaseCardImpl::createNewList()
 {
-    return std::make_shared<CRaylaseCardList>(m_pSDK, m_Handle, m_dMaxLaserPowerInWatts, m_pCoordinateTransform, m_PartSuppressions, m_pNLightDriverImpl, m_pIOCycleMapping);
+    return std::make_shared<CRaylaseCardList>(m_pSDK, m_Handle, m_dMaxLaserPowerInWatts, m_LaserPowerPolicy, m_pCoordinateTransform, m_PartSuppressions, m_pNLightDriverImpl, m_pIOCycleMapping);
 }
 
 void CRaylaseCardImpl::abortListExecution()

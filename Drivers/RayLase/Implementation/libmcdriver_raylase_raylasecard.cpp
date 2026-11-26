@@ -161,6 +161,16 @@ void CRaylaseCard::ClearAllPartSuppressions()
 
 }
 
+void CRaylaseCard::SetLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy)
+{
+    m_pRaylaseCardImpl->setLaserPowerPolicy(ePolicy);
+}
+
+LibMCDriver_Raylase::eLaserPowerPolicy CRaylaseCard::GetLaserPowerPolicy()
+{
+    return m_pRaylaseCardImpl->getLaserPowerPolicy();
+}
+
 void CRaylaseCard::RemovePartSuppression(const std::string& sPartUUID)
 {
     m_pRaylaseCardImpl->removePartSuppression(sPartUUID);

@@ -561,6 +561,24 @@ typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetPartSuppr
 typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_ClearAllPartSuppressionsPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard);
 
 /**
+* Sets how toolpath laser powers outside of the range between 0 and the maximum laser power are handled by lists that are created afterwards. Default is Clamp.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how toolpath laser powers outside of the range between 0 and the maximum laser power are handled.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy * pPolicy);
+
+/**
 * Removes a part suppression that was added before. Does nothing if part suppression does not exist.
 *
 * @param[in] pRaylaseCard - RaylaseCard instance.
@@ -870,6 +888,8 @@ typedef struct {
 	PLibMCDriver_RaylaseRaylaseCard_AddPartSuppressionPtr m_RaylaseCard_AddPartSuppression;
 	PLibMCDriver_RaylaseRaylaseCard_GetPartSuppressionModePtr m_RaylaseCard_GetPartSuppressionMode;
 	PLibMCDriver_RaylaseRaylaseCard_ClearAllPartSuppressionsPtr m_RaylaseCard_ClearAllPartSuppressions;
+	PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr m_RaylaseCard_SetLaserPowerPolicy;
+	PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr m_RaylaseCard_GetLaserPowerPolicy;
 	PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr m_RaylaseCard_RemovePartSuppression;
 	PLibMCDriver_RaylaseRaylaseCard_DrawLayerWithCallbackPtr m_RaylaseCard_DrawLayerWithCallback;
 	PLibMCDriver_RaylaseRaylaseCard_DrawLayerPtr m_RaylaseCard_DrawLayer;

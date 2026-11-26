@@ -1545,6 +1545,56 @@ LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_clearallpartsuppressio
 	}
 }
 
+LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_setlaserpowerpolicy(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, eLibMCDriver_RaylaseLaserPowerPolicy ePolicy)
+{
+	IBase* pIBaseClass = (IBase *)pRaylaseCard;
+
+	try {
+		IRaylaseCard* pIRaylaseCard = dynamic_cast<IRaylaseCard*>(pIBaseClass);
+		if (!pIRaylaseCard)
+			throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDCAST);
+		
+		pIRaylaseCard->SetLaserPowerPolicy(ePolicy);
+
+		return LIBMCDRIVER_RAYLASE_SUCCESS;
+	}
+	catch (ELibMCDriver_RaylaseInterfaceException & Exception) {
+		return handleLibMCDriver_RaylaseException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_getlaserpowerpolicy(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, eLibMCDriver_RaylaseLaserPowerPolicy * pPolicy)
+{
+	IBase* pIBaseClass = (IBase *)pRaylaseCard;
+
+	try {
+		if (pPolicy == nullptr)
+			throw ELibMCDriver_RaylaseInterfaceException (LIBMCDRIVER_RAYLASE_ERROR_INVALIDPARAM);
+		IRaylaseCard* pIRaylaseCard = dynamic_cast<IRaylaseCard*>(pIBaseClass);
+		if (!pIRaylaseCard)
+			throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDCAST);
+		
+		*pPolicy = pIRaylaseCard->GetLaserPowerPolicy();
+
+		return LIBMCDRIVER_RAYLASE_SUCCESS;
+	}
+	catch (ELibMCDriver_RaylaseInterfaceException & Exception) {
+		return handleLibMCDriver_RaylaseException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_removepartsuppression(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, const char * pPartUUID)
 {
 	IBase* pIBaseClass = (IBase *)pRaylaseCard;
@@ -2135,6 +2185,10 @@ LibMCDriver_RaylaseResult LibMCDriver_Raylase::Impl::LibMCDriver_Raylase_GetProc
 		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_getpartsuppressionmode;
 	if (sProcName == "libmcdriver_raylase_raylasecard_clearallpartsuppressions") 
 		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_clearallpartsuppressions;
+	if (sProcName == "libmcdriver_raylase_raylasecard_setlaserpowerpolicy") 
+		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_setlaserpowerpolicy;
+	if (sProcName == "libmcdriver_raylase_raylasecard_getlaserpowerpolicy") 
+		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_getlaserpowerpolicy;
 	if (sProcName == "libmcdriver_raylase_raylasecard_removepartsuppression") 
 		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_removepartsuppression;
 	if (sProcName == "libmcdriver_raylase_raylasecard_drawlayerwithcallback") 

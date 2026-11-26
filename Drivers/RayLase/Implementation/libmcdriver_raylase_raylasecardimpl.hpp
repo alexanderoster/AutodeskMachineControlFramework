@@ -75,6 +75,7 @@ private:
 	uint32_t m_nAssignedLaserIndex;
 
 	double m_dMaxLaserPowerInWatts;
+	LibMCDriver_Raylase::eLaserPowerPolicy m_LaserPowerPolicy;
 
 	rlHandle m_Handle;
 	bool m_bSimulationMode;
@@ -126,6 +127,10 @@ public:
 	void addPartSuppression(const std::string& sPartUUID, const LibMCDriver_Raylase::ePartSuppressionMode eSuppressionMode);
 
 	void clearAllPartSuppressions();
+
+	void setLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy);
+
+	LibMCDriver_Raylase::eLaserPowerPolicy getLaserPowerPolicy();
 
 	void removePartSuppression(const std::string& sPartUUID);
 

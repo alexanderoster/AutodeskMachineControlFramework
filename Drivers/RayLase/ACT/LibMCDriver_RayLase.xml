@@ -99,6 +99,8 @@
 		<error name="IOCYCLEALREADYEXISTS" code="1048" description="IO Cycle already exists" />
 		<error name="IOCYCLENOTFOUND" code="1049" description="IO Cycle not found" />
 		<error name="INVALIDIOPORT" code="1050" description="Invalid IO Port" />
+		<error name="LASERPOWEROUTOFRANGE" code="1051" description="Laser power is outside of the range between 0 and the maximum laser power." />
+		<error name="INVALIDLASERPOWERPOLICY" code="1052" description="Invalid laser power policy." />
 		
 		
 		
@@ -124,6 +126,11 @@
 	   <option name="DontSuppress" value="0" description="Part is exposed with full power." />
 	   <option name="SkipPart" value="1" description="Part is skipped and not exposed at all." />
 	   <option name="NoPower" value="2" description="Part is exposed with a power of 0 Watts." />
+	</enum>
+
+	<enum name="LaserPowerPolicy" description="Handling of toolpath laser powers outside of the range between 0 and the maximum laser power.">
+	   <option name="Strict" value="0" description="The layer fails." />
+	   <option name="Clamp" value="1" description="The power is limited to the range." />
 	</enum>
 
 <!--
@@ -403,6 +410,14 @@ Custom implementation
 		</method>
 
 		<method name="ClearAllPartSuppressions" description="Clears all part suppressions that have been set before.">
+		</method>
+
+		<method name="SetLaserPowerPolicy" description="Sets how toolpath laser powers outside of the range between 0 and the maximum laser power are handled by lists that are created afterwards. Default is Clamp.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="in" description="Laser power policy." />
+		</method>
+
+		<method name="GetLaserPowerPolicy" description="Returns how toolpath laser powers outside of the range between 0 and the maximum laser power are handled.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
 		</method>
 		
 		<method name="RemovePartSuppression" description="Removes a part suppression that was added before. Does nothing if part suppression does not exist.">

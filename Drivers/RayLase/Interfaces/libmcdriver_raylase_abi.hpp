@@ -574,6 +574,24 @@ LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_rayla
 LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_clearallpartsuppressions(LibMCDriver_Raylase_RaylaseCard pRaylaseCard);
 
 /**
+* Sets how toolpath laser powers outside of the range between 0 and the maximum laser power are handled by lists that are created afterwards. Default is Clamp.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_setlaserpowerpolicy(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how toolpath laser powers outside of the range between 0 and the maximum laser power are handled.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_getlaserpowerpolicy(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy * pPolicy);
+
+/**
 * Removes a part suppression that was added before. Does nothing if part suppression does not exist.
 *
 * @param[in] pRaylaseCard - RaylaseCard instance.

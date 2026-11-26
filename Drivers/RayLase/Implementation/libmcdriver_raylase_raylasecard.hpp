@@ -110,6 +110,10 @@ public:
 
 	void ClearAllPartSuppressions() override;
 
+	void SetLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy) override;
+
+	LibMCDriver_Raylase::eLaserPowerPolicy GetLaserPowerPolicy() override;
+
 	void RemovePartSuppression(const std::string& sPartUUID) override;
 
 	LibMCDriver_Raylase::ePartSuppressionMode GetPartSuppressionMode(const std::string& sPartUUID) override;

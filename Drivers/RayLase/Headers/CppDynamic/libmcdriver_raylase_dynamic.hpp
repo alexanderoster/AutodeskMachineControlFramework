@@ -240,6 +240,8 @@ public:
 			case LIBMCDRIVER_RAYLASE_ERROR_IOCYCLEALREADYEXISTS: return "IOCYCLEALREADYEXISTS";
 			case LIBMCDRIVER_RAYLASE_ERROR_IOCYCLENOTFOUND: return "IOCYCLENOTFOUND";
 			case LIBMCDRIVER_RAYLASE_ERROR_INVALIDIOPORT: return "INVALIDIOPORT";
+			case LIBMCDRIVER_RAYLASE_ERROR_LASERPOWEROUTOFRANGE: return "LASERPOWEROUTOFRANGE";
+			case LIBMCDRIVER_RAYLASE_ERROR_INVALIDLASERPOWERPOLICY: return "INVALIDLASERPOWERPOLICY";
 		}
 		return "UNKNOWN";
 	}
@@ -306,6 +308,8 @@ public:
 			case LIBMCDRIVER_RAYLASE_ERROR_IOCYCLEALREADYEXISTS: return "IO Cycle already exists";
 			case LIBMCDRIVER_RAYLASE_ERROR_IOCYCLENOTFOUND: return "IO Cycle not found";
 			case LIBMCDRIVER_RAYLASE_ERROR_INVALIDIOPORT: return "Invalid IO Port";
+			case LIBMCDRIVER_RAYLASE_ERROR_LASERPOWEROUTOFRANGE: return "Laser power is outside of the range between 0 and the maximum laser power.";
+			case LIBMCDRIVER_RAYLASE_ERROR_INVALIDLASERPOWERPOLICY: return "Invalid laser power policy.";
 		}
 		return "unknown error";
 	}
@@ -625,6 +629,8 @@ public:
 	inline void AddPartSuppression(const std::string & sPartUUID, const ePartSuppressionMode eSuppressionMode);
 	inline ePartSuppressionMode GetPartSuppressionMode(const std::string & sPartUUID);
 	inline void ClearAllPartSuppressions();
+	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
+	inline eLaserPowerPolicy GetLaserPowerPolicy();
 	inline void RemovePartSuppression(const std::string & sPartUUID);
 	inline void DrawLayerWithCallback(const std::string & sStreamUUID, const LibMCDriver_Raylase_uint32 nLayerIndex, const ExposureCancellationCallback pCancellationCallback, const LibMCDriver_Raylase_pvoid pUserData);
 	inline void DrawLayer(const std::string & sStreamUUID, const LibMCDriver_Raylase_uint32 nLayerIndex, const LibMCDriver_Raylase_uint32 nScanningTimeoutInMS);
@@ -835,6 +841,8 @@ public:
 		pWrapperTable->m_RaylaseCard_AddPartSuppression = nullptr;
 		pWrapperTable->m_RaylaseCard_GetPartSuppressionMode = nullptr;
 		pWrapperTable->m_RaylaseCard_ClearAllPartSuppressions = nullptr;
+		pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_RaylaseCard_RemovePartSuppression = nullptr;
 		pWrapperTable->m_RaylaseCard_DrawLayerWithCallback = nullptr;
 		pWrapperTable->m_RaylaseCard_DrawLayer = nullptr;
@@ -1387,6 +1395,24 @@ public:
 			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy = (PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_raylase_raylasecard_setlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy = (PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_raylase_raylasecard_setlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy = (PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_raylase_raylasecard_getlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy = (PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_raylase_raylasecard_getlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_RaylaseCard_RemovePartSuppression = (PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr) GetProcAddress(hLibrary, "libmcdriver_raylase_raylasecard_removepartsuppression");
 		#else // _WIN32
 		pWrapperTable->m_RaylaseCard_RemovePartSuppression = (PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr) dlsym(hLibrary, "libmcdriver_raylase_raylasecard_removepartsuppression");
@@ -1828,6 +1854,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_clearallpartsuppressions", (void**)&(pWrapperTable->m_RaylaseCard_ClearAllPartSuppressions));
 		if ( (eLookupError != 0) || (pWrapperTable->m_RaylaseCard_ClearAllPartSuppressions == nullptr) )
+			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_setlaserpowerpolicy", (void**)&(pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_getlaserpowerpolicy", (void**)&(pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy == nullptr) )
 			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_removepartsuppression", (void**)&(pWrapperTable->m_RaylaseCard_RemovePartSuppression));
@@ -2533,6 +2567,27 @@ public:
 	void CRaylaseCard::ClearAllPartSuppressions()
 	{
 		CheckError(m_pWrapper->m_WrapperTable.m_RaylaseCard_ClearAllPartSuppressions(m_pHandle));
+	}
+	
+	/**
+	* CRaylaseCard::SetLaserPowerPolicy - Sets how toolpath laser powers outside of the range between 0 and the maximum laser power are handled by lists that are created afterwards. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	void CRaylaseCard::SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RaylaseCard_SetLaserPowerPolicy(m_pHandle, ePolicy));
+	}
+	
+	/**
+	* CRaylaseCard::GetLaserPowerPolicy - Returns how toolpath laser powers outside of the range between 0 and the maximum laser power are handled.
+	* @return Laser power policy.
+	*/
+	eLaserPowerPolicy CRaylaseCard::GetLaserPowerPolicy()
+	{
+		eLaserPowerPolicy resultPolicy = (eLaserPowerPolicy) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_RaylaseCard_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
+		
+		return resultPolicy;
 	}
 	
 	/**

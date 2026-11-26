@@ -35,6 +35,8 @@ Abstract: This is a stub class definition of CRaylaseCard
 #include "libmcdriver_raylase_interfaceexception.hpp"
 #include <cmath>
 
+#define RAYLASE_LASERPOWERPOLICY_TOLERANCE 1.0E-6
+
 using namespace LibMCDriver_Raylase::Impl;
 
 CRaylaseCoordinateTransform::CRaylaseCoordinateTransform()
@@ -87,11 +89,12 @@ void CRaylaseCoordinateTransform::applyTransform(double& dX, double& dY)
 }
 
 
-CRaylaseCardList::CRaylaseCardList(PRaylaseSDK pSDK, rlHandle cardHandle, double dMaxLaserPowerInWatts, PRaylaseCoordinateTransform pCoordinateTransform, const std::map<std::string, ePartSuppressionMode>& partSuppressions, PNLightDriverImpl pNLightBoardImpl, PRaylaseCardIOCycleMapping pIOCycleMapping)
+CRaylaseCardList::CRaylaseCardList(PRaylaseSDK pSDK, rlHandle cardHandle, double dMaxLaserPowerInWatts, LibMCDriver_Raylase::eLaserPowerPolicy laserPowerPolicy, PRaylaseCoordinateTransform pCoordinateTransform, const std::map<std::string, ePartSuppressionMode>& partSuppressions, PNLightDriverImpl pNLightBoardImpl, PRaylaseCardIOCycleMapping pIOCycleMapping)
     : m_pSDK(pSDK), 
     m_ListHandle(0), 
     m_CardHandle(cardHandle), 
     m_dMaxLaserPowerInWatts_Mode0(dMaxLaserPowerInWatts),
+    m_LaserPowerPolicy(laserPowerPolicy),
     m_nListIDOnCard (RAYLASE_LISTONCARDNOTSET),
     m_pCoordinateTransform (pCoordinateTransform),
     m_PartSuppressions (partSuppressions),
@@ -139,6 +142,12 @@ void CRaylaseCardList::appendPowerInWatts(double dPowerInWatts, uint32_t nLaserM
 
     double dPowerFactor = (dPowerInWatts / dMaxPower);
     //std::cout << "appending power: " << dPowerFactor << std::endl;
+
+    if (!std::isfinite(dPowerFactor))
+        throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDLASERPOWER, "invalid laser power: " + std::to_string(dPowerInWatts) + " W");
+
+    if ((m_LaserPowerPolicy == LibMCDriver_Raylase::eLaserPowerPolicy::Strict) && ((dPowerFactor < -RAYLASE_LASERPOWERPOLICY_TOLERANCE) || (dPowerFactor > 1.0 + RAYLASE_LASERPOWERPOLICY_TOLERANCE)))
+        throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_LASERPOWEROUTOFRANGE, "laser power of " + std::to_string(dPowerInWatts) + " W is outside of the range 0 W - " + std::to_string(dMaxPower) + " W of laser mode " + std::to_string(nLaserMode));
 
     int32_t nPowerInUnits = (int32_t)(dPowerFactor * 65535.0);
     if (nPowerInUnits < 0)
