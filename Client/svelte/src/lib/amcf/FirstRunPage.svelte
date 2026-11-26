@@ -247,7 +247,10 @@
 						<div class="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
 							<TriangleAlert class="h-5 w-5 text-amber-500" /> This machine can not be set up yet
 						</div>
-						{#if info.unavailableReason === 'nosetupcode'}
+						{#if info.unavailableReason === 'localonly'}
+							<p>No user account exists yet. The administrator account can only be created on the machine itself.</p>
+							<p class="text-gray-500 dark:text-gray-400">Open this page in the browser on the machine's own screen to continue.</p>
+						{:else if info.unavailableReason === 'nosetupcode'}
 							<p>No user account exists, and no setup code is configured for this machine.</p>
 							<p class="text-gray-500 dark:text-gray-400">Ask the machine builder to set <code class="px-1 rounded bg-gray-100 dark:bg-zinc-800">&lt;firstrun setupcode="..."/&gt;</code> in <code class="px-1 rounded bg-gray-100 dark:bg-zinc-800">amc_server.xml</code>.</p>
 						{:else}

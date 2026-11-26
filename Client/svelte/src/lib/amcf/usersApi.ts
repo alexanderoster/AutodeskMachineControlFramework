@@ -59,7 +59,7 @@ export interface UsersMeta {
 export interface FirstRunInfo {
 	firstRun: boolean;
 	available: boolean;
-	/** Why the setup is not available: 'noadminrole', 'nosetupcode' or '' */
+	/** Why the setup is not available: 'noadminrole', 'nosetupcode', 'localonly' or '' */
 	unavailableReason: string;
 	setupCodeRequired: boolean;
 	/** 'server': fixed code from amc_server.xml, 'generated': printed to the server console */
