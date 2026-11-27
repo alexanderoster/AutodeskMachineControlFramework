@@ -113,6 +113,7 @@ namespace Impl {
 
 		uint32_t m_nLaserIndex;
 		double m_dMaxPowerInWatts;
+		eLaserPowerPolicy m_LaserPowerPolicy;
 		bool m_bFastMode;
 		double m_dTimeScale;
 		eOutOfViewportPolicy m_OutOfViewportPolicy;
@@ -166,6 +167,9 @@ namespace Impl {
 
 		void setMaxPowerInWatts(double dMaxPowerInWatts);
 		double getMaxPowerInWatts();
+
+		void setLaserPowerPolicy(eLaserPowerPolicy policy);
+		eLaserPowerPolicy getLaserPowerPolicy();
 
 		void setFastMode(bool bFastMode);
 		bool isFastMode();

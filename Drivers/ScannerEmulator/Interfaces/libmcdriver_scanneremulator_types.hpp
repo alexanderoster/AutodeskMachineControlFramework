@@ -245,6 +245,11 @@ namespace LibMCDriver_ScannerEmulator {
     Warn = 2
   };
   
+  enum class eLaserPowerPolicy : LibMCDriver_ScannerEmulator_int32 {
+    Strict = 0,
+    Clamp = 1
+  };
+  
   enum class eScannerState : LibMCDriver_ScannerEmulator_int32 {
     Idle = 0,
     Busy = 1,
@@ -282,6 +287,7 @@ namespace LibMCDriver_ScannerEmulator {
 // define legacy C-names for enums, structs and function types
 typedef LibMCDriver_ScannerEmulator::eSkywritingMode eLibMCDriver_ScannerEmulatorSkywritingMode;
 typedef LibMCDriver_ScannerEmulator::eOutOfViewportPolicy eLibMCDriver_ScannerEmulatorOutOfViewportPolicy;
+typedef LibMCDriver_ScannerEmulator::eLaserPowerPolicy eLibMCDriver_ScannerEmulatorLaserPowerPolicy;
 typedef LibMCDriver_ScannerEmulator::eScannerState eLibMCDriver_ScannerEmulatorScannerState;
 typedef LibMCDriver_ScannerEmulator::eFaultType eLibMCDriver_ScannerEmulatorFaultType;
 typedef LibMCDriver_ScannerEmulator::eFaultPersistence eLibMCDriver_ScannerEmulatorFaultPersistence;

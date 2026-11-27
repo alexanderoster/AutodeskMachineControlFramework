@@ -503,7 +503,7 @@ public:
 	virtual LibMCDriver_ScannerEmulator_uint32 GetLaserIndex() = 0;
 
 	/**
-	* IScanner::SetMaxLaserPower - Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it.
+	* IScanner::SetMaxLaserPower - Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it. Powers outside of 0 to 100 percent are handled by the laser power policy.
 	* @param[in] dMaxPowerInWatts - Maximum laser power in Watts. MUST be positive.
 	*/
 	virtual void SetMaxLaserPower(const LibMCDriver_ScannerEmulator_double dMaxPowerInWatts) = 0;
@@ -513,6 +513,18 @@ public:
 	* @return Maximum laser power in Watts.
 	*/
 	virtual LibMCDriver_ScannerEmulator_double GetMaxLaserPower() = 0;
+
+	/**
+	* IScanner::SetLaserPowerPolicy - Sets how toolpath powers outside of 0 to 100 percent are handled. Strict fails the layer, Clamp limits them to the range, as a scanner card does. Default is Strict.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	virtual void SetLaserPowerPolicy(const LibMCDriver_ScannerEmulator::eLaserPowerPolicy ePolicy) = 0;
+
+	/**
+	* IScanner::GetLaserPowerPolicy - Returns how toolpath powers outside of 0 to 100 percent are handled.
+	* @return Laser power policy.
+	*/
+	virtual LibMCDriver_ScannerEmulator::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
 
 	/**
 	* IScanner::SetFastMode - Sets the fast mode. Fails while the scanner is busy.

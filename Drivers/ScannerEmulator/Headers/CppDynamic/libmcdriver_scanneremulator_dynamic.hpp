@@ -553,6 +553,8 @@ public:
 	inline LibMCDriver_ScannerEmulator_uint32 GetLaserIndex();
 	inline void SetMaxLaserPower(const LibMCDriver_ScannerEmulator_double dMaxPowerInWatts);
 	inline LibMCDriver_ScannerEmulator_double GetMaxLaserPower();
+	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
+	inline eLaserPowerPolicy GetLaserPowerPolicy();
 	inline void SetFastMode(const bool bFastMode);
 	inline bool IsFastMode();
 	inline void SetTimeScale(const LibMCDriver_ScannerEmulator_double dTimeScale);
@@ -823,6 +825,8 @@ public:
 		pWrapperTable->m_Scanner_GetLaserIndex = nullptr;
 		pWrapperTable->m_Scanner_SetMaxLaserPower = nullptr;
 		pWrapperTable->m_Scanner_GetMaxLaserPower = nullptr;
+		pWrapperTable->m_Scanner_SetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_Scanner_GetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_Scanner_SetFastMode = nullptr;
 		pWrapperTable->m_Scanner_IsFastMode = nullptr;
 		pWrapperTable->m_Scanner_SetTimeScale = nullptr;
@@ -1216,6 +1220,24 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_Scanner_GetMaxLaserPower == nullptr)
+			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Scanner_SetLaserPowerPolicy = (PLibMCDriver_ScannerEmulatorScanner_SetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanneremulator_scanner_setlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_Scanner_SetLaserPowerPolicy = (PLibMCDriver_ScannerEmulatorScanner_SetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanneremulator_scanner_setlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Scanner_SetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Scanner_GetLaserPowerPolicy = (PLibMCDriver_ScannerEmulatorScanner_GetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanneremulator_scanner_getlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_Scanner_GetLaserPowerPolicy = (PLibMCDriver_ScannerEmulatorScanner_GetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanneremulator_scanner_getlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Scanner_GetLaserPowerPolicy == nullptr)
 			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -2183,6 +2205,14 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_GetMaxLaserPower == nullptr) )
 			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdriver_scanneremulator_scanner_setlaserpowerpolicy", (void**)&(pWrapperTable->m_Scanner_SetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_SetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanneremulator_scanner_getlaserpowerpolicy", (void**)&(pWrapperTable->m_Scanner_GetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_GetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdriver_scanneremulator_scanner_setfastmode", (void**)&(pWrapperTable->m_Scanner_SetFastMode));
 		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_SetFastMode == nullptr) )
 			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -2891,7 +2921,7 @@ public:
 	}
 	
 	/**
-	* CScanner::SetMaxLaserPower - Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it.
+	* CScanner::SetMaxLaserPower - Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it. Powers outside of 0 to 100 percent are handled by the laser power policy.
 	* @param[in] dMaxPowerInWatts - Maximum laser power in Watts. MUST be positive.
 	*/
 	void CScanner::SetMaxLaserPower(const LibMCDriver_ScannerEmulator_double dMaxPowerInWatts)
@@ -2909,6 +2939,27 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_Scanner_GetMaxLaserPower(m_pHandle, &resultMaxPowerInWatts));
 		
 		return resultMaxPowerInWatts;
+	}
+	
+	/**
+	* CScanner::SetLaserPowerPolicy - Sets how toolpath powers outside of 0 to 100 percent are handled. Strict fails the layer, Clamp limits them to the range, as a scanner card does. Default is Strict.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	void CScanner::SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_Scanner_SetLaserPowerPolicy(m_pHandle, ePolicy));
+	}
+	
+	/**
+	* CScanner::GetLaserPowerPolicy - Returns how toolpath powers outside of 0 to 100 percent are handled.
+	* @return Laser power policy.
+	*/
+	eLaserPowerPolicy CScanner::GetLaserPowerPolicy()
+	{
+		eLaserPowerPolicy resultPolicy = (eLaserPowerPolicy) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Scanner_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
+		
+		return resultPolicy;
 	}
 	
 	/**

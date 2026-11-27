@@ -311,7 +311,7 @@ typedef LibMCDriver_ScannerEmulatorResult (*PLibMCDriver_ScannerEmulatorScanner_
 typedef LibMCDriver_ScannerEmulatorResult (*PLibMCDriver_ScannerEmulatorScanner_GetLaserIndexPtr) (LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator_uint32 * pLaserIndex);
 
 /**
-* Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it.
+* Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it. Powers outside of 0 to 100 percent are handled by the laser power policy.
 *
 * @param[in] pScanner - Scanner instance.
 * @param[in] dMaxPowerInWatts - Maximum laser power in Watts. MUST be positive.
@@ -327,6 +327,24 @@ typedef LibMCDriver_ScannerEmulatorResult (*PLibMCDriver_ScannerEmulatorScanner_
 * @return error code or 0 (success)
 */
 typedef LibMCDriver_ScannerEmulatorResult (*PLibMCDriver_ScannerEmulatorScanner_GetMaxLaserPowerPtr) (LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator_double * pMaxPowerInWatts);
+
+/**
+* Sets how toolpath powers outside of 0 to 100 percent are handled. Strict fails the layer, Clamp limits them to the range, as a scanner card does. Default is Strict.
+*
+* @param[in] pScanner - Scanner instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScannerEmulatorResult (*PLibMCDriver_ScannerEmulatorScanner_SetLaserPowerPolicyPtr) (LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how toolpath powers outside of 0 to 100 percent are handled.
+*
+* @param[in] pScanner - Scanner instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScannerEmulatorResult (*PLibMCDriver_ScannerEmulatorScanner_GetLaserPowerPolicyPtr) (LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator::eLaserPowerPolicy * pPolicy);
 
 /**
 * Sets the fast mode. Fails while the scanner is busy.
@@ -1295,6 +1313,8 @@ typedef struct {
 	PLibMCDriver_ScannerEmulatorScanner_GetLaserIndexPtr m_Scanner_GetLaserIndex;
 	PLibMCDriver_ScannerEmulatorScanner_SetMaxLaserPowerPtr m_Scanner_SetMaxLaserPower;
 	PLibMCDriver_ScannerEmulatorScanner_GetMaxLaserPowerPtr m_Scanner_GetMaxLaserPower;
+	PLibMCDriver_ScannerEmulatorScanner_SetLaserPowerPolicyPtr m_Scanner_SetLaserPowerPolicy;
+	PLibMCDriver_ScannerEmulatorScanner_GetLaserPowerPolicyPtr m_Scanner_GetLaserPowerPolicy;
 	PLibMCDriver_ScannerEmulatorScanner_SetFastModePtr m_Scanner_SetFastMode;
 	PLibMCDriver_ScannerEmulatorScanner_IsFastModePtr m_Scanner_IsFastMode;
 	PLibMCDriver_ScannerEmulatorScanner_SetTimeScalePtr m_Scanner_SetTimeScale;

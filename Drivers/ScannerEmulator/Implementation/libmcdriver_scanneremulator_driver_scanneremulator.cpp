@@ -221,12 +221,12 @@ CDriver_ScannerEmulator::~CDriver_ScannerEmulator()
 
 PScannerInstance CDriver_ScannerEmulator::parseScannerConfiguration(LibMCEnv::CXMLDocumentNode* pScannerNode)
 {
-	CScannerEmulatorConfigurationNode scannerNode(pScannerNode, "scanner", { "name", "x1", "y1", "x2", "y2", "unitsinmm", "laserindex", "fastmode", "timescale", "outofviewport", "maxpower" });
+	CScannerEmulatorConfigurationNode scannerNode(pScannerNode, "scanner", { "name", "x1", "y1", "x2", "y2", "unitsinmm", "laserindex", "fastmode", "timescale", "outofviewport", "maxpower", "laserpowerpolicy" });
 
 	std::string sScannerName = scannerNode.getString("name", true, "");
 	std::string sContext = "scanner " + sScannerName;
 
-	CScannerEmulatorConfigurationNode namedScannerNode(pScannerNode, sContext, { "name", "x1", "y1", "x2", "y2", "unitsinmm", "laserindex", "fastmode", "timescale", "outofviewport", "maxpower" });
+	CScannerEmulatorConfigurationNode namedScannerNode(pScannerNode, sContext, { "name", "x1", "y1", "x2", "y2", "unitsinmm", "laserindex", "fastmode", "timescale", "outofviewport", "maxpower", "laserpowerpolicy" });
 
 	sEmulatorViewport viewport;
 	viewport.m_dX1 = namedScannerNode.getDouble("x1", true, 0.0);
@@ -251,6 +251,14 @@ PScannerInstance CDriver_ScannerEmulator::parseScannerConfiguration(LibMCEnv::CX
 		pInstance->setOutOfViewportPolicy(eOutOfViewportPolicy::Warn);
 	else
 		throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDCONFIGURATION, sContext + ": invalid value of attribute outofviewport: '" + sOutOfViewportPolicy + "'");
+
+	std::string sLaserPowerPolicy = namedScannerNode.getString("laserpowerpolicy", false, "strict");
+	if (sLaserPowerPolicy == "strict")
+		pInstance->setLaserPowerPolicy(eLaserPowerPolicy::Strict);
+	else if (sLaserPowerPolicy == "clamp")
+		pInstance->setLaserPowerPolicy(eLaserPowerPolicy::Clamp);
+	else
+		throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDCONFIGURATION, sContext + ": invalid value of attribute laserpowerpolicy: '" + sLaserPowerPolicy + "'");
 
 	std::set<std::string> foundChildren;
 	auto pChildren = pScannerNode->GetChildren();

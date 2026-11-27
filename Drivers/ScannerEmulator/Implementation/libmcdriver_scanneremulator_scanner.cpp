@@ -127,6 +127,7 @@ void CScanner::buildLayerCommandList(CScannerInstance* pInstance, LibMCEnv::CToo
 	uint32_t nScannerLaserIndex = pInstance->getLaserIndex();
 	double dUnitsInMM = pInstance->getUnitsInMM();
 	double dMaxPowerInWatts = pInstance->getMaxPowerInWatts();
+	eLaserPowerPolicy laserPowerPolicy = pInstance->getLaserPowerPolicy();
 	sEmulatorSettings defaults = pInstance->getDefaultSettings();
 
 	bool bHasCurrentSettings = false;
@@ -164,8 +165,12 @@ void CScanner::buildLayerCommandList(CScannerInstance* pInstance, LibMCEnv::CToo
 
 		double dPowerInWatts = pLayer->GetSegmentProfileTypedValueDef(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserPower, defaults.m_dPower * dMaxPowerInWatts / 100.0);
 		segmentSettings.m_dPower = dPowerInWatts / dMaxPowerInWatts * 100.0;
-		if (!std::isfinite(segmentSettings.m_dPower) || (segmentSettings.m_dPower < 0.0) || (segmentSettings.m_dPower > 100.0 + 1.0E-9))
+		if (!std::isfinite(segmentSettings.m_dPower))
 			throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPOWER, "segment " + std::to_string(nSegmentIndex) + " has an invalid laser power: " + std::to_string(dPowerInWatts) + "W");
+		if ((laserPowerPolicy == eLaserPowerPolicy::Strict) && ((segmentSettings.m_dPower < 0.0) || (segmentSettings.m_dPower > 100.0 + 1.0E-9)))
+			throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPOWER, "segment " + std::to_string(nSegmentIndex) + " has an invalid laser power: " + std::to_string(dPowerInWatts) + "W (maximum " + std::to_string(dMaxPowerInWatts) + "W)");
+		if (segmentSettings.m_dPower < 0.0)
+			segmentSettings.m_dPower = 0.0;
 		if (segmentSettings.m_dPower > 100.0)
 			segmentSettings.m_dPower = 100.0;
 
@@ -309,6 +314,16 @@ void CScanner::SetMaxLaserPower(const LibMCDriver_ScannerEmulator_double dMaxPow
 LibMCDriver_ScannerEmulator_double CScanner::GetMaxLaserPower()
 {
 	return m_pInstance->getMaxPowerInWatts();
+}
+
+void CScanner::SetLaserPowerPolicy(const LibMCDriver_ScannerEmulator::eLaserPowerPolicy ePolicy)
+{
+	m_pInstance->setLaserPowerPolicy(ePolicy);
+}
+
+LibMCDriver_ScannerEmulator::eLaserPowerPolicy CScanner::GetLaserPowerPolicy()
+{
+	return m_pInstance->getLaserPowerPolicy();
 }
 
 void CScanner::SetFastMode(const bool bFastMode)

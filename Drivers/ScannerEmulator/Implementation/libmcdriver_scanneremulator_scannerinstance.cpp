@@ -55,6 +55,7 @@ namespace Impl {
 		m_bFromConfiguration(bFromConfiguration),
 		m_nLaserIndex(0),
 		m_dMaxPowerInWatts(SCANNEREMULATOR_DEFAULTMAXPOWER),
+		m_LaserPowerPolicy(eLaserPowerPolicy::Strict),
 		m_bFastMode(false),
 		m_dTimeScale(1.0),
 		m_OutOfViewportPolicy(eOutOfViewportPolicy::Fail),
@@ -245,6 +246,26 @@ namespace Impl {
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
 		return m_dMaxPowerInWatts;
+	}
+
+	void CScannerInstance::setLaserPowerPolicy(eLaserPowerPolicy policy)
+	{
+		switch (policy) {
+		case eLaserPowerPolicy::Strict:
+		case eLaserPowerPolicy::Clamp:
+			break;
+		default:
+			throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPARAM, "invalid laser power policy: " + std::to_string((int)policy));
+		}
+
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_LaserPowerPolicy = policy;
+	}
+
+	eLaserPowerPolicy CScannerInstance::getLaserPowerPolicy()
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		return m_LaserPowerPolicy;
 	}
 
 	void CScannerInstance::setFastMode(bool bFastMode)

@@ -163,6 +163,11 @@ Custom implementation
 		<option name="Warn" value="2"/>
 	</enum>
 
+	<enum name="LaserPowerPolicy">
+		<option name="Strict" value="0"/>
+		<option name="Clamp" value="1"/>
+	</enum>
+
 	<enum name="ScannerState">
 		<option name="Idle" value="0"/>
 		<option name="Busy" value="1"/>
@@ -289,12 +294,20 @@ Custom implementation
 			<param name="LaserIndex" type="uint32" pass="return" description="Laser index. 0 means the scanner draws all segments." />
 		</method>
 
-		<method name="SetMaxLaserPower" description="Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it.">
+		<method name="SetMaxLaserPower" description="Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it. Powers outside of 0 to 100 percent are handled by the laser power policy.">
 			<param name="MaxPowerInWatts" type="double" pass="in" description="Maximum laser power in Watts. MUST be positive." />
 		</method>
 
 		<method name="GetMaxLaserPower" description="Returns the laser power that corresponds to 100 percent.">
 			<param name="MaxPowerInWatts" type="double" pass="return" description="Maximum laser power in Watts." />
+		</method>
+
+		<method name="SetLaserPowerPolicy" description="Sets how toolpath powers outside of 0 to 100 percent are handled. Strict fails the layer, Clamp limits them to the range, as a scanner card does. Default is Strict.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="in" description="Laser power policy." />
+		</method>
+
+		<method name="GetLaserPowerPolicy" description="Returns how toolpath powers outside of 0 to 100 percent are handled.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
 		</method>
 
 		<method name="SetFastMode" description="Sets the fast mode. Fails while the scanner is busy.">

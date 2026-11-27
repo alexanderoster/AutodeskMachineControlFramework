@@ -324,7 +324,7 @@ LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriv
 LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_getlaserindex(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator_uint32 * pLaserIndex);
 
 /**
-* Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it.
+* Sets the laser power that corresponds to 100 percent. Toolpath powers in Watts are converted with it. Powers outside of 0 to 100 percent are handled by the laser power policy.
 *
 * @param[in] pScanner - Scanner instance.
 * @param[in] dMaxPowerInWatts - Maximum laser power in Watts. MUST be positive.
@@ -340,6 +340,24 @@ LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriv
 * @return error code or 0 (success)
 */
 LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_getmaxlaserpower(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator_double * pMaxPowerInWatts);
+
+/**
+* Sets how toolpath powers outside of 0 to 100 percent are handled. Strict fails the layer, Clamp limits them to the range, as a scanner card does. Default is Strict.
+*
+* @param[in] pScanner - Scanner instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_setlaserpowerpolicy(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how toolpath powers outside of 0 to 100 percent are handled.
+*
+* @param[in] pScanner - Scanner instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_getlaserpowerpolicy(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator::eLaserPowerPolicy * pPolicy);
 
 /**
 * Sets the fast mode. Fails while the scanner is busy.
