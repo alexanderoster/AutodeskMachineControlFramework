@@ -634,6 +634,7 @@ public:
 	inline bool GetLaserField(LibMCDriver_ScanLabSMC_double & dMinX, LibMCDriver_ScanLabSMC_double & dMinY, LibMCDriver_ScanLabSMC_double & dMaxX, LibMCDriver_ScanLabSMC_double & dMaxY);
 	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
 	inline eLaserPowerPolicy GetLaserPowerPolicy();
+	inline bool CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts);
 	inline PSMCJob BeginJob(const LibMCDriver_ScanLabSMC_double dStartPositionX, const LibMCDriver_ScanLabSMC_double dStartPositionY, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts);
 	inline PSMCJob GetUnfinishedJob();
 	inline void DrawLayer(const std::string & sStreamUUID, const LibMCDriver_ScanLabSMC_uint32 nLayerIndex, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts);
@@ -849,6 +850,7 @@ public:
 		pWrapperTable->m_SMCContext_GetLaserField = nullptr;
 		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange = nullptr;
 		pWrapperTable->m_SMCContext_BeginJob = nullptr;
 		pWrapperTable->m_SMCContext_GetUnfinishedJob = nullptr;
 		pWrapperTable->m_SMCContext_DrawLayer = nullptr;
@@ -1454,6 +1456,15 @@ public:
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange = (PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange");
+		#else // _WIN32
+		pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange = (PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_SMCContext_BeginJob = (PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_beginjob");
 		#else // _WIN32
 		pWrapperTable->m_SMCContext_BeginJob = (PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_beginjob");
@@ -1910,6 +1921,10 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy", (void**)&(pWrapperTable->m_SMCContext_GetLaserPowerPolicy));
 		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_GetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange", (void**)&(pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange == nullptr) )
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_beginjob", (void**)&(pWrapperTable->m_SMCContext_BeginJob));
@@ -2685,6 +2700,23 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
 		
 		return resultPolicy;
+	}
+	
+	/**
+	* CSMCContext::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[in] dMaxPowerInWatts - Maximum laser power in Watts, as passed to BeginJob or DrawLayer.
+	* @param[out] dMinRequestedPowerInWatts - Minimal laser power that the build requests. 0 if no profile has a laser power.
+	* @param[out] dMaxRequestedPowerInWatts - Maximal laser power that the build requests. 0 if no profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	bool CSMCContext::CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts)
+	{
+		LibMCEnvHandle hBuild = pBuild.GetHandle();
+		bool resultIsInRange = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_CheckBuildLaserPowerRange(m_pHandle, hBuild, dMaxPowerInWatts, &dMinRequestedPowerInWatts, &dMaxRequestedPowerInWatts, &resultIsInRange));
+		
+		return resultIsInRange;
 	}
 	
 	/**

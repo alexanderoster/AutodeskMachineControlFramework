@@ -713,6 +713,16 @@ public:
 	virtual LibMCDriver_ScanLabSMC::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
 
 	/**
+	* ISMCContext::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[in] dMaxPowerInWatts - Maximum laser power in Watts, as passed to BeginJob or DrawLayer.
+	* @param[out] dMinRequestedPowerInWatts - Minimal laser power that the build requests. 0 if no profile has a laser power.
+	* @param[out] dMaxRequestedPowerInWatts - Maximal laser power that the build requests. 0 if no profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	virtual bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts) = 0;
+
+	/**
 	* ISMCContext::BeginJob - Starts a new job definition. Fails if another job is not finalized yet.
 	* @param[in] dStartPositionX - Start position in X.
 	* @param[in] dStartPositionY - Start position in Y.

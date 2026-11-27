@@ -646,6 +646,19 @@ typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_SetLase
 typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy * pPolicy);
 
 /**
+* Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[in] pBuild - Build to check.
+* @param[in] dMaxPowerInWatts - Maximum laser power in Watts, as passed to BeginJob or DrawLayer.
+* @param[out] pMinRequestedPowerInWatts - Minimal laser power that the build requests. 0 if no profile has a laser power.
+* @param[out] pMaxRequestedPowerInWatts - Maximal laser power that the build requests. 0 if no profile has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in range.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCEnv_Build pBuild, LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double * pMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double * pMaxRequestedPowerInWatts, bool * pIsInRange);
+
+/**
 * Starts a new job definition. Fails if another job is not finalized yet.
 *
 * @param[in] pSMCContext - SMCContext instance.
@@ -943,6 +956,7 @@ typedef struct {
 	PLibMCDriver_ScanLabSMCSMCContext_GetLaserFieldPtr m_SMCContext_GetLaserField;
 	PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr m_SMCContext_SetLaserPowerPolicy;
 	PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr m_SMCContext_GetLaserPowerPolicy;
+	PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr m_SMCContext_CheckBuildLaserPowerRange;
 	PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr m_SMCContext_BeginJob;
 	PLibMCDriver_ScanLabSMCSMCContext_GetUnfinishedJobPtr m_SMCContext_GetUnfinishedJob;
 	PLibMCDriver_ScanLabSMCSMCContext_DrawLayerPtr m_SMCContext_DrawLayer;

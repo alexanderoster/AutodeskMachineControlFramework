@@ -521,6 +521,14 @@ Custom implementation
 		<method name="GetLaserPowerPolicy" description="Returns how laser powers outside of the range between 0 and the maximum laser power are handled.">
 			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
 		</method>
+
+		<method name="CheckBuildLaserPowerRange" description="Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.">
+			<param name="Build" type="class" class="LibMCEnv:Build" pass="in" description="Build to check." />
+			<param name="MaxPowerInWatts" type="double" pass="in" description="Maximum laser power in Watts, as passed to BeginJob or DrawLayer." />
+			<param name="MinRequestedPowerInWatts" type="double" pass="out" description="Minimal laser power that the build requests. 0 if no profile has a laser power." />
+			<param name="MaxRequestedPowerInWatts" type="double" pass="out" description="Maximal laser power that the build requests. 0 if no profile has a laser power." />
+			<param name="IsInRange" type="bool" pass="return" description="Returns true if all requested laser powers are in range." />
+		</method>
 		
 		<method name="BeginJob" description="Starts a new job definition. Fails if another job is not finalized yet.">
 			<param name="StartPositionX" type="double" pass="in" description="Start position in X." />
