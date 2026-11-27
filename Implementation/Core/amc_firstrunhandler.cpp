@@ -186,7 +186,7 @@ namespace AMC {
 		case eFirstRunSetupCodeMode::Server:
 			return m_sServerSetupCode.empty() ? "nosetupcode" : "";
 		case eFirstRunSetupCodeMode::Localhost:
-			return (m_sServerSetupCode.empty() && !isLoopbackAddress(sClientAddress)) ? "nosetupcode" : "";
+			return isLoopbackAddress(sClientAddress) ? "" : "localonly";
 		default:
 			return "";
 		}
@@ -269,11 +269,7 @@ namespace AMC {
 			break;
 
 		case eFirstRunSetupCodeMode::Localhost:
-			m_sSetupCode = m_sServerSetupCode;
-			if (m_sSetupCode.empty())
-				logMessage("No user accounts exist. Open the web client on this computer to create the administrator account. Other computers can not do this, because amc_server.xml has no <firstrun setupcode=\"...\"/>.", true);
-			else
-				logMessage("No user accounts exist. Open the web client to create the administrator account. Other computers need the setup code from amc_server.xml.", true);
+			logMessage("No user accounts exist. Open the web client on this computer to create the administrator account. Other computers can not do this.", true);
 			break;
 
 		default:
@@ -297,9 +293,8 @@ namespace AMC {
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
 		switch (m_SetupCodeMode) {
 		case eFirstRunSetupCodeMode::None:
-			return false;
 		case eFirstRunSetupCodeMode::Localhost:
-			return !isLoopbackAddress(sClientAddress);
+			return false;
 		default:
 			return true;
 		}
@@ -314,8 +309,11 @@ namespace AMC {
 
 		if (m_SetupCodeMode == eFirstRunSetupCodeMode::None)
 			return;
-		if ((m_SetupCodeMode == eFirstRunSetupCodeMode::Localhost) && isLoopbackAddress(sClientAddress))
-			return;
+		if (m_SetupCodeMode == eFirstRunSetupCodeMode::Localhost) {
+			if (isLoopbackAddress(sClientAddress))
+				return;
+			throw ELibMCCustomException(LIBMC_ERROR_FIRSTRUNNOTAVAILABLE, "only possible on this computer");
+		}
 
 		if (m_sSetupCode.empty())
 			throw ELibMCCustomException(LIBMC_ERROR_FIRSTRUNNOTAVAILABLE, "no setup code configured");

@@ -52,7 +52,7 @@ namespace AMC {
 		Server = 1,
 		// Random code per server start, written to the console and log.
 		Generated = 2,
-		// No code from this computer, other computers need the code from amc_server.xml.
+		// Only possible from this computer, without code. Other computers can not do the setup.
 		Localhost = 3,
 		None = 4
 	};
@@ -126,7 +126,7 @@ namespace AMC {
 		void setAdminRoleIdentifier(const std::string& sRoleIdentifier);
 		std::string getAdminRoleIdentifier();
 
-		// Empty if the setup can be done from this client address, otherwise "noadminrole" or "nosetupcode".
+		// Empty if the setup can be done from this client address, otherwise "noadminrole", "nosetupcode" or "localonly".
 		std::string getUnavailableReason(const std::string& sClientAddress);
 
 		void setSetupCodeMode(eFirstRunSetupCodeMode mode);
