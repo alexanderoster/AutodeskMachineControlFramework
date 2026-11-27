@@ -360,6 +360,18 @@ LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriv
 LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_getlaserpowerpolicy(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCDriver_ScannerEmulator::eLaserPowerPolicy * pPolicy);
 
 /**
+* Checks if the laser powers of a build fit between 0 and the maximum laser power of the scanner. Only reads the toolpath profiles and their modifiers, not the layers. With a laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pScanner - Scanner instance.
+* @param[in] pBuild - Build to check.
+* @param[out] pMinPowerInWatts - Minimal laser power that the build requests from the scanner. 0 if no checked profile has a laser power.
+* @param[out] pMaxPowerInWatts - Maximal laser power that the build requests from the scanner. 0 if no checked profile has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in range.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANNEREMULATOR_DECLSPEC LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCEnv_Build pBuild, LibMCDriver_ScannerEmulator_double * pMinPowerInWatts, LibMCDriver_ScannerEmulator_double * pMaxPowerInWatts, bool * pIsInRange);
+
+/**
 * Sets the fast mode. Fails while the scanner is busy.
 *
 * @param[in] pScanner - Scanner instance.

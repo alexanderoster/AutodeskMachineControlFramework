@@ -973,6 +973,41 @@ LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_getlaserpo
 	}
 }
 
+LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange(LibMCDriver_ScannerEmulator_Scanner pScanner, LibMCEnv_Build pBuild, LibMCDriver_ScannerEmulator_double * pMinPowerInWatts, LibMCDriver_ScannerEmulator_double * pMaxPowerInWatts, bool * pIsInRange)
+{
+	IBase* pIBaseClass = (IBase *)pScanner;
+
+	try {
+		if (!pMinPowerInWatts)
+			throw ELibMCDriver_ScannerEmulatorInterfaceException (LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPARAM);
+		if (!pMaxPowerInWatts)
+			throw ELibMCDriver_ScannerEmulatorInterfaceException (LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPARAM);
+		if (pIsInRange == nullptr)
+			throw ELibMCDriver_ScannerEmulatorInterfaceException (LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPARAM);
+		LibMCEnv::PBuild pIBuild = std::make_shared<LibMCEnv::CBuild>(CWrapper::sPLibMCEnvWrapper.get(), pBuild);
+		CWrapper::sPLibMCEnvWrapper->AcquireInstance(pIBuild.get());
+		if (!pIBuild)
+			throw ELibMCDriver_ScannerEmulatorInterfaceException (LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDCAST);
+		
+		IScanner* pIScanner = dynamic_cast<IScanner*>(pIBaseClass);
+		if (!pIScanner)
+			throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDCAST);
+		
+		*pIsInRange = pIScanner->CheckBuildLaserPowerRange(pIBuild, *pMinPowerInWatts, *pMaxPowerInWatts);
+
+		return LIBMCDRIVER_SCANNEREMULATOR_SUCCESS;
+	}
+	catch (ELibMCDriver_ScannerEmulatorInterfaceException & Exception) {
+		return handleLibMCDriver_ScannerEmulatorException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScannerEmulatorResult libmcdriver_scanneremulator_scanner_setfastmode(LibMCDriver_ScannerEmulator_Scanner pScanner, bool bFastMode)
 {
 	IBase* pIBaseClass = (IBase *)pScanner;
@@ -3334,6 +3369,8 @@ LibMCDriver_ScannerEmulatorResult LibMCDriver_ScannerEmulator::Impl::LibMCDriver
 		*ppProcAddress = (void*) &libmcdriver_scanneremulator_scanner_setlaserpowerpolicy;
 	if (sProcName == "libmcdriver_scanneremulator_scanner_getlaserpowerpolicy") 
 		*ppProcAddress = (void*) &libmcdriver_scanneremulator_scanner_getlaserpowerpolicy;
+	if (sProcName == "libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange") 
+		*ppProcAddress = (void*) &libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange;
 	if (sProcName == "libmcdriver_scanneremulator_scanner_setfastmode") 
 		*ppProcAddress = (void*) &libmcdriver_scanneremulator_scanner_setfastmode;
 	if (sProcName == "libmcdriver_scanneremulator_scanner_isfastmode") 

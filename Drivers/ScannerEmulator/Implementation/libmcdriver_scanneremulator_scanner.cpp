@@ -326,6 +326,47 @@ LibMCDriver_ScannerEmulator::eLaserPowerPolicy CScanner::GetLaserPowerPolicy()
 	return m_pInstance->getLaserPowerPolicy();
 }
 
+bool CScanner::CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_ScannerEmulator_double& dMinPowerInWatts, LibMCDriver_ScannerEmulator_double& dMaxPowerInWatts)
+{
+	if (pBuild.get() == nullptr)
+		throw ELibMCDriver_ScannerEmulatorInterfaceException(LIBMCDRIVER_SCANNEREMULATOR_ERROR_INVALIDPARAM);
+
+	dMinPowerInWatts = 0.0;
+	dMaxPowerInWatts = 0.0;
+
+	uint32_t nScannerLaserIndex = m_pInstance->getLaserIndex();
+	double dMaxLaserPowerInWatts = m_pInstance->getMaxPowerInWatts();
+
+	pBuild->LoadToolpath();
+	auto pToolpath = pBuild->CreateToolpathAccessor();
+
+	bool bFound = false;
+	uint32_t nProfileCount = pToolpath->GetProfileCount();
+	for (uint32_t nProfileIndex = 0; nProfileIndex < nProfileCount; nProfileIndex++) {
+		if (nScannerLaserIndex != 0) {
+			int64_t nLaserIndex = (int64_t)std::round(pToolpath->GetProfileDoubleValueDef(nProfileIndex, "", "laserindex", 0.0));
+			if (nLaserIndex != (int64_t)nScannerLaserIndex)
+				continue;
+		}
+
+		double dProfileMinPower = 0.0;
+		double dProfileMaxPower = 0.0;
+		if (pToolpath->GetProfileTypedValueRange(nProfileIndex, LibMCEnv::eToolpathProfileValueType::LaserPower, dProfileMinPower, dProfileMaxPower)) {
+			if (!bFound || (dProfileMinPower < dMinPowerInWatts))
+				dMinPowerInWatts = dProfileMinPower;
+			if (!bFound || (dProfileMaxPower > dMaxPowerInWatts))
+				dMaxPowerInWatts = dProfileMaxPower;
+			bFound = true;
+		}
+	}
+
+	if (!bFound)
+		return true;
+
+	// Same tolerance as the power check of buildLayerCommandList.
+	return (dMinPowerInWatts >= 0.0) && (dMaxPowerInWatts / dMaxLaserPowerInWatts * 100.0 <= 100.0 + 1.0E-9);
+}
+
 void CScanner::SetFastMode(const bool bFastMode)
 {
 	m_pInstance->setFastMode(bFastMode);

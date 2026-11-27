@@ -555,6 +555,7 @@ public:
 	inline LibMCDriver_ScannerEmulator_double GetMaxLaserPower();
 	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
 	inline eLaserPowerPolicy GetLaserPowerPolicy();
+	inline bool CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, LibMCDriver_ScannerEmulator_double & dMinPowerInWatts, LibMCDriver_ScannerEmulator_double & dMaxPowerInWatts);
 	inline void SetFastMode(const bool bFastMode);
 	inline bool IsFastMode();
 	inline void SetTimeScale(const LibMCDriver_ScannerEmulator_double dTimeScale);
@@ -827,6 +828,7 @@ public:
 		pWrapperTable->m_Scanner_GetMaxLaserPower = nullptr;
 		pWrapperTable->m_Scanner_SetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_Scanner_GetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_Scanner_CheckBuildLaserPowerRange = nullptr;
 		pWrapperTable->m_Scanner_SetFastMode = nullptr;
 		pWrapperTable->m_Scanner_IsFastMode = nullptr;
 		pWrapperTable->m_Scanner_SetTimeScale = nullptr;
@@ -1238,6 +1240,15 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_Scanner_GetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Scanner_CheckBuildLaserPowerRange = (PLibMCDriver_ScannerEmulatorScanner_CheckBuildLaserPowerRangePtr) GetProcAddress(hLibrary, "libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange");
+		#else // _WIN32
+		pWrapperTable->m_Scanner_CheckBuildLaserPowerRange = (PLibMCDriver_ScannerEmulatorScanner_CheckBuildLaserPowerRangePtr) dlsym(hLibrary, "libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Scanner_CheckBuildLaserPowerRange == nullptr)
 			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -2213,6 +2224,10 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_GetLaserPowerPolicy == nullptr) )
 			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdriver_scanneremulator_scanner_checkbuildlaserpowerrange", (void**)&(pWrapperTable->m_Scanner_CheckBuildLaserPowerRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_CheckBuildLaserPowerRange == nullptr) )
+			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdriver_scanneremulator_scanner_setfastmode", (void**)&(pWrapperTable->m_Scanner_SetFastMode));
 		if ( (eLookupError != 0) || (pWrapperTable->m_Scanner_SetFastMode == nullptr) )
 			return LIBMCDRIVER_SCANNEREMULATOR_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -2960,6 +2975,22 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_Scanner_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
 		
 		return resultPolicy;
+	}
+	
+	/**
+	* CScanner::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of the scanner. Only reads the toolpath profiles and their modifiers, not the layers. With a laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[out] dMinPowerInWatts - Minimal laser power that the build requests from the scanner. 0 if no checked profile has a laser power.
+	* @param[out] dMaxPowerInWatts - Maximal laser power that the build requests from the scanner. 0 if no checked profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	bool CScanner::CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, LibMCDriver_ScannerEmulator_double & dMinPowerInWatts, LibMCDriver_ScannerEmulator_double & dMaxPowerInWatts)
+	{
+		LibMCEnvHandle hBuild = pBuild.GetHandle();
+		bool resultIsInRange = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Scanner_CheckBuildLaserPowerRange(m_pHandle, hBuild, &dMinPowerInWatts, &dMaxPowerInWatts, &resultIsInRange));
+		
+		return resultIsInRange;
 	}
 	
 	/**

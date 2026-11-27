@@ -89,6 +89,8 @@ public:
 
 	LibMCDriver_ScannerEmulator::eLaserPowerPolicy GetLaserPowerPolicy() override;
 
+	bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_ScannerEmulator_double & dMinPowerInWatts, LibMCDriver_ScannerEmulator_double & dMaxPowerInWatts) override;
+
 	void SetFastMode(const bool bFastMode) override;
 
 	bool IsFastMode() override;
