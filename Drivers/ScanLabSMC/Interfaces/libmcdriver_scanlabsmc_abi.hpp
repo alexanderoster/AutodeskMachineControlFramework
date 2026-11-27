@@ -641,6 +641,24 @@ LIBMCDRIVER_SCANLABSMC_DECLSPEC LibMCDriver_ScanLabSMCResult libmcdriver_scanlab
 LIBMCDRIVER_SCANLABSMC_DECLSPEC LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_getlaserfield(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC_double * pMinX, LibMCDriver_ScanLabSMC_double * pMinY, LibMCDriver_ScanLabSMC_double * pMaxX, LibMCDriver_ScanLabSMC_double * pMaxY, bool * pHasLaserField);
 
 /**
+* Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLABSMC_DECLSPEC LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLABSMC_DECLSPEC LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy * pPolicy);
+
+/**
 * Starts a new job definition. Fails if another job is not finalized yet.
 *
 * @param[in] pSMCContext - SMCContext instance.

@@ -92,7 +92,8 @@ CSMCContextInstance::CSMCContextInstance(const std::string& sContextName, ISMCCo
 	m_pDriverEnvironment (pDriverEnvironment), 
 	m_sContextName (sContextName), 
 	m_nSerialNumber (0),
-	m_bSendToHardware (false)
+	m_bSendToHardware (false),
+	m_LaserPowerPolicy (eLaserPowerPolicy::Clamp)
 {
 	if (pSDK.get() == nullptr)
 		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
@@ -230,9 +231,27 @@ std::string CSMCContextInstance::GetSimulationSubDirectory()
 }
 
 
+void CSMCContextInstance::SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy)
+{
+	switch (ePolicy) {
+	case eLaserPowerPolicy::Strict:
+	case eLaserPowerPolicy::Clamp:
+		break;
+	default:
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY, "invalid laser power policy: " + std::to_string((int)ePolicy));
+	}
+
+	m_LaserPowerPolicy = ePolicy;
+}
+
+LibMCDriver_ScanLabSMC::eLaserPowerPolicy CSMCContextInstance::GetLaserPowerPolicy()
+{
+	return m_LaserPowerPolicy;
+}
+
 PSMCJobInstance CSMCContextInstance::BeginJob(const double dStartPositionX, const double dStartPositionY, const double dMaxPowerInWatts)
 {
-	return std::make_shared<CSMCJobInstance> (m_pContextHandle, m_pDriverEnvironment, dStartPositionX, dStartPositionY, m_pWorkingDirectory, m_sSimulationSubDirectory, m_bSendToHardware, dMaxPowerInWatts);
+	return std::make_shared<CSMCJobInstance> (m_pContextHandle, m_pDriverEnvironment, dStartPositionX, dStartPositionY, m_pWorkingDirectory, m_sSimulationSubDirectory, m_bSendToHardware, dMaxPowerInWatts, m_LaserPowerPolicy);
 }
 
 PSMCJobInstance CSMCContextInstance::GetUnfinishedJob()

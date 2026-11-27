@@ -701,6 +701,18 @@ public:
 	virtual bool GetLaserField(LibMCDriver_ScanLabSMC_double & dMinX, LibMCDriver_ScanLabSMC_double & dMinY, LibMCDriver_ScanLabSMC_double & dMaxX, LibMCDriver_ScanLabSMC_double & dMaxY) = 0;
 
 	/**
+	* ISMCContext::SetLaserPowerPolicy - Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	virtual void SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy) = 0;
+
+	/**
+	* ISMCContext::GetLaserPowerPolicy - Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+	* @return Laser power policy.
+	*/
+	virtual LibMCDriver_ScanLabSMC::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
+
+	/**
 	* ISMCContext::BeginJob - Starts a new job definition. Fails if another job is not finalized yet.
 	* @param[in] dStartPositionX - Start position in X.
 	* @param[in] dStartPositionY - Start position in Y.

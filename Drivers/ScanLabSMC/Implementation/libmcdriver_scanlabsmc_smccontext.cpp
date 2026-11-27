@@ -126,6 +126,16 @@ bool CSMCContext::GetLaserField(LibMCDriver_ScanLabSMC_double& dMinX, LibMCDrive
 	return false;
 }
 
+void CSMCContext::SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy)
+{
+	m_pContextInstance->SetLaserPowerPolicy(ePolicy);
+}
+
+LibMCDriver_ScanLabSMC::eLaserPowerPolicy CSMCContext::GetLaserPowerPolicy()
+{
+	return m_pContextInstance->GetLaserPowerPolicy();
+}
+
 ISMCJob* CSMCContext::BeginJob(const LibMCDriver_ScanLabSMC_double dStartPositionX, const LibMCDriver_ScanLabSMC_double dStartPositionY, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts)
 {
 	auto pJobInstance = m_pContextInstance->BeginJob(dStartPositionX, dStartPositionY, dMaxPowerInWatts);

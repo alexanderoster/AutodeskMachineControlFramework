@@ -1761,6 +1761,56 @@ LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_getlaserfield(Lib
 	}
 }
 
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, eLibMCDriver_ScanLabSMCLaserPowerPolicy ePolicy)
+{
+	IBase* pIBaseClass = (IBase *)pSMCContext;
+
+	try {
+		ISMCContext* pISMCContext = dynamic_cast<ISMCContext*>(pIBaseClass);
+		if (!pISMCContext)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		pISMCContext->SetLaserPowerPolicy(ePolicy);
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, eLibMCDriver_ScanLabSMCLaserPowerPolicy * pPolicy)
+{
+	IBase* pIBaseClass = (IBase *)pSMCContext;
+
+	try {
+		if (pPolicy == nullptr)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+		ISMCContext* pISMCContext = dynamic_cast<ISMCContext*>(pIBaseClass);
+		if (!pISMCContext)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		*pPolicy = pISMCContext->GetLaserPowerPolicy();
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_beginjob(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC_double dStartPositionX, LibMCDriver_ScanLabSMC_double dStartPositionY, LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_SMCJob * pJobInstance)
 {
 	IBase* pIBaseClass = (IBase *)pSMCContext;
@@ -2347,6 +2397,10 @@ LibMCDriver_ScanLabSMCResult LibMCDriver_ScanLabSMC::Impl::LibMCDriver_ScanLabSM
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_resetlaserfield;
 	if (sProcName == "libmcdriver_scanlabsmc_smccontext_getlaserfield") 
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_getlaserfield;
+	if (sProcName == "libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy;
+	if (sProcName == "libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy;
 	if (sProcName == "libmcdriver_scanlabsmc_smccontext_beginjob") 
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_beginjob;
 	if (sProcName == "libmcdriver_scanlabsmc_smccontext_getunfinishedjob") 

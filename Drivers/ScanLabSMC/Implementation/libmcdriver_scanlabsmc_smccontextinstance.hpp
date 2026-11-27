@@ -66,6 +66,8 @@ private:
 
 	bool m_bSendToHardware;
 
+	LibMCDriver_ScanLabSMC::eLaserPowerPolicy m_LaserPowerPolicy;
+
 public:
 
 	CSMCContextInstance(const std::string & sContextName, ISMCConfiguration* pSMCConfiguration, PScanLabSMCSDK pSDK, LibMCEnv::PDriverEnvironment pDriverEnvironment, const std::string & sRTCDLLDirectory);
@@ -85,6 +87,10 @@ public:
 	LibMCDriver_ScanLabSMC_uint32 GetLaserIndex();
 
 	std::string GetSimulationSubDirectory();
+
+	void SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy);
+
+	LibMCDriver_ScanLabSMC::eLaserPowerPolicy GetLaserPowerPolicy();
 
 	PSMCJobInstance BeginJob(const double dStartPositionX, const double dStartPositionY, const double dMaxPowerInWatts);
 

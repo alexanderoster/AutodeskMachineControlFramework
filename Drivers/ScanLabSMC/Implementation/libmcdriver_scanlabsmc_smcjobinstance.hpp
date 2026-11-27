@@ -65,8 +65,12 @@ private:
 
 	bool m_bSendToHardware;
 	double m_dMaxPowerInWatts;
+	LibMCDriver_ScanLabSMC::eLaserPowerPolicy m_LaserPowerPolicy;
 
 	LibMCEnv::PWorkingFile m_tmpSimulationFile;
+
+	// Returns the analog output factor between 0 and 1. Fails out of range with the Strict laser power policy.
+	double convertPowerToFactor(double dPowerInWatts);
 
 	void drawPolylineEx(slscHandle contextHandle, const uint64_t nPointsBufferSize, const LibMCDriver_ScanLabSMC::sPoint2D* pPointsBuffer, bool bIsClosed, double dPowerInWatts);
 	void drawHatchesEx(const LibMCDriver_ScanLabSMC_uint64 nHatchesBufferSize, const LibMCDriver_ScanLabSMC::sHatch2D* pHatchesBuffer, const LibMCDriver_ScanLabSMC_double dMarkSpeed, const LibMCDriver_ScanLabSMC_double dJumpSpeed, const LibMCDriver_ScanLabSMC_double dPowerInWatts, const LibMCDriver_ScanLabSMC_double dZValue);
@@ -75,7 +79,7 @@ private:
 
 public:
 
-	CSMCJobInstance(PSMCContextHandle pContextHandle, LibMCEnv::PDriverEnvironment pDriverEnvironment, double dStartPositionX, double dStartPositionY, LibMCEnv::PWorkingDirectory pWorkingDirectory, std::string sSimulationSubDirectory, bool bSendToHardware, double dMaxPowerInWatts);
+	CSMCJobInstance(PSMCContextHandle pContextHandle, LibMCEnv::PDriverEnvironment pDriverEnvironment, double dStartPositionX, double dStartPositionY, LibMCEnv::PWorkingDirectory pWorkingDirectory, std::string sSimulationSubDirectory, bool bSendToHardware, double dMaxPowerInWatts, LibMCDriver_ScanLabSMC::eLaserPowerPolicy laserPowerPolicy);
 
 	virtual ~CSMCJobInstance();
 

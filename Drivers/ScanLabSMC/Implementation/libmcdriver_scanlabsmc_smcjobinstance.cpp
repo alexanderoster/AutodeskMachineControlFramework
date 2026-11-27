@@ -41,6 +41,7 @@ Abstract: This is a stub class definition of CSMCJob
 #define SCANLABSMC_MICROSTEPSPERSECOND 100000
 #define SCANLABSMC_MIN_MAXPOWERINWATTS 1.0
 #define SCANLABSMC_MAX_MAXPOWERINWATTS 1000000.0
+#define SCANLABSMC_LASERPOWERPOLICY_TOLERANCE 1.0E-6
 
 #include <array>
 #include <thread>
@@ -54,7 +55,7 @@ using namespace LibMCDriver_ScanLabSMC::Impl;
  Class definition of CSMCJob
 **************************************************************************************************************************/
 
-CSMCJobInstance::CSMCJobInstance(PSMCContextHandle pContextHandle, LibMCEnv::PDriverEnvironment pDriverEnvironment, double dStartPositionX, double dStartPositionY, LibMCEnv::PWorkingDirectory pWorkingDirectory, std::string sSimulationSubDirectory, bool bSendToHardware, double dMaxPowerInWatts)
+CSMCJobInstance::CSMCJobInstance(PSMCContextHandle pContextHandle, LibMCEnv::PDriverEnvironment pDriverEnvironment, double dStartPositionX, double dStartPositionY, LibMCEnv::PWorkingDirectory pWorkingDirectory, std::string sSimulationSubDirectory, bool bSendToHardware, double dMaxPowerInWatts, LibMCDriver_ScanLabSMC::eLaserPowerPolicy laserPowerPolicy)
     : m_pContextHandle(pContextHandle), 
     m_pDriverEnvironment(pDriverEnvironment),
     m_pWorkingDirectory (pWorkingDirectory), 
@@ -64,7 +65,8 @@ CSMCJobInstance::CSMCJobInstance(PSMCContextHandle pContextHandle, LibMCEnv::PDr
     m_bHasJobDuration (false),
     m_dJobDuration (0.0),
     m_bSendToHardware (bSendToHardware),
-    m_dMaxPowerInWatts (dMaxPowerInWatts)
+    m_dMaxPowerInWatts (dMaxPowerInWatts),
+    m_LaserPowerPolicy (laserPowerPolicy)
 {
     if (m_pWorkingDirectory.get() == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
@@ -144,6 +146,22 @@ bool CSMCJobInstance::IsFinalized()
     return m_bIsFinalized;
 }
 
+double CSMCJobInstance::convertPowerToFactor(double dPowerInWatts)
+{
+    double dPowerFactor = dPowerInWatts / m_dMaxPowerInWatts;
+    if (!std::isfinite(dPowerFactor))
+        throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE, "invalid laser power: " + std::to_string(dPowerInWatts) + " W");
+
+    if ((m_LaserPowerPolicy == eLaserPowerPolicy::Strict) && ((dPowerFactor < -SCANLABSMC_LASERPOWERPOLICY_TOLERANCE) || (dPowerFactor > 1.0 + SCANLABSMC_LASERPOWERPOLICY_TOLERANCE)))
+        throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE, "laser power of " + std::to_string(dPowerInWatts) + " W is outside of the range 0 W - " + std::to_string(m_dMaxPowerInWatts) + " W");
+
+    if (dPowerFactor < 0.0)
+        return 0.0;
+    if (dPowerFactor > 1.0)
+        return 1.0;
+    return dPowerFactor;
+}
+
 void CSMCJobInstance::drawPolylineEx(slscHandle contextHandle, const uint64_t nPointsBufferSize, const LibMCDriver_ScanLabSMC::sPoint2D* pPointsBuffer, bool bIsClosed, double dPowerInWatts)
 {
 
@@ -152,7 +170,7 @@ void CSMCJobInstance::drawPolylineEx(slscHandle contextHandle, const uint64_t nP
     if (pPointsBuffer == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
 
-    double dPowerFactor = dPowerInWatts / m_dMaxPowerInWatts;
+    double dPowerFactor = convertPowerToFactor(dPowerInWatts);
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_write_analog_x(contextHandle, slsc_AnalogOutput::slsc_AnalogOutput_1, dPowerFactor, 0.0));
 
     auto& startPoint = pPointsBuffer[0];
@@ -237,7 +255,7 @@ void CSMCJobInstance::drawHatchesEx(const LibMCDriver_ScanLabSMC_uint64 nHatches
         throw std::runtime_error("Job is already finalized!");
 
     //std::array<double, 1> paraPower;
-    double dPowerFactor = dPowerInWatts / m_dMaxPowerInWatts;
+    double dPowerFactor = convertPowerToFactor(dPowerInWatts);
 
     if (nHatchesBufferSize > 0) {
         if (pHatchesBuffer == nullptr)
@@ -303,10 +321,10 @@ void CSMCJobInstance::drawHatchesExLinearPower(const LibMCDriver_ScanLabSMC_uint
             point2[2] = 0.0;
 
             std::array<double, 1> paraPower1;
-            paraPower1[0] = PowerValuesInWatts1.at (nHatchIndex) / m_dMaxPowerInWatts;
+            paraPower1[0] = convertPowerToFactor(PowerValuesInWatts1.at (nHatchIndex));
 
             std::array<double, 1> paraPower2;
-            paraPower2[0] = PowerValuesInWatts2.at(nHatchIndex) / m_dMaxPowerInWatts;
+            paraPower2[0] = convertPowerToFactor(PowerValuesInWatts2.at(nHatchIndex));
 
 
             m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_jump(contextHandle, point1.data()));
@@ -360,7 +378,7 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
             double dLastSection = 0.0;
 
             std::array<double, 1> paraPower1;
-            paraPower1[0] = PowerValues1.at(nHatchIndex) / m_dMaxPowerInWatts;
+            paraPower1[0] = convertPowerToFactor(PowerValues1.at(nHatchIndex));
 
             uint32_t nSubinterpolationCount = SubInterpolationCounts.at(nHatchIndex);
 
@@ -377,7 +395,7 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
 
                 auto& section = paraSections.at(nSubinterpolationIndex);
                 section.m_dS = dSectionDelta;
-                section.m_dParaTargetFactor = interpolationData.m_Value / m_dMaxPowerInWatts;
+                section.m_dParaTargetFactor = convertPowerToFactor(interpolationData.m_Value);
 
                 dLastSection = dCurrentSection;
                 nTotalInterpolationIndex++;
@@ -386,7 +404,7 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
             double dSectionDelta = dLen - dLastSection;
             auto& section = paraSections.at(nSubinterpolationCount);
             section.m_dS = dSectionDelta;
-            section.m_dParaTargetFactor = PowerValues2.at(nHatchIndex) / m_dMaxPowerInWatts;
+            section.m_dParaTargetFactor = convertPowerToFactor(PowerValues2.at(nHatchIndex));
 
             //paraSections.push_back({  });
 

@@ -246,6 +246,8 @@ public:
 			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE: return "INVALIDMAXPOWERVALUE";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED: return "SIMULATIONWORKINGFILEISNOTINITIALIZED";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH: return "SIMULATIONWORKINGFILESIZEMISMATCH";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE: return "LASERPOWEROUTOFRANGE";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY: return "INVALIDLASERPOWERPOLICY";
 		}
 		return "UNKNOWN";
 	}
@@ -322,6 +324,8 @@ public:
 			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE: return "Invalid max power value.";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED: return "Simulation working file is not initialized.";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH: return "Simulation working file size mismatch.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE: return "Laser power is outside of the range between 0 and the maximum laser power.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY: return "Invalid laser power policy.";
 		}
 		return "unknown error";
 	}
@@ -628,6 +632,8 @@ public:
 	inline void SetLaserField(const LibMCDriver_ScanLabSMC_double dMinX, const LibMCDriver_ScanLabSMC_double dMinY, const LibMCDriver_ScanLabSMC_double dMaxX, const LibMCDriver_ScanLabSMC_double dMaxY);
 	inline void ResetLaserField();
 	inline bool GetLaserField(LibMCDriver_ScanLabSMC_double & dMinX, LibMCDriver_ScanLabSMC_double & dMinY, LibMCDriver_ScanLabSMC_double & dMaxX, LibMCDriver_ScanLabSMC_double & dMaxY);
+	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
+	inline eLaserPowerPolicy GetLaserPowerPolicy();
 	inline PSMCJob BeginJob(const LibMCDriver_ScanLabSMC_double dStartPositionX, const LibMCDriver_ScanLabSMC_double dStartPositionY, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts);
 	inline PSMCJob GetUnfinishedJob();
 	inline void DrawLayer(const std::string & sStreamUUID, const LibMCDriver_ScanLabSMC_uint32 nLayerIndex, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts);
@@ -841,6 +847,8 @@ public:
 		pWrapperTable->m_SMCContext_SetLaserField = nullptr;
 		pWrapperTable->m_SMCContext_ResetLaserField = nullptr;
 		pWrapperTable->m_SMCContext_GetLaserField = nullptr;
+		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_SMCContext_BeginJob = nullptr;
 		pWrapperTable->m_SMCContext_GetUnfinishedJob = nullptr;
 		pWrapperTable->m_SMCContext_DrawLayer = nullptr;
@@ -1428,6 +1436,24 @@ public:
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCContext_SetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCContext_GetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_SMCContext_BeginJob = (PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_beginjob");
 		#else // _WIN32
 		pWrapperTable->m_SMCContext_BeginJob = (PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_beginjob");
@@ -1876,6 +1902,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_getlaserfield", (void**)&(pWrapperTable->m_SMCContext_GetLaserField));
 		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_GetLaserField == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy", (void**)&(pWrapperTable->m_SMCContext_SetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_SetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy", (void**)&(pWrapperTable->m_SMCContext_GetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_GetLaserPowerPolicy == nullptr) )
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_beginjob", (void**)&(pWrapperTable->m_SMCContext_BeginJob));
@@ -2630,6 +2664,27 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_GetLaserField(m_pHandle, &dMinX, &dMinY, &dMaxX, &dMaxY, &resultHasLaserField));
 		
 		return resultHasLaserField;
+	}
+	
+	/**
+	* CSMCContext::SetLaserPowerPolicy - Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	void CSMCContext::SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_SetLaserPowerPolicy(m_pHandle, ePolicy));
+	}
+	
+	/**
+	* CSMCContext::GetLaserPowerPolicy - Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+	* @return Laser power policy.
+	*/
+	eLaserPowerPolicy CSMCContext::GetLaserPowerPolicy()
+	{
+		eLaserPowerPolicy resultPolicy = (eLaserPowerPolicy) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
+		
+		return resultPolicy;
 	}
 	
 	/**

@@ -628,6 +628,24 @@ typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_ResetLa
 typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_GetLaserFieldPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC_double * pMinX, LibMCDriver_ScanLabSMC_double * pMinY, LibMCDriver_ScanLabSMC_double * pMaxX, LibMCDriver_ScanLabSMC_double * pMaxY, bool * pHasLaserField);
 
 /**
+* Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy * pPolicy);
+
+/**
 * Starts a new job definition. Fails if another job is not finalized yet.
 *
 * @param[in] pSMCContext - SMCContext instance.
@@ -923,6 +941,8 @@ typedef struct {
 	PLibMCDriver_ScanLabSMCSMCContext_SetLaserFieldPtr m_SMCContext_SetLaserField;
 	PLibMCDriver_ScanLabSMCSMCContext_ResetLaserFieldPtr m_SMCContext_ResetLaserField;
 	PLibMCDriver_ScanLabSMCSMCContext_GetLaserFieldPtr m_SMCContext_GetLaserField;
+	PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr m_SMCContext_SetLaserPowerPolicy;
+	PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr m_SMCContext_GetLaserPowerPolicy;
 	PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr m_SMCContext_BeginJob;
 	PLibMCDriver_ScanLabSMCSMCContext_GetUnfinishedJobPtr m_SMCContext_GetUnfinishedJob;
 	PLibMCDriver_ScanLabSMCSMCContext_DrawLayerPtr m_SMCContext_DrawLayer;
