@@ -132,6 +132,8 @@ public:
 
 	LibMCDriver_Raylase::eLaserPowerPolicy getLaserPowerPolicy();
 
+	bool checkBuildLaserPowerRange(LibMCEnv::PBuild pBuild, double& dMinPowerInWatts, double& dMaxPowerInWatts);
+
 	void removePartSuppression(const std::string& sPartUUID);
 
 	LibMCDriver_Raylase::ePartSuppressionMode getPartSuppressionMode(const std::string& sPartUUID);
