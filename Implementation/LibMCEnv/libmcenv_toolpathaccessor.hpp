@@ -96,6 +96,12 @@ public:
 
 	void GetProfileModifierInfo(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nModifierIndex, std::string& sNamespace, std::string& sValueName, LibMCEnv::eToolpathProfileModificationType& eModificationType, LibMCEnv::eToolpathProfileModificationFactor& eModificationFactor, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue) override;
 
+	bool ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName) override;
+
+	LibMCEnv_double GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName, const LibMCEnv_double dDefaultValue) override;
+
+	bool GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue) override;
+
 	LibMCEnv_int32 GetBuildHeightInUnits() override;
 
 	LibMCEnv_int32 GetZValueInUnits(const LibMCEnv_uint32 nLayerIndex) override;

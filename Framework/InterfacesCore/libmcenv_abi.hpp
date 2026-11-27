@@ -3804,6 +3804,44 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_toolpathaccessor_getprofilemodifiercou
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_toolpathaccessor_getprofilemodifierinfo(LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, LibMCEnv_uint32 nModifierIndex, const LibMCEnv_uint32 nNamespaceBufferSize, LibMCEnv_uint32* pNamespaceNeededChars, char * pNamespaceBuffer, const LibMCEnv_uint32 nValueNameBufferSize, LibMCEnv_uint32* pValueNameNeededChars, char * pValueNameBuffer, LibMCEnv::eToolpathProfileModificationType * pModificationType, LibMCEnv::eToolpathProfileModificationFactor * pModificationFactor, LibMCEnv_double * pMinValue, LibMCEnv_double * pMaxValue);
 
 /**
+* Returns if a toolpath profile defines a value.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] pNamespace - Namespace of the value. Empty for standard values.
+* @param[in] pValueName - Name of the value.
+* @param[out] pHasValue - Returns true if the profile defines the value.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_toolpathaccessor_profilehasvalue(LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, const char * pNamespace, const char * pValueName, bool * pHasValue);
+
+/**
+* Retrieves a double value of a toolpath profile. Fails if the value exists but is not a double value.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] pNamespace - Namespace of the value. Empty for standard values.
+* @param[in] pValueName - Name of the value.
+* @param[in] dDefaultValue - Value to return if the profile does not define the value.
+* @param[out] pValue - Value of the profile.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_toolpathaccessor_getprofiledoublevaluedef(LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, const char * pNamespace, const char * pValueName, LibMCEnv_double dDefaultValue, LibMCEnv_double * pValue);
+
+/**
+* Retrieves the range that a profile value of a standard type can take in the layers, from its nominal value and the values of its modifiers for a factor of 0 and 1. Does not read any layer, so it allows checking a build against the limits of a machine before it starts.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] eValueType - Value type to query for. MUST NOT be custom.
+* @param[out] pMinValue - Minimal value. 0 if the profile neither defines nor modifies the value.
+* @param[out] pMaxValue - Maximal value. 0 if the profile neither defines nor modifies the value.
+* @param[out] pHasValue - Returns false if the profile neither defines nor modifies the value.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_toolpathaccessor_getprofiletypedvaluerange(LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double * pMinValue, LibMCEnv_double * pMaxValue, bool * pHasValue);
+
+/**
 * Retrieves the build height in units.
 *
 * @param[in] pToolpathAccessor - ToolpathAccessor instance.

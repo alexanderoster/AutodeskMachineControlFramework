@@ -96,6 +96,12 @@ namespace AMC {
 
 		Lib3MF::PAttachment findBinaryMetaData(const std::string& sPath, bool bMustExist);
 		Lib3MF::PAttachment findUniqueBinaryMetaDataBySchema(const std::string& sRelationShipSchema, bool bMustExist);
+
+		// MUST be called with m_Mutex locked.
+		Lib3MF::PToolpathProfile getProfile_Unsafe(uint32_t nProfileIndex);
+
+		// Extends the range by the nominal value and the modifier bounds of the value in one profile.
+		static void includeProfileValueRange(Lib3MF::CToolpathProfile* pProfile, const std::string& sNameSpace, const std::string& sValueName, bool& bFound, double& dMinValue, double& dMaxValue);
 		
 
 	public:
@@ -129,6 +135,13 @@ namespace AMC {
 		// Range of a profile value over all profiles of the build, including the bounds of its modifiers.
 		// Returns false if no profile defines the value.
 		bool getProfileValueRange(const std::string& sNameSpace, const std::string& sValueName, double& dMinValue, double& dMaxValue);
+
+		bool profileHasValue(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName);
+		double getProfileDoubleValueDef(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName, double dDefaultValue);
+
+		// Range of a profile value in one profile, including the bounds of its modifiers.
+		// Returns false if the profile neither defines nor modifies the value.
+		bool getProfileValueRange(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName, double& dMinValue, double& dMaxValue);
 
 		uint32_t getLayerZInUnits(uint32_t nLayerIndex);
 		uint32_t getLayerMinZInUnits(uint32_t nLayerIndex);

@@ -3248,6 +3248,35 @@ public:
 	virtual void GetProfileModifierInfo(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nModifierIndex, std::string & sNamespace, std::string & sValueName, LibMCEnv::eToolpathProfileModificationType & eModificationType, LibMCEnv::eToolpathProfileModificationFactor & eModificationFactor, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue) = 0;
 
 	/**
+	* IToolpathAccessor::ProfileHasValue - Returns if a toolpath profile defines a value.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] sNamespace - Namespace of the value. Empty for standard values.
+	* @param[in] sValueName - Name of the value.
+	* @return Returns true if the profile defines the value.
+	*/
+	virtual bool ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileDoubleValueDef - Retrieves a double value of a toolpath profile. Fails if the value exists but is not a double value.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] sNamespace - Namespace of the value. Empty for standard values.
+	* @param[in] sValueName - Name of the value.
+	* @param[in] dDefaultValue - Value to return if the profile does not define the value.
+	* @return Value of the profile.
+	*/
+	virtual LibMCEnv_double GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName, const LibMCEnv_double dDefaultValue) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileTypedValueRange - Retrieves the range that a profile value of a standard type can take in the layers, from its nominal value and the values of its modifiers for a factor of 0 and 1. Does not read any layer, so it allows checking a build against the limits of a machine before it starts.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] eValueType - Value type to query for. MUST NOT be custom.
+	* @param[out] dMinValue - Minimal value. 0 if the profile neither defines nor modifies the value.
+	* @param[out] dMaxValue - Maximal value. 0 if the profile neither defines nor modifies the value.
+	* @return Returns false if the profile neither defines nor modifies the value.
+	*/
+	virtual bool GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue) = 0;
+
+	/**
 	* IToolpathAccessor::GetBuildHeightInUnits - Retrieves the build height in units.
 	* @return Build height in units.
 	*/

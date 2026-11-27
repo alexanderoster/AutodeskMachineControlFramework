@@ -116,6 +116,29 @@ void CToolpathAccessor::GetProfileModifierInfo(const LibMCEnv_uint32 nProfileInd
 	pToolpathEntity->getProfileModifierInfo(nProfileIndex, nModifierIndex, sNamespace, sValueName, eModificationType, eModificationFactor, dMinValue, dMaxValue);
 }
 
+bool CToolpathAccessor::ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->profileHasValue(nProfileIndex, sNamespace, sValueName);
+}
+
+LibMCEnv_double CToolpathAccessor::GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName, const LibMCEnv_double dDefaultValue)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->getProfileDoubleValueDef(nProfileIndex, sNamespace, sValueName, dDefaultValue);
+}
+
+bool CToolpathAccessor::GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue)
+{
+	if (eValueType == LibMCEnv::eToolpathProfileValueType::Custom)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "profile value type must not be custom");
+
+	std::string sValueName = AMC::CToolpathLayerData::getValueNameByType(eValueType);
+
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->getProfileValueRange(nProfileIndex, "", sValueName, dMinValue, dMaxValue);
+}
+
 LibMCEnv_uint32 CToolpathAccessor::FindNonEmptyLayer(const LibMCEnv_uint32 nMinLayerIndex, const LibMCEnv_uint32 nMaxLayerIndex, const bool bFromMinToMax)
 {
 	if (nMinLayerIndex > nMaxLayerIndex)

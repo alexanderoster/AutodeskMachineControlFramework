@@ -2488,6 +2488,29 @@
 			<param name="MinValue" type="double" pass="out" description="Value for a factor of 0." />
 			<param name="MaxValue" type="double" pass="out" description="Value for a factor of 1." />
 		</method>
+
+		<method name="ProfileHasValue" description="Returns if a toolpath profile defines a value.">
+			<param name="ProfileIndex" type="uint32" pass="in" description="Index of the profile. MUST be between 0 and ProfileCount - 1." />
+			<param name="Namespace" type="string" pass="in" description="Namespace of the value. Empty for standard values." />
+			<param name="ValueName" type="string" pass="in" description="Name of the value." />
+			<param name="HasValue" type="bool" pass="return" description="Returns true if the profile defines the value." />
+		</method>
+
+		<method name="GetProfileDoubleValueDef" description="Retrieves a double value of a toolpath profile. Fails if the value exists but is not a double value.">
+			<param name="ProfileIndex" type="uint32" pass="in" description="Index of the profile. MUST be between 0 and ProfileCount - 1." />
+			<param name="Namespace" type="string" pass="in" description="Namespace of the value. Empty for standard values." />
+			<param name="ValueName" type="string" pass="in" description="Name of the value." />
+			<param name="DefaultValue" type="double" pass="in" description="Value to return if the profile does not define the value." />
+			<param name="Value" type="double" pass="return" description="Value of the profile." />
+		</method>
+
+		<method name="GetProfileTypedValueRange" description="Retrieves the range that a profile value of a standard type can take in the layers, from its nominal value and the values of its modifiers for a factor of 0 and 1. Does not read any layer, so it allows checking a build against the limits of a machine before it starts.">
+			<param name="ProfileIndex" type="uint32" pass="in" description="Index of the profile. MUST be between 0 and ProfileCount - 1." />
+			<param name="ValueType" type="enum" class="ToolpathProfileValueType" pass="in" description="Value type to query for. MUST NOT be custom." />
+			<param name="MinValue" type="double" pass="out" description="Minimal value. 0 if the profile neither defines nor modifies the value." />
+			<param name="MaxValue" type="double" pass="out" description="Maximal value. 0 if the profile neither defines nor modifies the value." />
+			<param name="HasValue" type="bool" pass="return" description="Returns false if the profile neither defines nor modifies the value." />
+		</method>
 		
 		<method name="GetBuildHeightInUnits" description="Retrieves the build height in units.">
 			<param name="BuildHeight" type="int32" pass="return" description="Build height in units." />

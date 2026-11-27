@@ -2374,6 +2374,9 @@ public:
 	inline void GetProfileInfo(const LibMCEnv_uint32 nProfileIndex, std::string & sUUID, std::string & sName);
 	inline LibMCEnv_uint32 GetProfileModifierCount(const LibMCEnv_uint32 nProfileIndex);
 	inline void GetProfileModifierInfo(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nModifierIndex, std::string & sNamespace, std::string & sValueName, eToolpathProfileModificationType & eModificationType, eToolpathProfileModificationFactor & eModificationFactor, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue);
+	inline bool ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName);
+	inline LibMCEnv_double GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName, const LibMCEnv_double dDefaultValue);
+	inline bool GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const eToolpathProfileValueType eValueType, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue);
 	inline LibMCEnv_int32 GetBuildHeightInUnits();
 	inline LibMCEnv_int32 GetZValueInUnits(const LibMCEnv_uint32 nLayerIndex);
 	inline LibMCEnv_double GetBuildHeightInMM();
@@ -4909,6 +4912,9 @@ public:
 		pWrapperTable->m_ToolpathAccessor_GetProfileInfo = nullptr;
 		pWrapperTable->m_ToolpathAccessor_GetProfileModifierCount = nullptr;
 		pWrapperTable->m_ToolpathAccessor_GetProfileModifierInfo = nullptr;
+		pWrapperTable->m_ToolpathAccessor_ProfileHasValue = nullptr;
+		pWrapperTable->m_ToolpathAccessor_GetProfileDoubleValueDef = nullptr;
+		pWrapperTable->m_ToolpathAccessor_GetProfileTypedValueRange = nullptr;
 		pWrapperTable->m_ToolpathAccessor_GetBuildHeightInUnits = nullptr;
 		pWrapperTable->m_ToolpathAccessor_GetZValueInUnits = nullptr;
 		pWrapperTable->m_ToolpathAccessor_GetBuildHeightInMM = nullptr;
@@ -9086,6 +9092,33 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_ToolpathAccessor_GetProfileModifierInfo == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ToolpathAccessor_ProfileHasValue = (PLibMCEnvToolpathAccessor_ProfileHasValuePtr) GetProcAddress(hLibrary, "libmcenv_toolpathaccessor_profilehasvalue");
+		#else // _WIN32
+		pWrapperTable->m_ToolpathAccessor_ProfileHasValue = (PLibMCEnvToolpathAccessor_ProfileHasValuePtr) dlsym(hLibrary, "libmcenv_toolpathaccessor_profilehasvalue");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ToolpathAccessor_ProfileHasValue == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ToolpathAccessor_GetProfileDoubleValueDef = (PLibMCEnvToolpathAccessor_GetProfileDoubleValueDefPtr) GetProcAddress(hLibrary, "libmcenv_toolpathaccessor_getprofiledoublevaluedef");
+		#else // _WIN32
+		pWrapperTable->m_ToolpathAccessor_GetProfileDoubleValueDef = (PLibMCEnvToolpathAccessor_GetProfileDoubleValueDefPtr) dlsym(hLibrary, "libmcenv_toolpathaccessor_getprofiledoublevaluedef");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ToolpathAccessor_GetProfileDoubleValueDef == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ToolpathAccessor_GetProfileTypedValueRange = (PLibMCEnvToolpathAccessor_GetProfileTypedValueRangePtr) GetProcAddress(hLibrary, "libmcenv_toolpathaccessor_getprofiletypedvaluerange");
+		#else // _WIN32
+		pWrapperTable->m_ToolpathAccessor_GetProfileTypedValueRange = (PLibMCEnvToolpathAccessor_GetProfileTypedValueRangePtr) dlsym(hLibrary, "libmcenv_toolpathaccessor_getprofiletypedvaluerange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ToolpathAccessor_GetProfileTypedValueRange == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -19392,6 +19425,18 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathAccessor_GetProfileModifierInfo == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_toolpathaccessor_profilehasvalue", (void**)&(pWrapperTable->m_ToolpathAccessor_ProfileHasValue));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathAccessor_ProfileHasValue == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_toolpathaccessor_getprofiledoublevaluedef", (void**)&(pWrapperTable->m_ToolpathAccessor_GetProfileDoubleValueDef));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathAccessor_GetProfileDoubleValueDef == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_toolpathaccessor_getprofiletypedvaluerange", (void**)&(pWrapperTable->m_ToolpathAccessor_GetProfileTypedValueRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathAccessor_GetProfileTypedValueRange == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_toolpathaccessor_getbuildheightinunits", (void**)&(pWrapperTable->m_ToolpathAccessor_GetBuildHeightInUnits));
 		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathAccessor_GetBuildHeightInUnits == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -27998,6 +28043,53 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathAccessor_GetProfileModifierInfo(m_pHandle, nProfileIndex, nModifierIndex, bytesNeededNamespace, &bytesWrittenNamespace, &bufferNamespace[0], bytesNeededValueName, &bytesWrittenValueName, &bufferValueName[0], &eModificationType, &eModificationFactor, &dMinValue, &dMaxValue));
 		sNamespace = std::string(&bufferNamespace[0]);
 		sValueName = std::string(&bufferValueName[0]);
+	}
+	
+	/**
+	* CToolpathAccessor::ProfileHasValue - Returns if a toolpath profile defines a value.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] sNamespace - Namespace of the value. Empty for standard values.
+	* @param[in] sValueName - Name of the value.
+	* @return Returns true if the profile defines the value.
+	*/
+	bool CToolpathAccessor::ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName)
+	{
+		bool resultHasValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathAccessor_ProfileHasValue(m_pHandle, nProfileIndex, sNamespace.c_str(), sValueName.c_str(), &resultHasValue));
+		
+		return resultHasValue;
+	}
+	
+	/**
+	* CToolpathAccessor::GetProfileDoubleValueDef - Retrieves a double value of a toolpath profile. Fails if the value exists but is not a double value.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] sNamespace - Namespace of the value. Empty for standard values.
+	* @param[in] sValueName - Name of the value.
+	* @param[in] dDefaultValue - Value to return if the profile does not define the value.
+	* @return Value of the profile.
+	*/
+	LibMCEnv_double CToolpathAccessor::GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName, const LibMCEnv_double dDefaultValue)
+	{
+		LibMCEnv_double resultValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathAccessor_GetProfileDoubleValueDef(m_pHandle, nProfileIndex, sNamespace.c_str(), sValueName.c_str(), dDefaultValue, &resultValue));
+		
+		return resultValue;
+	}
+	
+	/**
+	* CToolpathAccessor::GetProfileTypedValueRange - Retrieves the range that a profile value of a standard type can take in the layers, from its nominal value and the values of its modifiers for a factor of 0 and 1. Does not read any layer, so it allows checking a build against the limits of a machine before it starts.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] eValueType - Value type to query for. MUST NOT be custom.
+	* @param[out] dMinValue - Minimal value. 0 if the profile neither defines nor modifies the value.
+	* @param[out] dMaxValue - Maximal value. 0 if the profile neither defines nor modifies the value.
+	* @return Returns false if the profile neither defines nor modifies the value.
+	*/
+	bool CToolpathAccessor::GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const eToolpathProfileValueType eValueType, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue)
+	{
+		bool resultHasValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathAccessor_GetProfileTypedValueRange(m_pHandle, nProfileIndex, eValueType, &dMinValue, &dMaxValue, &resultHasValue));
+		
+		return resultHasValue;
 	}
 	
 	/**
