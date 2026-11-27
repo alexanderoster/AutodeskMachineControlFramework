@@ -293,23 +293,24 @@ namespace AMCUnitTest {
 
 		void testLocalhostMode() {
 			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost);
-			std::string sCode = ServerCode;
-			assertTrue(pHandler->getCurrentSetupCode() == "K7Q4M2XD", "Remote clients need the server code");
+			assertTrue(pHandler->getCurrentSetupCode().empty(), "The server code is not used");
 
 			assertFalse(pHandler->setupCodeIsRequiredFor("127.0.0.1"));
 			assertFalse(pHandler->setupCodeIsRequiredFor("::1"));
-			assertTrue(pHandler->setupCodeIsRequiredFor("192.168.1.10"));
+
+			assertTrue(pHandler->getUnavailableReason("127.0.0.1").empty(), "This computer can do the setup");
+			assertTrue(pHandler->getUnavailableReason("::1").empty());
+			assertTrue(pHandler->getUnavailableReason("192.168.1.10") == "localonly", "Other computers can not");
 
 			assertTrue(verifyErrorCode(*pHandler, "", "127.0.0.1", 0) == 0, "This computer needs no code");
-			assertTrue(verifyErrorCode(*pHandler, "", "192.168.1.10", 0) == LIBMC_ERROR_INVALIDSETUPCODE, "Remote clients need the code");
-			assertTrue(verifyErrorCode(*pHandler, sCode, "192.168.1.10", 2 * Second) == 0);
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, "192.168.1.10", 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE, "Even the server code does not help remotely");
 		}
 
 		void testLocalhostModeWithoutServerCode() {
 			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost, "");
 
-			assertTrue(pHandler->getUnavailableReason("127.0.0.1").empty(), "This computer can do the setup");
-			assertTrue(pHandler->getUnavailableReason("192.168.1.10") == "nosetupcode", "Other computers can not");
+			assertTrue(pHandler->getUnavailableReason("127.0.0.1").empty(), "No server code is needed");
+			assertTrue(pHandler->getUnavailableReason("192.168.1.10") == "localonly");
 			assertTrue(verifyErrorCode(*pHandler, "", "127.0.0.1", 0) == 0);
 			assertTrue(verifyErrorCode(*pHandler, "ANYTHING", "192.168.1.10", 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
 		}
