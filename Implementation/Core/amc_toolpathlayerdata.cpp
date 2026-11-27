@@ -1250,6 +1250,8 @@ namespace AMC {
 			return "polydelay";
 		case LibMCEnv::eToolpathProfileValueType::JumpDelay:
 			return "jumpdelay";
+		case LibMCEnv::eToolpathProfileValueType::MarkDelay:
+			return "markdelay";
 		case LibMCEnv::eToolpathProfileValueType::LaserOnDelay:
 			return "laserondelay";
 		case LibMCEnv::eToolpathProfileValueType::LaserOffDelay:
