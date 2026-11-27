@@ -651,6 +651,15 @@ public:
 	virtual LibMCDriver_Raylase::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
 
 	/**
+	* IRaylaseCard::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of the card, or of the nLight laser mode of a profile if automatic laser modes are enabled. Only reads the toolpath profiles and their modifiers, not the layers. With an assigned laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[out] dMinPowerInWatts - Minimal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+	* @param[out] dMaxPowerInWatts - Maximal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	virtual bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_Raylase_double & dMinPowerInWatts, LibMCDriver_Raylase_double & dMaxPowerInWatts) = 0;
+
+	/**
 	* IRaylaseCard::RemovePartSuppression - Removes a part suppression that was added before. Does nothing if part suppression does not exist.
 	* @param[in] sPartUUID - UUID of a part
 	*/

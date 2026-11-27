@@ -579,6 +579,18 @@ typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_SetLaserPowe
 typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy * pPolicy);
 
 /**
+* Checks if the laser powers of a build fit between 0 and the maximum laser power of the card, or of the nLight laser mode of a profile if automatic laser modes are enabled. Only reads the toolpath profiles and their modifiers, not the layers. With an assigned laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] pBuild - Build to check.
+* @param[out] pMinPowerInWatts - Minimal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+* @param[out] pMaxPowerInWatts - Maximal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in range.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_CheckBuildLaserPowerRangePtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCEnv_Build pBuild, LibMCDriver_Raylase_double * pMinPowerInWatts, LibMCDriver_Raylase_double * pMaxPowerInWatts, bool * pIsInRange);
+
+/**
 * Removes a part suppression that was added before. Does nothing if part suppression does not exist.
 *
 * @param[in] pRaylaseCard - RaylaseCard instance.
@@ -890,6 +902,7 @@ typedef struct {
 	PLibMCDriver_RaylaseRaylaseCard_ClearAllPartSuppressionsPtr m_RaylaseCard_ClearAllPartSuppressions;
 	PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr m_RaylaseCard_SetLaserPowerPolicy;
 	PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr m_RaylaseCard_GetLaserPowerPolicy;
+	PLibMCDriver_RaylaseRaylaseCard_CheckBuildLaserPowerRangePtr m_RaylaseCard_CheckBuildLaserPowerRange;
 	PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr m_RaylaseCard_RemovePartSuppression;
 	PLibMCDriver_RaylaseRaylaseCard_DrawLayerWithCallbackPtr m_RaylaseCard_DrawLayerWithCallback;
 	PLibMCDriver_RaylaseRaylaseCard_DrawLayerPtr m_RaylaseCard_DrawLayer;

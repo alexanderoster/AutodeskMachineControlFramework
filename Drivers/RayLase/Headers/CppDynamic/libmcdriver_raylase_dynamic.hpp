@@ -631,6 +631,7 @@ public:
 	inline void ClearAllPartSuppressions();
 	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
 	inline eLaserPowerPolicy GetLaserPowerPolicy();
+	inline bool CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, LibMCDriver_Raylase_double & dMinPowerInWatts, LibMCDriver_Raylase_double & dMaxPowerInWatts);
 	inline void RemovePartSuppression(const std::string & sPartUUID);
 	inline void DrawLayerWithCallback(const std::string & sStreamUUID, const LibMCDriver_Raylase_uint32 nLayerIndex, const ExposureCancellationCallback pCancellationCallback, const LibMCDriver_Raylase_pvoid pUserData);
 	inline void DrawLayer(const std::string & sStreamUUID, const LibMCDriver_Raylase_uint32 nLayerIndex, const LibMCDriver_Raylase_uint32 nScanningTimeoutInMS);
@@ -843,6 +844,7 @@ public:
 		pWrapperTable->m_RaylaseCard_ClearAllPartSuppressions = nullptr;
 		pWrapperTable->m_RaylaseCard_SetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_RaylaseCard_CheckBuildLaserPowerRange = nullptr;
 		pWrapperTable->m_RaylaseCard_RemovePartSuppression = nullptr;
 		pWrapperTable->m_RaylaseCard_DrawLayerWithCallback = nullptr;
 		pWrapperTable->m_RaylaseCard_DrawLayer = nullptr;
@@ -1413,6 +1415,15 @@ public:
 			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_RaylaseCard_CheckBuildLaserPowerRange = (PLibMCDriver_RaylaseRaylaseCard_CheckBuildLaserPowerRangePtr) GetProcAddress(hLibrary, "libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange");
+		#else // _WIN32
+		pWrapperTable->m_RaylaseCard_CheckBuildLaserPowerRange = (PLibMCDriver_RaylaseRaylaseCard_CheckBuildLaserPowerRangePtr) dlsym(hLibrary, "libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RaylaseCard_CheckBuildLaserPowerRange == nullptr)
+			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_RaylaseCard_RemovePartSuppression = (PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr) GetProcAddress(hLibrary, "libmcdriver_raylase_raylasecard_removepartsuppression");
 		#else // _WIN32
 		pWrapperTable->m_RaylaseCard_RemovePartSuppression = (PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr) dlsym(hLibrary, "libmcdriver_raylase_raylasecard_removepartsuppression");
@@ -1862,6 +1873,10 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_getlaserpowerpolicy", (void**)&(pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy));
 		if ( (eLookupError != 0) || (pWrapperTable->m_RaylaseCard_GetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange", (void**)&(pWrapperTable->m_RaylaseCard_CheckBuildLaserPowerRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RaylaseCard_CheckBuildLaserPowerRange == nullptr) )
 			return LIBMCDRIVER_RAYLASE_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_raylase_raylasecard_removepartsuppression", (void**)&(pWrapperTable->m_RaylaseCard_RemovePartSuppression));
@@ -2588,6 +2603,22 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_RaylaseCard_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
 		
 		return resultPolicy;
+	}
+	
+	/**
+	* CRaylaseCard::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of the card, or of the nLight laser mode of a profile if automatic laser modes are enabled. Only reads the toolpath profiles and their modifiers, not the layers. With an assigned laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[out] dMinPowerInWatts - Minimal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+	* @param[out] dMaxPowerInWatts - Maximal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	bool CRaylaseCard::CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, LibMCDriver_Raylase_double & dMinPowerInWatts, LibMCDriver_Raylase_double & dMaxPowerInWatts)
+	{
+		LibMCEnvHandle hBuild = pBuild.GetHandle();
+		bool resultIsInRange = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_RaylaseCard_CheckBuildLaserPowerRange(m_pHandle, hBuild, &dMinPowerInWatts, &dMaxPowerInWatts, &resultIsInRange));
+		
+		return resultIsInRange;
 	}
 	
 	/**

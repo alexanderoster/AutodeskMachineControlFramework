@@ -592,6 +592,18 @@ LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_rayla
 LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_getlaserpowerpolicy(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy * pPolicy);
 
 /**
+* Checks if the laser powers of a build fit between 0 and the maximum laser power of the card, or of the nLight laser mode of a profile if automatic laser modes are enabled. Only reads the toolpath profiles and their modifiers, not the layers. With an assigned laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] pBuild - Build to check.
+* @param[out] pMinPowerInWatts - Minimal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+* @param[out] pMaxPowerInWatts - Maximal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in range.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_RAYLASE_DECLSPEC LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCEnv_Build pBuild, LibMCDriver_Raylase_double * pMinPowerInWatts, LibMCDriver_Raylase_double * pMaxPowerInWatts, bool * pIsInRange);
+
+/**
 * Removes a part suppression that was added before. Does nothing if part suppression does not exist.
 *
 * @param[in] pRaylaseCard - RaylaseCard instance.

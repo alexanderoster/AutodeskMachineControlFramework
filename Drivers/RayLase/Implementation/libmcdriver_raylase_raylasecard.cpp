@@ -171,6 +171,11 @@ LibMCDriver_Raylase::eLaserPowerPolicy CRaylaseCard::GetLaserPowerPolicy()
     return m_pRaylaseCardImpl->getLaserPowerPolicy();
 }
 
+bool CRaylaseCard::CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_Raylase_double& dMinPowerInWatts, LibMCDriver_Raylase_double& dMaxPowerInWatts)
+{
+    return m_pRaylaseCardImpl->checkBuildLaserPowerRange(pBuild, dMinPowerInWatts, dMaxPowerInWatts);
+}
+
 void CRaylaseCard::RemovePartSuppression(const std::string& sPartUUID)
 {
     m_pRaylaseCardImpl->removePartSuppression(sPartUUID);

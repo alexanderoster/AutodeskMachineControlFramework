@@ -1595,6 +1595,41 @@ LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_getlaserpowerpolicy(Li
 	}
 }
 
+LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCEnv_Build pBuild, LibMCDriver_Raylase_double * pMinPowerInWatts, LibMCDriver_Raylase_double * pMaxPowerInWatts, bool * pIsInRange)
+{
+	IBase* pIBaseClass = (IBase *)pRaylaseCard;
+
+	try {
+		if (!pMinPowerInWatts)
+			throw ELibMCDriver_RaylaseInterfaceException (LIBMCDRIVER_RAYLASE_ERROR_INVALIDPARAM);
+		if (!pMaxPowerInWatts)
+			throw ELibMCDriver_RaylaseInterfaceException (LIBMCDRIVER_RAYLASE_ERROR_INVALIDPARAM);
+		if (pIsInRange == nullptr)
+			throw ELibMCDriver_RaylaseInterfaceException (LIBMCDRIVER_RAYLASE_ERROR_INVALIDPARAM);
+		LibMCEnv::PBuild pIBuild = std::make_shared<LibMCEnv::CBuild>(CWrapper::sPLibMCEnvWrapper.get(), pBuild);
+		CWrapper::sPLibMCEnvWrapper->AcquireInstance(pIBuild.get());
+		if (!pIBuild)
+			throw ELibMCDriver_RaylaseInterfaceException (LIBMCDRIVER_RAYLASE_ERROR_INVALIDCAST);
+		
+		IRaylaseCard* pIRaylaseCard = dynamic_cast<IRaylaseCard*>(pIBaseClass);
+		if (!pIRaylaseCard)
+			throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDCAST);
+		
+		*pIsInRange = pIRaylaseCard->CheckBuildLaserPowerRange(pIBuild, *pMinPowerInWatts, *pMaxPowerInWatts);
+
+		return LIBMCDRIVER_RAYLASE_SUCCESS;
+	}
+	catch (ELibMCDriver_RaylaseInterfaceException & Exception) {
+		return handleLibMCDriver_RaylaseException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_RaylaseResult libmcdriver_raylase_raylasecard_removepartsuppression(LibMCDriver_Raylase_RaylaseCard pRaylaseCard, const char * pPartUUID)
 {
 	IBase* pIBaseClass = (IBase *)pRaylaseCard;
@@ -2189,6 +2224,8 @@ LibMCDriver_RaylaseResult LibMCDriver_Raylase::Impl::LibMCDriver_Raylase_GetProc
 		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_setlaserpowerpolicy;
 	if (sProcName == "libmcdriver_raylase_raylasecard_getlaserpowerpolicy") 
 		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_getlaserpowerpolicy;
+	if (sProcName == "libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange") 
+		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_checkbuildlaserpowerrange;
 	if (sProcName == "libmcdriver_raylase_raylasecard_removepartsuppression") 
 		*ppProcAddress = (void*) &libmcdriver_raylase_raylasecard_removepartsuppression;
 	if (sProcName == "libmcdriver_raylase_raylasecard_drawlayerwithcallback") 

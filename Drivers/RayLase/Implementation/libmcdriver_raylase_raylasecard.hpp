@@ -114,6 +114,8 @@ public:
 
 	LibMCDriver_Raylase::eLaserPowerPolicy GetLaserPowerPolicy() override;
 
+	bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_Raylase_double & dMinPowerInWatts, LibMCDriver_Raylase_double & dMaxPowerInWatts) override;
+
 	void RemovePartSuppression(const std::string& sPartUUID) override;
 
 	LibMCDriver_Raylase::ePartSuppressionMode GetPartSuppressionMode(const std::string& sPartUUID) override;
