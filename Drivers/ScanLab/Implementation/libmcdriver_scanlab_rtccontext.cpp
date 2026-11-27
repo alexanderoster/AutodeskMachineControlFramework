@@ -1841,6 +1841,44 @@ LibMCDriver_ScanLab::eLaserPowerPolicy CRTCContext::GetLaserPowerPolicy()
 	return m_LaserPowerPolicy;
 }
 
+bool CRTCContext::CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_ScanLab_double& dMinPowerInWatts, LibMCDriver_ScanLab_double& dMaxPowerInWatts)
+{
+	if (pBuild.get() == nullptr)
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+
+	dMinPowerInWatts = 0.0;
+	dMaxPowerInWatts = 0.0;
+
+	int64_t nCurrentLaserIndex = GetLaserIndex();
+
+	pBuild->LoadToolpath();
+	auto pToolpath = pBuild->CreateToolpathAccessor();
+
+	bool bFound = false;
+	uint32_t nProfileCount = pToolpath->GetProfileCount();
+	for (uint32_t nProfileIndex = 0; nProfileIndex < nProfileCount; nProfileIndex++) {
+		int64_t nLaserIndexOfProfile = (int64_t)round(pToolpath->GetProfileDoubleValueDef(nProfileIndex, "", "laserindex", 0.0));
+		if (nLaserIndexOfProfile != nCurrentLaserIndex)
+			continue;
+
+		double dProfileMinPower = 0.0;
+		double dProfileMaxPower = 0.0;
+		if (pToolpath->GetProfileTypedValueRange(nProfileIndex, LibMCEnv::eToolpathProfileValueType::LaserPower, dProfileMinPower, dProfileMaxPower)) {
+			if (!bFound || (dProfileMinPower < dMinPowerInWatts))
+				dMinPowerInWatts = dProfileMinPower;
+			if (!bFound || (dProfileMaxPower > dMaxPowerInWatts))
+				dMaxPowerInWatts = dProfileMaxPower;
+			bFound = true;
+		}
+	}
+
+	if (!bFound)
+		return true;
+
+	return (dMinPowerInWatts >= m_pPowerMapping->get0PercentLaserPowerInWatts() - RTCCONTEXT_LASERPOWERPOLICY_TOLERANCEINWATTS)
+		&& (dMaxPowerInWatts <= m_pPowerMapping->get100PercentLaserPowerInWatts() + RTCCONTEXT_LASERPOWERPOLICY_TOLERANCEINWATTS);
+}
+
 void CRTCContext::checkLaserPowerIsInCalibratedRange(double dLaserPowerInWatts, const std::string& sProfileUUID)
 {
 	double d0PercentLaserPowerInWatts = m_pPowerMapping->get0PercentLaserPowerInWatts();

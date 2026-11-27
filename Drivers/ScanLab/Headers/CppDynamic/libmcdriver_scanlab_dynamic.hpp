@@ -1093,6 +1093,7 @@ public:
 	inline LibMCDriver_ScanLab_double MapPowerWattsToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts);
 	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
 	inline eLaserPowerPolicy GetLaserPowerPolicy();
+	inline bool CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, LibMCDriver_ScanLab_double & dMinPowerInWatts, LibMCDriver_ScanLab_double & dMaxPowerInWatts);
 	inline void SetPiecewiseLinearDefocusCorrectionByPower(const CInputVector<sDefocusCorrectionPoint> & CalibrationPointsBuffer);
 	inline void DisableDefocusCorrectionByPower();
 	inline bool DefocusCorrectionByPowerIsEnabled();
@@ -1581,6 +1582,7 @@ public:
 		pWrapperTable->m_RTCContext_MapPowerWattsToPercent = nullptr;
 		pWrapperTable->m_RTCContext_SetLaserPowerPolicy = nullptr;
 		pWrapperTable->m_RTCContext_GetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_RTCContext_CheckBuildLaserPowerRange = nullptr;
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower = nullptr;
 		pWrapperTable->m_RTCContext_DisableDefocusCorrectionByPower = nullptr;
 		pWrapperTable->m_RTCContext_DefocusCorrectionByPowerIsEnabled = nullptr;
@@ -3595,6 +3597,15 @@ public:
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_CheckBuildLaserPowerRange = (PLibMCDriver_ScanLabRTCContext_CheckBuildLaserPowerRangePtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_checkbuildlaserpowerrange");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_CheckBuildLaserPowerRange = (PLibMCDriver_ScanLabRTCContext_CheckBuildLaserPowerRangePtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_checkbuildlaserpowerrange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_CheckBuildLaserPowerRange == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower = (PLibMCDriver_ScanLabRTCContext_SetPiecewiseLinearDefocusCorrectionByPowerPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower");
 		#else // _WIN32
 		pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower = (PLibMCDriver_ScanLabRTCContext_SetPiecewiseLinearDefocusCorrectionByPowerPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower");
@@ -5336,6 +5347,10 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_getlaserpowerpolicy", (void**)&(pWrapperTable->m_RTCContext_GetLaserPowerPolicy));
 		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_GetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_checkbuildlaserpowerrange", (void**)&(pWrapperTable->m_RTCContext_CheckBuildLaserPowerRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_CheckBuildLaserPowerRange == nullptr) )
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower", (void**)&(pWrapperTable->m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower));
@@ -8058,6 +8073,22 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
 		
 		return resultPolicy;
+	}
+	
+	/**
+	* CRTCContext::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit into the calibrated laser power range of the context. Only reads the toolpath profiles and their modifiers, not the layers, and only profiles of the laser index of the context. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[out] dMinPowerInWatts - Minimal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power.
+	* @param[out] dMaxPowerInWatts - Maximal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power.
+	* @return Returns true if all requested laser powers are in the calibrated range.
+	*/
+	bool CRTCContext::CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, LibMCDriver_ScanLab_double & dMinPowerInWatts, LibMCDriver_ScanLab_double & dMaxPowerInWatts)
+	{
+		LibMCEnvHandle hBuild = pBuild.GetHandle();
+		bool resultIsInRange = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_CheckBuildLaserPowerRange(m_pHandle, hBuild, &dMinPowerInWatts, &dMaxPowerInWatts, &resultIsInRange));
+		
+		return resultIsInRange;
 	}
 	
 	/**

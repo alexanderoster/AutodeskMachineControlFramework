@@ -613,6 +613,8 @@ public:
 
 	LibMCDriver_ScanLab::eLaserPowerPolicy GetLaserPowerPolicy() override;
 
+	bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_ScanLab_double & dMinPowerInWatts, LibMCDriver_ScanLab_double & dMaxPowerInWatts) override;
+
 	void SetPiecewiseLinearDefocusCorrectionByPower(const LibMCDriver_ScanLab_uint64 nCalibrationPointsBufferSize, const LibMCDriver_ScanLab::sDefocusCorrectionPoint* pCalibrationPointsBuffer) override;
 
 	void DisableDefocusCorrectionByPower() override;

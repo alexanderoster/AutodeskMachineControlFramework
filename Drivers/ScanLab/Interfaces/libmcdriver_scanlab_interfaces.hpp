@@ -1957,6 +1957,15 @@ public:
 	virtual LibMCDriver_ScanLab::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
 
 	/**
+	* IRTCContext::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit into the calibrated laser power range of the context. Only reads the toolpath profiles and their modifiers, not the layers, and only profiles of the laser index of the context. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[out] dMinPowerInWatts - Minimal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power.
+	* @param[out] dMaxPowerInWatts - Maximal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power.
+	* @return Returns true if all requested laser powers are in the calibrated range.
+	*/
+	virtual bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_ScanLab_double & dMinPowerInWatts, LibMCDriver_ScanLab_double & dMaxPowerInWatts) = 0;
+
+	/**
 	* IRTCContext::SetPiecewiseLinearDefocusCorrectionByPower - Sets a piecewise linear defocus correction table that maps laser power (in watts) to a defocus offset (in mm). This compensates for focus shift caused by thermal lensing at different power levels. The correction is automatically added to the Z defocus value during marking operations.
 	* @param[in] nCalibrationPointsBufferSize - Number of elements in buffer
 	* @param[in] pCalibrationPointsBuffer - Defocus correction points that map laser power to defocus offset. Power values MUST be non-negative and strictly increasing in the array. Array MUST NOT be empty.

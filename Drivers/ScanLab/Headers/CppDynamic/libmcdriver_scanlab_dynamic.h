@@ -2187,6 +2187,18 @@ typedef LibMCDriver_ScanLabResult (*PLibMCDriver_ScanLabRTCContext_SetLaserPower
 typedef LibMCDriver_ScanLabResult (*PLibMCDriver_ScanLabRTCContext_GetLaserPowerPolicyPtr) (LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab::eLaserPowerPolicy * pPolicy);
 
 /**
+* Checks if the laser powers of a build fit into the calibrated laser power range of the context. Only reads the toolpath profiles and their modifiers, not the layers, and only profiles of the laser index of the context. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pRTCContext - RTCContext instance.
+* @param[in] pBuild - Build to check.
+* @param[out] pMinPowerInWatts - Minimal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power.
+* @param[out] pMaxPowerInWatts - Maximal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in the calibrated range.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabResult (*PLibMCDriver_ScanLabRTCContext_CheckBuildLaserPowerRangePtr) (LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCEnv_Build pBuild, LibMCDriver_ScanLab_double * pMinPowerInWatts, LibMCDriver_ScanLab_double * pMaxPowerInWatts, bool * pIsInRange);
+
+/**
 * Sets a piecewise linear defocus correction table that maps laser power (in watts) to a defocus offset (in mm). This compensates for focus shift caused by thermal lensing at different power levels. The correction is automatically added to the Z defocus value during marking operations.
 *
 * @param[in] pRTCContext - RTCContext instance.
@@ -3456,6 +3468,7 @@ typedef struct {
 	PLibMCDriver_ScanLabRTCContext_MapPowerWattsToPercentPtr m_RTCContext_MapPowerWattsToPercent;
 	PLibMCDriver_ScanLabRTCContext_SetLaserPowerPolicyPtr m_RTCContext_SetLaserPowerPolicy;
 	PLibMCDriver_ScanLabRTCContext_GetLaserPowerPolicyPtr m_RTCContext_GetLaserPowerPolicy;
+	PLibMCDriver_ScanLabRTCContext_CheckBuildLaserPowerRangePtr m_RTCContext_CheckBuildLaserPowerRange;
 	PLibMCDriver_ScanLabRTCContext_SetPiecewiseLinearDefocusCorrectionByPowerPtr m_RTCContext_SetPiecewiseLinearDefocusCorrectionByPower;
 	PLibMCDriver_ScanLabRTCContext_DisableDefocusCorrectionByPowerPtr m_RTCContext_DisableDefocusCorrectionByPower;
 	PLibMCDriver_ScanLabRTCContext_DefocusCorrectionByPowerIsEnabledPtr m_RTCContext_DefocusCorrectionByPowerIsEnabled;

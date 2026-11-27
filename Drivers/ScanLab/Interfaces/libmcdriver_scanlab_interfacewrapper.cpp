@@ -5688,6 +5688,41 @@ LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getlaserpowerpolicy(Lib
 	}
 }
 
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_checkbuildlaserpowerrange(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCEnv_Build pBuild, LibMCDriver_ScanLab_double * pMinPowerInWatts, LibMCDriver_ScanLab_double * pMaxPowerInWatts, bool * pIsInRange)
+{
+	IBase* pIBaseClass = (IBase *)pRTCContext;
+
+	try {
+		if (!pMinPowerInWatts)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		if (!pMaxPowerInWatts)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		if (pIsInRange == nullptr)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		LibMCEnv::PBuild pIBuild = std::make_shared<LibMCEnv::CBuild>(CWrapper::sPLibMCEnvWrapper.get(), pBuild);
+		CWrapper::sPLibMCEnvWrapper->AcquireInstance(pIBuild.get());
+		if (!pIBuild)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		IRTCContext* pIRTCContext = dynamic_cast<IRTCContext*>(pIBaseClass);
+		if (!pIRTCContext)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		*pIsInRange = pIRTCContext->CheckBuildLaserPowerRange(pIBuild, *pMinPowerInWatts, *pMaxPowerInWatts);
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_uint64 nCalibrationPointsBufferSize, const sLibMCDriver_ScanLabDefocusCorrectionPoint * pCalibrationPointsBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pRTCContext;
@@ -8687,6 +8722,8 @@ LibMCDriver_ScanLabResult LibMCDriver_ScanLab::Impl::LibMCDriver_ScanLab_GetProc
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_setlaserpowerpolicy;
 	if (sProcName == "libmcdriver_scanlab_rtccontext_getlaserpowerpolicy") 
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_getlaserpowerpolicy;
+	if (sProcName == "libmcdriver_scanlab_rtccontext_checkbuildlaserpowerrange") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_checkbuildlaserpowerrange;
 	if (sProcName == "libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower") 
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_setpiecewiselineardefocuscorrectionbypower;
 	if (sProcName == "libmcdriver_scanlab_rtccontext_disabledefocuscorrectionbypower") 
