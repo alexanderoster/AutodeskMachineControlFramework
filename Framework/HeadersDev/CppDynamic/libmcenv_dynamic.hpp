@@ -2334,6 +2334,7 @@ public:
 	inline void EvaluateTypedHatchProfileModifier(const LibMCEnv_uint32 nSegmentIndex, const eToolpathProfileValueType eValueType, std::vector<LibMCEnv_double> & EvaluationData1Buffer, std::vector<LibMCEnv_double> & EvaluationData2Buffer);
 	inline void EvaluateTypedHatchProfileInterpolation(const LibMCEnv_uint32 nSegmentIndex, const eToolpathProfileValueType eValueType, std::vector<LibMCEnv_uint32> & CountArrayBuffer, std::vector<sHatch2DSubInterpolationData> & EvaluationDataBuffer);
 	inline void EvaluateTypedPolylineProfileModifier(const LibMCEnv_uint32 nSegmentIndex, const eToolpathProfileValueType eValueType, std::vector<LibMCEnv_double> & EvaluationDataBuffer);
+	inline void GetSegmentWaitTimes(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double & dPreWaitTime, LibMCEnv_double & dPostWaitTime);
 	inline LibMCEnv_int32 GetZValue();
 	inline LibMCEnv_double GetZValueInMM();
 	inline LibMCEnv_double GetUnits();
@@ -4888,6 +4889,7 @@ public:
 		pWrapperTable->m_ToolpathLayer_EvaluateTypedHatchProfileModifier = nullptr;
 		pWrapperTable->m_ToolpathLayer_EvaluateTypedHatchProfileInterpolation = nullptr;
 		pWrapperTable->m_ToolpathLayer_EvaluateTypedPolylineProfileModifier = nullptr;
+		pWrapperTable->m_ToolpathLayer_GetSegmentWaitTimes = nullptr;
 		pWrapperTable->m_ToolpathLayer_GetZValue = nullptr;
 		pWrapperTable->m_ToolpathLayer_GetZValueInMM = nullptr;
 		pWrapperTable->m_ToolpathLayer_GetUnits = nullptr;
@@ -8876,6 +8878,15 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_ToolpathLayer_EvaluateTypedPolylineProfileModifier == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ToolpathLayer_GetSegmentWaitTimes = (PLibMCEnvToolpathLayer_GetSegmentWaitTimesPtr) GetProcAddress(hLibrary, "libmcenv_toolpathlayer_getsegmentwaittimes");
+		#else // _WIN32
+		pWrapperTable->m_ToolpathLayer_GetSegmentWaitTimes = (PLibMCEnvToolpathLayer_GetSegmentWaitTimesPtr) dlsym(hLibrary, "libmcenv_toolpathlayer_getsegmentwaittimes");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ToolpathLayer_GetSegmentWaitTimes == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -19329,6 +19340,10 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathLayer_EvaluateTypedPolylineProfileModifier == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_toolpathlayer_getsegmentwaittimes", (void**)&(pWrapperTable->m_ToolpathLayer_GetSegmentWaitTimes));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathLayer_GetSegmentWaitTimes == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_toolpathlayer_getzvalue", (void**)&(pWrapperTable->m_ToolpathLayer_GetZValue));
 		if ( (eLookupError != 0) || (pWrapperTable->m_ToolpathLayer_GetZValue == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -27689,6 +27704,17 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathLayer_EvaluateTypedPolylineProfileModifier(m_pHandle, nSegmentIndex, eValueType, 0, &elementsNeededEvaluationData, nullptr));
 		EvaluationDataBuffer.resize((size_t) elementsNeededEvaluationData);
 		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathLayer_EvaluateTypedPolylineProfileModifier(m_pHandle, nSegmentIndex, eValueType, elementsNeededEvaluationData, &elementsWrittenEvaluationData, EvaluationDataBuffer.data()));
+	}
+	
+	/**
+	* CToolpathLayer::GetSegmentWaitTimes - Retrieves the additional wait times before and after a segment, as defined by the profile values prewaittime and postwaittime. If modified, the pre wait time takes the value of the first point and the post wait time takes the value of the last point of the segment. The last point of a loop is its closing point. Profiles without these values fall back to the deprecated values predelay and postdelay. Negative values are clamped to 0.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @param[out] dPreWaitTime - Wait time before the segment in microseconds. 0 if not given.
+	* @param[out] dPostWaitTime - Wait time after the segment in microseconds. 0 if not given.
+	*/
+	void CToolpathLayer::GetSegmentWaitTimes(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double & dPreWaitTime, LibMCEnv_double & dPostWaitTime)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_ToolpathLayer_GetSegmentWaitTimes(m_pHandle, nSegmentIndex, &dPreWaitTime, &dPostWaitTime));
 	}
 	
 	/**

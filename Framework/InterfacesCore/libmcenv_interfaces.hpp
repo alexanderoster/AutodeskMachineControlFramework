@@ -3062,6 +3062,14 @@ public:
 	virtual void EvaluateTypedPolylineProfileModifier(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv_double * pEvaluationDataBuffer) = 0;
 
 	/**
+	* IToolpathLayer::GetSegmentWaitTimes - Retrieves the additional wait times before and after a segment, as defined by the profile values prewaittime and postwaittime. If modified, the pre wait time takes the value of the first point and the post wait time takes the value of the last point of the segment. The last point of a loop is its closing point. Profiles without these values fall back to the deprecated values predelay and postdelay. Negative values are clamped to 0.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @param[out] dPreWaitTime - Wait time before the segment in microseconds. 0 if not given.
+	* @param[out] dPostWaitTime - Wait time after the segment in microseconds. 0 if not given.
+	*/
+	virtual void GetSegmentWaitTimes(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double & dPreWaitTime, LibMCEnv_double & dPostWaitTime) = 0;
+
+	/**
 	* IToolpathLayer::GetZValue - Retrieves the layers Z Value in units.
 	* @return Z Value of the layer in units.
 	*/

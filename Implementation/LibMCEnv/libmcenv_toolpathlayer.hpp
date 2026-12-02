@@ -145,6 +145,8 @@ public:
 
 	void EvaluateTypedPolylineProfileModifier(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv_double* pEvaluationDataBuffer) override;
 
+	void GetSegmentWaitTimes(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double& dPreWaitTime, LibMCEnv_double& dPostWaitTime) override;
+
 	LibMCEnv_int32 GetZValue() override;
 
 	LibMCEnv_double GetZValueInMM() override;

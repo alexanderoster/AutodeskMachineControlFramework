@@ -343,6 +343,11 @@ protected:
 	// margin is exhausted. Returns min(nMinObservedMargin, current margin) for diagnostics.
 	uint64_t checkStreamMargin(uint64_t nMinObservedMargin);
 
+private:
+
+	// Converts a segment wait time to n_long_delay ticks of 10 microseconds. Fails if it exceeds one hour.
+	uint32_t segmentWaitTimeInTicks(double dWaitTimeInMicroseconds);
+
 public:
 
 	CRTCContext(PRTCContextOwnerData pOwnerData, uint32_t nCardNo, bool bIsNetwork, LibMCEnv::PDriverEnvironment pDriverEnvironment);

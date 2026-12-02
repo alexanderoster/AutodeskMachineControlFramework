@@ -988,6 +988,52 @@ namespace AMC {
 
 	}
 
+	void CToolpathLayerData::getSegmentWaitTimes(const uint32_t nSegmentIndex, double& dPreWaitTime, double& dPostWaitTime)
+	{
+		if (nSegmentIndex >= m_Segments.size())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDSEGMENTINDEX, m_sDebugName);
+
+		uint32_t nPointCount = m_Segments[nSegmentIndex].m_PointCount;
+		uint32_t nLastPointIndex = (nPointCount > 0) ? (nPointCount - 1) : 0;
+
+		dPreWaitTime = evaluateWaitTimeAtPoint(nSegmentIndex, 0, getValueNameByType(LibMCEnv::eToolpathProfileValueType::PreWaitTime), getValueNameByType(LibMCEnv::eToolpathProfileValueType::PreSegmentDelay));
+		dPostWaitTime = evaluateWaitTimeAtPoint(nSegmentIndex, nLastPointIndex, getValueNameByType(LibMCEnv::eToolpathProfileValueType::PostWaitTime), getValueNameByType(LibMCEnv::eToolpathProfileValueType::PostSegmentDelay));
+	}
+
+	double CToolpathLayerData::evaluateWaitTimeAtPoint(const uint32_t nSegmentIndex, const uint32_t nPointIndex, const std::string& sValueName, const std::string& sLegacyValueName)
+	{
+		auto pSegment = &m_Segments.at(nSegmentIndex);
+		auto pProfile = getSegmentProfile(nSegmentIndex);
+
+		LibMCEnv::eToolpathProfileModificationType modificationType = pProfile->getModificationType("", sValueName);
+		LibMCEnv::eToolpathProfileModificationFactor modificationFactor = LibMCEnv::eToolpathProfileModificationFactor::Unknown;
+		double dMinValue = 0.0;
+		double dMaxValue = 0.0;
+		pProfile->getModificationInformation("", sValueName, modificationFactor, dMinValue, dMaxValue);
+
+		double dValue = 0.0;
+		if ((modificationType != LibMCEnv::eToolpathProfileModificationType::NoModification) && (nPointIndex < pSegment->m_PointCount) && segmentHasOverrideFactors(nSegmentIndex, modificationFactor)) {
+			double dFactor = m_OverrideFactors.at((size_t)pSegment->m_PointStartIndex + nPointIndex).m_dFactors[getOverrideFactorIndex(modificationFactor)];
+			if (dFactor < 0.0)
+				dFactor = 0.0;
+			if (dFactor > 1.0)
+				dFactor = 1.0;
+
+			dValue = (1.0 - dFactor) * dMinValue + dFactor * dMaxValue;
+		}
+		else if (pProfile->hasValue("", sValueName)) {
+			dValue = pProfile->getDoubleValue("", sValueName);
+		}
+		else {
+			dValue = pProfile->getDoubleValueDef("", sLegacyValueName, 0.0);
+		}
+
+		if (!(dValue > 0.0))
+			return 0.0;
+
+		return dValue;
+	}
+
 	void CToolpathLayerData::readHatchOverrideFactors(Lib3MF::PToolpathLayerReader p3MFLayer, sToolpathLayerSegment& segment)
 	{
 		uint32_t nHatchCount = segment.m_PointCount / 2;
@@ -1260,6 +1306,10 @@ namespace AMC {
 			return "predelay";
 		case LibMCEnv::eToolpathProfileValueType::PostSegmentDelay:
 			return "postdelay";
+		case LibMCEnv::eToolpathProfileValueType::PreWaitTime:
+			return "prewaittime";
+		case LibMCEnv::eToolpathProfileValueType::PostWaitTime:
+			return "postwaittime";
 		default:
 			throw ELibMCCustomException(LIBMC_ERROR_INVALIDPROFILEVALUETYPE, std::to_string ((int)eValueType));
 		}

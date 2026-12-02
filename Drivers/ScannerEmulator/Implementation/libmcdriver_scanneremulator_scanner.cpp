@@ -212,8 +212,9 @@ void CScanner::buildLayerCommandList(CScannerInstance* pInstance, LibMCEnv::CToo
 		currentSettings = segmentSettings;
 		bHasCurrentSettings = true;
 
-		double dPreSegmentDelay = pLayer->GetSegmentProfileTypedValueDef(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::PreSegmentDelay, 0.0);
-		double dPostSegmentDelay = pLayer->GetSegmentProfileTypedValueDef(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::PostSegmentDelay, 0.0);
+		double dPreSegmentDelay = 0.0;
+		double dPostSegmentDelay = 0.0;
+		pLayer->GetSegmentWaitTimes(nSegmentIndex, dPreSegmentDelay, dPostSegmentDelay);
 
 		if (dPreSegmentDelay > 0.0)
 			commandList.addCustomDelay(dPreSegmentDelay);

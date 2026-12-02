@@ -67,6 +67,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_unittests_scanlab_powerramp.hpp"
 #include "amc_unittests_parquetwriter.hpp"
 #include "amc_unittests_eventformvalues.hpp"
+#include "amc_unittests_toolpathwaittimes.hpp"
 
 // LibMCData unit tests
 #include "amc_unittests_libmcdata_storage.hpp"
@@ -128,6 +129,7 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerTestGroup(std::make_shared <CUnitTestGroup_ScanLab_PowerRamp>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_ParquetWriter>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_EventFormValues>());
+	registerTestGroup(std::make_shared <CUnitTestGroup_ToolpathWaitTimes>());
 
 	// LibMCData unit tests
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_Storage>());

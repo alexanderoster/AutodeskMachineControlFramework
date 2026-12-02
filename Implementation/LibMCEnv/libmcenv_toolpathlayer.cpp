@@ -627,6 +627,11 @@ void CToolpathLayer::EvaluateTypedPolylineProfileModifier(const LibMCEnv_uint32 
 	}
 }
 
+void CToolpathLayer::GetSegmentWaitTimes(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double& dPreWaitTime, LibMCEnv_double& dPostWaitTime)
+{
+	m_pToolpathLayerData->getSegmentWaitTimes(nSegmentIndex, dPreWaitTime, dPostWaitTime);
+}
+
 /*void CToolpathLayer::GetSegmentLinearPolylineModifiers(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileModificationFactor eModificationFactorType, LibMCEnv_uint64 nModificationDataBufferSize, LibMCEnv_uint64* pModificationDataNeededCount, LibMCEnv_double* pModificationDataBuffer)
 {
 

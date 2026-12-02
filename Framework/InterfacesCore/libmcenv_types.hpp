@@ -916,8 +916,10 @@ namespace LibMCEnv {
     JumpDelay = 11,
     MarkDelay = 12,
     LaserFocus = 13,
-    PreSegmentDelay = 14,
-    PostSegmentDelay = 15
+    PreSegmentDelay = 14, /** Deprecated profile value predelay. Use PreWaitTime. */
+    PostSegmentDelay = 15, /** Deprecated profile value postdelay. Use PostWaitTime. */
+    PreWaitTime = 16, /** Profile value prewaittime. Additional wait time before the segment in microseconds. */
+    PostWaitTime = 17 /** Profile value postwaittime. Additional wait time after the segment in microseconds. */
   };
   
   enum class eToolpathProfileModificationType : LibMCEnv_int32 {

@@ -9910,6 +9910,34 @@ LibMCEnvResult libmcenv_toolpathlayer_evaluatetypedpolylineprofilemodifier(LibMC
 	}
 }
 
+LibMCEnvResult libmcenv_toolpathlayer_getsegmentwaittimes(LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double * pPreWaitTime, LibMCEnv_double * pPostWaitTime)
+{
+	IBase* pIBaseClass = (IBase *)pToolpathLayer;
+
+	try {
+		if (!pPreWaitTime)
+			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
+		if (!pPostWaitTime)
+			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
+		IToolpathLayer* pIToolpathLayer = dynamic_cast<IToolpathLayer*>(pIBaseClass);
+		if (!pIToolpathLayer)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
+		
+		pIToolpathLayer->GetSegmentWaitTimes(nSegmentIndex, *pPreWaitTime, *pPostWaitTime);
+
+		return LIBMCENV_SUCCESS;
+	}
+	catch (ELibMCEnvInterfaceException & Exception) {
+		return handleLibMCEnvException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCEnvResult libmcenv_toolpathlayer_getzvalue(LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_int32 * pZValue)
 {
 	IBase* pIBaseClass = (IBase *)pToolpathLayer;
@@ -44564,6 +44592,8 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_toolpathlayer_evaluatetypedhatchprofileinterpolation;
 	if (sProcName == "libmcenv_toolpathlayer_evaluatetypedpolylineprofilemodifier") 
 		*ppProcAddress = (void*) &libmcenv_toolpathlayer_evaluatetypedpolylineprofilemodifier;
+	if (sProcName == "libmcenv_toolpathlayer_getsegmentwaittimes") 
+		*ppProcAddress = (void*) &libmcenv_toolpathlayer_getsegmentwaittimes;
 	if (sProcName == "libmcenv_toolpathlayer_getzvalue") 
 		*ppProcAddress = (void*) &libmcenv_toolpathlayer_getzvalue;
 	if (sProcName == "libmcenv_toolpathlayer_getzvalueinmm") 

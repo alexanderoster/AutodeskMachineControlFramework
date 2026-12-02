@@ -436,8 +436,10 @@
 		<option name="JumpDelay" value="11" />
 		<option name="MarkDelay" value="12" />
 		<option name="LaserFocus" value="13" />
-		<option name="PreSegmentDelay" value="14" />
-		<option name="PostSegmentDelay" value="15" />
+		<option name="PreSegmentDelay" value="14" description="Deprecated profile value predelay. Use PreWaitTime." />
+		<option name="PostSegmentDelay" value="15" description="Deprecated profile value postdelay. Use PostWaitTime." />
+		<option name="PreWaitTime" value="16" description="Profile value prewaittime. Additional wait time before the segment in microseconds." />
+		<option name="PostWaitTime" value="17" description="Profile value postwaittime. Additional wait time after the segment in microseconds." />
 	</enum>
 	
 	<enum name="ToolpathProfileModificationType">
@@ -2353,6 +2355,12 @@
 			<param name="SegmentIndex" type="uint32" pass="in" description="Index. Must be between 0 and Count - 1." />
 			<param name="ValueType" type="enum" class="ToolpathProfileValueType" pass="in" description="Enum to query for. MUST NOT be custom. Fails if value type does not exist." />
 			<param name="EvaluationData" type="basicarray" class="double" pass="out" description="Evaluated value of each line. Will return PointCount - 1 elements." />
+		</method>
+
+		<method name="GetSegmentWaitTimes" description="Retrieves the additional wait times before and after a segment, as defined by the profile values prewaittime and postwaittime. If modified, the pre wait time takes the value of the first point and the post wait time takes the value of the last point of the segment. The last point of a loop is its closing point. Profiles without these values fall back to the deprecated values predelay and postdelay. Negative values are clamped to 0.">
+			<param name="SegmentIndex" type="uint32" pass="in" description="Index. Must be between 0 and Count - 1." />
+			<param name="PreWaitTime" type="double" pass="out" description="Wait time before the segment in microseconds. 0 if not given." />
+			<param name="PostWaitTime" type="double" pass="out" description="Wait time after the segment in microseconds. 0 if not given." />
 		</method>
 
 

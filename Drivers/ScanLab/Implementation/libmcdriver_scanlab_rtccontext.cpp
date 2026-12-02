@@ -3606,6 +3606,17 @@ bool CRTCContext::evaluateHatchPowerModulation(LibMCEnv::CToolpathLayer* pLayer,
 	return true;
 }
 
+uint32_t CRTCContext::segmentWaitTimeInTicks(double dWaitTimeInMicroseconds)
+{
+	double dTicks = round(dWaitTimeInMicroseconds * 0.1);
+	if (!(dTicks > 0.0))
+		return 0;
+	if (dTicks > (double)(RTCCONTEXT_MAXSEGMENTDELAY_ONEHOURIN100KHZ))
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_SEGMENTDELAYEXCEEDSONEHOUR);
+
+	return (uint32_t)dTicks;
+}
+
 void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordingMode oieRecordingMode, uint32_t nAttributeFilterID, int64_t nAttributeFilterValue, bool bFailIfNonAssignedDataExists)
 {
 	if (pLayer.get() == nullptr)
@@ -3702,8 +3713,9 @@ void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordin
 			m_pPowerMapping->mapLaserPowerFromWattsToPercent((double)fPowerInWatts, dPowerInPercent);
 				
 			float fLaserFocus = (float)pLayer->GetSegmentProfileTypedValue(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserFocus);
-			double dPreSegmentDelay = (float)pLayer->GetSegmentProfileTypedValueDef(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::PreSegmentDelay, 0.0);
-			double dPostSegmentDelay = (float)pLayer->GetSegmentProfileTypedValueDef(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::PostSegmentDelay, 0.0);
+			double dPreWaitTimeInMicroseconds = 0.0;
+			double dPostWaitTimeInMicroseconds = 0.0;
+			pLayer->GetSegmentWaitTimes(nSegmentIndex, dPreWaitTimeInMicroseconds, dPostWaitTimeInMicroseconds);
 
 			uint32_t nOIEPIDControlIndex = 0;
 			if (m_bEnableOIEPIDControl) {
@@ -3770,8 +3782,8 @@ void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordin
 				{
 					// Handle pre Segment Delays
 
-					// First take the pre segment delay from the profile
-					uint32_t nPreSegmentDelayInTicks = (uint32_t)round(dPreSegmentDelay * 0.1);
+					// First take the pre wait time from the profile
+					uint32_t nPreSegmentDelayInTicks = segmentWaitTimeInTicks(dPreWaitTimeInMicroseconds);
 
 					// Check for a Presegment delay override for each segment in the Scanlab Namespace
 					if (nCustomPreDelaySegmentAttributeID >= 0) {
@@ -3784,7 +3796,6 @@ void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordin
 						if (nPreSegmentDelayInTicks > RTCCONTEXT_MAXSEGMENTDELAY_ONEHOURIN100KHZ)
 							throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_SEGMENTDELAYEXCEEDSONEHOUR);
 
-						// Set delay in 10 Microsecond steps, dPreSegmentDelay is in Microseconds
 						m_pScanLabSDK->n_long_delay(m_CardNo, nPreSegmentDelayInTicks);
 					}
 				}
@@ -3856,8 +3867,8 @@ void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordin
 				{
 					// Handle PostSegmentDelay
 
-					// First take the pre segment delay from the profile
-					uint32_t nPostSegmentDelayInTicks = (uint32_t)round(dPostSegmentDelay * 0.1);
+					// First take the post wait time from the profile
+					uint32_t nPostSegmentDelayInTicks = segmentWaitTimeInTicks(dPostWaitTimeInMicroseconds);
 
 					// Check for a Postsegment delay override for each segment in the Scanlab Namespace
 					if (nCustomPostDelaySegmentAttributeID >= 0) {
@@ -3870,7 +3881,6 @@ void CRTCContext::addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordin
 						if (nPostSegmentDelayInTicks > RTCCONTEXT_MAXSEGMENTDELAY_ONEHOURIN100KHZ)
 							throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_SEGMENTDELAYEXCEEDSONEHOUR);
 
-						// Set delay in 10 Microsecond steps, dPostSegmentDelay is in Microseconds
 						m_pScanLabSDK->n_long_delay(m_CardNo, nPostSegmentDelayInTicks);
 					}
 				}

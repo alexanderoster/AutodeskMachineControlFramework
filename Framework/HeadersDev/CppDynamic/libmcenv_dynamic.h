@@ -3524,6 +3524,17 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileInterpo
 typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_EvaluateTypedPolylineProfileModifierPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv::eToolpathProfileValueType eValueType, const LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv_double * pEvaluationDataBuffer);
 
 /**
+* Retrieves the additional wait times before and after a segment, as defined by the profile values prewaittime and postwaittime. If modified, the pre wait time takes the value of the first point and the post wait time takes the value of the last point of the segment. The last point of a loop is its closing point. Profiles without these values fall back to the deprecated values predelay and postdelay. Negative values are clamped to 0.
+*
+* @param[in] pToolpathLayer - ToolpathLayer instance.
+* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+* @param[out] pPreWaitTime - Wait time before the segment in microseconds. 0 if not given.
+* @param[out] pPostWaitTime - Wait time after the segment in microseconds. 0 if not given.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentWaitTimesPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double * pPreWaitTime, LibMCEnv_double * pPostWaitTime);
+
+/**
 * Retrieves the layers Z Value in units.
 *
 * @param[in] pToolpathLayer - ToolpathLayer instance.
@@ -14735,6 +14746,7 @@ typedef struct {
 	PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileModifierPtr m_ToolpathLayer_EvaluateTypedHatchProfileModifier;
 	PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileInterpolationPtr m_ToolpathLayer_EvaluateTypedHatchProfileInterpolation;
 	PLibMCEnvToolpathLayer_EvaluateTypedPolylineProfileModifierPtr m_ToolpathLayer_EvaluateTypedPolylineProfileModifier;
+	PLibMCEnvToolpathLayer_GetSegmentWaitTimesPtr m_ToolpathLayer_GetSegmentWaitTimes;
 	PLibMCEnvToolpathLayer_GetZValuePtr m_ToolpathLayer_GetZValue;
 	PLibMCEnvToolpathLayer_GetZValueInMMPtr m_ToolpathLayer_GetZValueInMM;
 	PLibMCEnvToolpathLayer_GetUnitsPtr m_ToolpathLayer_GetUnits;

@@ -212,6 +212,9 @@ namespace AMC {
 
 		void getSubinterpolationData(const uint32_t nSegmentIndex, const uint32_t nElementIndex, const uint32_t nElementCount, LibMCEnv::eToolpathProfileModificationFactor eModificationFactor, uint32_t& nSubInterpolationCount, Lib3MF::sHatchModificationInterpolationData*& pSubInterpolationData);
 
+		// Unmodified values fall back to the legacy value name, then to 0. Negative values return 0.
+		double evaluateWaitTimeAtPoint(const uint32_t nSegmentIndex, const uint32_t nPointIndex, const std::string& sValueName, const std::string& sLegacyValueName);
+
 	public:
 
 		// Segments whose build item UUID (normalized) is contained in excludedPartUUIDs are skipped entirely.
@@ -265,6 +268,10 @@ namespace AMC {
 		// Stores the factors at the start and at the end of the line that ends in each segment point.
 		// The start is the factor of the previous point, unless the point defines an explicit start/end pair.
 		void storePointModificationFactorRamps(uint32_t nSegmentIndex, LibMCEnv::eToolpathProfileModificationFactor eModificationFactor, double* pStartFactorData, double* pEndFactorData);
+
+		// Wait times in microseconds. A modified pre wait time takes the value of the first segment point,
+		// a modified post wait time the value of the last segment point (the closing point of a loop).
+		void getSegmentWaitTimes(const uint32_t nSegmentIndex, double& dPreWaitTime, double& dPostWaitTime);
 
 		static std::string getValueNameByType(const LibMCEnv::eToolpathProfileValueType eValueType);
 
