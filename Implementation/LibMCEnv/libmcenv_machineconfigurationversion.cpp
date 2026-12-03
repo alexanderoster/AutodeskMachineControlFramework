@@ -34,6 +34,7 @@ Abstract: This is a stub class definition of CMachineConfigurationVersion
 #include "libmcenv_machineconfigurationversion.hpp"
 #include "libmcenv_interfaceexception.hpp"
 #include "libmcenv_xmldocument.hpp"
+#include "libmcenv_machineconfigurationxsd.hpp"
 
 // Include custom headers here.
 #include "common_utils.hpp"
@@ -129,5 +130,14 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::CreateNewVersion(con
 
 IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName)
 {
-    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED);
+    auto pNewXSDInstance = dynamic_cast<CMachineConfigurationXSD*>(pNewXSD);
+    if (pNewXSDInstance == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "invalid target XSD for configuration migration");
+
+    auto pNewConfigurationVersion = m_pMachineConfigurationVersion->MigrateToNewXSD(pNewXSDInstance->getDataXSD(), sXMLString, sUserUUID, checkVersionName(sName));
+
+    if (pNewConfigurationVersion.get() == nullptr)
+        return nullptr;
+
+    return new CMachineConfigurationVersion(pNewConfigurationVersion);
 }

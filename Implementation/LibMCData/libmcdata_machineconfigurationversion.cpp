@@ -38,6 +38,9 @@ Abstract: This is a stub class definition of CMachineConfigurationVersion
 #include "common_utils.hpp"
 #include "common_chrono.hpp"
 #include "libmcdata_machineconfigurationversioniterator.hpp"
+#include "libmcdata_machineconfigurationxsd.hpp"
+
+#include <memory>
 
 using namespace LibMCData::Impl;
 
@@ -389,6 +392,50 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::CreateNewVersion(con
 
 IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName)
 {
-	throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+    if (m_pSQLHandler.get() == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+
+    if (pNewXSD == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Missing target XSD for configuration migration");
+
+    if (sXMLString.empty())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty configuration XML string");
+
+    if (sUserUUID.empty())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty user UUID");
+
+    std::string sCheckedName = checkVersionName(sName);
+    std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
+    std::string sNewXSDUUID = AMCCommon::CUtils::normalizeUUIDString(pNewXSD->GetUUID());
+
+    std::unique_ptr<CMachineConfigurationXSD> pCurrentXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, m_sXSDUUID));
+    if (AMCCommon::CUtils::normalizeUUIDString(pNewXSD->GetTypeUUID()) != AMCCommon::CUtils::normalizeUUIDString(pCurrentXSD->GetTypeUUID()))
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONTYPEMISMATCH, "Target XSD " + sNewXSDUUID + " belongs to type " + pNewXSD->GetTypeUUID() + " but configuration version " + m_sUUID + " belongs to type " + pCurrentXSD->GetTypeUUID());
+
+    if (pNewXSD->GetXSDVersion() <= pCurrentXSD->GetXSDVersion())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDVERSIONNOTINCREMENTING, "Cannot migrate configuration version " + m_sUUID + " from XSD version " + std::to_string(pCurrentXSD->GetXSDVersion()) + " to XSD version " + std::to_string(pNewXSD->GetXSDVersion()));
+
+    LibMCData_uint32 nNewVersionNumber = getLatestConfigurationNumericVersionForXSD(m_pSQLHandler, sNewXSDUUID) + 1;
+    std::string sNewUUID = AMCCommon::CUtils::createUUID();
+
+    AMCCommon::CChrono chrono;
+    auto sTimeStampUTC = chrono.getUTCTimeInISO8601();
+
+    auto pInsert = m_pSQLHandler->prepareStatement(
+        "INSERT INTO machineconfiguration_versions "
+        "(uuid, xsduuid, configurationversionnumber, parentversionuuid, configurationxmlstring, useruuid, timestamp, name) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    );
+    pInsert->setString(1, sNewUUID);
+    pInsert->setString(2, sNewXSDUUID);
+    pInsert->setInt(3, nNewVersionNumber);
+    pInsert->setString(4, m_sUUID); // Parent is the version on the previous XSD
+    pInsert->setString(5, sXMLString);
+    pInsert->setString(6, sNormalizedUserUUID);
+    pInsert->setString(7, sTimeStampUTC);
+    pInsert->setString(8, sCheckedName);
+    pInsert->execute();
+
+    return new CMachineConfigurationVersion(m_pSQLHandler, sNewUUID, sNewXSDUUID, nNewVersionNumber, m_sUUID, sXMLString, sNormalizedUserUUID, sTimeStampUTC, sCheckedName);
 }
 

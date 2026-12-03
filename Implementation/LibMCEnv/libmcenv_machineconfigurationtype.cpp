@@ -52,6 +52,11 @@ Abstract: This is a stub class definition of CMachineConfigurationType
 
 using namespace LibMCEnv::Impl;
 
+// Must match the name length limit of CMachineConfigurationVersion.
+#define MACHINECONFIGURATIONTYPE_MAXVERSIONNAMELENGTH 256
+// Same nil user that the data model records for default configurations.
+#define MACHINECONFIGURATIONTYPE_SYSTEMUSERUUID "00000000-0000-0000-0000-000000000000"
+
 namespace {
 
 	struct SConfigurationParameterMapping {
@@ -165,7 +170,8 @@ namespace {
 		});
 	}
 
-	std::string buildConfigurationFromParameterDefaults(AMC::PStateMachineData pStateMachineData, const std::string& sSchema, const std::string& sTypeName, const std::string& sXSDString, uint32_t nXSDVersion)
+	// Paths found in valueOverrides take the stored value instead of the state-machine parameter default.
+	std::string buildConfigurationFromParameterDefaults(AMC::PStateMachineData pStateMachineData, const std::string& sSchema, const std::string& sTypeName, const std::string& sXSDString, uint32_t nXSDVersion, const std::map<std::string, std::string>& valueOverrides = {})
 	{
 		auto mappings = collectConfigurationParameterMappings(pStateMachineData, sSchema);
 		sortMappingsByXSDOrder(mappings, sXSDString);
@@ -185,7 +191,8 @@ namespace {
 					pChild = pNode->AddChild(pNameSpace, sSegment);
 				pNode = pChild;
 			}
-			pNode->AddAttribute(pNameSpace, "value", mapping.m_sDefaultValue);
+			auto iOverride = valueOverrides.find(mapping.m_sPath);
+			pNode->AddAttribute(pNameSpace, "value", (iOverride != valueOverrides.end()) ? iOverride->second : mapping.m_sDefaultValue);
 			if (!mapping.m_sDescription.empty())
 				pNode->AddAttribute(pNameSpace, "description", mapping.m_sDescription);
 		}
@@ -199,6 +206,84 @@ namespace {
 		SConfigurationParameterMapping m_Mapping;
 		TConfigurationValue m_Value;
 	};
+
+	TConfigurationValue readConfigurationValue(CMachineConfiguration& configuration, const SConfigurationParameterMapping& mapping)
+	{
+		switch (mapping.m_DataType) {
+		case AMC::eParameterDataType::String:
+			return configuration.GetStringParameter(mapping.m_sPath);
+		case AMC::eParameterDataType::UUID:
+			return AMCCommon::CUtils::normalizeUUIDString(configuration.GetStringParameter(mapping.m_sPath));
+		case AMC::eParameterDataType::Integer:
+			return configuration.GetIntegerParameter(mapping.m_sPath, (std::numeric_limits<int64_t>::min)(), (std::numeric_limits<int64_t>::max)());
+		case AMC::eParameterDataType::Double:
+			return configuration.GetDoubleParameter(mapping.m_sPath, -(std::numeric_limits<double>::max)(), (std::numeric_limits<double>::max)());
+		case AMC::eParameterDataType::Bool:
+			return configuration.GetBoolParameter(mapping.m_sPath);
+		default:
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "unsupported runtime parameter type");
+		}
+	}
+
+	struct SConfigurationMigration {
+		std::map<std::string, std::string> m_StoredValues;
+		std::vector<std::string> m_AddedPaths;
+		std::vector<std::string> m_ResetPaths;
+	};
+
+	// Keeps every stored value that is still valid for its mapped parameter. Paths missing in the base version
+	// are added with the parameter default, and stored values that no longer parse (e.g. after a type change)
+	// are reset to the parameter default.
+	SConfigurationMigration collectMigratedValues(CMachineConfiguration& baseConfiguration, const std::vector<SConfigurationParameterMapping>& mappings)
+	{
+		SConfigurationMigration migration;
+		for (auto& mapping : mappings) {
+			if (!baseConfiguration.HasParameter(mapping.m_sPath)) {
+				migration.m_AddedPaths.push_back(mapping.m_sPath);
+				continue;
+			}
+
+			try {
+				readConfigurationValue(baseConfiguration, mapping);
+				migration.m_StoredValues.insert(std::make_pair(mapping.m_sPath, baseConfiguration.GetStringParameter(mapping.m_sPath)));
+			}
+			catch (std::exception&) {
+				migration.m_ResetPaths.push_back(mapping.m_sPath);
+			}
+		}
+		return migration;
+	}
+
+	std::string joinPaths(const std::vector<std::string>& paths)
+	{
+		std::string sResult;
+		for (auto& sPath : paths) {
+			if (!sResult.empty())
+				sResult += ", ";
+			sResult += sPath;
+		}
+		return sResult;
+	}
+
+	std::string buildMigrationVersionName(uint32_t nFromXSDVersion, uint32_t nToXSDVersion, const SConfigurationMigration& migration)
+	{
+		std::string sName = "Migrated from schema v" + std::to_string(nFromXSDVersion) + " to v" + std::to_string(nToXSDVersion);
+
+		std::string sDetails;
+		if (!migration.m_AddedPaths.empty())
+			sDetails = "added " + joinPaths(migration.m_AddedPaths);
+		if (!migration.m_ResetPaths.empty())
+			sDetails += (sDetails.empty() ? "" : "; ") + std::string("reset invalid ") + joinPaths(migration.m_ResetPaths);
+
+		if (sDetails.empty())
+			return sName;
+
+		std::string sFullName = sName + " (" + sDetails + ")";
+		if (sFullName.length() <= MACHINECONFIGURATIONTYPE_MAXVERSIONNAMELENGTH)
+			return sFullName;
+
+		return sName + " (added " + std::to_string(migration.m_AddedPaths.size()) + ", reset invalid " + std::to_string(migration.m_ResetPaths.size()) + ")";
+	}
 
 }
 
@@ -445,12 +530,38 @@ IMachineConfigurationXSD* CMachineConfigurationType::EnsureXSDVersionFromParamet
 	if (nLatestXSDVersion >= nXSDVersion)
 		return nullptr;
 
-	auto sDefaultXML = buildConfigurationFromParameterDefaults(m_pStateMachineData, GetSchemaType(), GetName(), sXSDString, nXSDVersion);
+	std::string sSchema = GetSchemaType();
+	std::string sTypeName = GetName();
+	auto sDefaultXML = buildConfigurationFromParameterDefaults(m_pStateMachineData, sSchema, sTypeName, sXSDString, nXSDVersion);
+
+	// An existing machine carries its configuration over to the new XSD, so that mapping additional
+	// parameters does not invalidate the active configuration.
+	auto pBaseVersion = m_pMachineConfigurationType->GetActiveConfigurationVersion();
+	if (pBaseVersion.get() == nullptr)
+		pBaseVersion = m_pMachineConfigurationType->GetLatestConfigurationVersion();
+
+	std::string sMigratedXML;
+	std::string sMigratedName;
+	if (pBaseVersion.get() != nullptr) {
+		auto pBaseXSD = m_pMachineConfigurationType->FindXSDByUUID(pBaseVersion->GetXSDUUID());
+		CMachineConfiguration baseConfiguration(m_pMachineConfigurationType, pBaseVersion);
+		auto migration = collectMigratedValues(baseConfiguration, collectConfigurationParameterMappings(m_pStateMachineData, sSchema));
+
+		sMigratedXML = buildConfigurationFromParameterDefaults(m_pStateMachineData, sSchema, sTypeName, sXSDString, nXSDVersion, migration.m_StoredValues);
+		sMigratedName = buildMigrationVersionName(pBaseXSD->GetXSDVersion(), nXSDVersion, migration);
+	}
+
 	auto pXSD = m_pMachineConfigurationType->RegisterNewXSD(sXSDString, nXSDVersion);
 	if (pXSD.get() == nullptr)
 		return nullptr;
 
 	m_pMachineConfigurationType->CreateDefaultConfiguration(pXSD->GetUUID(), sDefaultXML, pXSD->GetTimestamp());
+
+	if (pBaseVersion.get() != nullptr) {
+		auto pMigratedVersion = pBaseVersion->MigrateToNewXSD(pXSD, sMigratedXML, MACHINECONFIGURATIONTYPE_SYSTEMUSERUUID, sMigratedName);
+		m_pMachineConfigurationType->SetActiveConfigurationVersion(pMigratedVersion->GetVersionUUID());
+	}
+
 	return new CMachineConfigurationXSD(pXSD);
 }
 
@@ -470,31 +581,17 @@ LibMCEnv_uint32 CMachineConfigurationType::SynchronizeParameters()
 	values.reserve(mappings.size());
 
 	for (auto& mapping : mappings) {
+		std::string sTarget = mapping.m_sStateMachine + "." + mapping.m_sGroup + "." + mapping.m_sParameter;
+		if (!configuration.HasParameter(mapping.m_sPath))
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "active configuration version " + pActiveVersion->GetVersionUUID() + " of " + GetSchemaType() + " has no value for " + mapping.m_sPath + " mapped by " + sTarget + ". Increase the XSD version passed to EnsureXSDVersionFromParameterDefaults so the active configuration is migrated.");
+
 		SValidatedConfigurationValue value;
 		value.m_Mapping = mapping;
 		try {
-			switch (mapping.m_DataType) {
-			case AMC::eParameterDataType::String:
-				value.m_Value = configuration.GetStringParameter(mapping.m_sPath);
-				break;
-			case AMC::eParameterDataType::UUID:
-				value.m_Value = AMCCommon::CUtils::normalizeUUIDString(configuration.GetStringParameter(mapping.m_sPath));
-				break;
-			case AMC::eParameterDataType::Integer:
-				value.m_Value = configuration.GetIntegerParameter(mapping.m_sPath, (std::numeric_limits<int64_t>::min)(), (std::numeric_limits<int64_t>::max)());
-				break;
-			case AMC::eParameterDataType::Double:
-				value.m_Value = configuration.GetDoubleParameter(mapping.m_sPath, -(std::numeric_limits<double>::max)(), (std::numeric_limits<double>::max)());
-				break;
-			case AMC::eParameterDataType::Bool:
-				value.m_Value = configuration.GetBoolParameter(mapping.m_sPath);
-				break;
-			default:
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "unsupported runtime parameter type");
-			}
+			value.m_Value = readConfigurationValue(configuration, mapping);
 		}
 		catch (std::exception& e) {
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not synchronize " + GetSchemaType() + "/" + mapping.m_sPath + " to " + mapping.m_sStateMachine + "." + mapping.m_sGroup + "." + mapping.m_sParameter + ": " + e.what());
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not synchronize " + GetSchemaType() + "/" + mapping.m_sPath + " to " + sTarget + ": " + e.what());
 		}
 		values.push_back(value);
 	}
