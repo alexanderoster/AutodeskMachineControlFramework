@@ -48,6 +48,7 @@ using namespace LibMCDriver_ScanLab::Impl;
 
 // Size of the explicit stream buffer of the SDK call journal, in bytes.
 #define SCANLAB_JOURNALSTREAMBUFFERSIZE (1024 * 1024)
+#define SCANLAB_JOURNALFLUSHINTERVALINSECONDS 1
 
 #ifdef _WIN32
 void* _loadScanLabAddress (HMODULE hLibrary, const char * pSymbolName, bool bMandatory = true) {
@@ -83,6 +84,8 @@ CScanLabSDKJournal::CScanLabSDKJournal(const std::string& sDebugFileName)
 	m_CStream.open(sDebugFileName, std::ios::out);
 	if (!m_CStream.is_open())
 		throw std::runtime_error("could not create sdk debug log: " + sDebugFileName);
+
+	m_LastFlushTime = std::chrono::steady_clock::now();
 }
 
 CScanLabSDKJournal::~CScanLabSDKJournal()
@@ -96,8 +99,16 @@ void CScanLabSDKJournal::writeCLine(const std::string& sLine)
 	// Deliberately '\n' instead of std::endl: std::endl flushes to the OS on every line, and the
 	// journal records every SDK call. On list-heavy paths (millions of microvectors) that is
 	// millions of write syscalls and dominates the list download time. The stream is explicitly
-	// buffered in the constructor and flushed in the destructor instead.
+	// buffered in the constructor and flushed in the destructor and at most once per interval instead.
+	// The journal file lives in a working directory that is deleted at shutdown, so it can only
+	// be inspected while the driver runs; the timed flush keeps it close to the last SDK call.
 	m_CStream << sLine << '\n';
+
+	auto now = std::chrono::steady_clock::now();
+	if ((now - m_LastFlushTime) >= std::chrono::seconds(SCANLAB_JOURNALFLUSHINTERVALINSECONDS)) {
+		m_CStream.flush();
+		m_LastFlushTime = now;
+	}
 
 }
 

@@ -39,6 +39,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <sstream>
 #include <fstream>
 #include <mutex>
+#include <chrono>
 
 #ifdef _WIN32
 
@@ -241,6 +242,7 @@ namespace LibMCDriver_ScanLab {
 			std::vector<char> m_StreamBuffer;
 			std::ofstream m_CStream;
 			std::mutex m_Mutex;
+			std::chrono::steady_clock::time_point m_LastFlushTime;
 
 			void writeCLine(const std::string & sLine);
 
