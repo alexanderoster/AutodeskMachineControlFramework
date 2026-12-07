@@ -180,6 +180,14 @@ export default class AMCApplicationModule_Form extends Common.AMCApplicationModu
 						mode:              entityJSON.mode,
 						format:            entityJSON.format,
 						items:             entityJSON.items,
+						// scalar function and file fields
+						scalarfunction:             entityJSON.scalarfunction,
+						asset:             entityJSON.asset,
+						parameter:         entityJSON.parameter,
+						configschema:      entityJSON.configschema,
+						configpath:        entityJSON.configpath,
+						showinverse:       entityJSON.showinverse,
+						measureevent:      entityJSON.measureevent,
 					};
 					newEntity.dataObject = makeEntityDataObject(newEntity);
 					this.entities.push(newEntity);

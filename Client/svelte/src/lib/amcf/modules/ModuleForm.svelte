@@ -7,6 +7,8 @@
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
+	import FormScalarFunctionField from './form/FormScalarFunctionField.svelte';
+	import FormFileField from './form/FormFileField.svelte';
 
 	import { useModuleTick } from '$lib/amcf/poll.svelte';
 
@@ -243,7 +245,7 @@
 		<div class="grid grid-cols-[140px_1fr] items-center gap-2">
 			<Label class="text-sm text-muted-foreground">{entity.caption}</Label>
 		<div class="flex flex-wrap gap-1 p-1 border rounded-md min-h-[32px]">
-			{#each (d(entity).items || entity.items || []) as item}
+			{#each (d(entity).items || entity.items || []) as item (typeof item === 'string' ? item : item.value)}
 					{@const val = typeof item === 'string' ? item : item.value}
 					{@const selected = (() => { try { const arr = JSON.parse(d(entity).value || '[]'); return Array.isArray(arr) && arr.includes(val); } catch { return false; } })()}
 					<button
@@ -274,6 +276,36 @@
 					<span class="ml-1 text-muted-foreground">{d(entity).unit}</span>
 				{/if}
 			</Badge>
+		</div>
+
+	<!-- scalar function (full width) -->
+	{:else if entity.type === 'scalarfunction'}
+		<div class="flex flex-col gap-1.5">
+			<Label class="text-sm font-medium">{entity.caption}</Label>
+			<FormScalarFunctionField
+				{app}
+				{entity}
+				value={d(entity).value}
+				readonly={d(entity).readonly}
+				disabled={d(entity).disabled}
+				remotevalue={d(entity).remotevalue}
+				onchange={(v: string) => { setValue(entity, v); fireChangeEvent(entity); }}
+			/>
+		</div>
+
+	<!-- file (full width) -->
+	{:else if entity.type === 'file'}
+		<div class="flex flex-col gap-1.5">
+			<Label class="text-sm font-medium">{entity.caption}</Label>
+			<FormFileField
+				{app}
+				{entity}
+				value={d(entity).value}
+				readonly={d(entity).readonly}
+				disabled={d(entity).disabled}
+				remotevalue={d(entity).remotevalue}
+				onchange={(v: string) => { setValue(entity, v); fireChangeEvent(entity); }}
+			/>
 		</div>
 
 	<!-- section -->

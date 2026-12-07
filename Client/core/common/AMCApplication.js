@@ -2190,6 +2190,79 @@ export default class AMCApplication extends Common.AMCObject {
 		
 	}
 
+	// Uploads a file for a <file> form field. The server checks it against the declaration of the asset
+	// parameter mapped to schema/path. The new asset is unreferenced until a plugin saves a configuration
+	// version that uses it.
+	async uploadMachineConfigurationAsset (file, schema, path, onProgress)
+	{
+		Assert.ObjectValue (file);
+		Assert.StringValue (schema);
+		Assert.StringValue (path);
+
+		const mimetype = file.type || "application/octet-stream";
+		const initResult = await this.axiosPostRequest ("/upload/", {
+			"context": "machineconfigurationasset",
+			"schema": schema,
+			"path": path,
+			"name": file.name,
+			"size": file.size,
+			"mimetype": mimetype
+		});
+		const streamuuid = Assert.UUIDValue (initResult.data.streamuuid);
+
+		const data = new Uint8Array (await file.arrayBuffer ());
+		const chunkSize = 16 * 1024 * 1024;
+		for (let offset = 0; offset < data.byteLength; offset += chunkSize) {
+			const chunk = data.subarray (offset, Math.min (offset + chunkSize, data.byteLength));
+			const formData = new FormData ();
+			formData.append ("size", chunk.byteLength);
+			formData.append ("offset", offset);
+			formData.append ("data", new Blob ([chunk], { type: mimetype }), file.name);
+			await this.axiosPostFormData ("/upload/" + streamuuid, formData, {
+				onUploadProgress: (progressEvent) => {
+					if (onProgress)
+						onProgress (offset + progressEvent.loaded, data.byteLength);
+				}
+			});
+		}
+
+		const checksum = await sha256Hex (data);
+		const finishResult = await this.axiosPostRequest ("/upload/" + streamuuid + "/finish", {
+			"streamuuid": streamuuid,
+			"context": "machineconfigurationasset",
+			"schema": schema,
+			"path": path,
+			"sha256": checksum
+		}, { timeout: UPLOAD_FINISH_TIMEOUT_MS });
+
+		return finishResult.data;
+	}
+
+	// Assets of the class declared for schema/path, each with the versions that reference it.
+	async retrieveMachineConfigurationAssets (schema, path)
+	{
+		Assert.StringValue (schema);
+		Assert.StringValue (path);
+		const result = await this.axiosGetRequest ("/configurations/assets", { params: { "schema": schema, "path": path } });
+		return result.data;
+	}
+
+	// The scalar function stored at schema/path in every configuration version that has one.
+	async retrieveMachineConfigurationScalarFunctionHistory (schema, path)
+	{
+		Assert.StringValue (schema);
+		Assert.StringValue (path);
+		const result = await this.axiosGetRequest ("/configurations/scalarfunction", { params: { "schema": schema, "path": path } });
+		return result.data;
+	}
+
+	async downloadMachineConfigurationAsset (schema, assetuuid)
+	{
+		Assert.StringValue (schema);
+		const result = await this.axiosGetRequest ("/configurations/assetdownload", { params: { "schema": schema, "asset": Assert.UUIDValue (assetuuid) } });
+		this.streamDownload (Assert.UUIDValue (result.data.downloadticket));
+	}
+
     getImageURL(uuid) {
         return this.API.baseURL + '/image/' + uuid;
     }
