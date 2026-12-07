@@ -51,6 +51,7 @@ Abstract: This is a stub class definition of CUIEnvironment
 #include "libmcenv_imageloader.hpp"
 #include "libmcenv_videostream.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
+#include "libmcenv_scalarfunction.hpp"
 #include "libmcenv_formula.hpp"
 #include "libmcenv_operationsequencehandler.hpp"
 #include "libmcenv_operationsequenceerrors.hpp"
@@ -75,6 +76,8 @@ Abstract: This is a stub class definition of CUIEnvironment
 #include "amc_toolpathhandler.hpp"
 #include "amc_logger.hpp"
 #include "amc_statemachinedata.hpp"
+#include "amc_parameterhandler.hpp"
+#include "amc_parametergroup.hpp"
 #include "amc_ui_handler.hpp"
 #include "amc_ui_frontendstate.hpp"
 #include "libmcdata_dynamic.hpp"
@@ -429,6 +432,32 @@ bool CUIEnvironment::GetUIPropertyAsBool(const std::string& sElementPath, const 
 {
     auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
     return pGroup->getBoolParameterValueByName(sPropertyName);
+}
+
+IScalarFunction* CUIEnvironment::GetUIPropertyAsScalarFunction(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    auto pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sPropertyName);
+    std::string sScalarFunctionJSON = pGroup->getParameterValueByName(sPropertyName);
+
+    // A <scalarfunction> form field holds its value as text and names the parameter whose declaration applies.
+    if ((pScalarFunctionDefinition.get() == nullptr) && pGroup->hasParameter(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE)) {
+        std::string sInstanceName, sGroupName, sParameterName;
+        AMC::CStateMachineData::extractParameterDetailsFromDotString(pGroup->getParameterValueByName(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE), sInstanceName, sGroupName, sParameterName, false, true);
+        auto pBoundGroup = m_pUISystemState->getStateMachineData()->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+        pScalarFunctionDefinition = pBoundGroup->getScalarFunctionDefinitionByName(sParameterName);
+    }
+
+    AMC::PScalarFunction pScalarFunction;
+    CScalarFunction::translateScalarFunctionErrors([&]() {
+        pScalarFunction = AMC::CScalarFunction::makeFromJSON(sScalarFunctionJSON, pScalarFunctionDefinition);
+    });
+    return new CScalarFunction(pScalarFunction);
+}
+
+IScalarFunction* CUIEnvironment::CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer)
+{
+    return new CScalarFunction(CScalarFunction::makeFromArrays(nXValuesBufferSize, pXValuesBuffer, nYValuesBufferSize, pYValuesBuffer));
 }
 
 void CUIEnvironment::SetUIProperty(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue)
@@ -1479,7 +1508,7 @@ IJSONObject* CUIEnvironment::ParseJSONData(const LibMCEnv_uint64 nJSONDataBuffer
 
 IMachineConfigurationHandler* CUIEnvironment::CreateMachineConfigurationHandler()
 {
-    return new CMachineConfigurationHandler(m_pUISystemState->getDataModel(), m_pUISystemState->getStateMachineData());
+    return new CMachineConfigurationHandler(m_pUISystemState->getDataModel(), m_pUISystemState->getStateMachineData(), m_pUIHandler->getCoreResourcePackage());
 }
 
 AMC::PUIFrontendState CUIEnvironment::getFormulaFrontendState()

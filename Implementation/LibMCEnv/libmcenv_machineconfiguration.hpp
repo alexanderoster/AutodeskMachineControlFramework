@@ -47,6 +47,9 @@ Abstract: This is the class declaration of CMachineConfiguration
 // Include custom headers here.
 #include "libmcdata_dynamic.hpp"
 #include "amc_xmldocument.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
+#include "amc_statemachinedata.hpp"
 
 namespace LibMCEnv {
 namespace Impl {
@@ -73,12 +76,32 @@ private:
 
 	bool m_bDirty;
 
+	// Used to read asset content. May be null.
+	LibMCData::PDataModel m_pDataModel;
+
+	// Used to find the scalar function/asset declaration a path is mapped to. May be null.
+	AMC::PStateMachineData m_pStateMachineData;
+
 	// Resolves a slash-separated path to a leaf node. Returns null if a segment is missing and bCreate is false.
 	AMC::PXMLDocumentNodeInstance resolvePathNode(const std::string& sPath, bool bCreate);
 
+	void findMappedDefinitions(const std::string& sPath, AMC::PScalarFunctionDefinition& pScalarFunctionDefinition, AMC::PAssetDefinition& pAssetDefinition);
+
+	IMachineConfigurationVersion* commitInternal(const std::string& sUserUUID, const std::string& sName, bool bActivate);
+
 public:
 
-	CMachineConfiguration(LibMCData::PMachineConfigurationType pDataType, LibMCData::PMachineConfigurationVersion pBaseVersion);
+	CMachineConfiguration(LibMCData::PMachineConfigurationType pDataType, LibMCData::PMachineConfigurationVersion pBaseVersion, LibMCData::PDataModel pDataModel = nullptr, AMC::PStateMachineData pStateMachineData = nullptr);
+
+	// Returns true if the leaf node exists, regardless of its kind.
+	bool hasLeafNode(const std::string& sPath);
+
+	// Reads and validates a scalar function leaf. A null declaration only checks the basic rules.
+	AMC::PScalarFunction readScalarFunction(const std::string& sPath, AMC::PScalarFunctionDefinition pScalarFunctionDefinition);
+
+	// Returns the nil UUID if no asset is assigned. Otherwise checks that the asset exists, matches the
+	// recorded checksum and, if a declaration is given, has the declared asset class.
+	std::string readAssetUUID(const std::string& sPath, AMC::PAssetDefinition pAssetDefinition);
 
 	virtual ~CMachineConfiguration();
 
@@ -115,6 +138,18 @@ public:
 	void SetDoubleParameter(const std::string & sPath, const LibMCEnv_double dValue) override;
 
 	void SetBoolParameter(const std::string & sPath, const bool bValue) override;
+
+	bool HasScalarFunction(const std::string & sPath) override;
+
+	IScalarFunction * GetScalarFunction(const std::string & sPath) override;
+
+	void SetScalarFunction(const std::string & sPath, IScalarFunction* pScalarFunctionInstance) override;
+
+	bool HasAsset(const std::string & sPath) override;
+
+	IMachineConfigurationAsset * GetAsset(const std::string & sPath) override;
+
+	void SetAsset(const std::string & sPath, const std::string & sAssetUUID) override;
 
 	bool HasChanges() override;
 

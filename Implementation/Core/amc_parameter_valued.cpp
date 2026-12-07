@@ -109,21 +109,47 @@ namespace AMC {
 		return std::string(m_sValue.c_str());
 	}
 
+	std::string CParameter_Valued::normalizeValue(const std::string& sValue) const
+	{
+		switch (m_DataType) {
+		case eParameterDataType::ScalarFunction:
+			return CScalarFunction::canonicalizeJSON(sValue, m_pScalarFunctionDefinition);
+
+		case eParameterDataType::Asset:
+			if (sValue.empty())
+				return AMCCommon::CUtils::createEmptyUUID();
+			return AMCCommon::CUtils::normalizeUUIDString(sValue);
+
+		default:
+			return sValue;
+		}
+	}
+
+	void CParameter_Valued::checkScalarAccess() const
+	{
+		if ((m_DataType == eParameterDataType::ScalarFunction) || (m_DataType == eParameterDataType::Asset))
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAMETERTYPE, m_sOriginalPath);
+	}
+
 	void CParameter_Valued::setStringValue(const std::string& sValue, uint64_t nAbsoluteTimeStamp)
 	{
-		if (m_pJournal.get () != nullptr)
-			m_pJournal->updateStringValue(m_nJournalVariableID, sValue);
+		std::string sNormalizedValue = normalizeValue(sValue);
 
-		setValueEx (sValue, nAbsoluteTimeStamp);
+		if (m_pJournal.get () != nullptr)
+			m_pJournal->updateStringValue(m_nJournalVariableID, sNormalizedValue);
+
+		setValueEx (sNormalizedValue, nAbsoluteTimeStamp);
 	}
 
 	double CParameter_Valued::getDoubleValue() const
 	{
+		checkScalarAccess();
 		return AMCCommon::CUtils::stringToDouble(m_sValue);
 	}
 
 	void CParameter_Valued::setDoubleValue(const double dValue, uint64_t nAbsoluteTimeStamp)
 	{
+		checkScalarAccess();
 		if (m_pJournal.get() != nullptr)
 			m_pJournal->updateDoubleValue(m_nJournalVariableID, dValue);
 		setValueEx (std::to_string(dValue), nAbsoluteTimeStamp);
@@ -131,11 +157,13 @@ namespace AMC {
 
 	int64_t CParameter_Valued::getIntValue() const
 	{
+		checkScalarAccess();
 		return AMCCommon::CUtils::stringToIntegerWithAccuracy(m_sValue, PARAMETER_INTEGERACCURACY);
 	}
 
 	void CParameter_Valued::setIntValue(const int64_t nValue, uint64_t nAbsoluteTimeStamp)
 	{
+		checkScalarAccess();
 		if (m_pJournal.get() != nullptr)
 			m_pJournal->updateIntegerValue(m_nJournalVariableID, nValue);
 		setValueEx (std::to_string(nValue), nAbsoluteTimeStamp);
@@ -148,6 +176,7 @@ namespace AMC {
 
 	void CParameter_Valued::setBoolValue(const bool bValue, uint64_t nAbsoluteTimeStamp)
 	{
+		checkScalarAccess();
 		if (m_pJournal.get() != nullptr)
 			m_pJournal->updateBoolValue(m_nJournalVariableID, bValue);
 		if (bValue)
@@ -160,12 +189,34 @@ namespace AMC {
 	{
 		auto pParameter = std::make_shared<CParameter_Valued>(m_sName, m_sDescription, m_sDefaultValue, m_DataType, m_pJournal, m_nJournalVariableID, m_sOriginalPath);
 		pParameter->m_sValue = m_sValue;
+		pParameter->m_pScalarFunctionDefinition = m_pScalarFunctionDefinition;
+		pParameter->m_pAssetDefinition = m_pAssetDefinition;
 		return pParameter;
 	} 
 
 	std::string CParameter_Valued::getOriginalPath()
 	{
 		return m_sOriginalPath;
+	}
+
+	PScalarFunctionDefinition CParameter_Valued::getScalarFunctionDefinition() const
+	{
+		return m_pScalarFunctionDefinition;
+	}
+
+	PAssetDefinition CParameter_Valued::getAssetDefinition() const
+	{
+		return m_pAssetDefinition;
+	}
+
+	void CParameter_Valued::setScalarFunctionDefinition(PScalarFunctionDefinition pScalarFunctionDefinition)
+	{
+		m_pScalarFunctionDefinition = pScalarFunctionDefinition;
+	}
+
+	void CParameter_Valued::setAssetDefinition(PAssetDefinition pAssetDefinition)
+	{
+		m_pAssetDefinition = pAssetDefinition;
 	}
 
 
@@ -204,9 +255,11 @@ namespace AMC {
 
 				switch (m_DataType) {
 				case eParameterDataType::String:
+				case eParameterDataType::ScalarFunction:
 					setStringValue(pPersistencyHandler->RetrievePersistentStringParameter(m_sPersistentUUID), nAbsoluteTimeStamp);
 					break;
 				case eParameterDataType::UUID:
+				case eParameterDataType::Asset:
 					setStringValue(pPersistencyHandler->RetrievePersistentUUIDParameter(m_sPersistentUUID), nAbsoluteTimeStamp);
 					break;
 				case eParameterDataType::Integer:
@@ -239,7 +292,11 @@ namespace AMC {
 			LibMCData::eParameterDataType eParameterType;
 			switch (m_DataType) {
 			case eParameterDataType::String: 
+			case eParameterDataType::ScalarFunction:
 				eParameterType = LibMCData::eParameterDataType::String; 
+				break;
+			case eParameterDataType::Asset:
+				eParameterType = LibMCData::eParameterDataType::UUID;
 				break;
 			case eParameterDataType::Bool:
 				eParameterType = LibMCData::eParameterDataType::Bool;

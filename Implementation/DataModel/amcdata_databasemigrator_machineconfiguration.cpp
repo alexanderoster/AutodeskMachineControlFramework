@@ -80,6 +80,33 @@ namespace AMCData {
 			break;
 		}
 
+		case 24: {
+			std::string sAssets = "CREATE TABLE `machineconfiguration_assets` (";
+			sAssets += "`uuid` varchar ( 64 ) UNIQUE NOT NULL,";
+			sAssets += "`typeuuid` varchar ( 64 ) NOT NULL,";
+			sAssets += "`streamuuid` varchar ( 64 ) NOT NULL,";
+			sAssets += "`sha256` varchar ( 64 ) NOT NULL,";
+			sAssets += "`assetclass` varchar ( 256 ) NOT NULL,";
+			sAssets += "`filename` varchar ( 256 ) NOT NULL,";
+			sAssets += "`mimetype` varchar ( 256 ) NOT NULL,";
+			sAssets += "`size` INTEGER NOT NULL,";
+			sAssets += "`description` varchar ( 1024 ) NOT NULL,";
+			sAssets += "`origin` varchar ( 256 ) NOT NULL,";
+			sAssets += "`useruuid` varchar ( 64 ) NOT NULL,";
+			sAssets += "`timestamp` varchar ( 64 ) NOT NULL,";
+			sAssets += "UNIQUE (`typeuuid`, `sha256`))";
+			pTransaction->executeStatement(sAssets);
+
+			std::string sReferences = "CREATE TABLE `machineconfiguration_assetreferences` (";
+			sReferences += "`versionuuid` varchar ( 64 ) NOT NULL,";
+			sReferences += "`path` varchar ( 1024 ) NOT NULL,";
+			sReferences += "`assetuuid` varchar ( 64 ) NOT NULL,";
+			sReferences += "UNIQUE (`versionuuid`, `path`))";
+			pTransaction->executeStatement(sReferences);
+
+			break;
+		}
+
 		}
 	}
 

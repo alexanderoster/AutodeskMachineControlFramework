@@ -35,6 +35,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_api_handler.hpp"
 #include "amc_api_response.hpp"
 #include "amc_systemstate.hpp"
+#include "libmcdata_dynamic.hpp"
+
+#include <map>
 
 namespace AMC {
 
@@ -43,6 +46,16 @@ namespace AMC {
 		PSystemState m_pSystemState;
 
 		void handleListConfigurationsRequest(CJSONWriter& writer, const std::string& sSchema);
+
+		std::string resolveUserName(LibMCData::PLoginHandler pLoginHandler, const std::string& sUserUUID, std::map<std::string, std::string>& userNameCache);
+
+		// Lists the assets of the class declared for schema/path, with the versions referencing each one.
+		void handleListAssetsRequest(CJSONWriter& writer, const std::string& sSchema, const std::string& sPath);
+
+		// Lists the scalar function stored at schema/path in every version that has one, for comparing calibrations.
+		void handleScalarFunctionHistoryRequest(CJSONWriter& writer, const std::string& sSchema, const std::string& sPath);
+
+		void handleAssetDownloadRequest(CJSONWriter& writer, const std::string& sSchema, const std::string& sAssetUUID, PAPIAuth pAuth);
 
 	public:
 

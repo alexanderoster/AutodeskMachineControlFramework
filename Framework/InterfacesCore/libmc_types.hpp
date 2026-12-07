@@ -785,6 +785,16 @@ typedef void * LibMC_pvoid;
 #define LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE 769 /** Invalid first-run setup code mode. */
 #define LIBMC_ERROR_FIRSTRUNNOTAVAILABLE 770 /** The first-run setup is not available. */
 #define LIBMC_ERROR_INVALIDSERVERSETUPCODE 771 /** Invalid setup code in the server configuration. It needs 8 to 64 letters or digits. */
+#define LIBMC_ERROR_INVALIDSCALARFUNCTION 772 /** Invalid scalar function value. */
+#define LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION 773 /** Invalid scalar function parameter declaration. */
+#define LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE 774 /** Scalar function is not invertible. */
+#define LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN 775 /** Scalar function evaluation value is outside of the scalar function domain. */
+#define LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION 776 /** Parameter is not a scalar function parameter. */
+#define LIBMC_ERROR_PARAMETERISNOTANASSET 777 /** Parameter is not an asset parameter. */
+#define LIBMC_ERROR_INVALIDASSETDEFINITION 778 /** Invalid asset parameter declaration. */
+#define LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND 779 /** Machine configuration asset not found. */
+#define LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH 780 /** Machine configuration asset does not match its declaration. */
+#define LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD 781 /** Invalid machine configuration asset upload. */
 
 /*************************************************************************************************************************
  Error strings for LibMC
@@ -1482,6 +1492,16 @@ inline const char * LIBMC_GETERRORSTRING (LibMCResult nErrorCode) {
     case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "Invalid first-run setup code mode.";
     case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available.";
     case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "Invalid setup code in the server configuration. It needs 8 to 64 letters or digits.";
+    case LIBMC_ERROR_INVALIDSCALARFUNCTION: return "Invalid scalar function value.";
+    case LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION: return "Invalid scalar function parameter declaration.";
+    case LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "Scalar function is not invertible.";
+    case LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "Scalar function evaluation value is outside of the scalar function domain.";
+    case LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
+    case LIBMC_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
+    case LIBMC_ERROR_INVALIDASSETDEFINITION: return "Invalid asset parameter declaration.";
+    case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
+    case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its declaration.";
+    case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "Invalid machine configuration asset upload.";
     default: return "unknown error";
   }
 }

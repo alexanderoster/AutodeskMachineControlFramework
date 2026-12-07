@@ -78,6 +78,14 @@ namespace AMC {
 		std::string m_sPersistentUUID;
 		LibMCData::PPersistencyHandler m_pPersistencyHandler;
 
+		PScalarFunctionDefinition m_pScalarFunctionDefinition;
+		PAssetDefinition m_pAssetDefinition;
+
+		// Validates and canonicalizes scalar function values and normalizes asset references.
+		std::string normalizeValue(const std::string& sValue) const;
+
+		void checkScalarAccess() const;
+
 	public:
 
 		CParameter_Valued(const std::string & sName, const std::string& sDescription, const std::string& sDefaultValue, eParameterDataType eDataType, PStateJournal pJournal, uint32_t nJournalVariableID, const std::string & sOriginalPath);
@@ -116,6 +124,12 @@ namespace AMC {
 		void setPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp);
 
 		virtual uint64_t getChangeCounter() override;
+
+		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const override;
+		virtual PAssetDefinition getAssetDefinition() const override;
+
+		void setScalarFunctionDefinition(PScalarFunctionDefinition pScalarFunctionDefinition);
+		void setAssetDefinition(PAssetDefinition pAssetDefinition);
 
 	};
 	

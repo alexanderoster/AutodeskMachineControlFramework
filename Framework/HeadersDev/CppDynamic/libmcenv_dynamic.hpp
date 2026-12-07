@@ -135,6 +135,9 @@ class CTelemetryChannelStatistics;
 class CTelemetryHandler;
 class CUserDetailList;
 class CUserManagementHandler;
+class CScalarFunction;
+class CMachineConfigurationAsset;
+class CMachineConfigurationAssetIterator;
 class CMachineConfigurationXSD;
 class CMachineConfigurationXSDIterator;
 class CMachineConfigurationVersion;
@@ -246,6 +249,9 @@ typedef CTelemetryChannelStatistics CLibMCEnvTelemetryChannelStatistics;
 typedef CTelemetryHandler CLibMCEnvTelemetryHandler;
 typedef CUserDetailList CLibMCEnvUserDetailList;
 typedef CUserManagementHandler CLibMCEnvUserManagementHandler;
+typedef CScalarFunction CLibMCEnvScalarFunction;
+typedef CMachineConfigurationAsset CLibMCEnvMachineConfigurationAsset;
+typedef CMachineConfigurationAssetIterator CLibMCEnvMachineConfigurationAssetIterator;
 typedef CMachineConfigurationXSD CLibMCEnvMachineConfigurationXSD;
 typedef CMachineConfigurationXSDIterator CLibMCEnvMachineConfigurationXSDIterator;
 typedef CMachineConfigurationVersion CLibMCEnvMachineConfigurationVersion;
@@ -357,6 +363,9 @@ typedef std::shared_ptr<CTelemetryChannelStatistics> PTelemetryChannelStatistics
 typedef std::shared_ptr<CTelemetryHandler> PTelemetryHandler;
 typedef std::shared_ptr<CUserDetailList> PUserDetailList;
 typedef std::shared_ptr<CUserManagementHandler> PUserManagementHandler;
+typedef std::shared_ptr<CScalarFunction> PScalarFunction;
+typedef std::shared_ptr<CMachineConfigurationAsset> PMachineConfigurationAsset;
+typedef std::shared_ptr<CMachineConfigurationAssetIterator> PMachineConfigurationAssetIterator;
 typedef std::shared_ptr<CMachineConfigurationXSD> PMachineConfigurationXSD;
 typedef std::shared_ptr<CMachineConfigurationXSDIterator> PMachineConfigurationXSDIterator;
 typedef std::shared_ptr<CMachineConfigurationVersion> PMachineConfigurationVersion;
@@ -468,6 +477,9 @@ typedef PTelemetryChannelStatistics PLibMCEnvTelemetryChannelStatistics;
 typedef PTelemetryHandler PLibMCEnvTelemetryHandler;
 typedef PUserDetailList PLibMCEnvUserDetailList;
 typedef PUserManagementHandler PLibMCEnvUserManagementHandler;
+typedef PScalarFunction PLibMCEnvScalarFunction;
+typedef PMachineConfigurationAsset PLibMCEnvMachineConfigurationAsset;
+typedef PMachineConfigurationAssetIterator PLibMCEnvMachineConfigurationAssetIterator;
 typedef PMachineConfigurationXSD PLibMCEnvMachineConfigurationXSD;
 typedef PMachineConfigurationXSDIterator PLibMCEnvMachineConfigurationXSDIterator;
 typedef PMachineConfigurationVersion PLibMCEnvMachineConfigurationVersion;
@@ -877,6 +889,16 @@ public:
 			case LIBMCENV_ERROR_OPERATIONPARAMETERHASNORANGE: return "OPERATIONPARAMETERHASNORANGE";
 			case LIBMCENV_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "INVALIDOPERATIONEXPRESSIONMODE";
 			case LIBMCENV_ERROR_OPERATIONICONRESOURCENOTFOUND: return "OPERATIONICONRESOURCENOTFOUND";
+			case LIBMCENV_ERROR_INVALIDSCALARFUNCTION: return "INVALIDSCALARFUNCTION";
+			case LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "SCALARFUNCTIONNOTINVERTIBLE";
+			case LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "SCALARFUNCTIONVALUEOUTOFDOMAIN";
+			case LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX: return "INVALIDSCALARFUNCTIONPOINTINDEX";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "MACHINECONFIGURATIONASSETNOTFOUND";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "MACHINECONFIGURATIONASSETMISMATCH";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETCHECKSUMMISMATCH: return "MACHINECONFIGURATIONASSETCHECKSUMMISMATCH";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "MACHINECONFIGURATIONASSETNOTSET";
+			case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "PARAMETERISNOTASCALARFUNCTION";
+			case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "PARAMETERISNOTANASSET";
 		}
 		return "UNKNOWN";
 	}
@@ -1185,6 +1207,16 @@ public:
 			case LIBMCENV_ERROR_OPERATIONPARAMETERHASNORANGE: return "Operation parameter has no range.";
 			case LIBMCENV_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "Invalid operation expression mode for this parameter type.";
 			case LIBMCENV_ERROR_OPERATIONICONRESOURCENOTFOUND: return "Operation icon resource not found.";
+			case LIBMCENV_ERROR_INVALIDSCALARFUNCTION: return "Invalid scalar function.";
+			case LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "Scalar function is not invertible.";
+			case LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "Scalar function evaluation value is outside of the scalar function domain.";
+			case LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX: return "Invalid scalar function point index.";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its reference or declaration.";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETCHECKSUMMISMATCH: return "Machine configuration asset content does not match its checksum.";
+			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "Machine configuration asset parameter has no asset assigned.";
+			case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
+			case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
 		}
 		return "unknown error";
 	}
@@ -1377,6 +1409,9 @@ private:
 	friend class CTelemetryHandler;
 	friend class CUserDetailList;
 	friend class CUserManagementHandler;
+	friend class CScalarFunction;
+	friend class CMachineConfigurationAsset;
+	friend class CMachineConfigurationAssetIterator;
 	friend class CMachineConfigurationXSD;
 	friend class CMachineConfigurationXSDIterator;
 	friend class CMachineConfigurationVersion;
@@ -3534,6 +3569,81 @@ public:
 };
 	
 /*************************************************************************************************************************
+ Class CScalarFunction 
+**************************************************************************************************************************/
+class CScalarFunction : public CBase {
+public:
+	
+	/**
+	* CScalarFunction::CScalarFunction - Constructor for ScalarFunction class.
+	*/
+	CScalarFunction(CWrapper* pWrapper, LibMCEnvHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline LibMCEnv_uint32 GetPointCount();
+	inline void GetPoint(const LibMCEnv_uint32 nIndex, LibMCEnv_double & dX, LibMCEnv_double & dY);
+	inline void GetPoints(std::vector<LibMCEnv_double> & XValuesBuffer, std::vector<LibMCEnv_double> & YValuesBuffer);
+	inline void GetDomain(LibMCEnv_double & dMinX, LibMCEnv_double & dMaxX);
+	inline void GetRange(LibMCEnv_double & dMinY, LibMCEnv_double & dMaxY);
+	inline eScalarFunctionMonotonicity GetMonotonicity();
+	inline eScalarFunctionInterpolation GetInterpolation();
+	inline eScalarFunctionExtrapolation GetExtrapolation();
+	inline LibMCEnv_double Evaluate(const LibMCEnv_double dX);
+	inline bool IsInvertible();
+	inline LibMCEnv_double EvaluateInverse(const LibMCEnv_double dY);
+	inline std::string ToJSON();
+};
+	
+/*************************************************************************************************************************
+ Class CMachineConfigurationAsset 
+**************************************************************************************************************************/
+class CMachineConfigurationAsset : public CBase {
+public:
+	
+	/**
+	* CMachineConfigurationAsset::CMachineConfigurationAsset - Constructor for MachineConfigurationAsset class.
+	*/
+	CMachineConfigurationAsset(CWrapper* pWrapper, LibMCEnvHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetTypeUUID();
+	inline std::string GetAssetClass();
+	inline std::string GetFileName();
+	inline std::string GetMimeType();
+	inline LibMCEnv_uint64 GetSize();
+	inline std::string GetSHA256();
+	inline std::string GetOrigin();
+	inline std::string GetUserUUID();
+	inline std::string GetTimestamp();
+	inline std::string GetDescription();
+	inline std::string GetStreamUUID();
+	inline void ReadData(std::vector<LibMCEnv_uint8> & BufferBuffer);
+	inline PWorkingFile WriteToWorkingDirectory(classParam<CWorkingDirectory> pWorkingDirectory, const std::string & sFileName);
+};
+	
+/*************************************************************************************************************************
+ Class CMachineConfigurationAssetIterator 
+**************************************************************************************************************************/
+class CMachineConfigurationAssetIterator : public CIterator {
+public:
+	
+	/**
+	* CMachineConfigurationAssetIterator::CMachineConfigurationAssetIterator - Constructor for MachineConfigurationAssetIterator class.
+	*/
+	CMachineConfigurationAssetIterator(CWrapper* pWrapper, LibMCEnvHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PMachineConfigurationAsset GetCurrent();
+};
+	
+/*************************************************************************************************************************
  Class CMachineConfigurationXSD 
 **************************************************************************************************************************/
 class CMachineConfigurationXSD : public CBase {
@@ -3646,6 +3756,12 @@ public:
 	inline void SetIntegerParameter(const std::string & sPath, const LibMCEnv_int64 nValue);
 	inline void SetDoubleParameter(const std::string & sPath, const LibMCEnv_double dValue);
 	inline void SetBoolParameter(const std::string & sPath, const bool bValue);
+	inline bool HasScalarFunction(const std::string & sPath);
+	inline PScalarFunction GetScalarFunction(const std::string & sPath);
+	inline void SetScalarFunction(const std::string & sPath, classParam<CScalarFunction> pScalarFunctionInstance);
+	inline bool HasAsset(const std::string & sPath);
+	inline PMachineConfigurationAsset GetAsset(const std::string & sPath);
+	inline void SetAsset(const std::string & sPath, const std::string & sAssetUUID);
 	inline bool HasChanges();
 	inline PMachineConfigurationVersion Commit(const std::string & sUserUUID, const std::string & sName);
 	inline PMachineConfigurationVersion CommitAndActivate(const std::string & sUserUUID, const std::string & sName);
@@ -3691,6 +3807,13 @@ public:
 	inline PMachineConfigurationXSD EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nXSDVersion);
 	inline LibMCEnv_uint32 SynchronizeParameters();
 	inline PMachineConfigurationVersion ResetToParameterDefaults(const std::string & sUserUUID, const std::string & sName);
+	inline std::string GetSynchronizedVersionUUID();
+	inline PMachineConfigurationAsset ImportAssetFromBuffer(const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const CInputVector<LibMCEnv_uint8> & BufferBuffer, const std::string & sUserUUID);
+	inline PMachineConfigurationAsset ImportAssetFromStream(const std::string & sAssetClass, const std::string & sStreamUUID, const std::string & sUserUUID);
+	inline PMachineConfigurationAsset ImportAssetFromResource(const std::string & sAssetClass, const std::string & sResourceName);
+	inline PMachineConfigurationAsset FindAssetByUUID(const std::string & sAssetUUID);
+	inline PMachineConfigurationAssetIterator ListAssets(const std::string & sAssetClass);
+	inline PMachineConfigurationVersionIterator ListVersionsReferencingAsset(const std::string & sAssetUUID);
 };
 	
 /*************************************************************************************************************************
@@ -4257,6 +4380,9 @@ public:
 	inline void SetBoolParameter(const std::string & sParameterGroup, const std::string & sParameterName, const bool bValue);
 	inline std::string GetStringParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline std::string GetUUIDParameter(const std::string & sParameterGroup, const std::string & sParameterName);
+	inline PScalarFunction GetScalarFunctionParameter(const std::string & sParameterGroup, const std::string & sParameterName);
+	inline PMachineConfigurationAsset GetAssetParameter(const std::string & sParameterGroup, const std::string & sParameterName);
+	inline PScalarFunction CreateScalarFunction(const CInputVector<LibMCEnv_double> & XValuesBuffer, const CInputVector<LibMCEnv_double> & YValuesBuffer);
 	inline LibMCEnv_double GetDoubleParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline LibMCEnv_int64 GetIntegerParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline bool GetBoolParameter(const std::string & sParameterGroup, const std::string & sParameterName);
@@ -4396,6 +4522,8 @@ public:
 	inline eParameterDataType GetMachineParameterGroupParameterType(const std::string & sMachineInstance, const std::string & sParameterGroup, const std::string & sParameterName);
 	inline std::string GetUIProperty(const std::string & sElementPath, const std::string & sPropertyName);
 	inline std::string GetUIPropertyAsUUID(const std::string & sElementPath, const std::string & sPropertyName);
+	inline PScalarFunction GetUIPropertyAsScalarFunction(const std::string & sElementPath, const std::string & sPropertyName);
+	inline PScalarFunction CreateScalarFunction(const CInputVector<LibMCEnv_double> & XValuesBuffer, const CInputVector<LibMCEnv_double> & YValuesBuffer);
 	inline LibMCEnv_double GetUIPropertyAsDouble(const std::string & sElementPath, const std::string & sPropertyName);
 	inline LibMCEnv_int64 GetUIPropertyAsInteger(const std::string & sElementPath, const std::string & sPropertyName);
 	inline bool GetUIPropertyAsBool(const std::string & sElementPath, const std::string & sPropertyName);
@@ -5430,6 +5558,33 @@ public:
 		pWrapperTable->m_UserManagementHandler_SetUserDescriptionByUUID = nullptr;
 		pWrapperTable->m_UserManagementHandler_SetUserPasswordByUUID = nullptr;
 		pWrapperTable->m_UserManagementHandler_GetActiveUsers = nullptr;
+		pWrapperTable->m_ScalarFunction_GetPointCount = nullptr;
+		pWrapperTable->m_ScalarFunction_GetPoint = nullptr;
+		pWrapperTable->m_ScalarFunction_GetPoints = nullptr;
+		pWrapperTable->m_ScalarFunction_GetDomain = nullptr;
+		pWrapperTable->m_ScalarFunction_GetRange = nullptr;
+		pWrapperTable->m_ScalarFunction_GetMonotonicity = nullptr;
+		pWrapperTable->m_ScalarFunction_GetInterpolation = nullptr;
+		pWrapperTable->m_ScalarFunction_GetExtrapolation = nullptr;
+		pWrapperTable->m_ScalarFunction_Evaluate = nullptr;
+		pWrapperTable->m_ScalarFunction_IsInvertible = nullptr;
+		pWrapperTable->m_ScalarFunction_EvaluateInverse = nullptr;
+		pWrapperTable->m_ScalarFunction_ToJSON = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetFileName = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetMimeType = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetSize = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetSHA256 = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetOrigin = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetUserUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetDescription = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_ReadData = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_WriteToWorkingDirectory = nullptr;
+		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetTypeUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetXSDVersion = nullptr;
@@ -5465,6 +5620,12 @@ public:
 		pWrapperTable->m_MachineConfiguration_SetIntegerParameter = nullptr;
 		pWrapperTable->m_MachineConfiguration_SetDoubleParameter = nullptr;
 		pWrapperTable->m_MachineConfiguration_SetBoolParameter = nullptr;
+		pWrapperTable->m_MachineConfiguration_HasScalarFunction = nullptr;
+		pWrapperTable->m_MachineConfiguration_GetScalarFunction = nullptr;
+		pWrapperTable->m_MachineConfiguration_SetScalarFunction = nullptr;
+		pWrapperTable->m_MachineConfiguration_HasAsset = nullptr;
+		pWrapperTable->m_MachineConfiguration_GetAsset = nullptr;
+		pWrapperTable->m_MachineConfiguration_SetAsset = nullptr;
 		pWrapperTable->m_MachineConfiguration_HasChanges = nullptr;
 		pWrapperTable->m_MachineConfiguration_Commit = nullptr;
 		pWrapperTable->m_MachineConfiguration_CommitAndActivate = nullptr;
@@ -5494,6 +5655,13 @@ public:
 		pWrapperTable->m_MachineConfigurationType_EnsureXSDVersionFromParameterDefaults = nullptr;
 		pWrapperTable->m_MachineConfigurationType_SynchronizeParameters = nullptr;
 		pWrapperTable->m_MachineConfigurationType_ResetToParameterDefaults = nullptr;
+		pWrapperTable->m_MachineConfigurationType_GetSynchronizedVersionUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromBuffer = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromStream = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromResource = nullptr;
+		pWrapperTable->m_MachineConfigurationType_FindAssetByUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ListAssets = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = nullptr;
 		pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationHandler_RegisterMachineConfigurationType = nullptr;
 		pWrapperTable->m_MachineConfigurationHandler_HasMachineConfigurationType = nullptr;
@@ -5708,6 +5876,9 @@ public:
 		pWrapperTable->m_StateEnvironment_SetBoolParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetStringParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetUUIDParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_GetAssetParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_CreateScalarFunction = nullptr;
 		pWrapperTable->m_StateEnvironment_GetDoubleParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetIntegerParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetBoolParameter = nullptr;
@@ -5815,6 +5986,8 @@ public:
 		pWrapperTable->m_UIEnvironment_GetMachineParameterGroupParameterType = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIProperty = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUID = nullptr;
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction = nullptr;
+		pWrapperTable->m_UIEnvironment_CreateScalarFunction = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsDouble = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsInteger = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsBool = nullptr;
@@ -13750,6 +13923,249 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetPointCount = (PLibMCEnvScalarFunction_GetPointCountPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getpointcount");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetPointCount = (PLibMCEnvScalarFunction_GetPointCountPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getpointcount");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetPointCount == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetPoint = (PLibMCEnvScalarFunction_GetPointPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getpoint");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetPoint = (PLibMCEnvScalarFunction_GetPointPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getpoint");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetPoint == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetPoints = (PLibMCEnvScalarFunction_GetPointsPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getpoints");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetPoints = (PLibMCEnvScalarFunction_GetPointsPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getpoints");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetPoints == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetDomain = (PLibMCEnvScalarFunction_GetDomainPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getdomain");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetDomain = (PLibMCEnvScalarFunction_GetDomainPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getdomain");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetDomain == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetRange = (PLibMCEnvScalarFunction_GetRangePtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getrange");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetRange = (PLibMCEnvScalarFunction_GetRangePtr) dlsym(hLibrary, "libmcenv_scalarfunction_getrange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetRange == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetMonotonicity = (PLibMCEnvScalarFunction_GetMonotonicityPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getmonotonicity");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetMonotonicity = (PLibMCEnvScalarFunction_GetMonotonicityPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getmonotonicity");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetMonotonicity == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetInterpolation = (PLibMCEnvScalarFunction_GetInterpolationPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getinterpolation");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetInterpolation = (PLibMCEnvScalarFunction_GetInterpolationPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getinterpolation");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetInterpolation == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_GetExtrapolation = (PLibMCEnvScalarFunction_GetExtrapolationPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_getextrapolation");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_GetExtrapolation = (PLibMCEnvScalarFunction_GetExtrapolationPtr) dlsym(hLibrary, "libmcenv_scalarfunction_getextrapolation");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_GetExtrapolation == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_Evaluate = (PLibMCEnvScalarFunction_EvaluatePtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_evaluate");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_Evaluate = (PLibMCEnvScalarFunction_EvaluatePtr) dlsym(hLibrary, "libmcenv_scalarfunction_evaluate");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_Evaluate == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_IsInvertible = (PLibMCEnvScalarFunction_IsInvertiblePtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_isinvertible");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_IsInvertible = (PLibMCEnvScalarFunction_IsInvertiblePtr) dlsym(hLibrary, "libmcenv_scalarfunction_isinvertible");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_IsInvertible == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_EvaluateInverse = (PLibMCEnvScalarFunction_EvaluateInversePtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_evaluateinverse");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_EvaluateInverse = (PLibMCEnvScalarFunction_EvaluateInversePtr) dlsym(hLibrary, "libmcenv_scalarfunction_evaluateinverse");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_EvaluateInverse == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_ScalarFunction_ToJSON = (PLibMCEnvScalarFunction_ToJSONPtr) GetProcAddress(hLibrary, "libmcenv_scalarfunction_tojson");
+		#else // _WIN32
+		pWrapperTable->m_ScalarFunction_ToJSON = (PLibMCEnvScalarFunction_ToJSONPtr) dlsym(hLibrary, "libmcenv_scalarfunction_tojson");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_ScalarFunction_ToJSON == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCEnvMachineConfigurationAsset_GetUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCEnvMachineConfigurationAsset_GetUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = (PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_gettypeuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = (PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_gettypeuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = (PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getassetclass");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = (PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getassetclass");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetAssetClass == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetFileName = (PLibMCEnvMachineConfigurationAsset_GetFileNamePtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getfilename");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetFileName = (PLibMCEnvMachineConfigurationAsset_GetFileNamePtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getfilename");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetFileName == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetMimeType = (PLibMCEnvMachineConfigurationAsset_GetMimeTypePtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getmimetype");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetMimeType = (PLibMCEnvMachineConfigurationAsset_GetMimeTypePtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getmimetype");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetMimeType == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSize = (PLibMCEnvMachineConfigurationAsset_GetSizePtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getsize");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSize = (PLibMCEnvMachineConfigurationAsset_GetSizePtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getsize");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetSize == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSHA256 = (PLibMCEnvMachineConfigurationAsset_GetSHA256Ptr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getsha256");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSHA256 = (PLibMCEnvMachineConfigurationAsset_GetSHA256Ptr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getsha256");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetSHA256 == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetOrigin = (PLibMCEnvMachineConfigurationAsset_GetOriginPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getorigin");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetOrigin = (PLibMCEnvMachineConfigurationAsset_GetOriginPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getorigin");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetOrigin == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUserUUID = (PLibMCEnvMachineConfigurationAsset_GetUserUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getuseruuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUserUUID = (PLibMCEnvMachineConfigurationAsset_GetUserUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getuseruuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetUserUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = (PLibMCEnvMachineConfigurationAsset_GetTimestampPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = (PLibMCEnvMachineConfigurationAsset_GetTimestampPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetTimestamp == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetDescription = (PLibMCEnvMachineConfigurationAsset_GetDescriptionPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getdescription");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetDescription = (PLibMCEnvMachineConfigurationAsset_GetDescriptionPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getdescription");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetDescription == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = (PLibMCEnvMachineConfigurationAsset_GetStreamUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getstreamuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = (PLibMCEnvMachineConfigurationAsset_GetStreamUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getstreamuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_ReadData = (PLibMCEnvMachineConfigurationAsset_ReadDataPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_readdata");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_ReadData = (PLibMCEnvMachineConfigurationAsset_ReadDataPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_readdata");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_ReadData == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_WriteToWorkingDirectory = (PLibMCEnvMachineConfigurationAsset_WriteToWorkingDirectoryPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_writetoworkingdirectory");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_WriteToWorkingDirectory = (PLibMCEnvMachineConfigurationAsset_WriteToWorkingDirectoryPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_writetoworkingdirectory");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_WriteToWorkingDirectory == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = (PLibMCEnvMachineConfigurationAssetIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationassetiterator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = (PLibMCEnvMachineConfigurationAssetIterator_GetCurrentPtr) dlsym(hLibrary, "libmcenv_machineconfigurationassetiterator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationXSD_GetUUID = (PLibMCEnvMachineConfigurationXSD_GetUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationxsd_getuuid");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationXSD_GetUUID = (PLibMCEnvMachineConfigurationXSD_GetUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationxsd_getuuid");
@@ -14065,6 +14481,60 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_HasScalarFunction = (PLibMCEnvMachineConfiguration_HasScalarFunctionPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_hasscalarfunction");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_HasScalarFunction = (PLibMCEnvMachineConfiguration_HasScalarFunctionPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_hasscalarfunction");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_HasScalarFunction == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_GetScalarFunction = (PLibMCEnvMachineConfiguration_GetScalarFunctionPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_getscalarfunction");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_GetScalarFunction = (PLibMCEnvMachineConfiguration_GetScalarFunctionPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_getscalarfunction");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_GetScalarFunction == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_SetScalarFunction = (PLibMCEnvMachineConfiguration_SetScalarFunctionPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_setscalarfunction");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_SetScalarFunction = (PLibMCEnvMachineConfiguration_SetScalarFunctionPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_setscalarfunction");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_SetScalarFunction == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_HasAsset = (PLibMCEnvMachineConfiguration_HasAssetPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_hasasset");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_HasAsset = (PLibMCEnvMachineConfiguration_HasAssetPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_hasasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_HasAsset == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_GetAsset = (PLibMCEnvMachineConfiguration_GetAssetPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_getasset");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_GetAsset = (PLibMCEnvMachineConfiguration_GetAssetPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_getasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_GetAsset == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_SetAsset = (PLibMCEnvMachineConfiguration_SetAssetPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_setasset");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_SetAsset = (PLibMCEnvMachineConfiguration_SetAssetPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_setasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_SetAsset == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MachineConfiguration_HasChanges = (PLibMCEnvMachineConfiguration_HasChangesPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_haschanges");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfiguration_HasChanges = (PLibMCEnvMachineConfiguration_HasChangesPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_haschanges");
@@ -14323,6 +14793,69 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MachineConfigurationType_ResetToParameterDefaults == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_GetSynchronizedVersionUUID = (PLibMCEnvMachineConfigurationType_GetSynchronizedVersionUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_getsynchronizedversionuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_GetSynchronizedVersionUUID = (PLibMCEnvMachineConfigurationType_GetSynchronizedVersionUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_getsynchronizedversionuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_GetSynchronizedVersionUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromBuffer = (PLibMCEnvMachineConfigurationType_ImportAssetFromBufferPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_importassetfrombuffer");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromBuffer = (PLibMCEnvMachineConfigurationType_ImportAssetFromBufferPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_importassetfrombuffer");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ImportAssetFromBuffer == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromStream = (PLibMCEnvMachineConfigurationType_ImportAssetFromStreamPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_importassetfromstream");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromStream = (PLibMCEnvMachineConfigurationType_ImportAssetFromStreamPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_importassetfromstream");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ImportAssetFromStream == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromResource = (PLibMCEnvMachineConfigurationType_ImportAssetFromResourcePtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_importassetfromresource");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ImportAssetFromResource = (PLibMCEnvMachineConfigurationType_ImportAssetFromResourcePtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_importassetfromresource");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ImportAssetFromResource == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_FindAssetByUUID = (PLibMCEnvMachineConfigurationType_FindAssetByUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_findassetbyuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_FindAssetByUUID = (PLibMCEnvMachineConfigurationType_FindAssetByUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_findassetbyuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_FindAssetByUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListAssets = (PLibMCEnvMachineConfigurationType_ListAssetsPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_listassets");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListAssets = (PLibMCEnvMachineConfigurationType_ListAssetsPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_listassets");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ListAssets == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = (PLibMCEnvMachineConfigurationType_ListVersionsReferencingAssetPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_listversionsreferencingasset");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = (PLibMCEnvMachineConfigurationType_ListVersionsReferencingAssetPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_listversionsreferencingasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -16252,6 +16785,33 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter = (PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getscalarfunctionparameter");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter = (PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getscalarfunctionparameter");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_GetAssetParameter = (PLibMCEnvStateEnvironment_GetAssetParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getassetparameter");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_GetAssetParameter = (PLibMCEnvStateEnvironment_GetAssetParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getassetparameter");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_GetAssetParameter == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_CreateScalarFunction = (PLibMCEnvStateEnvironment_CreateScalarFunctionPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_createscalarfunction");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_CreateScalarFunction = (PLibMCEnvStateEnvironment_CreateScalarFunctionPtr) dlsym(hLibrary, "libmcenv_stateenvironment_createscalarfunction");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_CreateScalarFunction == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_StateEnvironment_GetDoubleParameter = (PLibMCEnvStateEnvironment_GetDoubleParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getdoubleparameter");
 		#else // _WIN32
 		pWrapperTable->m_StateEnvironment_GetDoubleParameter = (PLibMCEnvStateEnvironment_GetDoubleParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getdoubleparameter");
@@ -17212,6 +17772,24 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction = (PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_getuipropertyasscalarfunction");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction = (PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr) dlsym(hLibrary, "libmcenv_uienvironment_getuipropertyasscalarfunction");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_CreateScalarFunction = (PLibMCEnvUIEnvironment_CreateScalarFunctionPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_createscalarfunction");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_CreateScalarFunction = (PLibMCEnvUIEnvironment_CreateScalarFunctionPtr) dlsym(hLibrary, "libmcenv_uienvironment_createscalarfunction");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_CreateScalarFunction == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -21504,6 +22082,114 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_UserManagementHandler_GetActiveUsers == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getpointcount", (void**)&(pWrapperTable->m_ScalarFunction_GetPointCount));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetPointCount == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getpoint", (void**)&(pWrapperTable->m_ScalarFunction_GetPoint));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetPoint == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getpoints", (void**)&(pWrapperTable->m_ScalarFunction_GetPoints));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetPoints == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getdomain", (void**)&(pWrapperTable->m_ScalarFunction_GetDomain));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetDomain == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getrange", (void**)&(pWrapperTable->m_ScalarFunction_GetRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetRange == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getmonotonicity", (void**)&(pWrapperTable->m_ScalarFunction_GetMonotonicity));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetMonotonicity == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getinterpolation", (void**)&(pWrapperTable->m_ScalarFunction_GetInterpolation));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetInterpolation == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_getextrapolation", (void**)&(pWrapperTable->m_ScalarFunction_GetExtrapolation));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_GetExtrapolation == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_evaluate", (void**)&(pWrapperTable->m_ScalarFunction_Evaluate));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_Evaluate == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_isinvertible", (void**)&(pWrapperTable->m_ScalarFunction_IsInvertible));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_IsInvertible == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_evaluateinverse", (void**)&(pWrapperTable->m_ScalarFunction_EvaluateInverse));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_EvaluateInverse == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_scalarfunction_tojson", (void**)&(pWrapperTable->m_ScalarFunction_ToJSON));
+		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_ToJSON == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_gettypeuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getassetclass", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetAssetClass));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetAssetClass == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getfilename", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetFileName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetFileName == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getmimetype", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetMimeType));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetMimeType == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getsize", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetSize));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetSize == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getsha256", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetSHA256));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetSHA256 == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getorigin", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetOrigin));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetOrigin == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getuseruuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetUserUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetUserUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_gettimestamp", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetTimestamp == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getdescription", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetDescription));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetDescription == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getstreamuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_readdata", (void**)&(pWrapperTable->m_MachineConfigurationAsset_ReadData));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_ReadData == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_writetoworkingdirectory", (void**)&(pWrapperTable->m_MachineConfigurationAsset_WriteToWorkingDirectory));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_WriteToWorkingDirectory == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationassetiterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_machineconfigurationxsd_getuuid", (void**)&(pWrapperTable->m_MachineConfigurationXSD_GetUUID));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationXSD_GetUUID == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -21644,6 +22330,30 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_SetBoolParameter == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_hasscalarfunction", (void**)&(pWrapperTable->m_MachineConfiguration_HasScalarFunction));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_HasScalarFunction == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_getscalarfunction", (void**)&(pWrapperTable->m_MachineConfiguration_GetScalarFunction));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_GetScalarFunction == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_setscalarfunction", (void**)&(pWrapperTable->m_MachineConfiguration_SetScalarFunction));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_SetScalarFunction == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_hasasset", (void**)&(pWrapperTable->m_MachineConfiguration_HasAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_HasAsset == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_getasset", (void**)&(pWrapperTable->m_MachineConfiguration_GetAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_GetAsset == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_setasset", (void**)&(pWrapperTable->m_MachineConfiguration_SetAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_SetAsset == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_machineconfiguration_haschanges", (void**)&(pWrapperTable->m_MachineConfiguration_HasChanges));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_HasChanges == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -21758,6 +22468,34 @@ public:
 		
 		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_resettoparameterdefaults", (void**)&(pWrapperTable->m_MachineConfigurationType_ResetToParameterDefaults));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ResetToParameterDefaults == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_getsynchronizedversionuuid", (void**)&(pWrapperTable->m_MachineConfigurationType_GetSynchronizedVersionUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_GetSynchronizedVersionUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_importassetfrombuffer", (void**)&(pWrapperTable->m_MachineConfigurationType_ImportAssetFromBuffer));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ImportAssetFromBuffer == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_importassetfromstream", (void**)&(pWrapperTable->m_MachineConfigurationType_ImportAssetFromStream));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ImportAssetFromStream == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_importassetfromresource", (void**)&(pWrapperTable->m_MachineConfigurationType_ImportAssetFromResource));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ImportAssetFromResource == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_findassetbyuuid", (void**)&(pWrapperTable->m_MachineConfigurationType_FindAssetByUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_FindAssetByUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_listassets", (void**)&(pWrapperTable->m_MachineConfigurationType_ListAssets));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ListAssets == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_listversionsreferencingasset", (void**)&(pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_machineconfigurationtypeiterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent));
@@ -22616,6 +23354,18 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetUUIDParameter == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_getscalarfunctionparameter", (void**)&(pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_getassetparameter", (void**)&(pWrapperTable->m_StateEnvironment_GetAssetParameter));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetAssetParameter == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_createscalarfunction", (void**)&(pWrapperTable->m_StateEnvironment_CreateScalarFunction));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_CreateScalarFunction == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_stateenvironment_getdoubleparameter", (void**)&(pWrapperTable->m_StateEnvironment_GetDoubleParameter));
 		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetDoubleParameter == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -23042,6 +23792,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcenv_uienvironment_getuipropertyasuuid", (void**)&(pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUID));
 		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_getuipropertyasscalarfunction", (void**)&(pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_createscalarfunction", (void**)&(pWrapperTable->m_UIEnvironment_CreateScalarFunction));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_CreateScalarFunction == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_uienvironment_getuipropertyasdouble", (void**)&(pWrapperTable->m_UIEnvironment_GetUIPropertyAsDouble));
@@ -35292,6 +36050,390 @@ public:
 	}
 	
 	/**
+	 * Method definitions for class CScalarFunction
+	 */
+	
+	/**
+	* CScalarFunction::GetPointCount - Returns the number of points.
+	* @return Number of points. Always at least 1.
+	*/
+	LibMCEnv_uint32 CScalarFunction::GetPointCount()
+	{
+		LibMCEnv_uint32 resultPointCount = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetPointCount(m_pHandle, &resultPointCount));
+		
+		return resultPointCount;
+	}
+	
+	/**
+	* CScalarFunction::GetPoint - Returns a point of the scalar function.
+	* @param[in] nIndex - Index of the point, 0-based. Fails if out of range.
+	* @param[out] dX - X value of the point.
+	* @param[out] dY - Y value of the point.
+	*/
+	void CScalarFunction::GetPoint(const LibMCEnv_uint32 nIndex, LibMCEnv_double & dX, LibMCEnv_double & dY)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetPoint(m_pHandle, nIndex, &dX, &dY));
+	}
+	
+	/**
+	* CScalarFunction::GetPoints - Returns all points of the scalar function.
+	* @param[out] XValuesBuffer - X values in strictly increasing order.
+	* @param[out] YValuesBuffer - Y values, same cardinality as XValues.
+	*/
+	void CScalarFunction::GetPoints(std::vector<LibMCEnv_double> & XValuesBuffer, std::vector<LibMCEnv_double> & YValuesBuffer)
+	{
+		LibMCEnv_uint64 elementsNeededXValues = 0;
+		LibMCEnv_uint64 elementsWrittenXValues = 0;
+		LibMCEnv_uint64 elementsNeededYValues = 0;
+		LibMCEnv_uint64 elementsWrittenYValues = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetPoints(m_pHandle, 0, &elementsNeededXValues, nullptr, 0, &elementsNeededYValues, nullptr));
+		XValuesBuffer.resize((size_t) elementsNeededXValues);
+		YValuesBuffer.resize((size_t) elementsNeededYValues);
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetPoints(m_pHandle, elementsNeededXValues, &elementsWrittenXValues, XValuesBuffer.data(), elementsNeededYValues, &elementsWrittenYValues, YValuesBuffer.data()));
+	}
+	
+	/**
+	* CScalarFunction::GetDomain - Returns the x range covered by the points.
+	* @param[out] dMinX - X value of the first point.
+	* @param[out] dMaxX - X value of the last point.
+	*/
+	void CScalarFunction::GetDomain(LibMCEnv_double & dMinX, LibMCEnv_double & dMaxX)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetDomain(m_pHandle, &dMinX, &dMaxX));
+	}
+	
+	/**
+	* CScalarFunction::GetRange - Returns the y range covered by the points.
+	* @param[out] dMinY - Smallest y value.
+	* @param[out] dMaxY - Largest y value.
+	*/
+	void CScalarFunction::GetRange(LibMCEnv_double & dMinY, LibMCEnv_double & dMaxY)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetRange(m_pHandle, &dMinY, &dMaxY));
+	}
+	
+	/**
+	* CScalarFunction::GetMonotonicity - Returns the declared monotonicity of the scalar function.
+	* @return Declared monotonicity. Scalar functions without a declaration return None.
+	*/
+	eScalarFunctionMonotonicity CScalarFunction::GetMonotonicity()
+	{
+		eScalarFunctionMonotonicity resultMonotonicity = (eScalarFunctionMonotonicity) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetMonotonicity(m_pHandle, &resultMonotonicity));
+		
+		return resultMonotonicity;
+	}
+	
+	/**
+	* CScalarFunction::GetInterpolation - Returns the interpolation between points.
+	* @return Interpolation mode.
+	*/
+	eScalarFunctionInterpolation CScalarFunction::GetInterpolation()
+	{
+		eScalarFunctionInterpolation resultInterpolation = (eScalarFunctionInterpolation) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetInterpolation(m_pHandle, &resultInterpolation));
+		
+		return resultInterpolation;
+	}
+	
+	/**
+	* CScalarFunction::GetExtrapolation - Returns the behaviour outside of the domain.
+	* @return Extrapolation mode.
+	*/
+	eScalarFunctionExtrapolation CScalarFunction::GetExtrapolation()
+	{
+		eScalarFunctionExtrapolation resultExtrapolation = (eScalarFunctionExtrapolation) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_GetExtrapolation(m_pHandle, &resultExtrapolation));
+		
+		return resultExtrapolation;
+	}
+	
+	/**
+	* CScalarFunction::Evaluate - Evaluates the scalar function with its interpolation and extrapolation.
+	* @param[in] dX - X value.
+	* @return Y value. Fails with SCALARFUNCTIONVALUEOUTOFDOMAIN if X is outside the domain and the extrapolation is Error.
+	*/
+	LibMCEnv_double CScalarFunction::Evaluate(const LibMCEnv_double dX)
+	{
+		LibMCEnv_double resultY = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_Evaluate(m_pHandle, dX, &resultY));
+		
+		return resultY;
+	}
+	
+	/**
+	* CScalarFunction::IsInvertible - Returns whether EvaluateInverse is available. True for scalar functions declared strictly increasing or strictly decreasing, and for undeclared scalar functions whose points are strictly monotonic.
+	* @return True if the inverse is unique.
+	*/
+	bool CScalarFunction::IsInvertible()
+	{
+		bool resultInvertible = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_IsInvertible(m_pHandle, &resultInvertible));
+		
+		return resultInvertible;
+	}
+	
+	/**
+	* CScalarFunction::EvaluateInverse - Returns the x value for a y value. Fails with SCALARFUNCTIONNOTINVERTIBLE if the scalar function is not invertible.
+	* @param[in] dY - Y value. Values outside the range follow the extrapolation of the scalar function.
+	* @return X value.
+	*/
+	LibMCEnv_double CScalarFunction::EvaluateInverse(const LibMCEnv_double dY)
+	{
+		LibMCEnv_double resultX = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_EvaluateInverse(m_pHandle, dY, &resultX));
+		
+		return resultX;
+	}
+	
+	/**
+	* CScalarFunction::ToJSON - Returns the canonical JSON representation of the points as an array of x and y pairs.
+	* @return Canonical JSON array of x and y pairs.
+	*/
+	std::string CScalarFunction::ToJSON()
+	{
+		LibMCEnv_uint32 bytesNeededJSON = 0;
+		LibMCEnv_uint32 bytesWrittenJSON = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_ToJSON(m_pHandle, 0, &bytesNeededJSON, nullptr));
+		std::vector<char> bufferJSON(bytesNeededJSON);
+		CheckError(m_pWrapper->m_WrapperTable.m_ScalarFunction_ToJSON(m_pHandle, bytesNeededJSON, &bytesWrittenJSON, &bufferJSON[0]));
+		
+		return std::string(&bufferJSON[0]);
+	}
+	
+	/**
+	 * Method definitions for class CMachineConfigurationAsset
+	 */
+	
+	/**
+	* CMachineConfigurationAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	std::string CMachineConfigurationAsset::GetUUID()
+	{
+		LibMCEnv_uint32 bytesNeededAssetUUID = 0;
+		LibMCEnv_uint32 bytesWrittenAssetUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUUID(m_pHandle, 0, &bytesNeededAssetUUID, nullptr));
+		std::vector<char> bufferAssetUUID(bytesNeededAssetUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUUID(m_pHandle, bytesNeededAssetUUID, &bytesWrittenAssetUUID, &bufferAssetUUID[0]));
+		
+		return std::string(&bufferAssetUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetTypeUUID - Returns the UUID of the configuration type that owns the asset.
+	* @return UUID of the configuration type.
+	*/
+	std::string CMachineConfigurationAsset::GetTypeUUID()
+	{
+		LibMCEnv_uint32 bytesNeededTypeUUID = 0;
+		LibMCEnv_uint32 bytesWrittenTypeUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTypeUUID(m_pHandle, 0, &bytesNeededTypeUUID, nullptr));
+		std::vector<char> bufferTypeUUID(bytesNeededTypeUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTypeUUID(m_pHandle, bytesNeededTypeUUID, &bytesWrittenTypeUUID, &bufferTypeUUID[0]));
+		
+		return std::string(&bufferTypeUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetAssetClass - Returns the logical asset class, e.g. scanlab.correction.
+	* @return Asset class.
+	*/
+	std::string CMachineConfigurationAsset::GetAssetClass()
+	{
+		LibMCEnv_uint32 bytesNeededAssetClass = 0;
+		LibMCEnv_uint32 bytesWrittenAssetClass = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetAssetClass(m_pHandle, 0, &bytesNeededAssetClass, nullptr));
+		std::vector<char> bufferAssetClass(bytesNeededAssetClass);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetAssetClass(m_pHandle, bytesNeededAssetClass, &bytesWrittenAssetClass, &bufferAssetClass[0]));
+		
+		return std::string(&bufferAssetClass[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	std::string CMachineConfigurationAsset::GetFileName()
+	{
+		LibMCEnv_uint32 bytesNeededFileName = 0;
+		LibMCEnv_uint32 bytesWrittenFileName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetFileName(m_pHandle, 0, &bytesNeededFileName, nullptr));
+		std::vector<char> bufferFileName(bytesNeededFileName);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetFileName(m_pHandle, bytesNeededFileName, &bytesWrittenFileName, &bufferFileName[0]));
+		
+		return std::string(&bufferFileName[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	std::string CMachineConfigurationAsset::GetMimeType()
+	{
+		LibMCEnv_uint32 bytesNeededMimeType = 0;
+		LibMCEnv_uint32 bytesWrittenMimeType = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetMimeType(m_pHandle, 0, &bytesNeededMimeType, nullptr));
+		std::vector<char> bufferMimeType(bytesNeededMimeType);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetMimeType(m_pHandle, bytesNeededMimeType, &bytesWrittenMimeType, &bufferMimeType[0]));
+		
+		return std::string(&bufferMimeType[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	LibMCEnv_uint64 CMachineConfigurationAsset::GetSize()
+	{
+		LibMCEnv_uint64 resultSize = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetSize(m_pHandle, &resultSize));
+		
+		return resultSize;
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	std::string CMachineConfigurationAsset::GetSHA256()
+	{
+		LibMCEnv_uint32 bytesNeededSHA256 = 0;
+		LibMCEnv_uint32 bytesWrittenSHA256 = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetSHA256(m_pHandle, 0, &bytesNeededSHA256, nullptr));
+		std::vector<char> bufferSHA256(bytesNeededSHA256);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetSHA256(m_pHandle, bytesNeededSHA256, &bytesWrittenSHA256, &bufferSHA256[0]));
+		
+		return std::string(&bufferSHA256[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetOrigin - Returns the origin of the asset: upload, or resource:name for packaged factory defaults.
+	* @return Origin.
+	*/
+	std::string CMachineConfigurationAsset::GetOrigin()
+	{
+		LibMCEnv_uint32 bytesNeededOrigin = 0;
+		LibMCEnv_uint32 bytesWrittenOrigin = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetOrigin(m_pHandle, 0, &bytesNeededOrigin, nullptr));
+		std::vector<char> bufferOrigin(bytesNeededOrigin);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetOrigin(m_pHandle, bytesNeededOrigin, &bytesWrittenOrigin, &bufferOrigin[0]));
+		
+		return std::string(&bufferOrigin[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetUserUUID - Returns the UUID of the user who created the asset.
+	* @return User UUID.
+	*/
+	std::string CMachineConfigurationAsset::GetUserUUID()
+	{
+		LibMCEnv_uint32 bytesNeededUserUUID = 0;
+		LibMCEnv_uint32 bytesWrittenUserUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUserUUID(m_pHandle, 0, &bytesNeededUserUUID, nullptr));
+		std::vector<char> bufferUserUUID(bytesNeededUserUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUserUUID(m_pHandle, bytesNeededUserUUID, &bytesWrittenUserUUID, &bufferUserUUID[0]));
+		
+		return std::string(&bufferUserUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp of creation.
+	*/
+	std::string CMachineConfigurationAsset::GetTimestamp()
+	{
+		LibMCEnv_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCEnv_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	std::string CMachineConfigurationAsset::GetDescription()
+	{
+		LibMCEnv_uint32 bytesNeededDescription = 0;
+		LibMCEnv_uint32 bytesWrittenDescription = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetDescription(m_pHandle, 0, &bytesNeededDescription, nullptr));
+		std::vector<char> bufferDescription(bytesNeededDescription);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetDescription(m_pHandle, bytesNeededDescription, &bytesWrittenDescription, &bufferDescription[0]));
+		
+		return std::string(&bufferDescription[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	std::string CMachineConfigurationAsset::GetStreamUUID()
+	{
+		LibMCEnv_uint32 bytesNeededStreamUUID = 0;
+		LibMCEnv_uint32 bytesWrittenStreamUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetStreamUUID(m_pHandle, 0, &bytesNeededStreamUUID, nullptr));
+		std::vector<char> bufferStreamUUID(bytesNeededStreamUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetStreamUUID(m_pHandle, bytesNeededStreamUUID, &bytesWrittenStreamUUID, &bufferStreamUUID[0]));
+		
+		return std::string(&bufferStreamUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::ReadData - Reads the content. Fails with MACHINECONFIGURATIONASSETCHECKSUMMISMATCH if the content does not match the SHA256 of the asset.
+	* @param[out] BufferBuffer - Content of the asset.
+	*/
+	void CMachineConfigurationAsset::ReadData(std::vector<LibMCEnv_uint8> & BufferBuffer)
+	{
+		LibMCEnv_uint64 elementsNeededBuffer = 0;
+		LibMCEnv_uint64 elementsWrittenBuffer = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_ReadData(m_pHandle, 0, &elementsNeededBuffer, nullptr));
+		BufferBuffer.resize((size_t) elementsNeededBuffer);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_ReadData(m_pHandle, elementsNeededBuffer, &elementsWrittenBuffer, BufferBuffer.data()));
+	}
+	
+	/**
+	* CMachineConfigurationAsset::WriteToWorkingDirectory - Writes the content into a working directory, for SDKs that only accept file paths. Verifies the SHA256 like ReadData.
+	* @param[in] pWorkingDirectory - Working directory to write to.
+	* @param[in] sFileName - File name to store to. An empty string uses the original file name. Can not include any path delimiters or ..
+	* @return Written working file.
+	*/
+	PWorkingFile CMachineConfigurationAsset::WriteToWorkingDirectory(classParam<CWorkingDirectory> pWorkingDirectory, const std::string & sFileName)
+	{
+		LibMCEnvHandle hWorkingDirectory = pWorkingDirectory.GetHandle();
+		LibMCEnvHandle hWorkingFile = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_WriteToWorkingDirectory(m_pHandle, hWorkingDirectory, sFileName.c_str(), &hWorkingFile));
+		
+		if (!hWorkingFile) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CWorkingFile>(m_pWrapper, hWorkingFile);
+	}
+	
+	/**
+	 * Method definitions for class CMachineConfigurationAssetIterator
+	 */
+	
+	/**
+	* CMachineConfigurationAssetIterator::GetCurrent - Returns the current MachineConfigurationAsset instance.
+	* @return Currently selected asset instance.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationAssetIterator::GetCurrent()
+	{
+		LibMCEnvHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAssetIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hInstance);
+	}
+	
+	/**
 	 * Method definitions for class CMachineConfigurationXSD
 	 */
 	
@@ -35816,6 +36958,85 @@ public:
 	}
 	
 	/**
+	* CMachineConfiguration::HasScalarFunction - Returns whether a scalar function exists at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the node exists and has at least one Point child.
+	*/
+	bool CMachineConfiguration::HasScalarFunction(const std::string & sPath)
+	{
+		bool resultScalarFunctionExists = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_HasScalarFunction(m_pHandle, sPath.c_str(), &resultScalarFunctionExists));
+		
+		return resultScalarFunctionExists;
+	}
+	
+	/**
+	* CMachineConfiguration::GetScalarFunction - Returns the scalar function stored at the given path. If the path is mapped to a scalar function parameter, the scalar function carries and is validated against that declaration. Fails if the scalar function does not exist or is invalid.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Scalar function instance.
+	*/
+	PScalarFunction CMachineConfiguration::GetScalarFunction(const std::string & sPath)
+	{
+		LibMCEnvHandle hScalarFunctionInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_GetScalarFunction(m_pHandle, sPath.c_str(), &hScalarFunctionInstance));
+		
+		if (!hScalarFunctionInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CScalarFunction>(m_pWrapper, hScalarFunctionInstance);
+	}
+	
+	/**
+	* CMachineConfiguration::SetScalarFunction - Stores a scalar function at the given path, replacing all Point children. If the path is mapped to a scalar function parameter, the scalar function is validated against that declaration first. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] pScalarFunctionInstance - Scalar function to store.
+	*/
+	void CMachineConfiguration::SetScalarFunction(const std::string & sPath, classParam<CScalarFunction> pScalarFunctionInstance)
+	{
+		LibMCEnvHandle hScalarFunctionInstance = pScalarFunctionInstance.GetHandle();
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_SetScalarFunction(m_pHandle, sPath.c_str(), hScalarFunctionInstance));
+	}
+	
+	/**
+	* CMachineConfiguration::HasAsset - Returns whether an asset is referenced at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the node exists and references an asset.
+	*/
+	bool CMachineConfiguration::HasAsset(const std::string & sPath)
+	{
+		bool resultAssetExists = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_HasAsset(m_pHandle, sPath.c_str(), &resultAssetExists));
+		
+		return resultAssetExists;
+	}
+	
+	/**
+	* CMachineConfiguration::GetAsset - Returns the asset referenced at the given path. Fails if no asset is referenced, the asset does not exist, or its checksum differs from the reference.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Referenced asset.
+	*/
+	PMachineConfigurationAsset CMachineConfiguration::GetAsset(const std::string & sPath)
+	{
+		LibMCEnvHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_GetAsset(m_pHandle, sPath.c_str(), &hAssetInstance));
+		
+		if (!hAssetInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+	}
+	
+	/**
+	* CMachineConfiguration::SetAsset - References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] sAssetUUID - UUID of the asset.
+	*/
+	void CMachineConfiguration::SetAsset(const std::string & sPath, const std::string & sAssetUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_SetAsset(m_pHandle, sPath.c_str(), sAssetUUID.c_str()));
+	}
+	
+	/**
 	* CMachineConfiguration::HasChanges - Returns whether the in-memory working copy has uncommitted changes.
 	* @return True if there are uncommitted changes.
 	*/
@@ -36267,6 +37488,125 @@ public:
 			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
 		}
 		return std::make_shared<CMachineConfigurationVersion>(m_pWrapper, hVersionInstance);
+	}
+	
+	/**
+	* CMachineConfigurationType::GetSynchronizedVersionUUID - Returns the configuration version that SynchronizeParameters last applied to the runtime parameters since the server started.
+	* @return UUID of the applied version, or 00000000-0000-0000-0000-000000000000 if the type has not been synchronized yet.
+	*/
+	std::string CMachineConfigurationType::GetSynchronizedVersionUUID()
+	{
+		LibMCEnv_uint32 bytesNeededVersionUUID = 0;
+		LibMCEnv_uint32 bytesWrittenVersionUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_GetSynchronizedVersionUUID(m_pHandle, 0, &bytesNeededVersionUUID, nullptr));
+		std::vector<char> bufferVersionUUID(bytesNeededVersionUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_GetSynchronizedVersionUUID(m_pHandle, bytesNeededVersionUUID, &bytesWrittenVersionUUID, &bufferVersionUUID[0]));
+		
+		return std::string(&bufferVersionUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationType::ImportAssetFromBuffer - Imports a file as an asset of this type. Imports are idempotent: if an asset with the same content exists, it is returned instead. Fails if that asset has a different asset class.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sFileName - Original file name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type. An empty string uses application/octet-stream.
+	* @param[in] BufferBuffer - File content. MUST NOT be empty.
+	* @param[in] sUserUUID - UUID of the user importing the file.
+	* @return Imported or existing asset.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::ImportAssetFromBuffer(const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const CInputVector<LibMCEnv_uint8> & BufferBuffer, const std::string & sUserUUID)
+	{
+		LibMCEnvHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ImportAssetFromBuffer(m_pHandle, sAssetClass.c_str(), sFileName.c_str(), sMimeType.c_str(), (LibMCEnv_uint64)BufferBuffer.size(), BufferBuffer.data(), sUserUUID.c_str(), &hAssetInstance));
+		
+		if (!hAssetInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+	}
+	
+	/**
+	* CMachineConfigurationType::ImportAssetFromStream - Imports a finished storage stream (for example an upload) as an asset of this type. Idempotent like ImportAssetFromBuffer.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sStreamUUID - UUID of the storage stream. MUST be finished.
+	* @param[in] sUserUUID - UUID of the user importing the file.
+	* @return Imported or existing asset.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::ImportAssetFromStream(const std::string & sAssetClass, const std::string & sStreamUUID, const std::string & sUserUUID)
+	{
+		LibMCEnvHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ImportAssetFromStream(m_pHandle, sAssetClass.c_str(), sStreamUUID.c_str(), sUserUUID.c_str(), &hAssetInstance));
+		
+		if (!hAssetInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+	}
+	
+	/**
+	* CMachineConfigurationType::ImportAssetFromResource - Imports an entry of the machine resource package as an asset of this type, with origin resource:name. Idempotent like ImportAssetFromBuffer.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sResourceName - Resource name. MUST exist.
+	* @return Imported or existing asset.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::ImportAssetFromResource(const std::string & sAssetClass, const std::string & sResourceName)
+	{
+		LibMCEnvHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ImportAssetFromResource(m_pHandle, sAssetClass.c_str(), sResourceName.c_str(), &hAssetInstance));
+		
+		if (!hAssetInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+	}
+	
+	/**
+	* CMachineConfigurationType::FindAssetByUUID - Finds an asset of this type.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset, or null if it does not exist for this type.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::FindAssetByUUID(const std::string & sAssetUUID)
+	{
+		LibMCEnvHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_FindAssetByUUID(m_pHandle, sAssetUUID.c_str(), &hAssetInstance));
+		
+		if (hAssetInstance) {
+			return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CMachineConfigurationType::ListAssets - Lists the assets of this type, newest first.
+	* @param[in] sAssetClass - Asset class to filter by. An empty string lists all assets.
+	* @return List of assets.
+	*/
+	PMachineConfigurationAssetIterator CMachineConfigurationType::ListAssets(const std::string & sAssetClass)
+	{
+		LibMCEnvHandle hAssetIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ListAssets(m_pHandle, sAssetClass.c_str(), &hAssetIterator));
+		
+		if (!hAssetIterator) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAssetIterator>(m_pWrapper, hAssetIterator);
+	}
+	
+	/**
+	* CMachineConfigurationType::ListVersionsReferencingAsset - Lists all configuration versions of this type that reference an asset.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Versions referencing the asset.
+	*/
+	PMachineConfigurationVersionIterator CMachineConfigurationType::ListVersionsReferencingAsset(const std::string & sAssetUUID)
+	{
+		LibMCEnvHandle hVersionIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ListVersionsReferencingAsset(m_pHandle, sAssetUUID.c_str(), &hVersionIterator));
+		
+		if (!hVersionIterator) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationVersionIterator>(m_pWrapper, hVersionIterator);
 	}
 	
 	/**
@@ -39301,6 +40641,57 @@ public:
 	}
 	
 	/**
+	* CStateEnvironment::GetScalarFunctionParameter - returns the current value of a scalar function parameter, carrying its declaration. Fails with PARAMETERISNOTASCALARFUNCTION if the parameter is not of type scalar function.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Scalar function value
+	*/
+	PScalarFunction CStateEnvironment::GetScalarFunctionParameter(const std::string & sParameterGroup, const std::string & sParameterName)
+	{
+		LibMCEnvHandle hScalarFunctionInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_GetScalarFunctionParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), &hScalarFunctionInstance));
+		
+		if (!hScalarFunctionInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CScalarFunction>(m_pWrapper, hScalarFunctionInstance);
+	}
+	
+	/**
+	* CStateEnvironment::GetAssetParameter - returns the asset referenced by an asset parameter. Fails with PARAMETERISNOTANASSET if the parameter is not of type asset, and with MACHINECONFIGURATIONASSETNOTSET if no asset is assigned.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Referenced asset
+	*/
+	PMachineConfigurationAsset CStateEnvironment::GetAssetParameter(const std::string & sParameterGroup, const std::string & sParameterName)
+	{
+		LibMCEnvHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_GetAssetParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), &hAssetInstance));
+		
+		if (!hAssetInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+	}
+	
+	/**
+	* CStateEnvironment::CreateScalarFunction - creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+	* @param[in] XValuesBuffer - X values. MUST be strictly increasing and MUST NOT be empty.
+	* @param[in] YValuesBuffer - Y values. MUST have the same cardinality as XValues.
+	* @return Scalar function instance
+	*/
+	PScalarFunction CStateEnvironment::CreateScalarFunction(const CInputVector<LibMCEnv_double> & XValuesBuffer, const CInputVector<LibMCEnv_double> & YValuesBuffer)
+	{
+		LibMCEnvHandle hScalarFunctionInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_CreateScalarFunction(m_pHandle, (LibMCEnv_uint64)XValuesBuffer.size(), XValuesBuffer.data(), (LibMCEnv_uint64)YValuesBuffer.size(), YValuesBuffer.data(), &hScalarFunctionInstance));
+		
+		if (!hScalarFunctionInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CScalarFunction>(m_pWrapper, hScalarFunctionInstance);
+	}
+	
+	/**
 	* CStateEnvironment::GetDoubleParameter - returns a double parameter
 	* @param[in] sParameterGroup - Parameter Group
 	* @param[in] sParameterName - Parameter Name
@@ -40850,6 +42241,40 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_GetUIPropertyAsUUID(m_pHandle, sElementPath.c_str(), sPropertyName.c_str(), bytesNeededValue, &bytesWrittenValue, &bufferValue[0]));
 		
 		return std::string(&bufferValue[0]);
+	}
+	
+	/**
+	* CUIEnvironment::GetUIPropertyAsScalarFunction - returns the value of a scalar function form field. The posted value is validated against the scalar function parameter the field is declared with.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Posted scalar function, carrying the declaration of the field.
+	*/
+	PScalarFunction CUIEnvironment::GetUIPropertyAsScalarFunction(const std::string & sElementPath, const std::string & sPropertyName)
+	{
+		LibMCEnvHandle hScalarFunctionInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_GetUIPropertyAsScalarFunction(m_pHandle, sElementPath.c_str(), sPropertyName.c_str(), &hScalarFunctionInstance));
+		
+		if (!hScalarFunctionInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CScalarFunction>(m_pWrapper, hScalarFunctionInstance);
+	}
+	
+	/**
+	* CUIEnvironment::CreateScalarFunction - creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+	* @param[in] XValuesBuffer - X values. MUST be strictly increasing and MUST NOT be empty.
+	* @param[in] YValuesBuffer - Y values. MUST have the same cardinality as XValues.
+	* @return Scalar function instance
+	*/
+	PScalarFunction CUIEnvironment::CreateScalarFunction(const CInputVector<LibMCEnv_double> & XValuesBuffer, const CInputVector<LibMCEnv_double> & YValuesBuffer)
+	{
+		LibMCEnvHandle hScalarFunctionInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_CreateScalarFunction(m_pHandle, (LibMCEnv_uint64)XValuesBuffer.size(), XValuesBuffer.data(), (LibMCEnv_uint64)YValuesBuffer.size(), YValuesBuffer.data(), &hScalarFunctionInstance));
+		
+		if (!hScalarFunctionInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CScalarFunction>(m_pWrapper, hScalarFunctionInstance);
 	}
 	
 	/**

@@ -116,6 +116,16 @@ public:
 	IMachineConfigurationVersion* GetLatestConfigurationVersion() override;
 
 	void SetActiveConfigurationVersion(const std::string& sVersionUUID) override;
+
+	IMachineConfigurationAsset* CreateAsset(const std::string& sStreamUUID, const std::string& sSHA256, const std::string& sAssetClass, const std::string& sFileName, const std::string& sMimeType, const LibMCData_uint64 nSize, const std::string& sDescription, const std::string& sOrigin, const std::string& sUserUUID) override;
+
+	IMachineConfigurationAsset* FindAssetByUUID(const std::string& sAssetUUID) override;
+
+	IMachineConfigurationAsset* FindAssetBySHA256(const std::string& sSHA256) override;
+
+	IMachineConfigurationAssetIterator* ListAssets(const std::string& sAssetClass) override;
+
+	IMachineConfigurationVersionIterator* ListVersionsReferencingAsset(const std::string& sAssetUUID) override;
 };
 
 } // namespace Impl

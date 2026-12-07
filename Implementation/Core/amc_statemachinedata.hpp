@@ -56,6 +56,9 @@ namespace AMC {
 		std::map <std::string, PParameterGroup> m_StateMachineDataStores;
 		std::map <std::string, std::string> m_StateMachineStates;
 
+		// Machine configuration schema -> version that SynchronizeParameters last applied.
+		std::map <std::string, std::string> m_SynchronizedConfigurationVersions;
+
 		PFrontendChangeCounter m_pFrontendChangeCounter;
 
 		StateMachineDataWarningHandler m_WarningHandler;
@@ -77,6 +80,13 @@ namespace AMC {
 		void registerParameterHandler (const std::string & sInstanceName, PParameterHandler pParameterHandler, AMCCommon::PChrono pChrono);
 		PParameterHandler getParameterHandler (const std::string& sInstanceName);
 		std::vector<std::pair<std::string, PParameterHandler>> getParameterHandlers();
+
+		// Finds the parameter that is mapped to a machine configuration path via configschema/configpath.
+		bool findConfigurationMappedParameter(const std::string& sConfigurationSchema, const std::string& sConfigurationPath, PParameterGroup& pGroup, std::string& sParameterName);
+
+		void setSynchronizedConfigurationVersion(const std::string& sConfigurationSchema, const std::string& sVersionUUID);
+		// Returns the empty UUID if the schema has not been synchronized since startup.
+		std::string getSynchronizedConfigurationVersion(const std::string& sConfigurationSchema);
 
 		CParameterGroup* getDataStore(const std::string& sInstanceName);
 		void setInstanceStateName(const std::string& sInstanceName, const std::string& sInstanceState);

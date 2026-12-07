@@ -794,6 +794,16 @@
 		<error name="INVALIDFIRSTRUNSETUPCODEMODE" code="769" description="Invalid first-run setup code mode." />
 		<error name="FIRSTRUNNOTAVAILABLE" code="770" description="The first-run setup is not available." />
 		<error name="INVALIDSERVERSETUPCODE" code="771" description="Invalid setup code in the server configuration. It needs 8 to 64 letters or digits." />
+		<error name="INVALIDSCALARFUNCTION" code="772" description="Invalid scalar function value." />
+		<error name="INVALIDSCALARFUNCTIONDEFINITION" code="773" description="Invalid scalar function parameter declaration." />
+		<error name="SCALARFUNCTIONNOTINVERTIBLE" code="774" description="Scalar function is not invertible." />
+		<error name="SCALARFUNCTIONVALUEOUTOFDOMAIN" code="775" description="Scalar function evaluation value is outside of the scalar function domain." />
+		<error name="PARAMETERISNOTASCALARFUNCTION" code="776" description="Parameter is not a scalar function parameter." />
+		<error name="PARAMETERISNOTANASSET" code="777" description="Parameter is not an asset parameter." />
+		<error name="INVALIDASSETDEFINITION" code="778" description="Invalid asset parameter declaration." />
+		<error name="MACHINECONFIGURATIONASSETNOTFOUND" code="779" description="Machine configuration asset not found." />
+		<error name="MACHINECONFIGURATIONASSETMISMATCH" code="780" description="Machine configuration asset does not match its declaration." />
+		<error name="INVALIDMACHINECONFIGURATIONASSETUPLOAD" code="781" description="Invalid machine configuration asset upload." />
 				
 		
 		

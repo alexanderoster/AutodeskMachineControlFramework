@@ -459,6 +459,10 @@
 		<error name="OPERATIONSEQUENCEREVISIONEXISTS" code="457" description="Operation sequence revision already exists" />
 		<error name="OPERATIONSEQUENCEREVISIONNOTFOUND" code="458" description="Operation sequence revision not found" />
 		<error name="COULDNOTDEACTIVATEUSER" code="459" description="Could not deactivate user" />
+		<error name="COULDNOTFINDMACHINECONFIGURATIONASSET" code="460" description="Could not find machine configuration asset" />
+		<error name="MACHINECONFIGURATIONASSETALREADYEXISTS" code="461" description="A machine configuration asset with the same content already exists for this type" />
+		<error name="INVALIDMACHINECONFIGURATIONASSET" code="462" description="Invalid machine configuration asset" />
+		<error name="INVALIDMACHINECONFIGURATIONASSETPATH" code="463" description="Invalid machine configuration asset reference path" />
 
 	</errors>
 	
@@ -2252,6 +2256,11 @@
 			<param name="CurrentInstance" type="class" class="MachineConfigurationVersion" pass="return" description="Returns the newly created MachineConfigurationVersion instance." />
 		</method>
 
+		<method name="AddAssetReference" description="Records that this configuration version references an asset at a configuration path. Adding the same path twice fails.">
+			<param name="Path" type="string" pass="in" description="Slash-separated configuration path of the asset leaf. MUST NOT be empty." />
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the referenced asset. MUST belong to the type of this version." />
+		</method>
+
 	</class>
 
     <!-- The MachineConfigurationVersionIterator class is not thread safe and MUST ONLY be used in a single thread context... -->
@@ -2385,6 +2394,101 @@
 
 		<method name="SetActiveConfigurationVersion" description="Sets the active configuration version for this type.">
 			<param name="VersionUUID" type="string" pass="in" description="UUID of the version to set as active." />
+		</method>
+
+		<!-- ASSET MANAGEMENT -->
+
+		<method name="CreateAsset" description="Creates a new asset of this type from an existing, finished storage stream. Fails if an asset with the same SHA256 already exists for this type.">
+			<param name="StreamUUID" type="string" pass="in" description="UUID of the storage stream holding the content. MUST exist." />
+			<param name="SHA256" type="string" pass="in" description="SHA256 of the content. MUST match the storage stream." />
+			<param name="AssetClass" type="string" pass="in" description="Logical asset class, e.g. scanlab.correction. MUST NOT be empty." />
+			<param name="FileName" type="string" pass="in" description="Original file name. MUST NOT be empty." />
+			<param name="MimeType" type="string" pass="in" description="Mime type of the content. MUST NOT be empty." />
+			<param name="Size" type="uint64" pass="in" description="Size of the content in bytes." />
+			<param name="Description" type="string" pass="in" description="Optional description." />
+			<param name="Origin" type="string" pass="in" description="Origin of the asset, e.g. upload or resource:name." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user who created the asset." />
+			<param name="AssetInstance" type="class" class="MachineConfigurationAsset" pass="return" description="Newly created asset." />
+		</method>
+
+		<method name="FindAssetByUUID" description="Finds an asset of this type by its UUID.">
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+			<param name="AssetInstance" type="optionalclass" class="MachineConfigurationAsset" pass="return" description="Asset instance, or null if it does not exist for this type." />
+		</method>
+
+		<method name="FindAssetBySHA256" description="Finds an asset of this type by the SHA256 of its content.">
+			<param name="SHA256" type="string" pass="in" description="SHA256 of the content." />
+			<param name="AssetInstance" type="optionalclass" class="MachineConfigurationAsset" pass="return" description="Asset instance, or null if no asset of this type has this content." />
+		</method>
+
+		<method name="ListAssets" description="Lists the assets of this type, newest first.">
+			<param name="AssetClass" type="string" pass="in" description="Asset class to filter by. An empty string lists all assets of the type." />
+			<param name="AssetIterator" type="class" class="MachineConfigurationAssetIterator" pass="return" description="List of assets." />
+		</method>
+
+		<method name="ListVersionsReferencingAsset" description="Lists all configuration versions of this type that reference an asset.">
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+			<param name="VersionIterator" type="class" class="MachineConfigurationVersionIterator" pass="return" description="Versions referencing the asset, in ascending version order." />
+		</method>
+
+	</class>
+
+	<class name="MachineConfigurationAsset" parent="Base" description="Immutable binary file referenced by machine configuration versions.">
+
+		<method name="GetUUID" description="Returns the UUID of the asset.">
+			<param name="AssetUUID" type="string" pass="return" description="UUID of the asset." />
+		</method>
+
+		<method name="GetTypeUUID" description="Returns the UUID of the configuration type that owns the asset.">
+			<param name="TypeUUID" type="string" pass="return" description="UUID of the configuration type." />
+		</method>
+
+		<method name="GetStreamUUID" description="Returns the UUID of the storage stream holding the content.">
+			<param name="StreamUUID" type="string" pass="return" description="UUID of the storage stream." />
+		</method>
+
+		<method name="GetSHA256" description="Returns the SHA256 of the content.">
+			<param name="SHA256" type="string" pass="return" description="SHA256 checksum." />
+		</method>
+
+		<method name="GetAssetClass" description="Returns the logical asset class.">
+			<param name="AssetClass" type="string" pass="return" description="Asset class." />
+		</method>
+
+		<method name="GetFileName" description="Returns the original file name.">
+			<param name="FileName" type="string" pass="return" description="File name." />
+		</method>
+
+		<method name="GetMimeType" description="Returns the mime type.">
+			<param name="MimeType" type="string" pass="return" description="Mime type." />
+		</method>
+
+		<method name="GetSize" description="Returns the content size in bytes.">
+			<param name="Size" type="uint64" pass="return" description="Size in bytes." />
+		</method>
+
+		<method name="GetDescription" description="Returns the description.">
+			<param name="Description" type="string" pass="return" description="Description." />
+		</method>
+
+		<method name="GetOrigin" description="Returns the origin, e.g. upload or resource:name.">
+			<param name="Origin" type="string" pass="return" description="Origin." />
+		</method>
+
+		<method name="GetUserUUID" description="Returns the UUID of the user who created the asset.">
+			<param name="UserUUID" type="string" pass="return" description="User UUID." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp of creation." />
+		</method>
+
+	</class>
+
+	<class name="MachineConfigurationAssetIterator" parent="Iterator" description="Iterator over MachineConfigurationAsset instances.">
+
+		<method name="GetCurrent" description="Returns the current MachineConfigurationAsset instance.">
+			<param name="Instance" type="class" class="MachineConfigurationAsset" pass="return" description="Currently selected asset instance." />
 		</method>
 
 	</class>

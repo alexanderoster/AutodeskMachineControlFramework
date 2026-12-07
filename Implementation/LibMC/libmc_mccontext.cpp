@@ -333,6 +333,8 @@ void CMCContext::SetParameterOverride(const std::string& sParameterPath, const s
     switch (eDataType) {
     case AMC::eParameterDataType::String:
     case AMC::eParameterDataType::UUID:
+    case AMC::eParameterDataType::ScalarFunction:
+    case AMC::eParameterDataType::Asset:
         pParameterGroup->setParameterValueByName(sParameterName, sParameterValue);
         break;
     case AMC::eParameterDataType::Integer:
@@ -1046,6 +1048,100 @@ void CMCContext::loadUserManagementPolicy(const pugi::xml_node& xmlNode)
 }
 
 
+static double readScalarFunctionDeclarationNumber(const pugi::xml_attribute& attribute, const std::string& sContext)
+{
+    std::string sValue = attribute.as_string();
+    try {
+        return AMCCommon::CUtils::stringToDouble(sValue);
+    }
+    catch (...) {
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": " + attribute.name() + " is not a number: " + sValue);
+    }
+}
+
+AMC::PScalarFunctionDefinition CMCContext::readScalarFunctionDefinition(const pugi::xml_node& parameterNode, const std::string& sContext)
+{
+    try {
+        auto pDefinition = std::make_shared<AMC::CScalarFunctionDefinition>();
+
+        auto xMinAttrib = parameterNode.attribute("xmin");
+        auto xMaxAttrib = parameterNode.attribute("xmax");
+        auto yMinAttrib = parameterNode.attribute("ymin");
+        auto yMaxAttrib = parameterNode.attribute("ymax");
+
+        pDefinition->setXLimits(!xMinAttrib.empty(), xMinAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(xMinAttrib, sContext),
+            !xMaxAttrib.empty(), xMaxAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(xMaxAttrib, sContext));
+        pDefinition->setYLimits(!yMinAttrib.empty(), yMinAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(yMinAttrib, sContext),
+            !yMaxAttrib.empty(), yMaxAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(yMaxAttrib, sContext));
+
+        auto toleranceAttrib = parameterNode.attribute("tolerance");
+        double dTolerance = toleranceAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(toleranceAttrib, sContext);
+        pDefinition->setMonotonicity(AMC::CScalarFunctionDefinition::stringToMonotonicity(parameterNode.attribute("monotonicity").as_string()), dTolerance);
+        pDefinition->setInterpolation(AMC::CScalarFunctionDefinition::stringToInterpolation(parameterNode.attribute("interpolation").as_string()));
+        pDefinition->setExtrapolation(AMC::CScalarFunctionDefinition::stringToExtrapolation(parameterNode.attribute("extrapolation").as_string()));
+        pDefinition->setSpanXDomain(parameterNode.attribute("spanxdomain").as_bool(false));
+        pDefinition->setFixedX(parameterNode.attribute("fixedx").as_bool(false));
+
+        auto minPointsAttrib = parameterNode.attribute("minpoints");
+        auto maxPointsAttrib = parameterNode.attribute("maxpoints");
+        int64_t nMinPoints = minPointsAttrib.empty() ? AMC_SCALARFUNCTION_DEFAULTMINPOINTS : minPointsAttrib.as_llong(0);
+        int64_t nMaxPoints = maxPointsAttrib.empty() ? AMC_SCALARFUNCTION_MAXPOINTS : maxPointsAttrib.as_llong(0);
+        if ((nMinPoints < 1) || (nMinPoints > AMC_SCALARFUNCTION_MAXPOINTS) || (nMaxPoints < 1) || (nMaxPoints > AMC_SCALARFUNCTION_MAXPOINTS))
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": minpoints and maxpoints must be between 1 and " + std::to_string(AMC_SCALARFUNCTION_MAXPOINTS));
+        pDefinition->setPointLimits((uint32_t)nMinPoints, (uint32_t)nMaxPoints);
+
+        pDefinition->setCaptions(parameterNode.attribute("xcaption").as_string(), parameterNode.attribute("ycaption").as_string());
+        pDefinition->setUnits(parameterNode.attribute("xunit").as_string(), parameterNode.attribute("yunit").as_string());
+
+        std::vector<AMC::sScalarFunctionPoint> defaultPoints;
+        for (pugi::xml_node pointNode : parameterNode.children("point")) {
+            auto xAttrib = pointNode.attribute("x");
+            auto yAttrib = pointNode.attribute("y");
+            if (xAttrib.empty() || yAttrib.empty())
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": every point needs x and y");
+
+            AMC::sScalarFunctionPoint point;
+            point.m_dX = readScalarFunctionDeclarationNumber(xAttrib, sContext);
+            point.m_dY = readScalarFunctionDeclarationNumber(yAttrib, sContext);
+            defaultPoints.push_back(point);
+        }
+
+        if (defaultPoints.empty())
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": a scalar function parameter needs default point children");
+
+        pDefinition->setDefaultPoints(defaultPoints);
+
+        return pDefinition;
+    }
+    catch (ELibMCCustomException& E) {
+        if (E.getErrorCode() == LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION)
+            throw;
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": " + E.what());
+    }
+}
+
+AMC::PAssetDefinition CMCContext::readAssetDefinition(const pugi::xml_node& parameterNode, const std::string& sContext)
+{
+    auto assetClassAttrib = parameterNode.attribute("assetclass");
+    if (assetClassAttrib.empty())
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, sContext + ": missing assetclass");
+
+    uint64_t nMaxSize = AMC_ASSET_DEFAULTMAXSIZE;
+    auto maxSizeAttrib = parameterNode.attribute("maxsize");
+    if (!maxSizeAttrib.empty()) {
+        int64_t nValue = maxSizeAttrib.as_llong(0);
+        if (nValue <= 0)
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, sContext + ": invalid maxsize " + maxSizeAttrib.as_string());
+        nMaxSize = (uint64_t)nValue;
+    }
+
+    std::string sDefaultResource = parameterNode.attribute("defaultresource").as_string();
+    if (!sDefaultResource.empty() && !AMCCommon::CUtils::stringIsValidAlphanumericNameString(sDefaultResource))
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, sContext + ": invalid defaultresource " + sDefaultResource);
+
+    return std::make_shared<AMC::CAssetDefinition>(assetClassAttrib.as_string(), parameterNode.attribute("accept").as_string(), nMaxSize, sDefaultResource);
+}
+
 void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup)
 {
     LibMCAssertNotNull(pGroup.get());
@@ -1058,12 +1154,16 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
         auto descriptionAttrib = parameterNode.attribute("description");
         if (descriptionAttrib.empty())
             throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDESCRIPTION, pGroup->getName () + "/" + nameAttrib.as_string ());
-        auto defaultValueAttrib = parameterNode.attribute("default");
-        if (defaultValueAttrib.empty())
-            throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDEFAULTVALUE, pGroup->getName() + "/" + nameAttrib.as_string());
         auto typeAttrib = parameterNode.attribute("type");
         if (typeAttrib.empty())
             throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERTYPE, pGroup->getName() + "/" + nameAttrib.as_string());
+        std::string sType = typeAttrib.as_string();
+        bool bIsScalarFunction = (sType == "scalarfunction");
+        bool bIsAsset = (sType == "asset");
+
+        auto defaultValueAttrib = parameterNode.attribute("default");
+        if (defaultValueAttrib.empty() && !bIsScalarFunction && !bIsAsset)
+            throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDEFAULTVALUE, pGroup->getName() + "/" + nameAttrib.as_string());
         auto unitsAttrib = parameterNode.attribute("units");
         auto persistentAttrib = parameterNode.attribute("persistent");
         auto configurationSchemaAttrib = parameterNode.attribute("configschema");
@@ -1074,7 +1174,15 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
         std::string sConfigurationSchema = configurationSchemaAttrib.as_string();
         std::string sConfigurationPath = configurationPathAttrib.as_string();
        
-        pGroup->addNewTypedParameter(sName, typeAttrib.as_string(), descriptionAttrib.as_string(), defaultValueAttrib.as_string(), unitsAttrib.as_string());
+        if (bIsScalarFunction) {
+            pGroup->addNewScalarFunctionParameter(sName, descriptionAttrib.as_string(), readScalarFunctionDefinition(parameterNode, pGroup->getName() + "/" + sName));
+        }
+        else if (bIsAsset) {
+            pGroup->addNewAssetParameter(sName, descriptionAttrib.as_string(), readAssetDefinition(parameterNode, pGroup->getName() + "/" + sName));
+        }
+        else {
+            pGroup->addNewTypedParameter(sName, sType, descriptionAttrib.as_string(), defaultValueAttrib.as_string(), unitsAttrib.as_string());
+        }
         if (!sPersistentUUID.empty())
             pGroup->setParameterPersistentUUID(sName, sPersistentUUID);
 

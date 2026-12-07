@@ -60,6 +60,10 @@ namespace AMC {
 	amcDeclareDependingClass(CUIModule_ContentFormCalculated, PUIModule_ContentFormCalculated);
 	amcDeclareDependingClass(CUIModule_ContentFormSection, PUIModule_ContentFormSection);
 	amcDeclareDependingClass(CUIModule_ContentFormActionBar, PUIModule_ContentFormActionBar);
+	amcDeclareDependingClass(CUIModule_ContentFormScalarFunction, PUIModule_ContentFormScalarFunction);
+	amcDeclareDependingClass(CUIModule_ContentFormFile, PUIModule_ContentFormFile);
+	amcDeclareDependingClass(CScalarFunctionDefinition, PScalarFunctionDefinition);
+	amcDeclareDependingClass(CAssetDefinition, PAssetDefinition);
 	amcDeclareDependingClass(CStateMachineData, PStateMachineData);
 	amcDeclareDependingClass(CParameterHandler, PParameterHandler);
 	amcDeclareDependingClass(CParameterGroup, PParameterGroup);
@@ -359,6 +363,55 @@ namespace AMC {
 		static PUIModule_ContentFormActionBar makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData);
 		CUIModule_ContentFormActionBar(const std::string& sName, const std::string& sFormPath, const std::string& sSubmitEvent, const std::string& sCancelEvent, const std::string& sValidateEvent, const std::string& sSubmitCaption, const std::string& sCancelCaption, bool bOptimistic, PStateMachineData pStateMachineData);
 		virtual ~CUIModule_ContentFormActionBar();
+		virtual std::string getTypeString() override;
+		virtual void populateClientVariables(CParameterHandler* pClientVariableHandler) override;
+		virtual void syncClientVariables(CParameterHandler* pClientVariableHandler) override;
+		virtual void writeVariablesToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler) override;
+		virtual void registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore) override;
+	};
+
+	// Calibration scalar function bound to a scalar function parameter. The value is the scalar function JSON; the constraints come from
+	// the declaration of the bound parameter.
+	class CUIModule_ContentFormScalarFunction : public CUIModule_ContentFormEntity {
+	protected:
+		CUIExpression m_ValueExpression;
+		std::string m_sParameterReference;
+		PScalarFunctionDefinition m_pScalarFunctionDefinition;
+		std::string m_sConfigSchema;
+		std::string m_sConfigPath;
+		bool m_bShowInverse;
+		std::string m_sMeasureEvent;
+		std::string m_sOnChangeEvent;
+
+	public:
+
+		static PUIModule_ContentFormScalarFunction makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData);
+
+		CUIModule_ContentFormScalarFunction(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, bool bShowInverse, const std::string& sMeasureEvent, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData);
+		virtual ~CUIModule_ContentFormScalarFunction();
+		virtual std::string getTypeString() override;
+		virtual void populateClientVariables(CParameterHandler* pClientVariableHandler) override;
+		virtual void syncClientVariables(CParameterHandler* pClientVariableHandler) override;
+		virtual void writeVariablesToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler) override;
+		virtual void registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore) override;
+	};
+
+	// Machine configuration file bound to an asset parameter. The value is the asset UUID (nil UUID if unset).
+	class CUIModule_ContentFormFile : public CUIModule_ContentFormEntity {
+	protected:
+		CUIExpression m_ValueExpression;
+		std::string m_sParameterReference;
+		PAssetDefinition m_pAssetDefinition;
+		std::string m_sConfigSchema;
+		std::string m_sConfigPath;
+		std::string m_sOnChangeEvent;
+
+	public:
+
+		static PUIModule_ContentFormFile makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData);
+
+		CUIModule_ContentFormFile(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData);
+		virtual ~CUIModule_ContentFormFile();
 		virtual std::string getTypeString() override;
 		virtual void populateClientVariables(CParameterHandler* pClientVariableHandler) override;
 		virtual void syncClientVariables(CParameterHandler* pClientVariableHandler) override;

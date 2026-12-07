@@ -339,6 +339,16 @@
 		<error name="OPERATIONPARAMETERHASNORANGE" code="10299" description="Operation parameter has no range." />
 		<error name="INVALIDOPERATIONEXPRESSIONMODE" code="10300" description="Invalid operation expression mode for this parameter type." />
 		<error name="OPERATIONICONRESOURCENOTFOUND" code="10301" description="Operation icon resource not found." />
+		<error name="INVALIDSCALARFUNCTION" code="10302" description="Invalid scalar function." />
+		<error name="SCALARFUNCTIONNOTINVERTIBLE" code="10303" description="Scalar function is not invertible." />
+		<error name="SCALARFUNCTIONVALUEOUTOFDOMAIN" code="10304" description="Scalar function evaluation value is outside of the scalar function domain." />
+		<error name="INVALIDSCALARFUNCTIONPOINTINDEX" code="10305" description="Invalid scalar function point index." />
+		<error name="MACHINECONFIGURATIONASSETNOTFOUND" code="10306" description="Machine configuration asset not found." />
+		<error name="MACHINECONFIGURATIONASSETMISMATCH" code="10307" description="Machine configuration asset does not match its reference or declaration." />
+		<error name="MACHINECONFIGURATIONASSETCHECKSUMMISMATCH" code="10308" description="Machine configuration asset content does not match its checksum." />
+		<error name="MACHINECONFIGURATIONASSETNOTSET" code="10309" description="Machine configuration asset parameter has no asset assigned." />
+		<error name="PARAMETERISNOTASCALARFUNCTION" code="10310" description="Parameter is not a scalar function parameter." />
+		<error name="PARAMETERISNOTANASSET" code="10311" description="Parameter is not an asset parameter." />
 		
 	</errors>
 
@@ -378,7 +388,28 @@
 		<option name="Integer" value="3"/>
 		<option name="Double" value="4"/>
 		<option name="Bool" value="5"/>
+		<option name="ScalarFunction" value="6"/>
+		<option name="Asset" value="7"/>
 	</enum>	
+
+	<enum name="ScalarFunctionMonotonicity">
+		<option name="None" value="0"/>
+		<option name="Increasing" value="1"/>
+		<option name="StrictlyIncreasing" value="2"/>
+		<option name="Decreasing" value="3"/>
+		<option name="StrictlyDecreasing" value="4"/>
+	</enum>
+
+	<enum name="ScalarFunctionInterpolation">
+		<option name="Linear" value="0"/>
+		<option name="Step" value="1"/>
+	</enum>
+
+	<enum name="ScalarFunctionExtrapolation">
+		<option name="Clamp" value="0"/>
+		<option name="Linear" value="1"/>
+		<option name="Error" value="2"/>
+	</enum>
 	
 		
 	<enum name="ImagePixelFormat">
@@ -5227,6 +5258,135 @@
 	</class>	
 
 
+	<class name="ScalarFunction" parent="Base" description="Calibration scalar function: a function y = f(x) given by points with strictly increasing x, together with its declared shape, interpolation and extrapolation.">
+
+		<method name="GetPointCount" description="Returns the number of points.">
+			<param name="PointCount" type="uint32" pass="return" description="Number of points. Always at least 1." />
+		</method>
+
+		<method name="GetPoint" description="Returns a point of the scalar function.">
+			<param name="Index" type="uint32" pass="in" description="Index of the point, 0-based. Fails if out of range." />
+			<param name="X" type="double" pass="out" description="X value of the point." />
+			<param name="Y" type="double" pass="out" description="Y value of the point." />
+		</method>
+
+		<method name="GetPoints" description="Returns all points of the scalar function.">
+			<param name="XValues" type="basicarray" class="double" pass="out" description="X values in strictly increasing order." />
+			<param name="YValues" type="basicarray" class="double" pass="out" description="Y values, same cardinality as XValues." />
+		</method>
+
+		<method name="GetDomain" description="Returns the x range covered by the points.">
+			<param name="MinX" type="double" pass="out" description="X value of the first point." />
+			<param name="MaxX" type="double" pass="out" description="X value of the last point." />
+		</method>
+
+		<method name="GetRange" description="Returns the y range covered by the points.">
+			<param name="MinY" type="double" pass="out" description="Smallest y value." />
+			<param name="MaxY" type="double" pass="out" description="Largest y value." />
+		</method>
+
+		<method name="GetMonotonicity" description="Returns the declared monotonicity of the scalar function.">
+			<param name="Monotonicity" type="enum" class="ScalarFunctionMonotonicity" pass="return" description="Declared monotonicity. Scalar functions without a declaration return None." />
+		</method>
+
+		<method name="GetInterpolation" description="Returns the interpolation between points.">
+			<param name="Interpolation" type="enum" class="ScalarFunctionInterpolation" pass="return" description="Interpolation mode." />
+		</method>
+
+		<method name="GetExtrapolation" description="Returns the behaviour outside of the domain.">
+			<param name="Extrapolation" type="enum" class="ScalarFunctionExtrapolation" pass="return" description="Extrapolation mode." />
+		</method>
+
+		<method name="Evaluate" description="Evaluates the scalar function with its interpolation and extrapolation.">
+			<param name="X" type="double" pass="in" description="X value." />
+			<param name="Y" type="double" pass="return" description="Y value. Fails with SCALARFUNCTIONVALUEOUTOFDOMAIN if X is outside the domain and the extrapolation is Error." />
+		</method>
+
+		<method name="IsInvertible" description="Returns whether EvaluateInverse is available. True for scalar functions declared strictly increasing or strictly decreasing, and for undeclared scalar functions whose points are strictly monotonic.">
+			<param name="Invertible" type="bool" pass="return" description="True if the inverse is unique." />
+		</method>
+
+		<method name="EvaluateInverse" description="Returns the x value for a y value. Fails with SCALARFUNCTIONNOTINVERTIBLE if the scalar function is not invertible.">
+			<param name="Y" type="double" pass="in" description="Y value. Values outside the range follow the extrapolation of the scalar function." />
+			<param name="X" type="double" pass="return" description="X value." />
+		</method>
+
+		<method name="ToJSON" description="Returns the canonical JSON representation of the points as an array of x and y pairs.">
+			<param name="JSON" type="string" pass="return" description="Canonical JSON array of x and y pairs." />
+		</method>
+
+	</class>
+
+	<class name="MachineConfigurationAsset" parent="Base" description="Immutable binary file referenced by machine configuration versions, for example a scanner correction file.">
+
+		<method name="GetUUID" description="Returns the UUID of the asset.">
+			<param name="AssetUUID" type="string" pass="return" description="UUID of the asset." />
+		</method>
+
+		<method name="GetTypeUUID" description="Returns the UUID of the configuration type that owns the asset.">
+			<param name="TypeUUID" type="string" pass="return" description="UUID of the configuration type." />
+		</method>
+
+		<method name="GetAssetClass" description="Returns the logical asset class, e.g. scanlab.correction.">
+			<param name="AssetClass" type="string" pass="return" description="Asset class." />
+		</method>
+
+		<method name="GetFileName" description="Returns the original file name.">
+			<param name="FileName" type="string" pass="return" description="File name." />
+		</method>
+
+		<method name="GetMimeType" description="Returns the mime type.">
+			<param name="MimeType" type="string" pass="return" description="Mime type." />
+		</method>
+
+		<method name="GetSize" description="Returns the content size in bytes.">
+			<param name="Size" type="uint64" pass="return" description="Size in bytes." />
+		</method>
+
+		<method name="GetSHA256" description="Returns the SHA256 of the content.">
+			<param name="SHA256" type="string" pass="return" description="SHA256 checksum." />
+		</method>
+
+		<method name="GetOrigin" description="Returns the origin of the asset: upload, or resource:name for packaged factory defaults.">
+			<param name="Origin" type="string" pass="return" description="Origin." />
+		</method>
+
+		<method name="GetUserUUID" description="Returns the UUID of the user who created the asset.">
+			<param name="UserUUID" type="string" pass="return" description="User UUID." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp of creation." />
+		</method>
+
+		<method name="GetDescription" description="Returns the description.">
+			<param name="Description" type="string" pass="return" description="Description." />
+		</method>
+
+		<method name="GetStreamUUID" description="Returns the UUID of the storage stream holding the content.">
+			<param name="StreamUUID" type="string" pass="return" description="UUID of the storage stream." />
+		</method>
+
+		<method name="ReadData" description="Reads the content. Fails with MACHINECONFIGURATIONASSETCHECKSUMMISMATCH if the content does not match the SHA256 of the asset.">
+			<param name="Buffer" type="basicarray" class="uint8" pass="out" description="Content of the asset." />
+		</method>
+
+		<method name="WriteToWorkingDirectory" description="Writes the content into a working directory, for SDKs that only accept file paths. Verifies the SHA256 like ReadData.">
+			<param name="WorkingDirectory" type="class" class="WorkingDirectory" pass="in" description="Working directory to write to." />
+			<param name="FileName" type="string" pass="in" description="File name to store to. An empty string uses the original file name. Can not include any path delimiters or .." />
+			<param name="WorkingFile" type="class" class="WorkingFile" pass="return" description="Written working file." />
+		</method>
+
+	</class>
+
+	<class name="MachineConfigurationAssetIterator" parent="Iterator" description="Iterator over MachineConfigurationAsset instances.">
+
+		<method name="GetCurrent" description="Returns the current MachineConfigurationAsset instance.">
+			<param name="Instance" type="class" class="MachineConfigurationAsset" pass="return" description="Currently selected asset instance." />
+		</method>
+
+	</class>
+
 	<class name="MachineConfigurationXSD" parent="Base" description="Machine configuration XSD definition.">
 
 		<method name="GetUUID" description="Returns the UUID of the XSD.">
@@ -5429,6 +5589,40 @@
 			<param name="Value" type="bool" pass="in" description="Value to set." />
 		</method>
 
+		<!-- SCALARFUNCTIONS -->
+
+		<method name="HasScalarFunction" description="Returns whether a scalar function exists at the given path.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="ScalarFunctionExists" type="bool" pass="return" description="True if the node exists and has at least one Point child." />
+		</method>
+
+		<method name="GetScalarFunction" description="Returns the scalar function stored at the given path. If the path is mapped to a scalar function parameter, the scalar function carries and is validated against that declaration. Fails if the scalar function does not exist or is invalid.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Scalar function instance." />
+		</method>
+
+		<method name="SetScalarFunction" description="Stores a scalar function at the given path, replacing all Point children. If the path is mapped to a scalar function parameter, the scalar function is validated against that declaration first. Change is held in memory until committed.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="in" description="Scalar function to store." />
+		</method>
+
+		<!-- ASSETS -->
+
+		<method name="HasAsset" description="Returns whether an asset is referenced at the given path.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="AssetExists" type="bool" pass="return" description="True if the node exists and references an asset." />
+		</method>
+
+		<method name="GetAsset" description="Returns the asset referenced at the given path. Fails if no asset is referenced, the asset does not exist, or its checksum differs from the reference.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="AssetInstance" type="class" class="MachineConfigurationAsset" pass="return" description="Referenced asset." />
+		</method>
+
+		<method name="SetAsset" description="References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+		</method>
+
 		<!-- PERSISTENCE -->
 
 		<method name="HasChanges" description="Returns whether the in-memory working copy has uncommitted changes.">
@@ -5582,6 +5776,49 @@
 			<param name="UserUUID" type="string" pass="in" description="UUID of the user requesting the reset." />
 			<param name="Name" type="string" pass="in" description="Name of the new factory-reset configuration version." />
 			<param name="VersionInstance" type="class" class="MachineConfigurationVersion" pass="return" description="The newly created and active factory-reset configuration version." />
+		</method>
+
+		<method name="GetSynchronizedVersionUUID" description="Returns the configuration version that SynchronizeParameters last applied to the runtime parameters since the server started.">
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the applied version, or 00000000-0000-0000-0000-000000000000 if the type has not been synchronized yet." />
+		</method>
+
+		<!-- ASSETS -->
+
+		<method name="ImportAssetFromBuffer" description="Imports a file as an asset of this type. Imports are idempotent: if an asset with the same content exists, it is returned instead. Fails if that asset has a different asset class.">
+			<param name="AssetClass" type="string" pass="in" description="Logical asset class. MUST NOT be empty." />
+			<param name="FileName" type="string" pass="in" description="Original file name. MUST NOT be empty." />
+			<param name="MimeType" type="string" pass="in" description="Mime type. An empty string uses application/octet-stream." />
+			<param name="Buffer" type="basicarray" class="uint8" pass="in" description="File content. MUST NOT be empty." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user importing the file." />
+			<param name="AssetInstance" type="class" class="MachineConfigurationAsset" pass="return" description="Imported or existing asset." />
+		</method>
+
+		<method name="ImportAssetFromStream" description="Imports a finished storage stream (for example an upload) as an asset of this type. Idempotent like ImportAssetFromBuffer.">
+			<param name="AssetClass" type="string" pass="in" description="Logical asset class. MUST NOT be empty." />
+			<param name="StreamUUID" type="string" pass="in" description="UUID of the storage stream. MUST be finished." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user importing the file." />
+			<param name="AssetInstance" type="class" class="MachineConfigurationAsset" pass="return" description="Imported or existing asset." />
+		</method>
+
+		<method name="ImportAssetFromResource" description="Imports an entry of the machine resource package as an asset of this type, with origin resource:name. Idempotent like ImportAssetFromBuffer.">
+			<param name="AssetClass" type="string" pass="in" description="Logical asset class. MUST NOT be empty." />
+			<param name="ResourceName" type="string" pass="in" description="Resource name. MUST exist." />
+			<param name="AssetInstance" type="class" class="MachineConfigurationAsset" pass="return" description="Imported or existing asset." />
+		</method>
+
+		<method name="FindAssetByUUID" description="Finds an asset of this type.">
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+			<param name="AssetInstance" type="optionalclass" class="MachineConfigurationAsset" pass="return" description="Asset, or null if it does not exist for this type." />
+		</method>
+
+		<method name="ListAssets" description="Lists the assets of this type, newest first.">
+			<param name="AssetClass" type="string" pass="in" description="Asset class to filter by. An empty string lists all assets." />
+			<param name="AssetIterator" type="class" class="MachineConfigurationAssetIterator" pass="return" description="List of assets." />
+		</method>
+
+		<method name="ListVersionsReferencingAsset" description="Lists all configuration versions of this type that reference an asset.">
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+			<param name="VersionIterator" type="class" class="MachineConfigurationVersionIterator" pass="return" description="Versions referencing the asset." />
 		</method>
 
 	</class>
@@ -6520,6 +6757,24 @@
 			<param name="Value" type="string" pass="return" description="Value to set" />
 		</method>
 
+		<method name="GetScalarFunctionParameter" description="returns the current value of a scalar function parameter, carrying its declaration. Fails with PARAMETERISNOTASCALARFUNCTION if the parameter is not of type scalar function.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Scalar function value" />
+		</method>
+
+		<method name="GetAssetParameter" description="returns the asset referenced by an asset parameter. Fails with PARAMETERISNOTANASSET if the parameter is not of type asset, and with MACHINECONFIGURATIONASSETNOTSET if no asset is assigned.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="AssetInstance" type="class" class="MachineConfigurationAsset" pass="return" description="Referenced asset" />
+		</method>
+
+		<method name="CreateScalarFunction" description="creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).">
+			<param name="XValues" type="basicarray" class="double" pass="in" description="X values. MUST be strictly increasing and MUST NOT be empty." />
+			<param name="YValues" type="basicarray" class="double" pass="in" description="Y values. MUST have the same cardinality as XValues." />
+			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Scalar function instance" />
+		</method>
+
 		<method name="GetDoubleParameter" description="returns a double parameter">
 			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
 			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
@@ -7099,6 +7354,18 @@
 			<param name="ElementPath" type="string" pass="in" description="Path of UI Element. Fails if element does not exist." />
 			<param name="PropertyName" type="string" pass="in" description="Property name. Fails if property does not exist." />
 			<param name="Value" type="string" pass="return" description="Current property Value" />
+		</method>
+
+		<method name="GetUIPropertyAsScalarFunction" description="returns the value of a scalar function form field. The posted value is validated against the scalar function parameter the field is declared with.">
+			<param name="ElementPath" type="string" pass="in" description="Path of UI Element. Fails if element does not exist." />
+			<param name="PropertyName" type="string" pass="in" description="Property name. Fails if property does not exist." />
+			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Posted scalar function, carrying the declaration of the field." />
+		</method>
+
+		<method name="CreateScalarFunction" description="creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).">
+			<param name="XValues" type="basicarray" class="double" pass="in" description="X values. MUST be strictly increasing and MUST NOT be empty." />
+			<param name="YValues" type="basicarray" class="double" pass="in" description="Y values. MUST have the same cardinality as XValues." />
+			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Scalar function instance" />
 		</method>
 
 		<method name="GetUIPropertyAsDouble" description="returns a double variable of a UI element on the client">

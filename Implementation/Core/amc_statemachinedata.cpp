@@ -116,6 +116,45 @@ namespace AMC {
 		return result;
 	}
 
+	bool CStateMachineData::findConfigurationMappedParameter(const std::string& sConfigurationSchema, const std::string& sConfigurationPath, PParameterGroup& pGroup, std::string& sParameterName)
+	{
+		for (auto& handlerEntry : getParameterHandlers()) {
+			auto pHandler = handlerEntry.second;
+			for (uint32_t nGroupIndex = 0; nGroupIndex < pHandler->getGroupCount(); nGroupIndex++) {
+				auto pCandidateGroup = pHandler->getGroup(nGroupIndex);
+				for (uint32_t nParameterIndex = 0; nParameterIndex < pCandidateGroup->getParameterCount(); nParameterIndex++) {
+					std::string sName, sDescription, sDefaultValue;
+					pCandidateGroup->getParameterInfo(nParameterIndex, sName, sDescription, sDefaultValue);
+
+					std::string sMappingSchema, sMappingPath;
+					if (pCandidateGroup->getParameterConfigurationMapping(sName, sMappingSchema, sMappingPath) &&
+						(sMappingSchema == sConfigurationSchema) && (sMappingPath == sConfigurationPath)) {
+						pGroup = pCandidateGroup;
+						sParameterName = sName;
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	void CStateMachineData::setSynchronizedConfigurationVersion(const std::string& sConfigurationSchema, const std::string& sVersionUUID)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_SynchronizedConfigurationVersions[sConfigurationSchema] = AMCCommon::CUtils::normalizeUUIDString(sVersionUUID);
+	}
+
+	std::string CStateMachineData::getSynchronizedConfigurationVersion(const std::string& sConfigurationSchema)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIter = m_SynchronizedConfigurationVersions.find(sConfigurationSchema);
+		if (iIter == m_SynchronizedConfigurationVersions.end())
+			return AMCCommon::CUtils::createEmptyUUID();
+		return iIter->second;
+	}
+
 
 	CParameterGroup* CStateMachineData::getDataStore(const std::string& sInstanceName)
 	{

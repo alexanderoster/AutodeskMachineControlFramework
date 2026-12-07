@@ -41,6 +41,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string>
 
 #include "amc_parametertype.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
 
 namespace AMC {
 
@@ -76,6 +78,10 @@ namespace AMC {
 		virtual std::string getOriginalPath() = 0;
 
 		virtual uint64_t getChangeCounter() = 0;
+
+		// Null unless the parameter is of type scalar function or asset.
+		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const = 0;
+		virtual PAssetDefinition getAssetDefinition() const = 0;
 	};
 
 	

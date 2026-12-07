@@ -79,6 +79,9 @@ namespace AMC {
 
 		virtual uint64_t getChangeCounter() override;
 
+		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const override;
+		virtual PAssetDefinition getAssetDefinition() const override;
+
 	};
 	
 }

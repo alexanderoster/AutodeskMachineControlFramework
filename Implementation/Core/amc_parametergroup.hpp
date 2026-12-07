@@ -41,6 +41,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <utility>
 
 #include "amc_parametertype.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
 
 #include "common_chrono.hpp"
 
@@ -116,6 +118,12 @@ namespace AMC {
 		void addNewBoolParameter(const std::string& sName, const std::string& sDescription, const bool bDefaultValue);
 		void addNewUUIDParameter(const std::string& sName, const std::string& sDescription, const std::string& sDefaultValue);
 		void addNewTypedParameter(const std::string& sName, const std::string& sType, const std::string& sDescription, const std::string& sDefaultValue, const std::string& sUnits);
+		void addNewScalarFunctionParameter(const std::string& sName, const std::string& sDescription, PScalarFunctionDefinition pScalarFunctionDefinition);
+		void addNewAssetParameter(const std::string& sName, const std::string& sDescription, PAssetDefinition pAssetDefinition);
+
+		// Return null if the parameter is not of type scalar function / asset.
+		PScalarFunctionDefinition getScalarFunctionDefinitionByName(const std::string& sName);
+		PAssetDefinition getAssetDefinitionByName(const std::string& sName);
 
 		void addNewDerivedParameter(const std::string& sName, AMC::PParameterGroup pParameterGroup, const std::string& sSourceParameterName);
 

@@ -32,7 +32,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_api_jsonrequest.hpp"
 
 #include "libmc_interfaceexception.hpp"
+#include "libmc_exceptiontypes.hpp"
 #include "libmcdata_dynamic.hpp"
+#include "amc_statemachinedata.hpp"
+#include "amc_parametergroup.hpp"
 
 #include "common_utils.hpp"
 
@@ -182,8 +185,22 @@ void CAPIHandler_Upload::handleInitUploadRequest(CJSONWriter& writer, const uint
 	auto sMimeType = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_MIMETYPE, LIBMC_ERROR_INVALIDMIMETYPE);
 	auto nSize = jsonRequest.getUint64(AMC_API_KEY_UPLOAD_SIZE, 1, pStorage->GetMaxStreamSize(), LIBMC_ERROR_INVALIDSTREAMSIZE);
 
-	if (!pStorage->ContentTypeIsAccepted(sMimeType))
-		throw ELibMCInterfaceException(LIBMC_ERROR_CONTENTTYPENOTACCEPTED);
+	if (sContext == "machineconfigurationasset") {
+		// The declaration of the target parameter decides which files are accepted, not the global content type list.
+		if (!pAuth->userIsAuthorized())
+			throw ELibMCInterfaceException(LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+
+		auto sSchema = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_SCHEMA, LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+		auto sPath = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_PATH, LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+		if (sMimeType.empty())
+			sMimeType = "application/octet-stream";
+
+		checkMachineConfigurationAssetUpload(findMappedAssetDefinition(sSchema, sPath), sName, sMimeType, nSize);
+	}
+	else {
+		if (!pStorage->ContentTypeIsAccepted(sMimeType))
+			throw ELibMCInterfaceException(LIBMC_ERROR_CONTENTTYPENOTACCEPTED);
+	}
 
 	pStorage->BeginPartialStream (sUUID, sName, sMimeType, nSize, pAuth->getUserUUID (), pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970 ());
 
@@ -261,12 +278,90 @@ void CAPIHandler_Upload::handleFinishUploadRequest(CJSONWriter& writer, const ui
 	else if (sContext == "image") {
 		writer.addString(AMC_API_KEY_UPLOAD_CONTEXTUUID, sUUID);
 	}
+	else if (sContext == "machineconfigurationasset") {
+		importMachineConfigurationAsset(writer, jsonRequest, pStreamObject, pAuth);
+	}
 	else {
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDUPLOADCONTEXT);
 	}
 
 
 
+}
+
+PAssetDefinition CAPIHandler_Upload::findMappedAssetDefinition(const std::string& sSchema, const std::string& sPath)
+{
+	auto pStateMachineData = m_pSystemState->getStateMachineData();
+
+	PParameterGroup pGroup;
+	std::string sParameterName;
+	if (!pStateMachineData->findConfigurationMappedParameter(sSchema, sPath, pGroup, sParameterName))
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "no parameter is mapped to " + sSchema + "/" + sPath);
+
+	auto pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
+	if (pAssetDefinition.get() == nullptr)
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "the parameter mapped to " + sSchema + "/" + sPath + " is not an asset");
+
+	return pAssetDefinition;
+}
+
+void CAPIHandler_Upload::checkMachineConfigurationAssetUpload(PAssetDefinition pAssetDefinition, const std::string& sFileName, const std::string& sMimeType, uint64_t nSize)
+{
+	LibMCAssertNotNull(pAssetDefinition.get());
+
+	if (sFileName.empty() || (sFileName.length() > 256) || (sFileName.find_first_of("/\\") != std::string::npos) || !AMCCommon::CUtils::UTF8StringIsValid(sFileName))
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "invalid file name");
+
+	if (!pAssetDefinition->fileNameIsAccepted(sFileName, sMimeType))
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "file type is not accepted, allowed: " + pAssetDefinition->getAccept());
+
+	if ((nSize == 0) || (nSize > pAssetDefinition->getMaxSize()))
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "file size " + std::to_string(nSize) + " exceeds the limit of " + std::to_string(pAssetDefinition->getMaxSize()) + " bytes");
+}
+
+void CAPIHandler_Upload::importMachineConfigurationAsset(CJSONWriter& writer, const CAPIJSONRequest& jsonRequest, LibMCData::PStorageStream pStreamObject, PAPIAuth pAuth)
+{
+	if (!pAuth->userIsAuthorized())
+		throw ELibMCInterfaceException(LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+
+	auto sSchema = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_SCHEMA, LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+	auto sPath = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_PATH, LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+
+	auto pAssetDefinition = findMappedAssetDefinition(sSchema, sPath);
+	std::string sFileName = pStreamObject->GetName();
+	std::string sMimeType = pStreamObject->GetMIMEType();
+	uint64_t nSize = pStreamObject->GetSize();
+	checkMachineConfigurationAssetUpload(pAssetDefinition, sFileName, sMimeType, nSize);
+
+	auto pDataModel = m_pSystemState->getDataModelInstance();
+	auto pDataType = pDataModel->FindConfigurationTypeBySchema(sSchema);
+	if (pDataType.get() == nullptr)
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "machine configuration type is not registered: " + sSchema);
+
+	std::vector<uint8_t> buffer;
+	pStreamObject->GetContent(buffer);
+	if (buffer.size() != nSize)
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD, "uploaded stream size mismatch");
+
+	std::string sSHA256 = AMCCommon::CUtils::calculateSHA256FromData(buffer.data(), buffer.size());
+	std::string sAssetClass = pAssetDefinition->getAssetClass();
+
+	bool bDeduplicated = false;
+	auto pAsset = pDataType->FindAssetBySHA256(sSHA256);
+	if (pAsset.get() != nullptr) {
+		if (pAsset->GetAssetClass() != sAssetClass)
+			throw ELibMCCustomException(LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH, "identical content is already registered with asset class " + pAsset->GetAssetClass());
+		bDeduplicated = true;
+	}
+	else {
+		pAsset = pDataType->CreateAsset(pStreamObject->GetUUID(), sSHA256, sAssetClass, sFileName, sMimeType, nSize, "", "upload", pAuth->getUserUUID());
+	}
+
+	writer.addString(AMC_API_KEY_UPLOAD_CONTEXTUUID, pAsset->GetUUID());
+	writer.addString(AMC_API_KEY_UPLOAD_ASSETUUID, pAsset->GetUUID());
+	writer.addString(AMC_API_KEY_UPLOAD_ASSETCLASS, pAsset->GetAssetClass());
+	writer.addString(AMC_API_KEY_UPLOAD_FILENAME, pAsset->GetFileName());
+	writer.addBoolean(AMC_API_KEY_UPLOAD_DEDUPLICATED, bDeduplicated);
 }
 
 void CAPIHandler_Upload::handleStreamUploadRequest(CJSONWriter& writer, CAPIFormFields & pFormFields, const std::string& sStreamUUID, PAPIAuth pAuth)

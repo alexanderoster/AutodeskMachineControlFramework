@@ -156,6 +156,9 @@ namespace AMC {
 		// True if the sync value is a formula other than a single reference.
 		bool isFormula();
 
+		// True if the sync value is a single state machine parameter reference (instance.group.name).
+		bool getSyncParameterReference(std::string& sInstanceName, std::string& sGroupName, std::string& sParameterName);
+
 	};
 	
 }

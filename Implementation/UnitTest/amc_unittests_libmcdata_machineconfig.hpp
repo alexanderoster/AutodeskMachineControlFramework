@@ -36,9 +36,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "common_utils.hpp"
 #include "libmcdata_dynamic.hpp"
 #include "libmcenv_machineconfigurationtype.hpp"
+#include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_interfaceexception.hpp"
 #include "amc_statemachinedata.hpp"
 #include "amc_frontendchangecounter.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
 
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -82,6 +87,7 @@ namespace AMCUnitTest {
 			registerTest("VersionCreateNamed", "Create named configuration version", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_MachineConfig::testVersionCreateNamed, this));
 			registerTest("VersionRejectEmptyName", "Reject configuration version without name", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_MachineConfig::testVersionRejectEmptyName, this));
 			registerTest("ParameterSynchronization", "Generate, apply and reset a mapped parameter configuration", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_MachineConfig::testParameterSynchronization, this));
+			registerTest("ScalarFunctionAndAssetSynchronization", "Store, apply and migrate scalar function and asset parameters", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_MachineConfig::testScalarFunctionAndAssetSynchronization, this));
 		}
 
 		void initializeTests() override {
@@ -225,6 +231,180 @@ namespace AMCUnitTest {
 			assertTrue(pGroup->getIntParameterValueByName("count") == 42);
 			assertTrue(pGroup->getBoolParameterValueByName("enabled"));
 			assertTrue(pGroup->getParameterValueByName("label") == "factory");
+		}
+
+		void testScalarFunctionAndAssetSynchronization()
+		{
+			auto fixture = createFixture("scalarfunction_asset_synchronization");
+			const std::string sSchema = "com.autodesk.unittest.scalarfunctionasset";
+			const std::string sUserUUID = AMCCommon::CUtils::createUUID();
+
+			auto pScalarFunctionDefinition = std::make_shared<AMC::CScalarFunctionDefinition>();
+			pScalarFunctionDefinition->setXLimits(true, 0.0, true, 100.0);
+			pScalarFunctionDefinition->setSpanXDomain(true);
+			pScalarFunctionDefinition->setFixedX(true);
+			pScalarFunctionDefinition->setMonotonicity(AMC::eScalarFunctionMonotonicity::StrictlyIncreasing, 0.0);
+			pScalarFunctionDefinition->setUnits("%", "W");
+			pScalarFunctionDefinition->setDefaultPoints({ { 0.0, 0.0 }, { 50.0, 13.0 }, { 100.0, 18.0 } });
+
+			auto chrono = std::make_shared<AMCCommon::CChrono>();
+			auto pChangeCounter = std::make_shared<AMC::CFrontendChangeCounter>();
+			auto pHandler = std::make_shared<AMC::CParameterHandler>("laser", chrono, pChangeCounter);
+			auto pGroup = pHandler->addGroup("calibration", "Calibration");
+			pGroup->setJournal(nullptr, "laser");
+			pGroup->addNewIntParameter("count", "Count", 42);
+			pGroup->addNewScalarFunctionParameter("laserpower", "Laser power", pScalarFunctionDefinition);
+			pGroup->addNewAssetParameter("tablefile", "Correction file", std::make_shared<AMC::CAssetDefinition>("scanlab.correction", ".ct5", 1024, ""));
+			pGroup->setParameterConfigurationMapping("count", sSchema, "Settings/Count");
+			pGroup->setParameterConfigurationMapping("laserpower", sSchema, "Laser/PowerCalibration");
+			pGroup->setParameterConfigurationMapping("tablefile", sSchema, "Laser/CorrectionFile");
+
+			auto pStateMachineData = std::make_shared<AMC::CStateMachineData>();
+			pStateMachineData->registerParameterHandler("laser", pHandler, chrono);
+
+			auto pDataType = fixture.m_pDataModel->CreateConfigurationType(sSchema, "Scalar function and Asset Test");
+			LibMCEnv::Impl::CMachineConfigurationType configurationType(pDataType, pStateMachineData, fixture.m_pDataModel);
+
+			std::string sXSD = R"(<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:cfg="com.autodesk.unittest.scalarfunctionasset"
+           targetNamespace="com.autodesk.unittest.scalarfunctionasset"
+           elementFormDefault="qualified">
+  <xs:element name="Configuration" type="cfg:ConfigurationType"/>
+  <xs:complexType name="ConfigurationType">
+    <xs:sequence>
+      <xs:element name="Settings" type="cfg:SettingsType"/>
+      <xs:element name="Laser" type="cfg:LaserType"/>
+    </xs:sequence>
+    <xs:attribute name="Version" type="xs:string" use="required"/>
+    <xs:attribute name="TypeName" type="xs:string" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="SettingsType">
+    <xs:sequence>
+      <xs:element name="Count" type="cfg:ValueType"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="LaserType">
+    <xs:sequence>
+      <xs:element name="PowerCalibration" type="cfg:ScalarFunctionType"/>
+      <xs:element name="CorrectionFile" type="cfg:AssetType"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ValueType">
+    <xs:attribute name="value" type="xs:string" use="required"/>
+    <xs:attribute name="description" type="xs:string" use="optional"/>
+  </xs:complexType>
+  <xs:complexType name="ScalarFunctionType">
+    <xs:sequence>
+      <xs:element name="Point" maxOccurs="4096">
+        <xs:complexType>
+          <xs:attribute name="x" type="xs:double" use="required"/>
+          <xs:attribute name="y" type="xs:double" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="xunit" type="xs:string" use="optional"/>
+    <xs:attribute name="yunit" type="xs:string" use="optional"/>
+    <xs:attribute name="description" type="xs:string" use="optional"/>
+  </xs:complexType>
+  <xs:complexType name="AssetType">
+    <xs:attribute name="asset" type="xs:string" use="optional"/>
+    <xs:attribute name="sha256" type="xs:string" use="optional"/>
+    <xs:attribute name="filename" type="xs:string" use="optional"/>
+    <xs:attribute name="size" type="xs:string" use="optional"/>
+    <xs:attribute name="mimetype" type="xs:string" use="optional"/>
+    <xs:attribute name="description" type="xs:string" use="optional"/>
+  </xs:complexType>
+</xs:schema>)";
+
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationXSD> pXSD(configurationType.EnsureXSDVersionFromParameterDefaults(sXSD, 1));
+			assertAssigned(pXSD.get(), "The XSD and generated default configuration should be created");
+
+			assertTrue(configurationType.SynchronizeParameters() == 3, "three mapped parameters are synchronized");
+			assertTrue(pGroup->getParameterValueByName("laserpower") == pScalarFunctionDefinition->getDefaultJSON(), "the default scalar function is applied");
+			assertTrue(pGroup->getParameterValueByName("tablefile") == AMCCommon::CUtils::createEmptyUUID(), "no file is assigned by default");
+
+			// Identical content is stored once; the same content can not belong to two asset classes.
+			std::vector<uint8_t> fileContent = { 'C', 'T', '5', 0, 1, 2, 3, 4, 5, 6, 7 };
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationAsset> pAsset(
+				configurationType.ImportAssetFromBuffer("scanlab.correction", "table.ct5", "", fileContent.size(), fileContent.data(), sUserUUID));
+			std::string sAssetUUID = pAsset->GetUUID();
+			assertTrue(pAsset->GetSize() == fileContent.size(), "asset size");
+			assertTrue(pAsset->GetOrigin() == "import", "asset origin");
+
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationAsset> pDuplicate(
+				configurationType.ImportAssetFromBuffer("scanlab.correction", "copy.ct5", "", fileContent.size(), fileContent.data(), sUserUUID));
+			assertTrue(pDuplicate->GetUUID() == sAssetUUID, "identical content is deduplicated");
+
+			bool bMismatchThrown = false;
+			try {
+				std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationAsset> pOtherClass(
+					configurationType.ImportAssetFromBuffer("other.class", "table.ct5", "", fileContent.size(), fileContent.data(), sUserUUID));
+			}
+			catch (ELibMCEnvInterfaceException& E) {
+				bMismatchThrown = (E.getErrorCode() == LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH);
+			}
+			assertTrue(bMismatchThrown, "identical content with another asset class is rejected");
+
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfiguration> pConfiguration(configurationType.GetActiveConfiguration());
+			assertFalse(pConfiguration->HasAsset("Laser/CorrectionFile"), "no file referenced in the default configuration");
+			pConfiguration->SetAsset("Laser/CorrectionFile", sAssetUUID);
+
+			bool bUnknownAssetThrown = false;
+			try {
+				pConfiguration->SetAsset("Laser/CorrectionFile", AMCCommon::CUtils::createUUID());
+			}
+			catch (ELibMCEnvInterfaceException& E) {
+				bUnknownAssetThrown = (E.getErrorCode() == LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND);
+			}
+			assertTrue(bUnknownAssetThrown, "an unknown asset can not be referenced");
+
+			LibMCEnv::Impl::CScalarFunction validScalarFunction(std::make_shared<AMC::CScalarFunction>(std::vector<AMC::sScalarFunctionPoint>({ { 0.0, 0.0 }, { 50.0, 12.5 }, { 100.0, 18.5 } }), nullptr));
+			pConfiguration->SetScalarFunction("Laser/PowerCalibration", &validScalarFunction);
+
+			LibMCEnv::Impl::CScalarFunction movedSetPoint(std::make_shared<AMC::CScalarFunction>(std::vector<AMC::sScalarFunctionPoint>({ { 0.0, 0.0 }, { 40.0, 12.5 }, { 100.0, 18.5 } }), nullptr));
+			bool bInvalidScalarFunctionThrown = false;
+			try {
+				pConfiguration->SetScalarFunction("Laser/PowerCalibration", &movedSetPoint);
+			}
+			catch (ELibMCEnvInterfaceException& E) {
+				bInvalidScalarFunctionThrown = (E.getErrorCode() == LIBMCENV_ERROR_INVALIDSCALARFUNCTION);
+			}
+			assertTrue(bInvalidScalarFunctionThrown, "a scalar function violating the declaration is rejected");
+
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationVersion> pVersion(pConfiguration->CommitAndActivate(sUserUUID, "Calibrated"));
+			std::string sVersionUUID = pVersion->GetVersionUUID();
+
+			// Saving does not change the runtime parameters; synchronizing does.
+			assertTrue(pGroup->getParameterValueByName("tablefile") == AMCCommon::CUtils::createEmptyUUID(), "commit leaves the runtime parameters unchanged");
+			configurationType.SynchronizeParameters();
+			assertTrue(configurationType.GetSynchronizedVersionUUID() == sVersionUUID, "synchronized version is recorded");
+			assertTrue(pGroup->getParameterValueByName("tablefile") == sAssetUUID, "asset reference is applied");
+			auto pAppliedScalarFunction = AMC::CScalarFunction::makeFromJSON(pGroup->getParameterValueByName("laserpower"), pScalarFunctionDefinition);
+			assertTrue(std::fabs(pAppliedScalarFunction->evaluate(100.0) - 18.5) < 1.0E-9, "scalar function is applied");
+
+			bool bReferenced = false;
+			auto pVersionIterator = pDataType->ListVersionsReferencingAsset(sAssetUUID);
+			while (pVersionIterator->MoveNext())
+				bReferenced = bReferenced || (pVersionIterator->GetCurrent()->GetVersionUUID() == sVersionUUID);
+			assertTrue(bReferenced, "the committed version references the asset");
+
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfiguration> pStored(configurationType.GetActiveConfiguration());
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationAsset> pStoredAsset(pStored->GetAsset("Laser/CorrectionFile"));
+			std::vector<uint8_t> readContent(fileContent.size());
+			LibMCEnv_uint64 nNeededCount = 0;
+			pStoredAsset->ReadData(readContent.size(), &nNeededCount, readContent.data());
+			assertTrue((nNeededCount == fileContent.size()) && (readContent == fileContent), "asset content is read back");
+
+			// A new XSD version migrates the stored scalar function and file.
+			std::unique_ptr<LibMCEnv::Impl::IMachineConfigurationXSD> pXSD2(configurationType.EnsureXSDVersionFromParameterDefaults(sXSD, 2));
+			assertAssigned(pXSD2.get(), "the second XSD is registered");
+			pGroup->setParameterValueByName("tablefile", "");
+			configurationType.SynchronizeParameters();
+			assertTrue(configurationType.GetSynchronizedVersionUUID() != sVersionUUID, "the migrated version is active");
+			assertTrue(pGroup->getParameterValueByName("tablefile") == sAssetUUID, "the migrated version keeps the file");
+			pAppliedScalarFunction = AMC::CScalarFunction::makeFromJSON(pGroup->getParameterValueByName("laserpower"), pScalarFunctionDefinition);
+			assertTrue(std::fabs(pAppliedScalarFunction->evaluate(50.0) - 12.5) < 1.0E-9, "the migrated version keeps the scalar function");
 		}
 
 		// ============= MachineConfigurationType Tests =============

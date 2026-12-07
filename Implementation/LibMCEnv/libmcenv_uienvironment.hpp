@@ -160,6 +160,10 @@ public:
 
 	bool GetUIPropertyAsBool(const std::string& sElementPath, const std::string& sPropertyName) override;
 
+	IScalarFunction* GetUIPropertyAsScalarFunction(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IScalarFunction* CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer) override;
+
 	void SetUIProperty(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue) override;
 
 	void SetUIPropertyAsUUID(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue) override;

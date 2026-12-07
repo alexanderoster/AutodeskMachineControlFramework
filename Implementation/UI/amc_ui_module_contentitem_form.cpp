@@ -36,6 +36,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_statemachinedata.hpp"
 #include "amc_parameterhandler.hpp"
 #include "amc_ui_module.hpp"
+#include "amc_parametergroup.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
 
 
 #include "libmc_exceptiontypes.hpp"
@@ -1111,6 +1114,189 @@ void CUIModule_ContentFormActionBar::registerFrontendAttributes(PUIFrontendDefin
 }
 
 
+// ── Scalar function and file fields ─────────────────────────────────────────────────────
+
+namespace {
+
+	PParameterGroup resolveBoundParameter(CUIExpression& valueExpression, PStateMachineData pStateMachineData, const std::string& sElementPath, std::string& sParameterReference, std::string& sParameterName)
+	{
+		std::string sInstanceName, sGroupName;
+		if (!valueExpression.getSyncParameterReference(sInstanceName, sGroupName, sParameterName))
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDEXPRESSIONVALUE, sElementPath + ": sync:value must reference a single state machine parameter");
+
+		auto pGroup = pStateMachineData->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+		if (!pGroup->hasParameter(sParameterName))
+			throw ELibMCCustomException(LIBMC_ERROR_PARAMETERNOTFOUND, sElementPath + ": " + sInstanceName + "." + sGroupName + "." + sParameterName);
+
+		sParameterReference = sInstanceName + "." + sGroupName + "." + sParameterName;
+		return pGroup;
+	}
+
+}
+
+PUIModule_ContentFormScalarFunction CUIModule_ContentFormScalarFunction::makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData)
+{
+	auto nameAttrib = xmlNode.attribute("name");
+	if (nameAttrib.empty())
+		throw ELibMCInterfaceException(LIBMC_ERROR_FORMENTITYNAMEMISSING);
+
+	CUIExpression caption(xmlNode, "caption");
+	CUIExpression value(xmlNode, "value");
+
+	bool bShowInverse = xmlNode.attribute("showinverse").as_bool(false);
+	std::string sMeasureEvent = xmlNode.attribute("measureevent").as_string();
+	std::string sOnChangeEvent = xmlNode.attribute("changeevent").as_string();
+
+	return std::make_shared<CUIModule_ContentFormScalarFunction>(nameAttrib.as_string(), sFormPath, caption, value, bShowInverse, sMeasureEvent, sOnChangeEvent, pStateMachineData);
+}
+
+CUIModule_ContentFormScalarFunction::CUIModule_ContentFormScalarFunction(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, bool bShowInverse, const std::string& sMeasureEvent, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData)
+	: CUIModule_ContentFormEntity(sName, sFormPath, Caption, pStateMachineData), m_ValueExpression(Value), m_bShowInverse(bShowInverse), m_sMeasureEvent(sMeasureEvent), m_sOnChangeEvent(sOnChangeEvent)
+{
+	m_ValueExpression.checkExpressionSyntax(m_pStateMachineData);
+
+	std::string sParameterName;
+	auto pGroup = resolveBoundParameter(m_ValueExpression, m_pStateMachineData, getElementPath(), m_sParameterReference, sParameterName);
+
+	m_pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
+	if (m_pScalarFunctionDefinition.get() == nullptr)
+		throw ELibMCCustomException(LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION, getElementPath() + ": " + m_sParameterReference);
+
+	if (!pGroup->getParameterConfigurationMapping(sParameterName, m_sConfigSchema, m_sConfigPath)) {
+		m_sConfigSchema.clear();
+		m_sConfigPath.clear();
+	}
+}
+
+CUIModule_ContentFormScalarFunction::~CUIModule_ContentFormScalarFunction()
+{
+}
+
+std::string CUIModule_ContentFormScalarFunction::getTypeString()
+{
+	return "scalarfunction";
+}
+
+void CUIModule_ContentFormScalarFunction::populateClientVariables(CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = registerClientVariableGroup(pClientVariableHandler);
+	pGroup->addNewStringParameter(AMC_API_KEY_UI_FORMDEFAULTVALUE, "scalar function value", m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+	// GetUIPropertyAsScalarFunction validates the submitted value against the declaration of this parameter.
+	pGroup->addNewStringParameter(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE, "bound scalar function parameter", m_sParameterReference);
+}
+
+void CUIModule_ContentFormScalarFunction::syncClientVariables(CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = getClientVariableGroup(pClientVariableHandler);
+	if (m_ValueExpression.needsSync())
+		pGroup->setParameterValueByName(AMC_API_KEY_UI_FORMDEFAULTVALUE, m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+}
+
+void CUIModule_ContentFormScalarFunction::writeVariablesToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = getClientVariableGroup(pClientVariableHandler);
+
+	object.addString(AMC_API_KEY_UI_FORMDEFAULTVALUE, pGroup->getParameterValueByName(AMC_API_KEY_UI_FORMDEFAULTVALUE));
+	object.addRawJSON("scalarfunction", m_pScalarFunctionDefinition->toJSON());
+	object.addString("parameter", m_sParameterReference);
+	object.addString("configschema", m_sConfigSchema);
+	object.addString("configpath", m_sConfigPath);
+	object.addBool("showinverse", m_bShowInverse);
+	if (!m_sMeasureEvent.empty())
+		object.addString("measureevent", m_sMeasureEvent);
+	if (!m_sOnChangeEvent.empty())
+		object.addString(AMC_API_KEY_UI_FORMCHANGEEVENT, m_sOnChangeEvent);
+}
+
+void CUIModule_ContentFormScalarFunction::registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore)
+{
+	CUIModule_ContentFormEntity::registerFrontendAttributes(pStore);
+
+	pStore->registerValue("value", eUIFrontendDefinitionAttributeType::atString, m_ValueExpression);
+
+	CUIExpression changeEventExpr;
+	changeEventExpr.setFixedValue(m_sOnChangeEvent);
+	pStore->registerValue("changeevent", eUIFrontendDefinitionAttributeType::atString, changeEventExpr);
+}
+
+
+PUIModule_ContentFormFile CUIModule_ContentFormFile::makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData)
+{
+	auto nameAttrib = xmlNode.attribute("name");
+	if (nameAttrib.empty())
+		throw ELibMCInterfaceException(LIBMC_ERROR_FORMENTITYNAMEMISSING);
+
+	CUIExpression caption(xmlNode, "caption");
+	CUIExpression value(xmlNode, "value");
+	std::string sOnChangeEvent = xmlNode.attribute("changeevent").as_string();
+
+	return std::make_shared<CUIModule_ContentFormFile>(nameAttrib.as_string(), sFormPath, caption, value, sOnChangeEvent, pStateMachineData);
+}
+
+CUIModule_ContentFormFile::CUIModule_ContentFormFile(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData)
+	: CUIModule_ContentFormEntity(sName, sFormPath, Caption, pStateMachineData), m_ValueExpression(Value), m_sOnChangeEvent(sOnChangeEvent)
+{
+	m_ValueExpression.checkExpressionSyntax(m_pStateMachineData);
+
+	std::string sParameterName;
+	auto pGroup = resolveBoundParameter(m_ValueExpression, m_pStateMachineData, getElementPath(), m_sParameterReference, sParameterName);
+
+	m_pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
+	if (m_pAssetDefinition.get() == nullptr)
+		throw ELibMCCustomException(LIBMC_ERROR_PARAMETERISNOTANASSET, getElementPath() + ": " + m_sParameterReference);
+
+	// Uploads and the file history are addressed by configuration schema and path.
+	if (!pGroup->getParameterConfigurationMapping(sParameterName, m_sConfigSchema, m_sConfigPath))
+		throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, getElementPath() + ": " + m_sParameterReference + " has no configschema/configpath mapping");
+}
+
+CUIModule_ContentFormFile::~CUIModule_ContentFormFile()
+{
+}
+
+std::string CUIModule_ContentFormFile::getTypeString()
+{
+	return "file";
+}
+
+void CUIModule_ContentFormFile::populateClientVariables(CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = registerClientVariableGroup(pClientVariableHandler);
+	pGroup->addNewStringParameter(AMC_API_KEY_UI_FORMDEFAULTVALUE, "asset uuid", m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+}
+
+void CUIModule_ContentFormFile::syncClientVariables(CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = getClientVariableGroup(pClientVariableHandler);
+	if (m_ValueExpression.needsSync())
+		pGroup->setParameterValueByName(AMC_API_KEY_UI_FORMDEFAULTVALUE, m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+}
+
+void CUIModule_ContentFormFile::writeVariablesToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = getClientVariableGroup(pClientVariableHandler);
+
+	object.addString(AMC_API_KEY_UI_FORMDEFAULTVALUE, pGroup->getParameterValueByName(AMC_API_KEY_UI_FORMDEFAULTVALUE));
+	object.addRawJSON("asset", m_pAssetDefinition->toJSON());
+	object.addString("parameter", m_sParameterReference);
+	object.addString("configschema", m_sConfigSchema);
+	object.addString("configpath", m_sConfigPath);
+	if (!m_sOnChangeEvent.empty())
+		object.addString(AMC_API_KEY_UI_FORMCHANGEEVENT, m_sOnChangeEvent);
+}
+
+void CUIModule_ContentFormFile::registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore)
+{
+	CUIModule_ContentFormEntity::registerFrontendAttributes(pStore);
+
+	pStore->registerValue("value", eUIFrontendDefinitionAttributeType::atString, m_ValueExpression);
+
+	CUIExpression changeEventExpr;
+	changeEventExpr.setFixedValue(m_sOnChangeEvent);
+	pStore->registerValue("changeevent", eUIFrontendDefinitionAttributeType::atString, changeEventExpr);
+}
+
+
 // ── Shared XML parser ─────────────────────────────────────────────────────────
 
 void CUIModule_ContentForm::parseXmlFormNode(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData, std::function<void(PUIModule_ContentFormEntity)> addEntityFn)
@@ -1141,6 +1327,10 @@ void CUIModule_ContentForm::parseXmlFormNode(const pugi::xml_node& xmlNode, cons
 			pEntity = CUIModule_ContentFormSection::makeFromXML(formNode, sFormPath, pStateMachineData);
 		else if (sNodeName == "actionbar")
 			pEntity = CUIModule_ContentFormActionBar::makeFromXML(formNode, sFormPath, pStateMachineData);
+		else if (sNodeName == "scalarfunction")
+			pEntity = CUIModule_ContentFormScalarFunction::makeFromXML(formNode, sFormPath, pStateMachineData);
+		else if (sNodeName == "file")
+			pEntity = CUIModule_ContentFormFile::makeFromXML(formNode, sFormPath, pStateMachineData);
 
 		if (pEntity != nullptr) {
 			pEntity->setDisabledExpression(CUIExpression(formNode, "disabled"));

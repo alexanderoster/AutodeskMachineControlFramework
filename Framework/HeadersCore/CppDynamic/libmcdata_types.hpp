@@ -484,6 +484,10 @@ typedef void * LibMCData_pvoid;
 #define LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS 457 /** Operation sequence revision already exists */
 #define LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONNOTFOUND 458 /** Operation sequence revision not found */
 #define LIBMCDATA_ERROR_COULDNOTDEACTIVATEUSER 459 /** Could not deactivate user */
+#define LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONASSET 460 /** Could not find machine configuration asset */
+#define LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS 461 /** A machine configuration asset with the same content already exists for this type */
+#define LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET 462 /** Invalid machine configuration asset */
+#define LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH 463 /** Invalid machine configuration asset reference path */
 
 /*************************************************************************************************************************
  Error strings for LibMCData
@@ -880,6 +884,10 @@ inline const char * LIBMCDATA_GETERRORSTRING (LibMCDataResult nErrorCode) {
     case LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS: return "Operation sequence revision already exists";
     case LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONNOTFOUND: return "Operation sequence revision not found";
     case LIBMCDATA_ERROR_COULDNOTDEACTIVATEUSER: return "Could not deactivate user";
+    case LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONASSET: return "Could not find machine configuration asset";
+    case LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS: return "A machine configuration asset with the same content already exists for this type";
+    case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET: return "Invalid machine configuration asset";
+    case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH: return "Invalid machine configuration asset reference path";
     default: return "unknown error";
   }
 }
@@ -927,6 +935,8 @@ typedef LibMCDataHandle LibMCData_MachineConfigurationVersionIterator;
 typedef LibMCDataHandle LibMCData_MachineConfigurationXSD;
 typedef LibMCDataHandle LibMCData_MachineConfigurationXSDIterator;
 typedef LibMCDataHandle LibMCData_MachineConfigurationType;
+typedef LibMCDataHandle LibMCData_MachineConfigurationAsset;
+typedef LibMCDataHandle LibMCData_MachineConfigurationAssetIterator;
 typedef LibMCDataHandle LibMCData_MachineConfigurationTypeIterator;
 typedef LibMCDataHandle LibMCData_InstallationInformation;
 typedef LibMCDataHandle LibMCData_DataModel;

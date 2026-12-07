@@ -645,6 +645,62 @@ namespace AMC {
 	}
 
 
+	void CParameterGroup::addNewScalarFunctionParameter(const std::string& sName, const std::string& sDescription, PScalarFunctionDefinition pScalarFunctionDefinition)
+	{
+		LibMCAssertNotNull(pScalarFunctionDefinition.get());
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+
+		std::string sParameterPath = getLocalParameterPath(sName);
+		std::string sDefaultValue = pScalarFunctionDefinition->getDefaultJSON();
+
+		uint32_t nVariableID = 0;
+		if (m_pStateJournal != nullptr)
+			nVariableID = m_pStateJournal->registerStringValue(sParameterPath, sDefaultValue);
+
+		auto pParameter = std::make_shared<CParameter_Valued>(sName, sDescription, sDefaultValue, eParameterDataType::ScalarFunction, m_pStateJournal, nVariableID, sParameterPath);
+		pParameter->setScalarFunctionDefinition(pScalarFunctionDefinition);
+		addParameterInternal(pParameter);
+	}
+
+	void CParameterGroup::addNewAssetParameter(const std::string& sName, const std::string& sDescription, PAssetDefinition pAssetDefinition)
+	{
+		LibMCAssertNotNull(pAssetDefinition.get());
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+
+		std::string sParameterPath = getLocalParameterPath(sName);
+		std::string sDefaultValue = AMCCommon::CUtils::createEmptyUUID();
+
+		uint32_t nVariableID = 0;
+		if (m_pStateJournal != nullptr)
+			nVariableID = m_pStateJournal->registerStringValue(sParameterPath, sDefaultValue);
+
+		auto pParameter = std::make_shared<CParameter_Valued>(sName, sDescription, sDefaultValue, eParameterDataType::Asset, m_pStateJournal, nVariableID, sParameterPath);
+		pParameter->setAssetDefinition(pAssetDefinition);
+		addParameterInternal(pParameter);
+	}
+
+	PScalarFunctionDefinition CParameterGroup::getScalarFunctionDefinitionByName(const std::string& sName)
+	{
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+		auto iIter = m_Parameters.find(sName);
+
+		if (iIter == m_Parameters.end())
+			throw ELibMCCustomException(LIBMC_ERROR_PARAMETERNOTFOUND, m_sName + "/" + sName);
+
+		return iIter->second->getScalarFunctionDefinition();
+	}
+
+	PAssetDefinition CParameterGroup::getAssetDefinitionByName(const std::string& sName)
+	{
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+		auto iIter = m_Parameters.find(sName);
+
+		if (iIter == m_Parameters.end())
+			throw ELibMCCustomException(LIBMC_ERROR_PARAMETERNOTFOUND, m_sName + "/" + sName);
+
+		return iIter->second->getAssetDefinition();
+	}
+
 	void CParameterGroup::addNewDerivedParameter(const std::string& sName, AMC::PParameterGroup pParameterGroup, const std::string& sSourceParameterName)
 	{
 		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);

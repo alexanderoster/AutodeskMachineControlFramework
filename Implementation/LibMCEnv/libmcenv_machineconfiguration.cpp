@@ -38,6 +38,11 @@ Abstract: This is a stub class definition of CMachineConfiguration
 #include "libmcenv_xmldocument.hpp"
 #include "libmcenv_xmldocumentnode.hpp"
 #include "libmcenv_machineconfigurationversion.hpp"
+#include "libmcenv_machineconfigurationasset.hpp"
+#include "libmcenv_machineconfigurationleaf.hpp"
+#include "libmcenv_scalarfunction.hpp"
+#include "amc_parametergroup.hpp"
+#include "common_utils.hpp"
 
 #include <memory>
 
@@ -50,8 +55,8 @@ using namespace LibMCEnv::Impl;
  Class definition of CMachineConfiguration 
 **************************************************************************************************************************/
 
-CMachineConfiguration::CMachineConfiguration(LibMCData::PMachineConfigurationType pDataType, LibMCData::PMachineConfigurationVersion pBaseVersion)
-    : m_pDataType(pDataType), m_pBaseVersion(pBaseVersion), m_bDirty(false)
+CMachineConfiguration::CMachineConfiguration(LibMCData::PMachineConfigurationType pDataType, LibMCData::PMachineConfigurationVersion pBaseVersion, LibMCData::PDataModel pDataModel, AMC::PStateMachineData pStateMachineData)
+    : m_pDataType(pDataType), m_pBaseVersion(pBaseVersion), m_bDirty(false), m_pDataModel(pDataModel), m_pStateMachineData(pStateMachineData)
 {
     if (pBaseVersion.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
@@ -252,19 +257,178 @@ void CMachineConfiguration::SetBoolParameter(const std::string & sPath, const bo
     m_bDirty = true;
 }
 
+void CMachineConfiguration::findMappedDefinitions(const std::string& sPath, AMC::PScalarFunctionDefinition& pScalarFunctionDefinition, AMC::PAssetDefinition& pAssetDefinition)
+{
+    pScalarFunctionDefinition = nullptr;
+    pAssetDefinition = nullptr;
+
+    if ((m_pStateMachineData.get() == nullptr) || (m_pDataType.get() == nullptr))
+        return;
+
+    AMC::PParameterGroup pGroup;
+    std::string sParameterName;
+    if (m_pStateMachineData->findConfigurationMappedParameter(m_pDataType->GetSchemaType(), sPath, pGroup, sParameterName)) {
+        pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
+        pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
+    }
+}
+
+bool CMachineConfiguration::hasLeafNode(const std::string& sPath)
+{
+    return resolvePathNode(sPath, false).get() != nullptr;
+}
+
+AMC::PScalarFunction CMachineConfiguration::readScalarFunction(const std::string& sPath, AMC::PScalarFunctionDefinition pScalarFunctionDefinition)
+{
+    auto pLeaf = resolvePathNode(sPath, false);
+    if (pLeaf.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "configuration scalar function not found: " + sPath);
+
+    auto points = CMachineConfigurationLeaf::readScalarFunctionPoints(m_pXMLDocument.get(), pLeaf.get(), sPath);
+
+    AMC::PScalarFunction pScalarFunction;
+    CScalarFunction::translateScalarFunctionErrors([&]() {
+        pScalarFunction = std::make_shared<AMC::CScalarFunction>(points, pScalarFunctionDefinition);
+    });
+    return pScalarFunction;
+}
+
+std::string CMachineConfiguration::readAssetUUID(const std::string& sPath, AMC::PAssetDefinition pAssetDefinition)
+{
+    auto pLeaf = resolvePathNode(sPath, false);
+    if (pLeaf.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "configuration asset not found: " + sPath);
+
+    if (!CMachineConfigurationLeaf::hasAssetReference(m_pXMLDocument.get(), pLeaf.get()))
+        return AMCCommon::CUtils::createEmptyUUID();
+
+    std::string sAssetUUID = CMachineConfigurationLeaf::readAssetUUID(m_pXMLDocument.get(), pLeaf.get());
+    std::string sSHA256 = CMachineConfigurationLeaf::readAssetSHA256(m_pXMLDocument.get(), pLeaf.get());
+
+    if (m_pDataType.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "asset references require a machine configuration type");
+
+    auto pAsset = m_pDataType->FindAssetByUUID(sAssetUUID);
+    if (pAsset.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, sPath + ": " + sAssetUUID);
+
+    if (sSHA256.empty() || (AMCCommon::CUtils::normalizeSHA256String(sSHA256) != AMCCommon::CUtils::normalizeSHA256String(pAsset->GetSHA256())))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH, sPath + ": sha256 does not match asset " + sAssetUUID);
+
+    if ((pAssetDefinition.get() != nullptr) && (pAsset->GetAssetClass() != pAssetDefinition->getAssetClass()))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH, sPath + ": asset class " + pAsset->GetAssetClass() + " does not match declared class " + pAssetDefinition->getAssetClass());
+
+    return pAsset->GetUUID();
+}
+
+bool CMachineConfiguration::HasScalarFunction(const std::string & sPath)
+{
+    auto pLeaf = resolvePathNode(sPath, false);
+    if (pLeaf.get() == nullptr)
+        return false;
+
+    return CMachineConfigurationLeaf::hasScalarFunctionPoints(m_pXMLDocument.get(), pLeaf.get());
+}
+
+IScalarFunction * CMachineConfiguration::GetScalarFunction(const std::string & sPath)
+{
+    AMC::PScalarFunctionDefinition pScalarFunctionDefinition;
+    AMC::PAssetDefinition pAssetDefinition;
+    findMappedDefinitions(sPath, pScalarFunctionDefinition, pAssetDefinition);
+
+    return new CScalarFunction(readScalarFunction(sPath, pScalarFunctionDefinition));
+}
+
+void CMachineConfiguration::SetScalarFunction(const std::string & sPath, IScalarFunction* pScalarFunctionInstance)
+{
+    auto pScalarFunctionObject = dynamic_cast<CScalarFunction*>(pScalarFunctionInstance);
+    if (pScalarFunctionObject == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+    AMC::PScalarFunctionDefinition pScalarFunctionDefinition;
+    AMC::PAssetDefinition pAssetDefinition;
+    findMappedDefinitions(sPath, pScalarFunctionDefinition, pAssetDefinition);
+
+    auto& points = pScalarFunctionObject->getScalarFunctionInstance()->getPoints();
+    if (pScalarFunctionDefinition.get() != nullptr) {
+        CScalarFunction::translateScalarFunctionErrors([&]() {
+            pScalarFunctionDefinition->validatePoints(points);
+        });
+    }
+
+    std::string sXUnit = (pScalarFunctionDefinition.get() != nullptr) ? pScalarFunctionDefinition->getXUnit() : "";
+    std::string sYUnit = (pScalarFunctionDefinition.get() != nullptr) ? pScalarFunctionDefinition->getYUnit() : "";
+
+    auto pLeaf = resolvePathNode(sPath, true);
+    CMachineConfigurationLeaf::writeScalarFunction(m_pXMLDocument.get(), pLeaf.get(), points, sXUnit, sYUnit);
+    m_bDirty = true;
+}
+
+bool CMachineConfiguration::HasAsset(const std::string & sPath)
+{
+    auto pLeaf = resolvePathNode(sPath, false);
+    if (pLeaf.get() == nullptr)
+        return false;
+
+    return CMachineConfigurationLeaf::hasAssetReference(m_pXMLDocument.get(), pLeaf.get());
+}
+
+IMachineConfigurationAsset * CMachineConfiguration::GetAsset(const std::string & sPath)
+{
+    AMC::PScalarFunctionDefinition pScalarFunctionDefinition;
+    AMC::PAssetDefinition pAssetDefinition;
+    findMappedDefinitions(sPath, pScalarFunctionDefinition, pAssetDefinition);
+
+    std::string sAssetUUID = readAssetUUID(sPath, pAssetDefinition);
+    if (!AMCCommon::CUtils::stringIsNonEmptyUUIDString(sAssetUUID))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET, sPath);
+
+    return new CMachineConfigurationAsset(m_pDataType->FindAssetByUUID(sAssetUUID), m_pDataModel);
+}
+
+void CMachineConfiguration::SetAsset(const std::string & sPath, const std::string & sAssetUUID)
+{
+    if (m_pDataType.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "asset references require a machine configuration type");
+
+    auto pAsset = m_pDataType->FindAssetByUUID(AMCCommon::CUtils::normalizeUUIDString(sAssetUUID));
+    if (pAsset.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, sAssetUUID);
+
+    AMC::PScalarFunctionDefinition pScalarFunctionDefinition;
+    AMC::PAssetDefinition pAssetDefinition;
+    findMappedDefinitions(sPath, pScalarFunctionDefinition, pAssetDefinition);
+
+    if ((pAssetDefinition.get() != nullptr) && (pAsset->GetAssetClass() != pAssetDefinition->getAssetClass()))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH, sPath + ": asset class " + pAsset->GetAssetClass() + " does not match declared class " + pAssetDefinition->getAssetClass());
+
+    auto pLeaf = resolvePathNode(sPath, true);
+    CMachineConfigurationLeaf::writeAssetReference(m_pXMLDocument.get(), pLeaf.get(), pAsset);
+    m_bDirty = true;
+}
+
 bool CMachineConfiguration::HasChanges()
 {
     return m_bDirty;
 }
 
-IMachineConfigurationVersion * CMachineConfiguration::Commit(const std::string & sUserUUID, const std::string & sName)
+IMachineConfigurationVersion* CMachineConfiguration::commitInternal(const std::string& sUserUUID, const std::string& sName, bool bActivate)
 {
     std::string sCheckedName = CMachineConfigurationVersion::checkVersionName(sName);
+
+    auto assetLeaves = CMachineConfigurationLeaf::collectAssetLeaves(m_pXMLDocument.get());
+    CMachineConfigurationLeaf::validateAssetLeaves(m_pDataType, assetLeaves);
+
     std::string sXMLString = m_pXMLDocument->SaveToString(false);
 
     auto pNewDataVersion = m_pBaseVersion->CreateNewVersion(sXMLString, sUserUUID, sCheckedName);
     if (pNewDataVersion.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not create new configuration version");
+
+    CMachineConfigurationLeaf::recordAssetReferences(pNewDataVersion, assetLeaves);
+
+    if (bActivate && (m_pDataType.get() != nullptr))
+        m_pDataType->SetActiveConfigurationVersion(pNewDataVersion->GetVersionUUID());
 
     // Rebase the working copy on the newly committed version so subsequent commits chain correctly.
     m_pBaseVersion = pNewDataVersion;
@@ -273,20 +437,12 @@ IMachineConfigurationVersion * CMachineConfiguration::Commit(const std::string &
     return new CMachineConfigurationVersion(pNewDataVersion);
 }
 
+IMachineConfigurationVersion * CMachineConfiguration::Commit(const std::string & sUserUUID, const std::string & sName)
+{
+    return commitInternal(sUserUUID, sName, false);
+}
+
 IMachineConfigurationVersion * CMachineConfiguration::CommitAndActivate(const std::string & sUserUUID, const std::string & sName)
 {
-    std::string sCheckedName = CMachineConfigurationVersion::checkVersionName(sName);
-    std::string sXMLString = m_pXMLDocument->SaveToString(false);
-
-    auto pNewDataVersion = m_pBaseVersion->CreateNewVersion(sXMLString, sUserUUID, sCheckedName);
-    if (pNewDataVersion.get() == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not create new configuration version");
-
-    if (m_pDataType.get() != nullptr)
-        m_pDataType->SetActiveConfigurationVersion(pNewDataVersion->GetVersionUUID());
-
-    m_pBaseVersion = pNewDataVersion;
-    m_bDirty = false;
-
-    return new CMachineConfigurationVersion(pNewDataVersion);
+    return commitInternal(sUserUUID, sName, true);
 }

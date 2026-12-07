@@ -63,6 +63,8 @@ static std::string parameterDataTypeToString(AMC::eParameterDataType eType)
 		case AMC::eParameterDataType::Integer: return "integer";
 		case AMC::eParameterDataType::Double: return "double";
 		case AMC::eParameterDataType::Bool: return "bool";
+		case AMC::eParameterDataType::ScalarFunction: return "scalarfunction";
+		case AMC::eParameterDataType::Asset: return "asset";
 		default: return "unknown";
 	}
 }

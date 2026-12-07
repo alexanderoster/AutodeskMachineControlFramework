@@ -396,6 +396,16 @@ typedef void * LibMCEnv_pvoid;
 #define LIBMCENV_ERROR_OPERATIONPARAMETERHASNORANGE 10299 /** Operation parameter has no range. */
 #define LIBMCENV_ERROR_INVALIDOPERATIONEXPRESSIONMODE 10300 /** Invalid operation expression mode for this parameter type. */
 #define LIBMCENV_ERROR_OPERATIONICONRESOURCENOTFOUND 10301 /** Operation icon resource not found. */
+#define LIBMCENV_ERROR_INVALIDSCALARFUNCTION 10302 /** Invalid scalar function. */
+#define LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE 10303 /** Scalar function is not invertible. */
+#define LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN 10304 /** Scalar function evaluation value is outside of the scalar function domain. */
+#define LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX 10305 /** Invalid scalar function point index. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND 10306 /** Machine configuration asset not found. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH 10307 /** Machine configuration asset does not match its reference or declaration. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETCHECKSUMMISMATCH 10308 /** Machine configuration asset content does not match its checksum. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET 10309 /** Machine configuration asset parameter has no asset assigned. */
+#define LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION 10310 /** Parameter is not a scalar function parameter. */
+#define LIBMCENV_ERROR_PARAMETERISNOTANASSET 10311 /** Parameter is not an asset parameter. */
 
 /*************************************************************************************************************************
  Error strings for LibMCEnv
@@ -704,6 +714,16 @@ inline const char * LIBMCENV_GETERRORSTRING (LibMCEnvResult nErrorCode) {
     case LIBMCENV_ERROR_OPERATIONPARAMETERHASNORANGE: return "Operation parameter has no range.";
     case LIBMCENV_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "Invalid operation expression mode for this parameter type.";
     case LIBMCENV_ERROR_OPERATIONICONRESOURCENOTFOUND: return "Operation icon resource not found.";
+    case LIBMCENV_ERROR_INVALIDSCALARFUNCTION: return "Invalid scalar function.";
+    case LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "Scalar function is not invertible.";
+    case LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "Scalar function evaluation value is outside of the scalar function domain.";
+    case LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX: return "Invalid scalar function point index.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its reference or declaration.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETCHECKSUMMISMATCH: return "Machine configuration asset content does not match its checksum.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "Machine configuration asset parameter has no asset assigned.";
+    case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
+    case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
     default: return "unknown error";
   }
 }
@@ -788,6 +808,9 @@ typedef LibMCEnvHandle LibMCEnv_TelemetryChannelStatistics;
 typedef LibMCEnvHandle LibMCEnv_TelemetryHandler;
 typedef LibMCEnvHandle LibMCEnv_UserDetailList;
 typedef LibMCEnvHandle LibMCEnv_UserManagementHandler;
+typedef LibMCEnvHandle LibMCEnv_ScalarFunction;
+typedef LibMCEnvHandle LibMCEnv_MachineConfigurationAsset;
+typedef LibMCEnvHandle LibMCEnv_MachineConfigurationAssetIterator;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationXSD;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationXSDIterator;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationVersion;
@@ -859,7 +882,28 @@ namespace LibMCEnv {
     UUID = 2,
     Integer = 3,
     Double = 4,
-    Bool = 5
+    Bool = 5,
+    ScalarFunction = 6,
+    Asset = 7
+  };
+  
+  enum class eScalarFunctionMonotonicity : LibMCEnv_int32 {
+    None = 0,
+    Increasing = 1,
+    StrictlyIncreasing = 2,
+    Decreasing = 3,
+    StrictlyDecreasing = 4
+  };
+  
+  enum class eScalarFunctionInterpolation : LibMCEnv_int32 {
+    Linear = 0,
+    Step = 1
+  };
+  
+  enum class eScalarFunctionExtrapolation : LibMCEnv_int32 {
+    Clamp = 0,
+    Linear = 1,
+    Error = 2
   };
   
   enum class eImagePixelFormat : LibMCEnv_int32 {
@@ -1127,6 +1171,9 @@ typedef LibMCEnv::eAlertLevel eLibMCEnvAlertLevel;
 typedef LibMCEnv::eLogLevel eLibMCEnvLogLevel;
 typedef LibMCEnv::eJSONObjectType eLibMCEnvJSONObjectType;
 typedef LibMCEnv::eParameterDataType eLibMCEnvParameterDataType;
+typedef LibMCEnv::eScalarFunctionMonotonicity eLibMCEnvScalarFunctionMonotonicity;
+typedef LibMCEnv::eScalarFunctionInterpolation eLibMCEnvScalarFunctionInterpolation;
+typedef LibMCEnv::eScalarFunctionExtrapolation eLibMCEnvScalarFunctionExtrapolation;
 typedef LibMCEnv::eImagePixelFormat eLibMCEnvImagePixelFormat;
 typedef LibMCEnv::ePNGStorageFormat eLibMCEnvPNGStorageFormat;
 typedef LibMCEnv::eFieldSamplingMode eLibMCEnvFieldSamplingMode;

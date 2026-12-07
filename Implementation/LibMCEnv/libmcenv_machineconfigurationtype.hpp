@@ -47,6 +47,9 @@ Abstract: This is the class declaration of CMachineConfigurationType
 // Include custom headers here.
 #include "libmcdata_dynamic.hpp"
 #include "amc_statemachinedata.hpp"
+#include "amc_resourcepackage.hpp"
+
+#include <map>
 
 namespace LibMCEnv {
 namespace Impl {
@@ -62,9 +65,21 @@ private:
 	LibMCData::PMachineConfigurationType m_pMachineConfigurationType;
 	AMC::PStateMachineData m_pStateMachineData;
 
+	// Needed for asset imports and asset content. May be null.
+	LibMCData::PDataModel m_pDataModel;
+	AMC::PResourcePackage m_pResourcePackage;
+
+	LibMCData::PMachineConfigurationAsset importAssetFromData(const std::string& sAssetClass, const std::string& sFileName, const std::string& sMimeType, const uint8_t* pData, uint64_t nDataSize, const std::string& sUserUUID, const std::string& sOrigin);
+	LibMCData::PMachineConfigurationAsset importAssetFromResourceInternal(const std::string& sAssetClass, const std::string& sResourceName);
+
+	// Imports the defaultresource of every mapped asset parameter. Returns path -> asset UUID (nil UUID without default).
+	std::map<std::string, std::string> resolveDefaultAssetValues();
+
+	void recordAssetReferencesOfVersion(LibMCData::PMachineConfigurationVersion pVersion);
+
 public:
 
-	CMachineConfigurationType(LibMCData::PMachineConfigurationType pMachineConfigurationType, AMC::PStateMachineData pStateMachineData);
+	CMachineConfigurationType(LibMCData::PMachineConfigurationType pMachineConfigurationType, AMC::PStateMachineData pStateMachineData, LibMCData::PDataModel pDataModel = nullptr, AMC::PResourcePackage pResourcePackage = nullptr);
 
 	virtual ~CMachineConfigurationType();
 
@@ -119,6 +134,23 @@ public:
 	LibMCEnv_uint32 SynchronizeParameters() override;
 
 	IMachineConfigurationVersion* ResetToParameterDefaults(const std::string& sUserUUID, const std::string& sName) override;
+
+	std::string GetSynchronizedVersionUUID() override;
+
+	IMachineConfigurationAsset* ImportAssetFromBuffer(const std::string& sAssetClass, const std::string& sFileName, const std::string& sMimeType, const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8* pBufferBuffer, const std::string& sUserUUID) override;
+
+	IMachineConfigurationAsset* ImportAssetFromStream(const std::string& sAssetClass, const std::string& sStreamUUID, const std::string& sUserUUID) override;
+
+	IMachineConfigurationAsset* ImportAssetFromResource(const std::string& sAssetClass, const std::string& sResourceName) override;
+
+	IMachineConfigurationAsset* FindAssetByUUID(const std::string& sAssetUUID) override;
+
+	IMachineConfigurationAssetIterator* ListAssets(const std::string& sAssetClass) override;
+
+	IMachineConfigurationVersionIterator* ListVersionsReferencingAsset(const std::string& sAssetUUID) override;
+
+	// Used by the upload handler: imports a finished storage stream with an explicit origin.
+	LibMCData::PMachineConfigurationAsset importAssetFromStreamInternal(const std::string& sAssetClass, const std::string& sStreamUUID, const std::string& sUserUUID, const std::string& sOrigin);
 };
 
 } // namespace Impl

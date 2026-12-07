@@ -98,6 +98,8 @@ class CMachineConfigurationVersionIterator;
 class CMachineConfigurationXSD;
 class CMachineConfigurationXSDIterator;
 class CMachineConfigurationType;
+class CMachineConfigurationAsset;
+class CMachineConfigurationAssetIterator;
 class CMachineConfigurationTypeIterator;
 class CInstallationInformation;
 class CDataModel;
@@ -145,6 +147,8 @@ typedef CMachineConfigurationVersionIterator CLibMCDataMachineConfigurationVersi
 typedef CMachineConfigurationXSD CLibMCDataMachineConfigurationXSD;
 typedef CMachineConfigurationXSDIterator CLibMCDataMachineConfigurationXSDIterator;
 typedef CMachineConfigurationType CLibMCDataMachineConfigurationType;
+typedef CMachineConfigurationAsset CLibMCDataMachineConfigurationAsset;
+typedef CMachineConfigurationAssetIterator CLibMCDataMachineConfigurationAssetIterator;
 typedef CMachineConfigurationTypeIterator CLibMCDataMachineConfigurationTypeIterator;
 typedef CInstallationInformation CLibMCDataInstallationInformation;
 typedef CDataModel CLibMCDataDataModel;
@@ -192,6 +196,8 @@ typedef std::shared_ptr<CMachineConfigurationVersionIterator> PMachineConfigurat
 typedef std::shared_ptr<CMachineConfigurationXSD> PMachineConfigurationXSD;
 typedef std::shared_ptr<CMachineConfigurationXSDIterator> PMachineConfigurationXSDIterator;
 typedef std::shared_ptr<CMachineConfigurationType> PMachineConfigurationType;
+typedef std::shared_ptr<CMachineConfigurationAsset> PMachineConfigurationAsset;
+typedef std::shared_ptr<CMachineConfigurationAssetIterator> PMachineConfigurationAssetIterator;
 typedef std::shared_ptr<CMachineConfigurationTypeIterator> PMachineConfigurationTypeIterator;
 typedef std::shared_ptr<CInstallationInformation> PInstallationInformation;
 typedef std::shared_ptr<CDataModel> PDataModel;
@@ -239,6 +245,8 @@ typedef PMachineConfigurationVersionIterator PLibMCDataMachineConfigurationVersi
 typedef PMachineConfigurationXSD PLibMCDataMachineConfigurationXSD;
 typedef PMachineConfigurationXSDIterator PLibMCDataMachineConfigurationXSDIterator;
 typedef PMachineConfigurationType PLibMCDataMachineConfigurationType;
+typedef PMachineConfigurationAsset PLibMCDataMachineConfigurationAsset;
+typedef PMachineConfigurationAssetIterator PLibMCDataMachineConfigurationAssetIterator;
 typedef PMachineConfigurationTypeIterator PLibMCDataMachineConfigurationTypeIterator;
 typedef PInstallationInformation PLibMCDataInstallationInformation;
 typedef PDataModel PLibMCDataDataModel;
@@ -709,6 +717,10 @@ public:
 			case LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS: return "OPERATIONSEQUENCEREVISIONEXISTS";
 			case LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONNOTFOUND: return "OPERATIONSEQUENCEREVISIONNOTFOUND";
 			case LIBMCDATA_ERROR_COULDNOTDEACTIVATEUSER: return "COULDNOTDEACTIVATEUSER";
+			case LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONASSET: return "COULDNOTFINDMACHINECONFIGURATIONASSET";
+			case LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS: return "MACHINECONFIGURATIONASSETALREADYEXISTS";
+			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET: return "INVALIDMACHINECONFIGURATIONASSET";
+			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH: return "INVALIDMACHINECONFIGURATIONASSETPATH";
 		}
 		return "UNKNOWN";
 	}
@@ -1105,6 +1117,10 @@ public:
 			case LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS: return "Operation sequence revision already exists";
 			case LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONNOTFOUND: return "Operation sequence revision not found";
 			case LIBMCDATA_ERROR_COULDNOTDEACTIVATEUSER: return "Could not deactivate user";
+			case LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONASSET: return "Could not find machine configuration asset";
+			case LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS: return "A machine configuration asset with the same content already exists for this type";
+			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET: return "Invalid machine configuration asset";
+			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH: return "Invalid machine configuration asset reference path";
 		}
 		return "unknown error";
 	}
@@ -1261,6 +1277,8 @@ private:
 	friend class CMachineConfigurationXSD;
 	friend class CMachineConfigurationXSDIterator;
 	friend class CMachineConfigurationType;
+	friend class CMachineConfigurationAsset;
+	friend class CMachineConfigurationAssetIterator;
 	friend class CMachineConfigurationTypeIterator;
 	friend class CInstallationInformation;
 	friend class CDataModel;
@@ -2157,6 +2175,7 @@ public:
 	inline std::string GetTimestamp();
 	inline PMachineConfigurationVersion CreateNewVersion(const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName);
 	inline PMachineConfigurationVersion MigrateToNewXSD(classParam<CMachineConfigurationXSD> pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName);
+	inline void AddAssetReference(const std::string & sPath, const std::string & sAssetUUID);
 };
 	
 /*************************************************************************************************************************
@@ -2245,6 +2264,56 @@ public:
 	inline PMachineConfigurationVersion GetActiveConfigurationVersion();
 	inline PMachineConfigurationVersion GetLatestConfigurationVersion();
 	inline void SetActiveConfigurationVersion(const std::string & sVersionUUID);
+	inline PMachineConfigurationAsset CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sDescription, const std::string & sOrigin, const std::string & sUserUUID);
+	inline PMachineConfigurationAsset FindAssetByUUID(const std::string & sAssetUUID);
+	inline PMachineConfigurationAsset FindAssetBySHA256(const std::string & sSHA256);
+	inline PMachineConfigurationAssetIterator ListAssets(const std::string & sAssetClass);
+	inline PMachineConfigurationVersionIterator ListVersionsReferencingAsset(const std::string & sAssetUUID);
+};
+	
+/*************************************************************************************************************************
+ Class CMachineConfigurationAsset 
+**************************************************************************************************************************/
+class CMachineConfigurationAsset : public CBase {
+public:
+	
+	/**
+	* CMachineConfigurationAsset::CMachineConfigurationAsset - Constructor for MachineConfigurationAsset class.
+	*/
+	CMachineConfigurationAsset(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetTypeUUID();
+	inline std::string GetStreamUUID();
+	inline std::string GetSHA256();
+	inline std::string GetAssetClass();
+	inline std::string GetFileName();
+	inline std::string GetMimeType();
+	inline LibMCData_uint64 GetSize();
+	inline std::string GetDescription();
+	inline std::string GetOrigin();
+	inline std::string GetUserUUID();
+	inline std::string GetTimestamp();
+};
+	
+/*************************************************************************************************************************
+ Class CMachineConfigurationAssetIterator 
+**************************************************************************************************************************/
+class CMachineConfigurationAssetIterator : public CIterator {
+public:
+	
+	/**
+	* CMachineConfigurationAssetIterator::CMachineConfigurationAssetIterator - Constructor for MachineConfigurationAssetIterator class.
+	*/
+	CMachineConfigurationAssetIterator(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PMachineConfigurationAsset GetCurrent();
 };
 	
 /*************************************************************************************************************************
@@ -2715,6 +2784,7 @@ public:
 		pWrapperTable->m_MachineConfigurationVersion_GetTimestamp = nullptr;
 		pWrapperTable->m_MachineConfigurationVersion_CreateNewVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationVersion_MigrateToNewXSD = nullptr;
+		pWrapperTable->m_MachineConfigurationVersion_AddAssetReference = nullptr;
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetTypeUUID = nullptr;
@@ -2739,6 +2809,24 @@ public:
 		pWrapperTable->m_MachineConfigurationType_GetActiveConfigurationVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationType_GetLatestConfigurationVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationType_SetActiveConfigurationVersion = nullptr;
+		pWrapperTable->m_MachineConfigurationType_CreateAsset = nullptr;
+		pWrapperTable->m_MachineConfigurationType_FindAssetByUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256 = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ListAssets = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetSHA256 = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetFileName = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetMimeType = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetSize = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetDescription = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetOrigin = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetUserUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = nullptr;
+		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent = nullptr;
 		pWrapperTable->m_InstallationInformation_GetInstallationUUID = nullptr;
 		pWrapperTable->m_InstallationInformation_GetInstallationSecret = nullptr;
@@ -5448,6 +5536,15 @@ public:
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_AddAssetReference = (PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversion_addassetreference");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_AddAssetReference = (PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr) dlsym(hLibrary, "libmcdata_machineconfigurationversion_addassetreference");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationVersion_AddAssetReference == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = (PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversioniterator_getcurrent");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = (PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_machineconfigurationversioniterator_getcurrent");
@@ -5661,6 +5758,168 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MachineConfigurationType_SetActiveConfigurationVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_CreateAsset = (PLibMCDataMachineConfigurationType_CreateAssetPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_createasset");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_CreateAsset = (PLibMCDataMachineConfigurationType_CreateAssetPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_createasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_CreateAsset == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_FindAssetByUUID = (PLibMCDataMachineConfigurationType_FindAssetByUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_findassetbyuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_FindAssetByUUID = (PLibMCDataMachineConfigurationType_FindAssetByUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_findassetbyuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_FindAssetByUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256 = (PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_findassetbysha256");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256 = (PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_findassetbysha256");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256 == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListAssets = (PLibMCDataMachineConfigurationType_ListAssetsPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_listassets");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListAssets = (PLibMCDataMachineConfigurationType_ListAssetsPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_listassets");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ListAssets == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = (PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_listversionsreferencingasset");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = (PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_listversionsreferencingasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCDataMachineConfigurationAsset_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCDataMachineConfigurationAsset_GetUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = (PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_gettypeuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = (PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_gettypeuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = (PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getstreamuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = (PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getstreamuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSHA256 = (PLibMCDataMachineConfigurationAsset_GetSHA256Ptr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getsha256");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSHA256 = (PLibMCDataMachineConfigurationAsset_GetSHA256Ptr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getsha256");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetSHA256 == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = (PLibMCDataMachineConfigurationAsset_GetAssetClassPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getassetclass");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = (PLibMCDataMachineConfigurationAsset_GetAssetClassPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getassetclass");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetAssetClass == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetFileName = (PLibMCDataMachineConfigurationAsset_GetFileNamePtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getfilename");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetFileName = (PLibMCDataMachineConfigurationAsset_GetFileNamePtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getfilename");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetFileName == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetMimeType = (PLibMCDataMachineConfigurationAsset_GetMimeTypePtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getmimetype");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetMimeType = (PLibMCDataMachineConfigurationAsset_GetMimeTypePtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getmimetype");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetMimeType == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSize = (PLibMCDataMachineConfigurationAsset_GetSizePtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getsize");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetSize = (PLibMCDataMachineConfigurationAsset_GetSizePtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getsize");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetSize == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetDescription = (PLibMCDataMachineConfigurationAsset_GetDescriptionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getdescription");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetDescription = (PLibMCDataMachineConfigurationAsset_GetDescriptionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getdescription");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetDescription == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetOrigin = (PLibMCDataMachineConfigurationAsset_GetOriginPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getorigin");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetOrigin = (PLibMCDataMachineConfigurationAsset_GetOriginPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getorigin");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetOrigin == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUserUUID = (PLibMCDataMachineConfigurationAsset_GetUserUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getuseruuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetUserUUID = (PLibMCDataMachineConfigurationAsset_GetUserUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getuseruuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetUserUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = (PLibMCDataMachineConfigurationAsset_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = (PLibMCDataMachineConfigurationAsset_GetTimestampPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAsset_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = (PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationassetiterator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = (PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_machineconfigurationassetiterator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent == nullptr)
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -7194,6 +7453,10 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_MigrateToNewXSD == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationversion_addassetreference", (void**)&(pWrapperTable->m_MachineConfigurationVersion_AddAssetReference));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_AddAssetReference == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationversioniterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -7288,6 +7551,78 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_setactiveconfigurationversion", (void**)&(pWrapperTable->m_MachineConfigurationType_SetActiveConfigurationVersion));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_SetActiveConfigurationVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_createasset", (void**)&(pWrapperTable->m_MachineConfigurationType_CreateAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_CreateAsset == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_findassetbyuuid", (void**)&(pWrapperTable->m_MachineConfigurationType_FindAssetByUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_FindAssetByUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_findassetbysha256", (void**)&(pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256 == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_listassets", (void**)&(pWrapperTable->m_MachineConfigurationType_ListAssets));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ListAssets == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_listversionsreferencingasset", (void**)&(pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_gettypeuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getstreamuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getsha256", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetSHA256));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetSHA256 == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getassetclass", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetAssetClass));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetAssetClass == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getfilename", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetFileName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetFileName == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getmimetype", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetMimeType));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetMimeType == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getsize", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetSize));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetSize == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getdescription", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetDescription));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetDescription == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getorigin", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetOrigin));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetOrigin == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getuseruuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetUserUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetUserUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_gettimestamp", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationassetiterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationtypeiterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent));
@@ -11738,6 +12073,16 @@ public:
 	}
 	
 	/**
+	* CMachineConfigurationVersion::AddAssetReference - Records that this configuration version references an asset at a configuration path. Adding the same path twice fails.
+	* @param[in] sPath - Slash-separated configuration path of the asset leaf. MUST NOT be empty.
+	* @param[in] sAssetUUID - UUID of the referenced asset. MUST belong to the type of this version.
+	*/
+	void CMachineConfigurationVersion::AddAssetReference(const std::string & sPath, const std::string & sAssetUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_AddAssetReference(m_pHandle, sPath.c_str(), sAssetUUID.c_str()));
+	}
+	
+	/**
 	 * Method definitions for class CMachineConfigurationVersionIterator
 	 */
 	
@@ -12111,6 +12456,296 @@ public:
 	void CMachineConfigurationType::SetActiveConfigurationVersion(const std::string & sVersionUUID)
 	{
 		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_SetActiveConfigurationVersion(m_pHandle, sVersionUUID.c_str()));
+	}
+	
+	/**
+	* CMachineConfigurationType::CreateAsset - Creates a new asset of this type from an existing, finished storage stream. Fails if an asset with the same SHA256 already exists for this type.
+	* @param[in] sStreamUUID - UUID of the storage stream holding the content. MUST exist.
+	* @param[in] sSHA256 - SHA256 of the content. MUST match the storage stream.
+	* @param[in] sAssetClass - Logical asset class, e.g. scanlab.correction. MUST NOT be empty.
+	* @param[in] sFileName - Original file name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type of the content. MUST NOT be empty.
+	* @param[in] nSize - Size of the content in bytes.
+	* @param[in] sDescription - Optional description.
+	* @param[in] sOrigin - Origin of the asset, e.g. upload or resource:name.
+	* @param[in] sUserUUID - UUID of the user who created the asset.
+	* @return Newly created asset.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sDescription, const std::string & sOrigin, const std::string & sUserUUID)
+	{
+		LibMCDataHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_CreateAsset(m_pHandle, sStreamUUID.c_str(), sSHA256.c_str(), sAssetClass.c_str(), sFileName.c_str(), sMimeType.c_str(), nSize, sDescription.c_str(), sOrigin.c_str(), sUserUUID.c_str(), &hAssetInstance));
+		
+		if (!hAssetInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+	}
+	
+	/**
+	* CMachineConfigurationType::FindAssetByUUID - Finds an asset of this type by its UUID.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset instance, or null if it does not exist for this type.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::FindAssetByUUID(const std::string & sAssetUUID)
+	{
+		LibMCDataHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_FindAssetByUUID(m_pHandle, sAssetUUID.c_str(), &hAssetInstance));
+		
+		if (hAssetInstance) {
+			return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CMachineConfigurationType::FindAssetBySHA256 - Finds an asset of this type by the SHA256 of its content.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @return Asset instance, or null if no asset of this type has this content.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationType::FindAssetBySHA256(const std::string & sSHA256)
+	{
+		LibMCDataHandle hAssetInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_FindAssetBySHA256(m_pHandle, sSHA256.c_str(), &hAssetInstance));
+		
+		if (hAssetInstance) {
+			return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hAssetInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CMachineConfigurationType::ListAssets - Lists the assets of this type, newest first.
+	* @param[in] sAssetClass - Asset class to filter by. An empty string lists all assets of the type.
+	* @return List of assets.
+	*/
+	PMachineConfigurationAssetIterator CMachineConfigurationType::ListAssets(const std::string & sAssetClass)
+	{
+		LibMCDataHandle hAssetIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ListAssets(m_pHandle, sAssetClass.c_str(), &hAssetIterator));
+		
+		if (!hAssetIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAssetIterator>(m_pWrapper, hAssetIterator);
+	}
+	
+	/**
+	* CMachineConfigurationType::ListVersionsReferencingAsset - Lists all configuration versions of this type that reference an asset.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Versions referencing the asset, in ascending version order.
+	*/
+	PMachineConfigurationVersionIterator CMachineConfigurationType::ListVersionsReferencingAsset(const std::string & sAssetUUID)
+	{
+		LibMCDataHandle hVersionIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ListVersionsReferencingAsset(m_pHandle, sAssetUUID.c_str(), &hVersionIterator));
+		
+		if (!hVersionIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationVersionIterator>(m_pWrapper, hVersionIterator);
+	}
+	
+	/**
+	 * Method definitions for class CMachineConfigurationAsset
+	 */
+	
+	/**
+	* CMachineConfigurationAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	std::string CMachineConfigurationAsset::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededAssetUUID = 0;
+		LibMCData_uint32 bytesWrittenAssetUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUUID(m_pHandle, 0, &bytesNeededAssetUUID, nullptr));
+		std::vector<char> bufferAssetUUID(bytesNeededAssetUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUUID(m_pHandle, bytesNeededAssetUUID, &bytesWrittenAssetUUID, &bufferAssetUUID[0]));
+		
+		return std::string(&bufferAssetUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetTypeUUID - Returns the UUID of the configuration type that owns the asset.
+	* @return UUID of the configuration type.
+	*/
+	std::string CMachineConfigurationAsset::GetTypeUUID()
+	{
+		LibMCData_uint32 bytesNeededTypeUUID = 0;
+		LibMCData_uint32 bytesWrittenTypeUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTypeUUID(m_pHandle, 0, &bytesNeededTypeUUID, nullptr));
+		std::vector<char> bufferTypeUUID(bytesNeededTypeUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTypeUUID(m_pHandle, bytesNeededTypeUUID, &bytesWrittenTypeUUID, &bufferTypeUUID[0]));
+		
+		return std::string(&bufferTypeUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	std::string CMachineConfigurationAsset::GetStreamUUID()
+	{
+		LibMCData_uint32 bytesNeededStreamUUID = 0;
+		LibMCData_uint32 bytesWrittenStreamUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetStreamUUID(m_pHandle, 0, &bytesNeededStreamUUID, nullptr));
+		std::vector<char> bufferStreamUUID(bytesNeededStreamUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetStreamUUID(m_pHandle, bytesNeededStreamUUID, &bytesWrittenStreamUUID, &bufferStreamUUID[0]));
+		
+		return std::string(&bufferStreamUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	std::string CMachineConfigurationAsset::GetSHA256()
+	{
+		LibMCData_uint32 bytesNeededSHA256 = 0;
+		LibMCData_uint32 bytesWrittenSHA256 = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetSHA256(m_pHandle, 0, &bytesNeededSHA256, nullptr));
+		std::vector<char> bufferSHA256(bytesNeededSHA256);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetSHA256(m_pHandle, bytesNeededSHA256, &bytesWrittenSHA256, &bufferSHA256[0]));
+		
+		return std::string(&bufferSHA256[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetAssetClass - Returns the logical asset class.
+	* @return Asset class.
+	*/
+	std::string CMachineConfigurationAsset::GetAssetClass()
+	{
+		LibMCData_uint32 bytesNeededAssetClass = 0;
+		LibMCData_uint32 bytesWrittenAssetClass = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetAssetClass(m_pHandle, 0, &bytesNeededAssetClass, nullptr));
+		std::vector<char> bufferAssetClass(bytesNeededAssetClass);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetAssetClass(m_pHandle, bytesNeededAssetClass, &bytesWrittenAssetClass, &bufferAssetClass[0]));
+		
+		return std::string(&bufferAssetClass[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	std::string CMachineConfigurationAsset::GetFileName()
+	{
+		LibMCData_uint32 bytesNeededFileName = 0;
+		LibMCData_uint32 bytesWrittenFileName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetFileName(m_pHandle, 0, &bytesNeededFileName, nullptr));
+		std::vector<char> bufferFileName(bytesNeededFileName);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetFileName(m_pHandle, bytesNeededFileName, &bytesWrittenFileName, &bufferFileName[0]));
+		
+		return std::string(&bufferFileName[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	std::string CMachineConfigurationAsset::GetMimeType()
+	{
+		LibMCData_uint32 bytesNeededMimeType = 0;
+		LibMCData_uint32 bytesWrittenMimeType = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetMimeType(m_pHandle, 0, &bytesNeededMimeType, nullptr));
+		std::vector<char> bufferMimeType(bytesNeededMimeType);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetMimeType(m_pHandle, bytesNeededMimeType, &bytesWrittenMimeType, &bufferMimeType[0]));
+		
+		return std::string(&bufferMimeType[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	LibMCData_uint64 CMachineConfigurationAsset::GetSize()
+	{
+		LibMCData_uint64 resultSize = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetSize(m_pHandle, &resultSize));
+		
+		return resultSize;
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	std::string CMachineConfigurationAsset::GetDescription()
+	{
+		LibMCData_uint32 bytesNeededDescription = 0;
+		LibMCData_uint32 bytesWrittenDescription = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetDescription(m_pHandle, 0, &bytesNeededDescription, nullptr));
+		std::vector<char> bufferDescription(bytesNeededDescription);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetDescription(m_pHandle, bytesNeededDescription, &bytesWrittenDescription, &bufferDescription[0]));
+		
+		return std::string(&bufferDescription[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetOrigin - Returns the origin, e.g. upload or resource:name.
+	* @return Origin.
+	*/
+	std::string CMachineConfigurationAsset::GetOrigin()
+	{
+		LibMCData_uint32 bytesNeededOrigin = 0;
+		LibMCData_uint32 bytesWrittenOrigin = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetOrigin(m_pHandle, 0, &bytesNeededOrigin, nullptr));
+		std::vector<char> bufferOrigin(bytesNeededOrigin);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetOrigin(m_pHandle, bytesNeededOrigin, &bytesWrittenOrigin, &bufferOrigin[0]));
+		
+		return std::string(&bufferOrigin[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetUserUUID - Returns the UUID of the user who created the asset.
+	* @return User UUID.
+	*/
+	std::string CMachineConfigurationAsset::GetUserUUID()
+	{
+		LibMCData_uint32 bytesNeededUserUUID = 0;
+		LibMCData_uint32 bytesWrittenUserUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUserUUID(m_pHandle, 0, &bytesNeededUserUUID, nullptr));
+		std::vector<char> bufferUserUUID(bytesNeededUserUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetUserUUID(m_pHandle, bytesNeededUserUUID, &bytesWrittenUserUUID, &bufferUserUUID[0]));
+		
+		return std::string(&bufferUserUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp of creation.
+	*/
+	std::string CMachineConfigurationAsset::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAsset_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	 * Method definitions for class CMachineConfigurationAssetIterator
+	 */
+	
+	/**
+	* CMachineConfigurationAssetIterator::GetCurrent - Returns the current MachineConfigurationAsset instance.
+	* @return Currently selected asset instance.
+	*/
+	PMachineConfigurationAsset CMachineConfigurationAssetIterator::GetCurrent()
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationAssetIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationAsset>(m_pWrapper, hInstance);
 	}
 	
 	/**

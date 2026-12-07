@@ -254,6 +254,23 @@ bool CUIExpression::isFormula()
 	return (m_pFormula.get() != nullptr);
 }
 
+bool CUIExpression::getSyncParameterReference(std::string& sInstanceName, std::string& sGroupName, std::string& sParameterName)
+{
+	sInstanceName.clear();
+	sGroupName.clear();
+	sParameterName.clear();
+
+	if ((m_pFormula.get() != nullptr) || m_sExpressionValue.empty())
+		return false;
+
+	std::string sReference = AMCCommon::CUtils::trimString(m_sExpressionValue);
+	if (sReference.empty() || (sReference.at(0) == '!') || isSessionReference(sReference))
+		return false;
+
+	CStateMachineData::extractParameterDetailsFromDotString(sReference, sInstanceName, sGroupName, sParameterName, true, true);
+	return !sParameterName.empty();
+}
+
 std::string CUIExpression::evaluateValueEx(CStateMachineData* pStateMachineData, CUIExpressionSessionContext* pSessionContext)
 {
 	if (m_pFormula.get() != nullptr) {

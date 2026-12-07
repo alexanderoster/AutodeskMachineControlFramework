@@ -119,6 +119,8 @@ public:
 
 	IMachineConfigurationVersion* MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) override;
 
+	void AddAssetReference(const std::string& sPath, const std::string& sAssetUUID) override;
+
 };
 
 } // namespace Impl

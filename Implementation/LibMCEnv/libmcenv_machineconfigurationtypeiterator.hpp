@@ -64,6 +64,8 @@ private:
 
 	LibMCData::PMachineConfigurationTypeIterator m_pMachineConfigurationTypeIterator;
 	AMC::PStateMachineData m_pStateMachineData;
+	LibMCData::PDataModel m_pDataModel;
+	AMC::PResourcePackage m_pResourcePackage;
 
 protected:
 
@@ -82,7 +84,7 @@ public:
 	* Public member functions to implement.
 	*/
 
-	CMachineConfigurationTypeIterator(LibMCData::PMachineConfigurationTypeIterator pMachineConfigurationTypeIterator, AMC::PStateMachineData pStateMachineData);
+	CMachineConfigurationTypeIterator(LibMCData::PMachineConfigurationTypeIterator pMachineConfigurationTypeIterator, AMC::PStateMachineData pStateMachineData, LibMCData::PDataModel pDataModel = nullptr, AMC::PResourcePackage pResourcePackage = nullptr);
 
 	virtual ~CMachineConfigurationTypeIterator();
 

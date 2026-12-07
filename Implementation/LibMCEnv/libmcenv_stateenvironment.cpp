@@ -57,6 +57,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_streamreader.hpp"
 #include "libmcenv_datatable.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
+#include "libmcenv_machineconfigurationasset.hpp"
+#include "libmcenv_scalarfunction.hpp"
 #include "libmcenv_modeldatacomponentinstance.hpp"
 #include "libmcenv_imageloader.hpp"
 #include "libmcenv_jsonobject.hpp"
@@ -567,6 +569,8 @@ static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataT
 		case AMC::eParameterDataType::Integer: return LibMCEnv::eParameterDataType::Integer;
 		case AMC::eParameterDataType::Double: return LibMCEnv::eParameterDataType::Double;
 		case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
+		case AMC::eParameterDataType::ScalarFunction: return LibMCEnv::eParameterDataType::ScalarFunction;
+		case AMC::eParameterDataType::Asset: return LibMCEnv::eParameterDataType::Asset;
 		default: return LibMCEnv::eParameterDataType::Unknown;
 	}
 }
@@ -888,7 +892,70 @@ IJSONObject* CStateEnvironment::ParseJSONData(const LibMCEnv_uint64 nJSONDataBuf
 
 IMachineConfigurationHandler* CStateEnvironment::CreateMachineConfigurationHandler()
 {
-	return new CMachineConfigurationHandler(m_pSystemState->getDataModelInstance (), m_pSystemState->getStateMachineData ());
+	return new CMachineConfigurationHandler(m_pSystemState->getDataModelInstance (), m_pSystemState->getStateMachineData (), m_pSystemState->uiHandler()->getCoreResourcePackage());
+}
+
+IScalarFunction* CStateEnvironment::GetScalarFunctionParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (!pGroup->hasParameter(sParameterName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERNOTFOUND, "parameter not found: " + sParameterGroup + "/" + sParameterName);
+
+	if (pGroup->getParameterDataTypeByName(sParameterName) != AMC::eParameterDataType::ScalarFunction)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, "parameter is not a scalar function: " + sParameterGroup + "/" + sParameterName);
+
+	auto pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
+	std::string sScalarFunctionJSON = pGroup->getParameterValueByName(sParameterName);
+
+	AMC::PScalarFunction pScalarFunction;
+	CScalarFunction::translateScalarFunctionErrors([&]() {
+		pScalarFunction = AMC::CScalarFunction::makeFromJSON(sScalarFunctionJSON, pScalarFunctionDefinition);
+	});
+	return new CScalarFunction(pScalarFunction);
+}
+
+IMachineConfigurationAsset* CStateEnvironment::GetAssetParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (!pGroup->hasParameter(sParameterName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERNOTFOUND, "parameter not found: " + sParameterGroup + "/" + sParameterName);
+
+	if (pGroup->getParameterDataTypeByName(sParameterName) != AMC::eParameterDataType::Asset)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANASSET, "parameter is not an asset: " + sParameterGroup + "/" + sParameterName);
+
+	std::string sAssetUUID = pGroup->getParameterValueByName(sParameterName);
+	if (!AMCCommon::CUtils::stringIsNonEmptyUUIDString(sAssetUUID))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET, sParameterGroup + "/" + sParameterName);
+
+	std::string sSchema, sPath;
+	if (!pGroup->getParameterConfigurationMapping(sParameterName, sSchema, sPath))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, "asset parameter is not mapped to a machine configuration: " + sParameterGroup + "/" + sParameterName);
+
+	auto pDataModel = m_pSystemState->getDataModelInstance();
+	auto pDataType = pDataModel->FindConfigurationTypeBySchema(sSchema);
+	if (pDataType.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, "machine configuration type not found: " + sSchema);
+
+	auto pAsset = pDataType->FindAssetByUUID(sAssetUUID);
+	if (pAsset.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, sParameterGroup + "/" + sParameterName + ": " + sAssetUUID);
+
+	auto pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
+	if ((pAssetDefinition.get() != nullptr) && (pAsset->GetAssetClass() != pAssetDefinition->getAssetClass()))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH, sParameterGroup + "/" + sParameterName + ": asset class " + pAsset->GetAssetClass() + " does not match declared class " + pAssetDefinition->getAssetClass());
+
+	return new CMachineConfigurationAsset(pAsset, pDataModel);
+}
+
+IScalarFunction* CStateEnvironment::CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer)
+{
+	return new CScalarFunction(CScalarFunction::makeFromArrays(nXValuesBufferSize, pXValuesBuffer, nYValuesBufferSize, pYValuesBuffer));
 }
 
 

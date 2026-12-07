@@ -37,6 +37,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_api_response.hpp"
 
 #include "amc_systemstate.hpp"
+#include "amc_assetdefinition.hpp"
+#include "amc_api_jsonrequest.hpp"
+#include "libmcdata_dynamic.hpp"
 
 namespace AMC {
 
@@ -61,6 +64,13 @@ namespace AMC {
 		void handleStreamUploadRequest(CJSONWriter& writer, CAPIFormFields & pFormFields, const std::string & sStreamUUID, PAPIAuth pAuth);
 
 		std::string createNewBuild (const std::string & sName, const std::string & sStorageStreamUUID, PAPIAuth pAuth);
+
+		// Resolves the declaration of the asset parameter mapped to schema/path. Throws if there is none.
+		PAssetDefinition findMappedAssetDefinition(const std::string& sSchema, const std::string& sPath);
+
+		void checkMachineConfigurationAssetUpload(PAssetDefinition pAssetDefinition, const std::string& sFileName, const std::string& sMimeType, uint64_t nSize);
+
+		void importMachineConfigurationAsset(CJSONWriter& writer, const CAPIJSONRequest& jsonRequest, LibMCData::PStorageStream pStreamObject, PAPIAuth pAuth);
 
 	public:
 

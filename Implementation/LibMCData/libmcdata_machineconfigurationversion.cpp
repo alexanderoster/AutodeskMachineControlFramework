@@ -39,12 +39,14 @@ Abstract: This is a stub class definition of CMachineConfigurationVersion
 #include "common_chrono.hpp"
 #include "libmcdata_machineconfigurationversioniterator.hpp"
 #include "libmcdata_machineconfigurationxsd.hpp"
+#include "libmcdata_machineconfigurationasset.hpp"
 
 #include <memory>
 
 using namespace LibMCData::Impl;
 
 #define MACHINECONFIGURATIONVERSION_MAXNAMELENGTH 256
+#define MACHINECONFIGURATIONVERSION_MAXASSETPATHLENGTH 1024
 #define MACHINECONFIGURATIONVERSION_DEFAULTNAME "Default configuration"
 
 /*************************************************************************************************************************
@@ -437,5 +439,36 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMac
     pInsert->execute();
 
     return new CMachineConfigurationVersion(m_pSQLHandler, sNewUUID, sNewXSDUUID, nNewVersionNumber, m_sUUID, sXMLString, sNormalizedUserUUID, sTimeStampUTC, sCheckedName);
+}
+
+void CMachineConfigurationVersion::AddAssetReference(const std::string& sPath, const std::string& sAssetUUID)
+{
+    if (m_pSQLHandler.get() == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+
+    if (sPath.empty() || (sPath.length() > MACHINECONFIGURATIONVERSION_MAXASSETPATHLENGTH))
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH, sPath);
+
+    std::string sNormalizedAssetUUID = AMCCommon::CUtils::normalizeUUIDString(sAssetUUID);
+
+    std::unique_ptr<CMachineConfigurationXSD> pXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, m_sXSDUUID));
+    if (pXSD.get() == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONXSDBYUUID, m_sXSDUUID);
+
+    if (CMachineConfigurationAsset::findByUUID(m_pSQLHandler, pXSD->GetTypeUUID(), sNormalizedAssetUUID).get() == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONASSET, sNormalizedAssetUUID);
+
+    auto pExisting = m_pSQLHandler->prepareStatement("SELECT assetuuid FROM machineconfiguration_assetreferences WHERE versionuuid = ? AND path = ?");
+    pExisting->setString(1, m_sUUID);
+    pExisting->setString(2, sPath);
+    if (pExisting->nextRow())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH, "asset reference already exists for " + sPath);
+    pExisting = nullptr;
+
+    auto pInsert = m_pSQLHandler->prepareStatement("INSERT INTO machineconfiguration_assetreferences (versionuuid, path, assetuuid) VALUES (?, ?, ?)");
+    pInsert->setString(1, m_sUUID);
+    pInsert->setString(2, sPath);
+    pInsert->setString(3, sNormalizedAssetUUID);
+    pInsert->execute();
 }
 

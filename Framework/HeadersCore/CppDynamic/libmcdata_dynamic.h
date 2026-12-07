@@ -3365,6 +3365,16 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_CreateNewVersion
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_MigrateToNewXSDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCData_MachineConfigurationVersion * pCurrentInstance);
 
+/**
+* Records that this configuration version references an asset at a configuration path. Adding the same path twice fails.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] pPath - Slash-separated configuration path of the asset leaf. MUST NOT be empty.
+* @param[in] pAssetUUID - UUID of the referenced asset. MUST belong to the type of this version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pPath, const char * pAssetUUID);
+
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersionIterator
 **************************************************************************************************************************/
@@ -3621,6 +3631,211 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_GetLatestConfigurat
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_SetActiveConfigurationVersionPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pVersionUUID);
+
+/**
+* Creates a new asset of this type from an existing, finished storage stream. Fails if an asset with the same SHA256 already exists for this type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pStreamUUID - UUID of the storage stream holding the content. MUST exist.
+* @param[in] pSHA256 - SHA256 of the content. MUST match the storage stream.
+* @param[in] pAssetClass - Logical asset class, e.g. scanlab.correction. MUST NOT be empty.
+* @param[in] pFileName - Original file name. MUST NOT be empty.
+* @param[in] pMimeType - Mime type of the content. MUST NOT be empty.
+* @param[in] nSize - Size of the content in bytes.
+* @param[in] pDescription - Optional description.
+* @param[in] pOrigin - Origin of the asset, e.g. upload or resource:name.
+* @param[in] pUserUUID - UUID of the user who created the asset.
+* @param[out] pAssetInstance - Newly created asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_CreateAssetPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pStreamUUID, const char * pSHA256, const char * pAssetClass, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pDescription, const char * pOrigin, const char * pUserUUID, LibMCData_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Finds an asset of this type by its UUID.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pAssetInstance - Asset instance, or null if it does not exist for this type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_FindAssetByUUIDPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Finds an asset of this type by the SHA256 of its content.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pSHA256 - SHA256 of the content.
+* @param[out] pAssetInstance - Asset instance, or null if no asset of this type has this content.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pSHA256, LibMCData_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Lists the assets of this type, newest first.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Asset class to filter by. An empty string lists all assets of the type.
+* @param[out] pAssetIterator - List of assets.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListAssetsPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, LibMCData_MachineConfigurationAssetIterator * pAssetIterator);
+
+/**
+* Lists all configuration versions of this type that reference an asset.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pVersionIterator - Versions referencing the asset, in ascending version order.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationVersionIterator * pVersionIterator);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAsset
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetUUIDBuffer -  buffer of UUID of the asset., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer);
+
+/**
+* Returns the UUID of the configuration type that owns the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTypeUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTypeUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTypeUUIDBuffer -  buffer of UUID of the configuration type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTypeUUIDBufferSize, LibMCData_uint32* pTypeUUIDNeededChars, char * pTypeUUIDBuffer);
+
+/**
+* Returns the UUID of the storage stream holding the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer);
+
+/**
+* Returns the SHA256 of the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetSHA256Ptr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the logical asset class.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetClassBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetClassNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetClassBuffer -  buffer of Asset class., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetAssetClassPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetClassBufferSize, LibMCData_uint32* pAssetClassNeededChars, char * pAssetClassBuffer);
+
+/**
+* Returns the original file name.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFileNameBuffer -  buffer of File name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetFileNamePtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer);
+
+/**
+* Returns the mime type.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nMimeTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMimeTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMimeTypeBuffer -  buffer of Mime type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetMimeTypePtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer);
+
+/**
+* Returns the content size in bytes.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[out] pSize - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetSizePtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, LibMCData_uint64 * pSize);
+
+/**
+* Returns the description.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetDescriptionPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the origin, e.g. upload or resource:name.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nOriginBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOriginNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOriginBuffer -  buffer of Origin., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetOriginPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nOriginBufferSize, LibMCData_uint32* pOriginNeededChars, char * pOriginBuffer);
+
+/**
+* Returns the UUID of the user who created the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetUserUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp of creation., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetTimestampPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAssetIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current MachineConfigurationAsset instance.
+*
+* @param[in] pMachineConfigurationAssetIterator - MachineConfigurationAssetIterator instance.
+* @param[out] pInstance - Currently selected asset instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr) (LibMCData_MachineConfigurationAssetIterator pMachineConfigurationAssetIterator, LibMCData_MachineConfigurationAsset * pInstance);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationTypeIterator
@@ -4310,6 +4525,7 @@ typedef struct {
 	PLibMCDataMachineConfigurationVersion_GetTimestampPtr m_MachineConfigurationVersion_GetTimestamp;
 	PLibMCDataMachineConfigurationVersion_CreateNewVersionPtr m_MachineConfigurationVersion_CreateNewVersion;
 	PLibMCDataMachineConfigurationVersion_MigrateToNewXSDPtr m_MachineConfigurationVersion_MigrateToNewXSD;
+	PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr m_MachineConfigurationVersion_AddAssetReference;
 	PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr m_MachineConfigurationVersionIterator_GetCurrent;
 	PLibMCDataMachineConfigurationXSD_GetUUIDPtr m_MachineConfigurationXSD_GetUUID;
 	PLibMCDataMachineConfigurationXSD_GetTypeUUIDPtr m_MachineConfigurationXSD_GetTypeUUID;
@@ -4334,6 +4550,24 @@ typedef struct {
 	PLibMCDataMachineConfigurationType_GetActiveConfigurationVersionPtr m_MachineConfigurationType_GetActiveConfigurationVersion;
 	PLibMCDataMachineConfigurationType_GetLatestConfigurationVersionPtr m_MachineConfigurationType_GetLatestConfigurationVersion;
 	PLibMCDataMachineConfigurationType_SetActiveConfigurationVersionPtr m_MachineConfigurationType_SetActiveConfigurationVersion;
+	PLibMCDataMachineConfigurationType_CreateAssetPtr m_MachineConfigurationType_CreateAsset;
+	PLibMCDataMachineConfigurationType_FindAssetByUUIDPtr m_MachineConfigurationType_FindAssetByUUID;
+	PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr m_MachineConfigurationType_FindAssetBySHA256;
+	PLibMCDataMachineConfigurationType_ListAssetsPtr m_MachineConfigurationType_ListAssets;
+	PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr m_MachineConfigurationType_ListVersionsReferencingAsset;
+	PLibMCDataMachineConfigurationAsset_GetUUIDPtr m_MachineConfigurationAsset_GetUUID;
+	PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr m_MachineConfigurationAsset_GetTypeUUID;
+	PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr m_MachineConfigurationAsset_GetStreamUUID;
+	PLibMCDataMachineConfigurationAsset_GetSHA256Ptr m_MachineConfigurationAsset_GetSHA256;
+	PLibMCDataMachineConfigurationAsset_GetAssetClassPtr m_MachineConfigurationAsset_GetAssetClass;
+	PLibMCDataMachineConfigurationAsset_GetFileNamePtr m_MachineConfigurationAsset_GetFileName;
+	PLibMCDataMachineConfigurationAsset_GetMimeTypePtr m_MachineConfigurationAsset_GetMimeType;
+	PLibMCDataMachineConfigurationAsset_GetSizePtr m_MachineConfigurationAsset_GetSize;
+	PLibMCDataMachineConfigurationAsset_GetDescriptionPtr m_MachineConfigurationAsset_GetDescription;
+	PLibMCDataMachineConfigurationAsset_GetOriginPtr m_MachineConfigurationAsset_GetOrigin;
+	PLibMCDataMachineConfigurationAsset_GetUserUUIDPtr m_MachineConfigurationAsset_GetUserUUID;
+	PLibMCDataMachineConfigurationAsset_GetTimestampPtr m_MachineConfigurationAsset_GetTimestamp;
+	PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr m_MachineConfigurationAssetIterator_GetCurrent;
 	PLibMCDataMachineConfigurationTypeIterator_GetCurrentPtr m_MachineConfigurationTypeIterator_GetCurrent;
 	PLibMCDataInstallationInformation_GetInstallationUUIDPtr m_InstallationInformation_GetInstallationUUID;
 	PLibMCDataInstallationInformation_GetInstallationSecretPtr m_InstallationInformation_GetInstallationSecret;

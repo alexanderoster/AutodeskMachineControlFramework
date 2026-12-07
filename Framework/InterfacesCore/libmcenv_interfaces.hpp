@@ -130,6 +130,9 @@ class ITelemetryChannelStatistics;
 class ITelemetryHandler;
 class IUserDetailList;
 class IUserManagementHandler;
+class IScalarFunction;
+class IMachineConfigurationAsset;
+class IMachineConfigurationAssetIterator;
 class IMachineConfigurationXSD;
 class IMachineConfigurationXSDIterator;
 class IMachineConfigurationVersion;
@@ -7302,6 +7305,216 @@ typedef IBaseSharedPtr<IUserManagementHandler> PIUserManagementHandler;
 
 
 /*************************************************************************************************************************
+ Class interface for ScalarFunction 
+**************************************************************************************************************************/
+
+class IScalarFunction : public virtual IBase {
+public:
+	/**
+	* IScalarFunction::GetPointCount - Returns the number of points.
+	* @return Number of points. Always at least 1.
+	*/
+	virtual LibMCEnv_uint32 GetPointCount() = 0;
+
+	/**
+	* IScalarFunction::GetPoint - Returns a point of the scalar function.
+	* @param[in] nIndex - Index of the point, 0-based. Fails if out of range.
+	* @param[out] dX - X value of the point.
+	* @param[out] dY - Y value of the point.
+	*/
+	virtual void GetPoint(const LibMCEnv_uint32 nIndex, LibMCEnv_double & dX, LibMCEnv_double & dY) = 0;
+
+	/**
+	* IScalarFunction::GetPoints - Returns all points of the scalar function.
+	* @param[in] nXValuesBufferSize - Number of elements in buffer
+	* @param[out] pXValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pXValuesBuffer - double buffer of X values in strictly increasing order.
+	* @param[in] nYValuesBufferSize - Number of elements in buffer
+	* @param[out] pYValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pYValuesBuffer - double buffer of Y values, same cardinality as XValues.
+	*/
+	virtual void GetPoints(LibMCEnv_uint64 nXValuesBufferSize, LibMCEnv_uint64* pXValuesNeededCount, LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, LibMCEnv_uint64* pYValuesNeededCount, LibMCEnv_double * pYValuesBuffer) = 0;
+
+	/**
+	* IScalarFunction::GetDomain - Returns the x range covered by the points.
+	* @param[out] dMinX - X value of the first point.
+	* @param[out] dMaxX - X value of the last point.
+	*/
+	virtual void GetDomain(LibMCEnv_double & dMinX, LibMCEnv_double & dMaxX) = 0;
+
+	/**
+	* IScalarFunction::GetRange - Returns the y range covered by the points.
+	* @param[out] dMinY - Smallest y value.
+	* @param[out] dMaxY - Largest y value.
+	*/
+	virtual void GetRange(LibMCEnv_double & dMinY, LibMCEnv_double & dMaxY) = 0;
+
+	/**
+	* IScalarFunction::GetMonotonicity - Returns the declared monotonicity of the scalar function.
+	* @return Declared monotonicity. Scalar functions without a declaration return None.
+	*/
+	virtual LibMCEnv::eScalarFunctionMonotonicity GetMonotonicity() = 0;
+
+	/**
+	* IScalarFunction::GetInterpolation - Returns the interpolation between points.
+	* @return Interpolation mode.
+	*/
+	virtual LibMCEnv::eScalarFunctionInterpolation GetInterpolation() = 0;
+
+	/**
+	* IScalarFunction::GetExtrapolation - Returns the behaviour outside of the domain.
+	* @return Extrapolation mode.
+	*/
+	virtual LibMCEnv::eScalarFunctionExtrapolation GetExtrapolation() = 0;
+
+	/**
+	* IScalarFunction::Evaluate - Evaluates the scalar function with its interpolation and extrapolation.
+	* @param[in] dX - X value.
+	* @return Y value. Fails with SCALARFUNCTIONVALUEOUTOFDOMAIN if X is outside the domain and the extrapolation is Error.
+	*/
+	virtual LibMCEnv_double Evaluate(const LibMCEnv_double dX) = 0;
+
+	/**
+	* IScalarFunction::IsInvertible - Returns whether EvaluateInverse is available. True for scalar functions declared strictly increasing or strictly decreasing, and for undeclared scalar functions whose points are strictly monotonic.
+	* @return True if the inverse is unique.
+	*/
+	virtual bool IsInvertible() = 0;
+
+	/**
+	* IScalarFunction::EvaluateInverse - Returns the x value for a y value. Fails with SCALARFUNCTIONNOTINVERTIBLE if the scalar function is not invertible.
+	* @param[in] dY - Y value. Values outside the range follow the extrapolation of the scalar function.
+	* @return X value.
+	*/
+	virtual LibMCEnv_double EvaluateInverse(const LibMCEnv_double dY) = 0;
+
+	/**
+	* IScalarFunction::ToJSON - Returns the canonical JSON representation of the points as an array of x and y pairs.
+	* @return Canonical JSON array of x and y pairs.
+	*/
+	virtual std::string ToJSON() = 0;
+
+};
+
+typedef IBaseSharedPtr<IScalarFunction> PIScalarFunction;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAsset 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAsset : public virtual IBase {
+public:
+	/**
+	* IMachineConfigurationAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTypeUUID - Returns the UUID of the configuration type that owns the asset.
+	* @return UUID of the configuration type.
+	*/
+	virtual std::string GetTypeUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetAssetClass - Returns the logical asset class, e.g. scanlab.correction.
+	* @return Asset class.
+	*/
+	virtual std::string GetAssetClass() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	virtual std::string GetFileName() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	virtual std::string GetMimeType() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	virtual LibMCEnv_uint64 GetSize() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetOrigin - Returns the origin of the asset: upload, or resource:name for packaged factory defaults.
+	* @return Origin.
+	*/
+	virtual std::string GetOrigin() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetUserUUID - Returns the UUID of the user who created the asset.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp of creation.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	virtual std::string GetStreamUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::ReadData - Reads the content. Fails with MACHINECONFIGURATIONASSETCHECKSUMMISMATCH if the content does not match the SHA256 of the asset.
+	* @param[in] nBufferBufferSize - Number of elements in buffer
+	* @param[out] pBufferNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pBufferBuffer - uint8 buffer of Content of the asset.
+	*/
+	virtual void ReadData(LibMCEnv_uint64 nBufferBufferSize, LibMCEnv_uint64* pBufferNeededCount, LibMCEnv_uint8 * pBufferBuffer) = 0;
+
+	/**
+	* IMachineConfigurationAsset::WriteToWorkingDirectory - Writes the content into a working directory, for SDKs that only accept file paths. Verifies the SHA256 like ReadData.
+	* @param[in] pWorkingDirectory - Working directory to write to.
+	* @param[in] sFileName - File name to store to. An empty string uses the original file name. Can not include any path delimiters or ..
+	* @return Written working file.
+	*/
+	virtual IWorkingFile * WriteToWorkingDirectory(IWorkingDirectory* pWorkingDirectory, const std::string & sFileName) = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAsset> PIMachineConfigurationAsset;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAssetIterator 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAssetIterator : public virtual IIterator {
+public:
+	/**
+	* IMachineConfigurationAssetIterator::GetCurrent - Returns the current MachineConfigurationAsset instance.
+	* @return Currently selected asset instance.
+	*/
+	virtual IMachineConfigurationAsset * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAssetIterator> PIMachineConfigurationAssetIterator;
+
+
+/*************************************************************************************************************************
  Class interface for MachineConfigurationXSD 
 **************************************************************************************************************************/
 
@@ -7594,6 +7807,48 @@ public:
 	virtual void SetBoolParameter(const std::string & sPath, const bool bValue) = 0;
 
 	/**
+	* IMachineConfiguration::HasScalarFunction - Returns whether a scalar function exists at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the node exists and has at least one Point child.
+	*/
+	virtual bool HasScalarFunction(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetScalarFunction - Returns the scalar function stored at the given path. If the path is mapped to a scalar function parameter, the scalar function carries and is validated against that declaration. Fails if the scalar function does not exist or is invalid.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Scalar function instance.
+	*/
+	virtual IScalarFunction * GetScalarFunction(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::SetScalarFunction - Stores a scalar function at the given path, replacing all Point children. If the path is mapped to a scalar function parameter, the scalar function is validated against that declaration first. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] pScalarFunctionInstance - Scalar function to store.
+	*/
+	virtual void SetScalarFunction(const std::string & sPath, IScalarFunction* pScalarFunctionInstance) = 0;
+
+	/**
+	* IMachineConfiguration::HasAsset - Returns whether an asset is referenced at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the node exists and references an asset.
+	*/
+	virtual bool HasAsset(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetAsset - Returns the asset referenced at the given path. Fails if no asset is referenced, the asset does not exist, or its checksum differs from the reference.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Referenced asset.
+	*/
+	virtual IMachineConfigurationAsset * GetAsset(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::SetAsset - References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] sAssetUUID - UUID of the asset.
+	*/
+	virtual void SetAsset(const std::string & sPath, const std::string & sAssetUUID) = 0;
+
+	/**
 	* IMachineConfiguration::HasChanges - Returns whether the in-memory working copy has uncommitted changes.
 	* @return True if there are uncommitted changes.
 	*/
@@ -7801,6 +8056,62 @@ public:
 	* @return The newly created and active factory-reset configuration version.
 	*/
 	virtual IMachineConfigurationVersion * ResetToParameterDefaults(const std::string & sUserUUID, const std::string & sName) = 0;
+
+	/**
+	* IMachineConfigurationType::GetSynchronizedVersionUUID - Returns the configuration version that SynchronizeParameters last applied to the runtime parameters since the server started.
+	* @return UUID of the applied version, or 00000000-0000-0000-0000-000000000000 if the type has not been synchronized yet.
+	*/
+	virtual std::string GetSynchronizedVersionUUID() = 0;
+
+	/**
+	* IMachineConfigurationType::ImportAssetFromBuffer - Imports a file as an asset of this type. Imports are idempotent: if an asset with the same content exists, it is returned instead. Fails if that asset has a different asset class.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sFileName - Original file name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type. An empty string uses application/octet-stream.
+	* @param[in] nBufferBufferSize - Number of elements in buffer
+	* @param[in] pBufferBuffer - File content. MUST NOT be empty.
+	* @param[in] sUserUUID - UUID of the user importing the file.
+	* @return Imported or existing asset.
+	*/
+	virtual IMachineConfigurationAsset * ImportAssetFromBuffer(const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8 * pBufferBuffer, const std::string & sUserUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ImportAssetFromStream - Imports a finished storage stream (for example an upload) as an asset of this type. Idempotent like ImportAssetFromBuffer.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sStreamUUID - UUID of the storage stream. MUST be finished.
+	* @param[in] sUserUUID - UUID of the user importing the file.
+	* @return Imported or existing asset.
+	*/
+	virtual IMachineConfigurationAsset * ImportAssetFromStream(const std::string & sAssetClass, const std::string & sStreamUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ImportAssetFromResource - Imports an entry of the machine resource package as an asset of this type, with origin resource:name. Idempotent like ImportAssetFromBuffer.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sResourceName - Resource name. MUST exist.
+	* @return Imported or existing asset.
+	*/
+	virtual IMachineConfigurationAsset * ImportAssetFromResource(const std::string & sAssetClass, const std::string & sResourceName) = 0;
+
+	/**
+	* IMachineConfigurationType::FindAssetByUUID - Finds an asset of this type.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset, or null if it does not exist for this type.
+	*/
+	virtual IMachineConfigurationAsset * FindAssetByUUID(const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ListAssets - Lists the assets of this type, newest first.
+	* @param[in] sAssetClass - Asset class to filter by. An empty string lists all assets.
+	* @return List of assets.
+	*/
+	virtual IMachineConfigurationAssetIterator * ListAssets(const std::string & sAssetClass) = 0;
+
+	/**
+	* IMachineConfigurationType::ListVersionsReferencingAsset - Lists all configuration versions of this type that reference an asset.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Versions referencing the asset.
+	*/
+	virtual IMachineConfigurationVersionIterator * ListVersionsReferencingAsset(const std::string & sAssetUUID) = 0;
 
 };
 
@@ -9472,6 +9783,32 @@ public:
 	virtual std::string GetUUIDParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
 
 	/**
+	* IStateEnvironment::GetScalarFunctionParameter - returns the current value of a scalar function parameter, carrying its declaration. Fails with PARAMETERISNOTASCALARFUNCTION if the parameter is not of type scalar function.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Scalar function value
+	*/
+	virtual IScalarFunction * GetScalarFunctionParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::GetAssetParameter - returns the asset referenced by an asset parameter. Fails with PARAMETERISNOTANASSET if the parameter is not of type asset, and with MACHINECONFIGURATIONASSETNOTSET if no asset is assigned.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Referenced asset
+	*/
+	virtual IMachineConfigurationAsset * GetAssetParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::CreateScalarFunction - creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+	* @param[in] nXValuesBufferSize - Number of elements in buffer
+	* @param[in] pXValuesBuffer - X values. MUST be strictly increasing and MUST NOT be empty.
+	* @param[in] nYValuesBufferSize - Number of elements in buffer
+	* @param[in] pYValuesBuffer - Y values. MUST have the same cardinality as XValues.
+	* @return Scalar function instance
+	*/
+	virtual IScalarFunction * CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer) = 0;
+
+	/**
 	* IStateEnvironment::GetDoubleParameter - returns a double parameter
 	* @param[in] sParameterGroup - Parameter Group
 	* @param[in] sParameterName - Parameter Name
@@ -10277,6 +10614,24 @@ public:
 	* @return Current property Value
 	*/
 	virtual std::string GetUIPropertyAsUUID(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::GetUIPropertyAsScalarFunction - returns the value of a scalar function form field. The posted value is validated against the scalar function parameter the field is declared with.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Posted scalar function, carrying the declaration of the field.
+	*/
+	virtual IScalarFunction * GetUIPropertyAsScalarFunction(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::CreateScalarFunction - creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+	* @param[in] nXValuesBufferSize - Number of elements in buffer
+	* @param[in] pXValuesBuffer - X values. MUST be strictly increasing and MUST NOT be empty.
+	* @param[in] nYValuesBufferSize - Number of elements in buffer
+	* @param[in] pYValuesBuffer - Y values. MUST have the same cardinality as XValues.
+	* @return Scalar function instance
+	*/
+	virtual IScalarFunction * CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer) = 0;
 
 	/**
 	* IUIEnvironment::GetUIPropertyAsDouble - returns a double variable of a UI element on the client

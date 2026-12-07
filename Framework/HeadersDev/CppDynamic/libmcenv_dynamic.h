@@ -9351,6 +9351,300 @@ typedef LibMCEnvResult (*PLibMCEnvUserManagementHandler_SetUserPasswordByUUIDPtr
 typedef LibMCEnvResult (*PLibMCEnvUserManagementHandler_GetActiveUsersPtr) (LibMCEnv_UserManagementHandler pUserManagementHandler, LibMCEnv_UserDetailList * pListInstance);
 
 /*************************************************************************************************************************
+ Class definition for ScalarFunction
+**************************************************************************************************************************/
+
+/**
+* Returns the number of points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pPointCount - Number of points. Always at least 1.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetPointCountPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_uint32 * pPointCount);
+
+/**
+* Returns a point of the scalar function.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] nIndex - Index of the point, 0-based. Fails if out of range.
+* @param[out] pX - X value of the point.
+* @param[out] pY - Y value of the point.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetPointPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_uint32 nIndex, LibMCEnv_double * pX, LibMCEnv_double * pY);
+
+/**
+* Returns all points of the scalar function.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] nXValuesBufferSize - Number of elements in buffer
+* @param[out] pXValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pXValuesBuffer - double  buffer of X values in strictly increasing order.
+* @param[in] nYValuesBufferSize - Number of elements in buffer
+* @param[out] pYValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pYValuesBuffer - double  buffer of Y values, same cardinality as XValues.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetPointsPtr) (LibMCEnv_ScalarFunction pScalarFunction, const LibMCEnv_uint64 nXValuesBufferSize, LibMCEnv_uint64* pXValuesNeededCount, LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, LibMCEnv_uint64* pYValuesNeededCount, LibMCEnv_double * pYValuesBuffer);
+
+/**
+* Returns the x range covered by the points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pMinX - X value of the first point.
+* @param[out] pMaxX - X value of the last point.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetDomainPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double * pMinX, LibMCEnv_double * pMaxX);
+
+/**
+* Returns the y range covered by the points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pMinY - Smallest y value.
+* @param[out] pMaxY - Largest y value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetRangePtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double * pMinY, LibMCEnv_double * pMaxY);
+
+/**
+* Returns the declared monotonicity of the scalar function.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pMonotonicity - Declared monotonicity. Scalar functions without a declaration return None.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetMonotonicityPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv::eScalarFunctionMonotonicity * pMonotonicity);
+
+/**
+* Returns the interpolation between points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pInterpolation - Interpolation mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetInterpolationPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv::eScalarFunctionInterpolation * pInterpolation);
+
+/**
+* Returns the behaviour outside of the domain.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pExtrapolation - Extrapolation mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetExtrapolationPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv::eScalarFunctionExtrapolation * pExtrapolation);
+
+/**
+* Evaluates the scalar function with its interpolation and extrapolation.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] dX - X value.
+* @param[out] pY - Y value. Fails with SCALARFUNCTIONVALUEOUTOFDOMAIN if X is outside the domain and the extrapolation is Error.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_EvaluatePtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double dX, LibMCEnv_double * pY);
+
+/**
+* Returns whether EvaluateInverse is available. True for scalar functions declared strictly increasing or strictly decreasing, and for undeclared scalar functions whose points are strictly monotonic.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pInvertible - True if the inverse is unique.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_IsInvertiblePtr) (LibMCEnv_ScalarFunction pScalarFunction, bool * pInvertible);
+
+/**
+* Returns the x value for a y value. Fails with SCALARFUNCTIONNOTINVERTIBLE if the scalar function is not invertible.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] dY - Y value. Values outside the range follow the extrapolation of the scalar function.
+* @param[out] pX - X value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_EvaluateInversePtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double dY, LibMCEnv_double * pX);
+
+/**
+* Returns the canonical JSON representation of the points as an array of x and y pairs.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] nJSONBufferSize - size of the buffer (including trailing 0)
+* @param[out] pJSONNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pJSONBuffer -  buffer of Canonical JSON array of x and y pairs., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_ToJSONPtr) (LibMCEnv_ScalarFunction pScalarFunction, const LibMCEnv_uint32 nJSONBufferSize, LibMCEnv_uint32* pJSONNeededChars, char * pJSONBuffer);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAsset
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetUUIDBuffer -  buffer of UUID of the asset., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nAssetUUIDBufferSize, LibMCEnv_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer);
+
+/**
+* Returns the UUID of the configuration type that owns the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTypeUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTypeUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTypeUUIDBuffer -  buffer of UUID of the configuration type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nTypeUUIDBufferSize, LibMCEnv_uint32* pTypeUUIDNeededChars, char * pTypeUUIDBuffer);
+
+/**
+* Returns the logical asset class, e.g. scanlab.correction.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetClassBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetClassNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetClassBuffer -  buffer of Asset class., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nAssetClassBufferSize, LibMCEnv_uint32* pAssetClassNeededChars, char * pAssetClassBuffer);
+
+/**
+* Returns the original file name.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFileNameBuffer -  buffer of File name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetFileNamePtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nFileNameBufferSize, LibMCEnv_uint32* pFileNameNeededChars, char * pFileNameBuffer);
+
+/**
+* Returns the mime type.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nMimeTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMimeTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMimeTypeBuffer -  buffer of Mime type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetMimeTypePtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nMimeTypeBufferSize, LibMCEnv_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer);
+
+/**
+* Returns the content size in bytes.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[out] pSize - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetSizePtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, LibMCEnv_uint64 * pSize);
+
+/**
+* Returns the SHA256 of the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetSHA256Ptr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nSHA256BufferSize, LibMCEnv_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the origin of the asset: upload, or resource:name for packaged factory defaults.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nOriginBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOriginNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOriginBuffer -  buffer of Origin., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetOriginPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nOriginBufferSize, LibMCEnv_uint32* pOriginNeededChars, char * pOriginBuffer);
+
+/**
+* Returns the UUID of the user who created the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetUserUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nUserUUIDBufferSize, LibMCEnv_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp of creation., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetTimestampPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nTimeStampUTCBufferSize, LibMCEnv_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Returns the description.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetDescriptionPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the UUID of the storage stream holding the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetStreamUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nStreamUUIDBufferSize, LibMCEnv_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer);
+
+/**
+* Reads the content. Fails with MACHINECONFIGURATIONASSETCHECKSUMMISMATCH if the content does not match the SHA256 of the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nBufferBufferSize - Number of elements in buffer
+* @param[out] pBufferNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pBufferBuffer - uint8  buffer of Content of the asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_ReadDataPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint64 nBufferBufferSize, LibMCEnv_uint64* pBufferNeededCount, LibMCEnv_uint8 * pBufferBuffer);
+
+/**
+* Writes the content into a working directory, for SDKs that only accept file paths. Verifies the SHA256 like ReadData.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] pWorkingDirectory - Working directory to write to.
+* @param[in] pFileName - File name to store to. An empty string uses the original file name. Can not include any path delimiters or ..
+* @param[out] pWorkingFile - Written working file.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_WriteToWorkingDirectoryPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, LibMCEnv_WorkingDirectory pWorkingDirectory, const char * pFileName, LibMCEnv_WorkingFile * pWorkingFile);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAssetIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current MachineConfigurationAsset instance.
+*
+* @param[in] pMachineConfigurationAssetIterator - MachineConfigurationAssetIterator instance.
+* @param[out] pInstance - Currently selected asset instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAssetIterator_GetCurrentPtr) (LibMCEnv_MachineConfigurationAssetIterator pMachineConfigurationAssetIterator, LibMCEnv_MachineConfigurationAsset * pInstance);
+
+/*************************************************************************************************************************
  Class definition for MachineConfigurationXSD
 **************************************************************************************************************************/
 
@@ -9748,6 +10042,66 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetDoubleParameterPtr) (L
 typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetBoolParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool bValue);
 
 /**
+* Returns whether a scalar function exists at the given path.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pScalarFunctionExists - True if the node exists and has at least one Point child.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasScalarFunctionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pScalarFunctionExists);
+
+/**
+* Returns the scalar function stored at the given path. If the path is mapped to a scalar function parameter, the scalar function carries and is validated against that declaration. Fails if the scalar function does not exist or is invalid.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pScalarFunctionInstance - Scalar function instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetScalarFunctionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* Stores a scalar function at the given path, replacing all Point children. If the path is mapped to a scalar function parameter, the scalar function is validated against that declaration first. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pScalarFunctionInstance - Scalar function to store.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetScalarFunctionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_ScalarFunction pScalarFunctionInstance);
+
+/**
+* Returns whether an asset is referenced at the given path.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pAssetExists - True if the node exists and references an asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pAssetExists);
+
+/**
+* Returns the asset referenced at the given path. Fails if no asset is referenced, the asset does not exist, or its checksum differs from the reference.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pAssetInstance - Referenced asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pAssetUUID - UUID of the asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, const char * pAssetUUID);
+
+/**
 * Returns whether the in-memory working copy has uncommitted changes.
 *
 * @param[in] pMachineConfiguration - MachineConfiguration instance.
@@ -10043,6 +10397,85 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_SynchronizeParameters
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ResetToParameterDefaultsPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pUserUUID, const char * pName, LibMCEnv_MachineConfigurationVersion * pVersionInstance);
+
+/**
+* Returns the configuration version that SynchronizeParameters last applied to the runtime parameters since the server started.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the applied version, or 00000000-0000-0000-0000-000000000000 if the type has not been synchronized yet., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_GetSynchronizedVersionUUIDPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Imports a file as an asset of this type. Imports are idempotent: if an asset with the same content exists, it is returned instead. Fails if that asset has a different asset class.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Logical asset class. MUST NOT be empty.
+* @param[in] pFileName - Original file name. MUST NOT be empty.
+* @param[in] pMimeType - Mime type. An empty string uses application/octet-stream.
+* @param[in] nBufferBufferSize - Number of elements in buffer
+* @param[in] pBufferBuffer - uint8 buffer of File content. MUST NOT be empty.
+* @param[in] pUserUUID - UUID of the user importing the file.
+* @param[out] pAssetInstance - Imported or existing asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ImportAssetFromBufferPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, const char * pFileName, const char * pMimeType, LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8 * pBufferBuffer, const char * pUserUUID, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Imports a finished storage stream (for example an upload) as an asset of this type. Idempotent like ImportAssetFromBuffer.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Logical asset class. MUST NOT be empty.
+* @param[in] pStreamUUID - UUID of the storage stream. MUST be finished.
+* @param[in] pUserUUID - UUID of the user importing the file.
+* @param[out] pAssetInstance - Imported or existing asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ImportAssetFromStreamPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, const char * pStreamUUID, const char * pUserUUID, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Imports an entry of the machine resource package as an asset of this type, with origin resource:name. Idempotent like ImportAssetFromBuffer.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Logical asset class. MUST NOT be empty.
+* @param[in] pResourceName - Resource name. MUST exist.
+* @param[out] pAssetInstance - Imported or existing asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ImportAssetFromResourcePtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, const char * pResourceName, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Finds an asset of this type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pAssetInstance - Asset, or null if it does not exist for this type.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_FindAssetByUUIDPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Lists the assets of this type, newest first.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Asset class to filter by. An empty string lists all assets.
+* @param[out] pAssetIterator - List of assets.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ListAssetsPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, LibMCEnv_MachineConfigurationAssetIterator * pAssetIterator);
+
+/**
+* Lists all configuration versions of this type that reference an asset.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pVersionIterator - Versions referencing the asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ListVersionsReferencingAssetPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCEnv_MachineConfigurationVersionIterator * pVersionIterator);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationTypeIterator
@@ -12322,6 +12755,41 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetStringParameterPtr) (LibMC
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetUUIDParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
 
 /**
+* returns the current value of a scalar function parameter, carrying its declaration. Fails with PARAMETERISNOTASCALARFUNCTION if the parameter is not of type scalar function.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pScalarFunctionInstance - Scalar function value
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* returns the asset referenced by an asset parameter. Fails with PARAMETERISNOTANASSET if the parameter is not of type asset, and with MACHINECONFIGURATIONASSETNOTSET if no asset is assigned.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pAssetInstance - Referenced asset
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetAssetParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] nXValuesBufferSize - Number of elements in buffer
+* @param[in] pXValuesBuffer - double buffer of X values. MUST be strictly increasing and MUST NOT be empty.
+* @param[in] nYValuesBufferSize - Number of elements in buffer
+* @param[in] pYValuesBuffer - double buffer of Y values. MUST have the same cardinality as XValues.
+* @param[out] pScalarFunctionInstance - Scalar function instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateScalarFunctionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
 * returns a double parameter
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
@@ -13472,6 +13940,30 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyPtr) (LibMCEnv_UIEn
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* returns the value of a scalar function form field. The posted value is validated against the scalar function parameter the field is declared with.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pElementPath - Path of UI Element. Fails if element does not exist.
+* @param[in] pPropertyName - Property name. Fails if property does not exist.
+* @param[out] pScalarFunctionInstance - Posted scalar function, carrying the declaration of the field.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] nXValuesBufferSize - Number of elements in buffer
+* @param[in] pXValuesBuffer - double buffer of X values. MUST be strictly increasing and MUST NOT be empty.
+* @param[in] nYValuesBufferSize - Number of elements in buffer
+* @param[in] pYValuesBuffer - double buffer of Y values. MUST have the same cardinality as XValues.
+* @param[out] pScalarFunctionInstance - Scalar function instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateScalarFunctionPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
 
 /**
 * returns a double variable of a UI element on the client
@@ -15287,6 +15779,33 @@ typedef struct {
 	PLibMCEnvUserManagementHandler_SetUserDescriptionByUUIDPtr m_UserManagementHandler_SetUserDescriptionByUUID;
 	PLibMCEnvUserManagementHandler_SetUserPasswordByUUIDPtr m_UserManagementHandler_SetUserPasswordByUUID;
 	PLibMCEnvUserManagementHandler_GetActiveUsersPtr m_UserManagementHandler_GetActiveUsers;
+	PLibMCEnvScalarFunction_GetPointCountPtr m_ScalarFunction_GetPointCount;
+	PLibMCEnvScalarFunction_GetPointPtr m_ScalarFunction_GetPoint;
+	PLibMCEnvScalarFunction_GetPointsPtr m_ScalarFunction_GetPoints;
+	PLibMCEnvScalarFunction_GetDomainPtr m_ScalarFunction_GetDomain;
+	PLibMCEnvScalarFunction_GetRangePtr m_ScalarFunction_GetRange;
+	PLibMCEnvScalarFunction_GetMonotonicityPtr m_ScalarFunction_GetMonotonicity;
+	PLibMCEnvScalarFunction_GetInterpolationPtr m_ScalarFunction_GetInterpolation;
+	PLibMCEnvScalarFunction_GetExtrapolationPtr m_ScalarFunction_GetExtrapolation;
+	PLibMCEnvScalarFunction_EvaluatePtr m_ScalarFunction_Evaluate;
+	PLibMCEnvScalarFunction_IsInvertiblePtr m_ScalarFunction_IsInvertible;
+	PLibMCEnvScalarFunction_EvaluateInversePtr m_ScalarFunction_EvaluateInverse;
+	PLibMCEnvScalarFunction_ToJSONPtr m_ScalarFunction_ToJSON;
+	PLibMCEnvMachineConfigurationAsset_GetUUIDPtr m_MachineConfigurationAsset_GetUUID;
+	PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr m_MachineConfigurationAsset_GetTypeUUID;
+	PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr m_MachineConfigurationAsset_GetAssetClass;
+	PLibMCEnvMachineConfigurationAsset_GetFileNamePtr m_MachineConfigurationAsset_GetFileName;
+	PLibMCEnvMachineConfigurationAsset_GetMimeTypePtr m_MachineConfigurationAsset_GetMimeType;
+	PLibMCEnvMachineConfigurationAsset_GetSizePtr m_MachineConfigurationAsset_GetSize;
+	PLibMCEnvMachineConfigurationAsset_GetSHA256Ptr m_MachineConfigurationAsset_GetSHA256;
+	PLibMCEnvMachineConfigurationAsset_GetOriginPtr m_MachineConfigurationAsset_GetOrigin;
+	PLibMCEnvMachineConfigurationAsset_GetUserUUIDPtr m_MachineConfigurationAsset_GetUserUUID;
+	PLibMCEnvMachineConfigurationAsset_GetTimestampPtr m_MachineConfigurationAsset_GetTimestamp;
+	PLibMCEnvMachineConfigurationAsset_GetDescriptionPtr m_MachineConfigurationAsset_GetDescription;
+	PLibMCEnvMachineConfigurationAsset_GetStreamUUIDPtr m_MachineConfigurationAsset_GetStreamUUID;
+	PLibMCEnvMachineConfigurationAsset_ReadDataPtr m_MachineConfigurationAsset_ReadData;
+	PLibMCEnvMachineConfigurationAsset_WriteToWorkingDirectoryPtr m_MachineConfigurationAsset_WriteToWorkingDirectory;
+	PLibMCEnvMachineConfigurationAssetIterator_GetCurrentPtr m_MachineConfigurationAssetIterator_GetCurrent;
 	PLibMCEnvMachineConfigurationXSD_GetUUIDPtr m_MachineConfigurationXSD_GetUUID;
 	PLibMCEnvMachineConfigurationXSD_GetTypeUUIDPtr m_MachineConfigurationXSD_GetTypeUUID;
 	PLibMCEnvMachineConfigurationXSD_GetXSDVersionPtr m_MachineConfigurationXSD_GetXSDVersion;
@@ -15322,6 +15841,12 @@ typedef struct {
 	PLibMCEnvMachineConfiguration_SetIntegerParameterPtr m_MachineConfiguration_SetIntegerParameter;
 	PLibMCEnvMachineConfiguration_SetDoubleParameterPtr m_MachineConfiguration_SetDoubleParameter;
 	PLibMCEnvMachineConfiguration_SetBoolParameterPtr m_MachineConfiguration_SetBoolParameter;
+	PLibMCEnvMachineConfiguration_HasScalarFunctionPtr m_MachineConfiguration_HasScalarFunction;
+	PLibMCEnvMachineConfiguration_GetScalarFunctionPtr m_MachineConfiguration_GetScalarFunction;
+	PLibMCEnvMachineConfiguration_SetScalarFunctionPtr m_MachineConfiguration_SetScalarFunction;
+	PLibMCEnvMachineConfiguration_HasAssetPtr m_MachineConfiguration_HasAsset;
+	PLibMCEnvMachineConfiguration_GetAssetPtr m_MachineConfiguration_GetAsset;
+	PLibMCEnvMachineConfiguration_SetAssetPtr m_MachineConfiguration_SetAsset;
 	PLibMCEnvMachineConfiguration_HasChangesPtr m_MachineConfiguration_HasChanges;
 	PLibMCEnvMachineConfiguration_CommitPtr m_MachineConfiguration_Commit;
 	PLibMCEnvMachineConfiguration_CommitAndActivatePtr m_MachineConfiguration_CommitAndActivate;
@@ -15351,6 +15876,13 @@ typedef struct {
 	PLibMCEnvMachineConfigurationType_EnsureXSDVersionFromParameterDefaultsPtr m_MachineConfigurationType_EnsureXSDVersionFromParameterDefaults;
 	PLibMCEnvMachineConfigurationType_SynchronizeParametersPtr m_MachineConfigurationType_SynchronizeParameters;
 	PLibMCEnvMachineConfigurationType_ResetToParameterDefaultsPtr m_MachineConfigurationType_ResetToParameterDefaults;
+	PLibMCEnvMachineConfigurationType_GetSynchronizedVersionUUIDPtr m_MachineConfigurationType_GetSynchronizedVersionUUID;
+	PLibMCEnvMachineConfigurationType_ImportAssetFromBufferPtr m_MachineConfigurationType_ImportAssetFromBuffer;
+	PLibMCEnvMachineConfigurationType_ImportAssetFromStreamPtr m_MachineConfigurationType_ImportAssetFromStream;
+	PLibMCEnvMachineConfigurationType_ImportAssetFromResourcePtr m_MachineConfigurationType_ImportAssetFromResource;
+	PLibMCEnvMachineConfigurationType_FindAssetByUUIDPtr m_MachineConfigurationType_FindAssetByUUID;
+	PLibMCEnvMachineConfigurationType_ListAssetsPtr m_MachineConfigurationType_ListAssets;
+	PLibMCEnvMachineConfigurationType_ListVersionsReferencingAssetPtr m_MachineConfigurationType_ListVersionsReferencingAsset;
 	PLibMCEnvMachineConfigurationTypeIterator_GetCurrentPtr m_MachineConfigurationTypeIterator_GetCurrent;
 	PLibMCEnvMachineConfigurationHandler_RegisterMachineConfigurationTypePtr m_MachineConfigurationHandler_RegisterMachineConfigurationType;
 	PLibMCEnvMachineConfigurationHandler_HasMachineConfigurationTypePtr m_MachineConfigurationHandler_HasMachineConfigurationType;
@@ -15565,6 +16097,9 @@ typedef struct {
 	PLibMCEnvStateEnvironment_SetBoolParameterPtr m_StateEnvironment_SetBoolParameter;
 	PLibMCEnvStateEnvironment_GetStringParameterPtr m_StateEnvironment_GetStringParameter;
 	PLibMCEnvStateEnvironment_GetUUIDParameterPtr m_StateEnvironment_GetUUIDParameter;
+	PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr m_StateEnvironment_GetScalarFunctionParameter;
+	PLibMCEnvStateEnvironment_GetAssetParameterPtr m_StateEnvironment_GetAssetParameter;
+	PLibMCEnvStateEnvironment_CreateScalarFunctionPtr m_StateEnvironment_CreateScalarFunction;
 	PLibMCEnvStateEnvironment_GetDoubleParameterPtr m_StateEnvironment_GetDoubleParameter;
 	PLibMCEnvStateEnvironment_GetIntegerParameterPtr m_StateEnvironment_GetIntegerParameter;
 	PLibMCEnvStateEnvironment_GetBoolParameterPtr m_StateEnvironment_GetBoolParameter;
@@ -15672,6 +16207,8 @@ typedef struct {
 	PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterTypePtr m_UIEnvironment_GetMachineParameterGroupParameterType;
 	PLibMCEnvUIEnvironment_GetUIPropertyPtr m_UIEnvironment_GetUIProperty;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDPtr m_UIEnvironment_GetUIPropertyAsUUID;
+	PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr m_UIEnvironment_GetUIPropertyAsScalarFunction;
+	PLibMCEnvUIEnvironment_CreateScalarFunctionPtr m_UIEnvironment_CreateScalarFunction;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsDoublePtr m_UIEnvironment_GetUIPropertyAsDouble;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsIntegerPtr m_UIEnvironment_GetUIPropertyAsInteger;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsBoolPtr m_UIEnvironment_GetUIPropertyAsBool;

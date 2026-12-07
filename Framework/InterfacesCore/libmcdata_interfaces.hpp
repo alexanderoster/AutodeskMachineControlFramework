@@ -93,6 +93,8 @@ class IMachineConfigurationVersionIterator;
 class IMachineConfigurationXSD;
 class IMachineConfigurationXSDIterator;
 class IMachineConfigurationType;
+class IMachineConfigurationAsset;
+class IMachineConfigurationAssetIterator;
 class IMachineConfigurationTypeIterator;
 class IInstallationInformation;
 class IDataModel;
@@ -2791,6 +2793,13 @@ public:
 	*/
 	virtual IMachineConfigurationVersion * MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) = 0;
 
+	/**
+	* IMachineConfigurationVersion::AddAssetReference - Records that this configuration version references an asset at a configuration path. Adding the same path twice fails.
+	* @param[in] sPath - Slash-separated configuration path of the asset leaf. MUST NOT be empty.
+	* @param[in] sAssetUUID - UUID of the referenced asset. MUST belong to the type of this version.
+	*/
+	virtual void AddAssetReference(const std::string & sPath, const std::string & sAssetUUID) = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationVersion> PIMachineConfigurationVersion;
@@ -2988,9 +2997,152 @@ public:
 	*/
 	virtual void SetActiveConfigurationVersion(const std::string & sVersionUUID) = 0;
 
+	/**
+	* IMachineConfigurationType::CreateAsset - Creates a new asset of this type from an existing, finished storage stream. Fails if an asset with the same SHA256 already exists for this type.
+	* @param[in] sStreamUUID - UUID of the storage stream holding the content. MUST exist.
+	* @param[in] sSHA256 - SHA256 of the content. MUST match the storage stream.
+	* @param[in] sAssetClass - Logical asset class, e.g. scanlab.correction. MUST NOT be empty.
+	* @param[in] sFileName - Original file name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type of the content. MUST NOT be empty.
+	* @param[in] nSize - Size of the content in bytes.
+	* @param[in] sDescription - Optional description.
+	* @param[in] sOrigin - Origin of the asset, e.g. upload or resource:name.
+	* @param[in] sUserUUID - UUID of the user who created the asset.
+	* @return Newly created asset.
+	*/
+	virtual IMachineConfigurationAsset * CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sDescription, const std::string & sOrigin, const std::string & sUserUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::FindAssetByUUID - Finds an asset of this type by its UUID.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset instance, or null if it does not exist for this type.
+	*/
+	virtual IMachineConfigurationAsset * FindAssetByUUID(const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::FindAssetBySHA256 - Finds an asset of this type by the SHA256 of its content.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @return Asset instance, or null if no asset of this type has this content.
+	*/
+	virtual IMachineConfigurationAsset * FindAssetBySHA256(const std::string & sSHA256) = 0;
+
+	/**
+	* IMachineConfigurationType::ListAssets - Lists the assets of this type, newest first.
+	* @param[in] sAssetClass - Asset class to filter by. An empty string lists all assets of the type.
+	* @return List of assets.
+	*/
+	virtual IMachineConfigurationAssetIterator * ListAssets(const std::string & sAssetClass) = 0;
+
+	/**
+	* IMachineConfigurationType::ListVersionsReferencingAsset - Lists all configuration versions of this type that reference an asset.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Versions referencing the asset, in ascending version order.
+	*/
+	virtual IMachineConfigurationVersionIterator * ListVersionsReferencingAsset(const std::string & sAssetUUID) = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationType> PIMachineConfigurationType;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAsset 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAsset : public virtual IBase {
+public:
+	/**
+	* IMachineConfigurationAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTypeUUID - Returns the UUID of the configuration type that owns the asset.
+	* @return UUID of the configuration type.
+	*/
+	virtual std::string GetTypeUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	virtual std::string GetStreamUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetAssetClass - Returns the logical asset class.
+	* @return Asset class.
+	*/
+	virtual std::string GetAssetClass() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	virtual std::string GetFileName() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	virtual std::string GetMimeType() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	virtual LibMCData_uint64 GetSize() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetOrigin - Returns the origin, e.g. upload or resource:name.
+	* @return Origin.
+	*/
+	virtual std::string GetOrigin() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetUserUUID - Returns the UUID of the user who created the asset.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp of creation.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAsset> PIMachineConfigurationAsset;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAssetIterator 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAssetIterator : public virtual IIterator {
+public:
+	/**
+	* IMachineConfigurationAssetIterator::GetCurrent - Returns the current MachineConfigurationAsset instance.
+	* @return Currently selected asset instance.
+	*/
+	virtual IMachineConfigurationAsset * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAssetIterator> PIMachineConfigurationAssetIterator;
 
 
 /*************************************************************************************************************************

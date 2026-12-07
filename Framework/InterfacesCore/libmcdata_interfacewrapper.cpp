@@ -10768,6 +10768,36 @@ LibMCDataResult libmcdata_machineconfigurationversion_migratetonewxsd(LibMCData_
 	}
 }
 
+LibMCDataResult libmcdata_machineconfigurationversion_addassetreference(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pPath, const char * pAssetUUID)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
+
+	try {
+		if (pPath == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sPath(pPath);
+		std::string sAssetUUID(pAssetUUID);
+		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
+		if (!pIMachineConfigurationVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIMachineConfigurationVersion->AddAssetReference(sPath, sAssetUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for MachineConfigurationVersionIterator
@@ -11619,6 +11649,772 @@ LibMCDataResult libmcdata_machineconfigurationtype_setactiveconfigurationversion
 		
 		pIMachineConfigurationType->SetActiveConfigurationVersion(sVersionUUID);
 
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_createasset(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pStreamUUID, const char * pSHA256, const char * pAssetClass, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pDescription, const char * pOrigin, const char * pUserUUID, LibMCData_MachineConfigurationAsset * pAssetInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pStreamUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSHA256 == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetClass == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pFileName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pMimeType == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDescription == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pOrigin == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID(pStreamUUID);
+		std::string sSHA256(pSHA256);
+		std::string sAssetClass(pAssetClass);
+		std::string sFileName(pFileName);
+		std::string sMimeType(pMimeType);
+		std::string sDescription(pDescription);
+		std::string sOrigin(pOrigin);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseAssetInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetInstance = pIMachineConfigurationType->CreateAsset(sStreamUUID, sSHA256, sAssetClass, sFileName, sMimeType, nSize, sDescription, sOrigin, sUserUUID);
+
+		*pAssetInstance = (IBase*)(pBaseAssetInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_findassetbyuuid(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationAsset * pAssetInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID(pAssetUUID);
+		IBase* pBaseAssetInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetInstance = pIMachineConfigurationType->FindAssetByUUID(sAssetUUID);
+
+		*pAssetInstance = (IBase*)(pBaseAssetInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_findassetbysha256(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pSHA256, LibMCData_MachineConfigurationAsset * pAssetInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pSHA256 == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256(pSHA256);
+		IBase* pBaseAssetInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetInstance = pIMachineConfigurationType->FindAssetBySHA256(sSHA256);
+
+		*pAssetInstance = (IBase*)(pBaseAssetInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_listassets(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, LibMCData_MachineConfigurationAssetIterator * pAssetIterator)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pAssetClass == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetClass(pAssetClass);
+		IBase* pBaseAssetIterator(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetIterator = pIMachineConfigurationType->ListAssets(sAssetClass);
+
+		*pAssetIterator = (IBase*)(pBaseAssetIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_listversionsreferencingasset(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationVersionIterator * pVersionIterator)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pVersionIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID(pAssetUUID);
+		IBase* pBaseVersionIterator(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseVersionIterator = pIMachineConfigurationType->ListVersionsReferencingAsset(sAssetUUID);
+
+		*pVersionIterator = (IBase*)(pBaseVersionIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for MachineConfigurationAsset
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_machineconfigurationasset_getuuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pAssetUUIDBuffer) && !(pAssetUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pAssetUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sAssetUUID = pIMachineConfigurationAsset->GetUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sAssetUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sAssetUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pAssetUUIDNeededChars)
+			*pAssetUUIDNeededChars = (LibMCData_uint32) (sAssetUUID.size()+1);
+		if (pAssetUUIDBuffer) {
+			if (sAssetUUID.size() >= nAssetUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iAssetUUID = 0; iAssetUUID < sAssetUUID.size(); iAssetUUID++)
+				pAssetUUIDBuffer[iAssetUUID] = sAssetUUID[iAssetUUID];
+			pAssetUUIDBuffer[sAssetUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_gettypeuuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTypeUUIDBufferSize, LibMCData_uint32* pTypeUUIDNeededChars, char * pTypeUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pTypeUUIDBuffer) && !(pTypeUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTypeUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTypeUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sTypeUUID = pIMachineConfigurationAsset->GetTypeUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sTypeUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTypeUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pTypeUUIDNeededChars)
+			*pTypeUUIDNeededChars = (LibMCData_uint32) (sTypeUUID.size()+1);
+		if (pTypeUUIDBuffer) {
+			if (sTypeUUID.size() >= nTypeUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTypeUUID = 0; iTypeUUID < sTypeUUID.size(); iTypeUUID++)
+				pTypeUUIDBuffer[iTypeUUID] = sTypeUUID[iTypeUUID];
+			pTypeUUIDBuffer[sTypeUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getstreamuuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pStreamUUIDBuffer) && !(pStreamUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStreamUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sStreamUUID = pIMachineConfigurationAsset->GetStreamUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sStreamUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStreamUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pStreamUUIDNeededChars)
+			*pStreamUUIDNeededChars = (LibMCData_uint32) (sStreamUUID.size()+1);
+		if (pStreamUUIDBuffer) {
+			if (sStreamUUID.size() >= nStreamUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStreamUUID = 0; iStreamUUID < sStreamUUID.size(); iStreamUUID++)
+				pStreamUUIDBuffer[iStreamUUID] = sStreamUUID[iStreamUUID];
+			pStreamUUIDBuffer[sStreamUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getsha256(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pSHA256Buffer) && !(pSHA256NeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSHA256Buffer == nullptr);
+		if (isCacheCall) {
+			sSHA256 = pIMachineConfigurationAsset->GetSHA256();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sSHA256));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSHA256);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pSHA256NeededChars)
+			*pSHA256NeededChars = (LibMCData_uint32) (sSHA256.size()+1);
+		if (pSHA256Buffer) {
+			if (sSHA256.size() >= nSHA256BufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSHA256 = 0; iSHA256 < sSHA256.size(); iSHA256++)
+				pSHA256Buffer[iSHA256] = sSHA256[iSHA256];
+			pSHA256Buffer[sSHA256.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getassetclass(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetClassBufferSize, LibMCData_uint32* pAssetClassNeededChars, char * pAssetClassBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pAssetClassBuffer) && !(pAssetClassNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetClass("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pAssetClassBuffer == nullptr);
+		if (isCacheCall) {
+			sAssetClass = pIMachineConfigurationAsset->GetAssetClass();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sAssetClass));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sAssetClass);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pAssetClassNeededChars)
+			*pAssetClassNeededChars = (LibMCData_uint32) (sAssetClass.size()+1);
+		if (pAssetClassBuffer) {
+			if (sAssetClass.size() >= nAssetClassBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iAssetClass = 0; iAssetClass < sAssetClass.size(); iAssetClass++)
+				pAssetClassBuffer[iAssetClass] = sAssetClass[iAssetClass];
+			pAssetClassBuffer[sAssetClass.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getfilename(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pFileNameBuffer) && !(pFileNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sFileName("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pFileNameBuffer == nullptr);
+		if (isCacheCall) {
+			sFileName = pIMachineConfigurationAsset->GetFileName();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sFileName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sFileName);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pFileNameNeededChars)
+			*pFileNameNeededChars = (LibMCData_uint32) (sFileName.size()+1);
+		if (pFileNameBuffer) {
+			if (sFileName.size() >= nFileNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iFileName = 0; iFileName < sFileName.size(); iFileName++)
+				pFileNameBuffer[iFileName] = sFileName[iFileName];
+			pFileNameBuffer[sFileName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getmimetype(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pMimeTypeBuffer) && !(pMimeTypeNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sMimeType("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pMimeTypeBuffer == nullptr);
+		if (isCacheCall) {
+			sMimeType = pIMachineConfigurationAsset->GetMimeType();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sMimeType));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sMimeType);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pMimeTypeNeededChars)
+			*pMimeTypeNeededChars = (LibMCData_uint32) (sMimeType.size()+1);
+		if (pMimeTypeBuffer) {
+			if (sMimeType.size() >= nMimeTypeBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iMimeType = 0; iMimeType < sMimeType.size(); iMimeType++)
+				pMimeTypeBuffer[iMimeType] = sMimeType[iMimeType];
+			pMimeTypeBuffer[sMimeType.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getsize(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, LibMCData_uint64 * pSize)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if (pSize == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSize = pIMachineConfigurationAsset->GetSize();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getdescription(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pDescriptionBuffer) && !(pDescriptionNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sDescription("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pDescriptionBuffer == nullptr);
+		if (isCacheCall) {
+			sDescription = pIMachineConfigurationAsset->GetDescription();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sDescription));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sDescription);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pDescriptionNeededChars)
+			*pDescriptionNeededChars = (LibMCData_uint32) (sDescription.size()+1);
+		if (pDescriptionBuffer) {
+			if (sDescription.size() >= nDescriptionBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDescription = 0; iDescription < sDescription.size(); iDescription++)
+				pDescriptionBuffer[iDescription] = sDescription[iDescription];
+			pDescriptionBuffer[sDescription.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getorigin(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nOriginBufferSize, LibMCData_uint32* pOriginNeededChars, char * pOriginBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pOriginBuffer) && !(pOriginNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sOrigin("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pOriginBuffer == nullptr);
+		if (isCacheCall) {
+			sOrigin = pIMachineConfigurationAsset->GetOrigin();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sOrigin));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sOrigin);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pOriginNeededChars)
+			*pOriginNeededChars = (LibMCData_uint32) (sOrigin.size()+1);
+		if (pOriginBuffer) {
+			if (sOrigin.size() >= nOriginBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iOrigin = 0; iOrigin < sOrigin.size(); iOrigin++)
+				pOriginBuffer[iOrigin] = sOrigin[iOrigin];
+			pOriginBuffer[sOrigin.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getuseruuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUserUUID = pIMachineConfigurationAsset->GetUserUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sUserUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUserUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_gettimestamp(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pIMachineConfigurationAsset->GetTimestamp();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for MachineConfigurationAssetIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_machineconfigurationassetiterator_getcurrent(LibMCData_MachineConfigurationAssetIterator pMachineConfigurationAssetIterator, LibMCData_MachineConfigurationAsset * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAssetIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		IMachineConfigurationAssetIterator* pIMachineConfigurationAssetIterator = dynamic_cast<IMachineConfigurationAssetIterator*>(pIBaseClass);
+		if (!pIMachineConfigurationAssetIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIMachineConfigurationAssetIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -13283,6 +14079,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_createnewversion;
 	if (sProcName == "libmcdata_machineconfigurationversion_migratetonewxsd") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_migratetonewxsd;
+	if (sProcName == "libmcdata_machineconfigurationversion_addassetreference") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_addassetreference;
 	if (sProcName == "libmcdata_machineconfigurationversioniterator_getcurrent") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversioniterator_getcurrent;
 	if (sProcName == "libmcdata_machineconfigurationxsd_getuuid") 
@@ -13331,6 +14129,42 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_getlatestconfigurationversion;
 	if (sProcName == "libmcdata_machineconfigurationtype_setactiveconfigurationversion") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_setactiveconfigurationversion;
+	if (sProcName == "libmcdata_machineconfigurationtype_createasset") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_createasset;
+	if (sProcName == "libmcdata_machineconfigurationtype_findassetbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_findassetbyuuid;
+	if (sProcName == "libmcdata_machineconfigurationtype_findassetbysha256") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_findassetbysha256;
+	if (sProcName == "libmcdata_machineconfigurationtype_listassets") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_listassets;
+	if (sProcName == "libmcdata_machineconfigurationtype_listversionsreferencingasset") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_listversionsreferencingasset;
+	if (sProcName == "libmcdata_machineconfigurationasset_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_gettypeuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_gettypeuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_getstreamuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getstreamuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_getsha256") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getsha256;
+	if (sProcName == "libmcdata_machineconfigurationasset_getassetclass") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getassetclass;
+	if (sProcName == "libmcdata_machineconfigurationasset_getfilename") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getfilename;
+	if (sProcName == "libmcdata_machineconfigurationasset_getmimetype") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getmimetype;
+	if (sProcName == "libmcdata_machineconfigurationasset_getsize") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getsize;
+	if (sProcName == "libmcdata_machineconfigurationasset_getdescription") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getdescription;
+	if (sProcName == "libmcdata_machineconfigurationasset_getorigin") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getorigin;
+	if (sProcName == "libmcdata_machineconfigurationasset_getuseruuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getuseruuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_gettimestamp;
+	if (sProcName == "libmcdata_machineconfigurationassetiterator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationassetiterator_getcurrent;
 	if (sProcName == "libmcdata_machineconfigurationtypeiterator_getcurrent") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtypeiterator_getcurrent;
 	if (sProcName == "libmcdata_installationinformation_getinstallationuuid") 
