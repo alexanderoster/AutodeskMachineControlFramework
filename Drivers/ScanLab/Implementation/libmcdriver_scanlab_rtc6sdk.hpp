@@ -27,10 +27,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 
-#ifndef __LIBMCDRIVER_SCANLAB_SDK
-#define __LIBMCDRIVER_SCANLAB_SDK
+#ifndef __LIBMCDRIVER_SCANLAB_RTC6SDK
+#define __LIBMCDRIVER_SCANLAB_RTC6SDK
 
 #include "libmcdriver_scanlab_types.hpp"
+#include "libmcdriver_scanlab_sdkjournal.hpp"
 
 #include <memory>
 #include <map>
@@ -232,38 +233,6 @@ namespace LibMCDriver_ScanLab {
 		typedef void(SCANLAB_CALLINGCONVENTION* PScanLabPtr_n_list_until) (uint32_t nCardNo, uint32_t nNumberOfRepetitions);
 		typedef void(SCANLAB_CALLINGCONVENTION* PScanLabPtr_n_list_jump_rel_cond) (uint32_t nCardNo, uint32_t nMask1, uint32_t nMask0, int32_t nRelativeJumpPosition);
 		typedef void(SCANLAB_CALLINGCONVENTION* PScanLabPtr_n_list_jump_rel) (uint32_t nCardNo, int32_t nRelativeJumpPosition);
-
-		class CScanLabSDKJournal {
-		private:
-			std::map<std::string, uint32_t> m_DefinedVariables;
-			// Explicit stream buffer, installed before the file is opened. The journal records every
-			// single SDK call, so on list-heavy paths (millions of microvectors) a per-line flush
-			// dominates the runtime. See writeCLine().
-			std::vector<char> m_StreamBuffer;
-			std::ofstream m_CStream;
-			std::mutex m_Mutex;
-			std::chrono::steady_clock::time_point m_LastFlushTime;
-
-			void writeCLine(const std::string & sLine);
-
-		public:
-
-			CScanLabSDKJournal(const std::string & sDebugFileName);
-			virtual ~CScanLabSDKJournal();
-
-			void logCall (const std::string & sFunctionName, const std::string & sCParameters);
-
-			std::string defineDoubleVariable(const std::string & sVariableBaseName);
-			std::string defineUint32Variable(const std::string& sVariableBaseName);
-			std::string defineInt32Variable(const std::string& sVariableBaseName);
-
-			std::string getVariableSuffix(const std::string& sVariableBaseName);
-
-			std::string escapeString(const std::string & sString);
-		};
-
-		typedef std::shared_ptr<CScanLabSDKJournal> PScanLabSDKJournal;
-
 
 		class CScanLabSDK {
 		private:
@@ -611,4 +580,4 @@ namespace LibMCDriver_ScanLab {
 	} 
 } 
 
-#endif // __LIBMCDRIVER_SCANLAB_SDK
+#endif // __LIBMCDRIVER_SCANLAB_RTC6SDK

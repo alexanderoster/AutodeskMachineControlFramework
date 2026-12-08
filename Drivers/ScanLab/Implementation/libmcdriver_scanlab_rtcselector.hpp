@@ -13,7 +13,7 @@ Abstract: This is the class declaration of CRTCSelector
 #define __LIBMCDRIVER_SCANLAB_RTCSELECTOR
 
 #include "libmcdriver_scanlab_interfaces.hpp"
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 
 // Parent classes
 #include "libmcdriver_scanlab_base.hpp"

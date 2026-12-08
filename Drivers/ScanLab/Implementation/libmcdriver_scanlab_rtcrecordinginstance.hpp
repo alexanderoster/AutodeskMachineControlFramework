@@ -38,7 +38,7 @@ Abstract: This is the class declaration of CRTCRecording
 #include "libmcdriver_scanlab_interfaces.hpp"
 
 // Include custom headers here.
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 #include <map>
 #include <array>
 #include <mutex>

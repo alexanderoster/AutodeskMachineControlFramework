@@ -13,7 +13,7 @@ Abstract: This is the class declaration of CRTCContext
 #define __LIBMCDRIVER_SCANLAB_RTCCONTEXT
 
 #include "libmcdriver_scanlab_interfaces.hpp"
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 #include "libmcdriver_scanlab_rtcrecordinginstance.hpp"
 #include "libmcdriver_scanlab_nlightafxprofileselector.hpp"
 #include "libmcdriver_scanlab_gpiosequence.hpp"
