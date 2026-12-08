@@ -488,6 +488,7 @@ typedef void * LibMCData_pvoid;
 #define LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS 461 /** A machine configuration asset with the same content already exists for this type */
 #define LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET 462 /** Invalid machine configuration asset */
 #define LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH 463 /** Invalid machine configuration asset reference path */
+#define LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION 464 /** Invalid enumeration name, option value or option status */
 
 /*************************************************************************************************************************
  Error strings for LibMCData
@@ -888,6 +889,7 @@ inline const char * LIBMCDATA_GETERRORSTRING (LibMCDataResult nErrorCode) {
     case LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS: return "A machine configuration asset with the same content already exists for this type";
     case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET: return "Invalid machine configuration asset";
     case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH: return "Invalid machine configuration asset reference path";
+    case LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION: return "Invalid enumeration name, option value or option status";
     default: return "unknown error";
   }
 }

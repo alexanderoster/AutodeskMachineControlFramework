@@ -59,6 +59,9 @@ namespace AMC {
 		// Machine configuration schema -> version that SynchronizeParameters last applied.
 		std::map <std::string, std::string> m_SynchronizedConfigurationVersions;
 
+		// Global <enumerations> of the configuration.
+		std::map <std::string, PEnumDefinition> m_EnumDefinitions;
+
 		PFrontendChangeCounter m_pFrontendChangeCounter;
 
 		StateMachineDataWarningHandler m_WarningHandler;
@@ -87,6 +90,11 @@ namespace AMC {
 		void setSynchronizedConfigurationVersion(const std::string& sConfigurationSchema, const std::string& sVersionUUID);
 		// Returns the empty UUID if the schema has not been synchronized since startup.
 		std::string getSynchronizedConfigurationVersion(const std::string& sConfigurationSchema);
+
+		void addEnumDefinition(PEnumDefinition pEnumDefinition);
+		// Returns nullptr if the enumeration does not exist and bMustExist is false.
+		PEnumDefinition findEnumDefinition(const std::string& sName, bool bMustExist);
+		std::vector<PEnumDefinition> getEnumDefinitions();
 
 		CParameterGroup* getDataStore(const std::string& sInstanceName);
 		void setInstanceStateName(const std::string& sInstanceName, const std::string& sInstanceState);

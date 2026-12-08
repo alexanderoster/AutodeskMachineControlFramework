@@ -39,6 +39,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "amc_parameter.hpp"
 #include "amc_statejournal.hpp"
@@ -80,9 +81,14 @@ namespace AMC {
 
 		PScalarFunctionDefinition m_pScalarFunctionDefinition;
 		PAssetDefinition m_pAssetDefinition;
+		PEnumDefinition m_pEnumDefinition;
+		PUUIDListDefinition m_pUUIDListDefinition;
 
-		// Validates and canonicalizes scalar function values and normalizes asset references.
+		// Validates and canonicalizes structured values (scalar functions, assets, enums, UUID lists).
 		std::string normalizeValue(const std::string& sValue) const;
+
+		// Maps retired enum values of stored data to their replacement.
+		std::string resolveStoredValue(const std::string& sStoredValue, std::vector<std::string>* pWarnings) const;
 
 		void checkScalarAccess() const;
 
@@ -121,15 +127,19 @@ namespace AMC {
 
 		void enablePersistency (const std::string& sPersistentName, const std::string& sPersistentUUID);
 		void disablePersistency();
-		void setPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp);
+		void setPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp, std::vector<std::string>* pWarnings = nullptr);
 
 		virtual uint64_t getChangeCounter() override;
 
 		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const override;
 		virtual PAssetDefinition getAssetDefinition() const override;
+		virtual PEnumDefinition getEnumDefinition() const override;
+		virtual PUUIDListDefinition getUUIDListDefinition() const override;
 
 		void setScalarFunctionDefinition(PScalarFunctionDefinition pScalarFunctionDefinition);
 		void setAssetDefinition(PAssetDefinition pAssetDefinition);
+		void setEnumDefinition(PEnumDefinition pEnumDefinition);
+		void setUUIDListDefinition(PUUIDListDefinition pUUIDListDefinition);
 
 	};
 	

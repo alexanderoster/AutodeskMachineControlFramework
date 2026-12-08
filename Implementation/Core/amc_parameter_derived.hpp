@@ -81,6 +81,8 @@ namespace AMC {
 
 		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const override;
 		virtual PAssetDefinition getAssetDefinition() const override;
+		virtual PEnumDefinition getEnumDefinition() const override;
+		virtual PUUIDListDefinition getUUIDListDefinition() const override;
 
 	};
 	

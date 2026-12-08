@@ -44,6 +44,8 @@ Abstract: This is a stub class definition of CMachineConfigurationType
 #include "libmcenv_machineconfigurationassetiterator.hpp"
 #include "libmcenv_machineconfigurationleaf.hpp"
 #include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_enumeration.hpp"
+#include "libmcenv_uuidlist.hpp"
 #include "libmcenv_xmldocument.hpp"
 #include "amc_parametergroup.hpp"
 #include "amc_assetdefinition.hpp"
@@ -77,6 +79,8 @@ namespace {
 		AMC::PParameterGroup m_pGroup;
 		AMC::PScalarFunctionDefinition m_pScalarFunctionDefinition;
 		AMC::PAssetDefinition m_pAssetDefinition;
+		AMC::PEnumDefinition m_pEnumDefinition;
+		AMC::PUUIDListDefinition m_pUUIDListDefinition;
 	};
 
 	std::vector<std::string> splitConfigurationPath(const std::string& sPath)
@@ -135,6 +139,8 @@ namespace {
 					mapping.m_pGroup = pGroup;
 					mapping.m_pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
 					mapping.m_pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
+					mapping.m_pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
+					mapping.m_pUUIDListDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
 					mappings.push_back(mapping);
 				}
 			}
@@ -233,6 +239,24 @@ namespace {
 				break;
 			}
 
+			case AMC::eParameterDataType::UUIDList: {
+				AMC::PUUIDList pUUIDList;
+				CUUIDList::translateUUIDListErrors([&]() {
+					pUUIDList = AMC::CUUIDList::makeFromJSON(sValue, mapping.m_pUUIDListDefinition.get());
+				});
+				CMachineConfigurationLeaf::writeUUIDList(pDocument.get(), pNode.get(), pUUIDList->getItems());
+				break;
+			}
+
+			case AMC::eParameterDataType::Enum:
+				if (mapping.m_pEnumDefinition.get() != nullptr) {
+					CEnumeration::translateEnumErrors([&]() {
+						mapping.m_pEnumDefinition->checkSelectableValue(sValue);
+					});
+				}
+				pNode->AddAttribute(pNameSpace, "value", sValue);
+				break;
+
 			default:
 				pNode->AddAttribute(pNameSpace, "value", sValue);
 			}
@@ -268,6 +292,19 @@ namespace {
 			return configuration.readScalarFunction(mapping.m_sPath, mapping.m_pScalarFunctionDefinition)->toJSON();
 		case AMC::eParameterDataType::Asset:
 			return configuration.readAssetUUID(mapping.m_sPath, mapping.m_pAssetDefinition);
+		case AMC::eParameterDataType::Enum: {
+			// Retired keys are read as their replacement.
+			std::string sStoredValue = configuration.GetStringParameter(mapping.m_sPath);
+			if (mapping.m_pEnumDefinition.get() == nullptr)
+				return sStoredValue;
+			std::string sResolvedValue;
+			CEnumeration::translateEnumErrors([&]() {
+				sResolvedValue = mapping.m_pEnumDefinition->resolveValue(sStoredValue);
+			});
+			return sResolvedValue;
+		}
+		case AMC::eParameterDataType::UUIDList:
+			return configuration.readUUIDList(mapping.m_sPath, mapping.m_pUUIDListDefinition)->toJSON();
 		default:
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "unsupported runtime parameter type");
 		}
@@ -278,6 +315,7 @@ namespace {
 		switch (mapping.m_DataType) {
 		case AMC::eParameterDataType::ScalarFunction:
 		case AMC::eParameterDataType::Asset:
+		case AMC::eParameterDataType::UUIDList:
 			return configuration.hasLeafNode(mapping.m_sPath);
 		default:
 			return configuration.HasParameter(mapping.m_sPath);
@@ -291,6 +329,8 @@ namespace {
 		switch (mapping.m_DataType) {
 		case AMC::eParameterDataType::ScalarFunction:
 		case AMC::eParameterDataType::Asset:
+		case AMC::eParameterDataType::Enum:
+		case AMC::eParameterDataType::UUIDList:
 			return std::get<std::string>(value);
 		default:
 			return configuration.GetStringParameter(mapping.m_sPath);
@@ -711,11 +751,26 @@ LibMCEnv_uint32 CMachineConfigurationType::SynchronizeParameters()
 
 	for (auto& value : values) {
 		auto& mapping = value.m_Mapping;
+		if ((mapping.m_DataType != AMC::eParameterDataType::Enum) || (mapping.m_pEnumDefinition.get() == nullptr) || (m_pStateMachineData.get() == nullptr))
+			continue;
+
+		std::string sStoredValue = configuration.GetStringParameter(mapping.m_sPath);
+		std::string sResolvedValue = std::get<std::string>(value.m_Value);
+		if (sStoredValue != sResolvedValue)
+			m_pStateMachineData->reportWarning(GetSchemaType() + "/" + mapping.m_sPath + ": retired option " + sStoredValue + " is read as " + sResolvedValue);
+		else if (mapping.m_pEnumDefinition->getOptionStatus(sResolvedValue) == AMC::eEnumOptionStatus::Deprecated)
+			m_pStateMachineData->reportWarning(GetSchemaType() + "/" + mapping.m_sPath + ": option " + sResolvedValue + " is deprecated");
+	}
+
+	for (auto& value : values) {
+		auto& mapping = value.m_Mapping;
 		switch (mapping.m_DataType) {
 		case AMC::eParameterDataType::String:
 		case AMC::eParameterDataType::UUID:
 		case AMC::eParameterDataType::ScalarFunction:
 		case AMC::eParameterDataType::Asset:
+		case AMC::eParameterDataType::Enum:
+		case AMC::eParameterDataType::UUIDList:
 			mapping.m_pGroup->setParameterValueByName(mapping.m_sParameter, std::get<std::string>(value.m_Value));
 			break;
 		case AMC::eParameterDataType::Integer:

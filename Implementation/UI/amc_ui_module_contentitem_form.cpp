@@ -432,6 +432,43 @@ PUIModule_ContentFormCombobox CUIModule_ContentFormCombobox::makeFromXML(const p
 	// Prepare vector to hold items (display text, value as string)
 	std::vector<std::pair<std::string, std::string>> items;
 
+	// A combobox bound to an enum parameter takes its items from the enum declaration.
+	PEnumDefinition pEnumDefinition;
+	std::string sEnumParameterReference;
+	if (value.needsSync()) {
+		std::string sInstanceName, sGroupName, sParameterName;
+		if (value.getSyncParameterReference(sInstanceName, sGroupName, sParameterName)) {
+			PParameterGroup pBoundGroup;
+			try {
+				pBoundGroup = pStateMachineData->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+			}
+			catch (std::exception&) {
+				pBoundGroup = nullptr;
+			}
+
+			if ((pBoundGroup.get() != nullptr) && pBoundGroup->hasParameter(sParameterName)) {
+				pEnumDefinition = pBoundGroup->getEnumDefinitionByName(sParameterName);
+				sEnumParameterReference = sInstanceName + "." + sGroupName + "." + sParameterName;
+			}
+		}
+	}
+
+	if (pEnumDefinition.get() != nullptr) {
+		if (!xmlNode.attribute("itemsource").empty() || !xmlNode.child("item").empty())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, sFormPath + "." + nameAttrib.as_string() + ": a combobox bound to an enum parameter takes its items from the enum and must not declare items");
+
+		size_t nOptionCount = pEnumDefinition->getOptionCount();
+		for (size_t nIndex = 0; nIndex < nOptionCount; nIndex++) {
+			auto& option = pEnumDefinition->getOption(nIndex);
+			if (option.m_Status != eEnumOptionStatus::Retired)
+				items.emplace_back(option.m_sCaption, option.m_sValue);
+		}
+
+		auto pCombobox = std::make_shared<CUIModule_ContentFormCombobox>(nameAttrib.as_string(), sFormPath, caption, value, changeeventAttrib.as_string(), pStateMachineData, items, true);
+		pCombobox->setEnumBinding(pEnumDefinition, sEnumParameterReference);
+		return pCombobox;
+	}
+
 	// If "itemsource" is given, populate the items dynamically by enumerating the referenced
 	// parameter group ("instance.group"). Each parameter becomes one item, using the parameter
 	// name as the (string) value and its description (falling back to the name) as the display text.
@@ -479,6 +516,12 @@ CUIModule_ContentFormCombobox::~CUIModule_ContentFormCombobox()
 
 }
 
+void CUIModule_ContentFormCombobox::setEnumBinding(PEnumDefinition pEnumDefinition, const std::string& sParameterReference)
+{
+	m_pEnumDefinition = pEnumDefinition;
+	m_sParameterReference = sParameterReference;
+}
+
 std::string CUIModule_ContentFormCombobox::getTypeString()
 {
 	return "combobox";
@@ -488,6 +531,9 @@ void CUIModule_ContentFormCombobox::populateClientVariables(CParameterHandler* p
 {
 	auto pGroup = registerClientVariableGroup(pClientVariableHandler);
 	pGroup->addNewStringParameter(AMC_API_KEY_UI_FORMDEFAULTVALUE, "combo value", m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+	// GetUIPropertyAsEnum validates the submitted key against the declaration of this parameter.
+	if (m_pEnumDefinition.get() != nullptr)
+		pGroup->addNewStringParameter(AMC_ENUM_UIPARAMETERREFERENCE, "bound enum parameter", m_sParameterReference);
 }
 
 void CUIModule_ContentFormCombobox::syncClientVariables(CParameterHandler* pClientVariableHandler)
@@ -521,9 +567,20 @@ void CUIModule_ContentFormCombobox::writeVariablesToJSON(CJSONWriter& writer, CJ
 			itemObject.addString("value", item.second);
 		else
 			itemObject.addInteger("value", (int64_t)std::atoll(item.second.c_str()));
+
+		// Deprecated options are only offered by the client while they are the current value.
+		if (m_pEnumDefinition.get() != nullptr) {
+			itemObject.addString("status", CEnumDefinition::statusToString(m_pEnumDefinition->getOptionStatus(item.second)));
+			itemObject.addString("note", m_pEnumDefinition->getOptionNote(item.second));
+		}
 		itemsArray.addObject(itemObject);
 	}
 	object.addArray("items", itemsArray);
+
+	if (m_pEnumDefinition.get() != nullptr) {
+		object.addString("enum", m_pEnumDefinition->getName());
+		object.addString("parameter", m_sParameterReference);
+	}
 }
 
 void CUIModule_ContentFormCombobox::registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore)
@@ -549,6 +606,16 @@ void CUIModule_ContentFormCombobox::registerFrontendAttributes(PUIFrontendDefini
 		CUIExpression valueExpr;
 		valueExpr.setFixedValue(item.second);
 		pItemStore->registerValue("value", m_bStringValue ? eUIFrontendDefinitionAttributeType::atString : eUIFrontendDefinitionAttributeType::atInteger, valueExpr);
+
+		if (m_pEnumDefinition.get() != nullptr) {
+			CUIExpression statusExpr;
+			statusExpr.setFixedValue(CEnumDefinition::statusToString(m_pEnumDefinition->getOptionStatus(item.second)));
+			pItemStore->registerValue("status", eUIFrontendDefinitionAttributeType::atString, statusExpr);
+
+			CUIExpression noteExpr;
+			noteExpr.setFixedValue(m_pEnumDefinition->getOptionNote(item.second));
+			pItemStore->registerValue("note", eUIFrontendDefinitionAttributeType::atString, noteExpr);
+		}
 	}
 }
 
@@ -1297,6 +1364,86 @@ void CUIModule_ContentFormFile::registerFrontendAttributes(PUIFrontendDefinition
 }
 
 
+PUIModule_ContentFormUUIDList CUIModule_ContentFormUUIDList::makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData)
+{
+	auto nameAttrib = xmlNode.attribute("name");
+	if (nameAttrib.empty())
+		throw ELibMCInterfaceException(LIBMC_ERROR_FORMENTITYNAMEMISSING);
+
+	CUIExpression caption(xmlNode, "caption");
+	CUIExpression value(xmlNode, "value");
+	std::string sOnChangeEvent = xmlNode.attribute("changeevent").as_string();
+
+	return std::make_shared<CUIModule_ContentFormUUIDList>(nameAttrib.as_string(), sFormPath, caption, value, sOnChangeEvent, pStateMachineData);
+}
+
+CUIModule_ContentFormUUIDList::CUIModule_ContentFormUUIDList(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData)
+	: CUIModule_ContentFormEntity(sName, sFormPath, Caption, pStateMachineData), m_ValueExpression(Value), m_sOnChangeEvent(sOnChangeEvent)
+{
+	m_ValueExpression.checkExpressionSyntax(m_pStateMachineData);
+
+	std::string sParameterName;
+	auto pGroup = resolveBoundParameter(m_ValueExpression, m_pStateMachineData, getElementPath(), m_sParameterReference, sParameterName);
+
+	m_pUUIDListDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
+	if (m_pUUIDListDefinition.get() == nullptr)
+		throw ELibMCCustomException(LIBMC_ERROR_PARAMETERISNOTAUUIDLIST, getElementPath() + ": " + m_sParameterReference);
+
+	if (!pGroup->getParameterConfigurationMapping(sParameterName, m_sConfigSchema, m_sConfigPath)) {
+		m_sConfigSchema.clear();
+		m_sConfigPath.clear();
+	}
+}
+
+CUIModule_ContentFormUUIDList::~CUIModule_ContentFormUUIDList()
+{
+}
+
+std::string CUIModule_ContentFormUUIDList::getTypeString()
+{
+	return "uuidlist";
+}
+
+void CUIModule_ContentFormUUIDList::populateClientVariables(CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = registerClientVariableGroup(pClientVariableHandler);
+	pGroup->addNewStringParameter(AMC_API_KEY_UI_FORMDEFAULTVALUE, "uuid list value", m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+	// GetUIPropertyAsUUIDList validates the submitted value against the declaration of this parameter.
+	pGroup->addNewStringParameter(AMC_UUIDLIST_UIPARAMETERREFERENCE, "bound uuid list parameter", m_sParameterReference);
+}
+
+void CUIModule_ContentFormUUIDList::syncClientVariables(CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = getClientVariableGroup(pClientVariableHandler);
+	if (m_ValueExpression.needsSync())
+		pGroup->setParameterValueByName(AMC_API_KEY_UI_FORMDEFAULTVALUE, m_ValueExpression.evaluateStringValue(m_pStateMachineData));
+}
+
+void CUIModule_ContentFormUUIDList::writeVariablesToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler)
+{
+	auto pGroup = getClientVariableGroup(pClientVariableHandler);
+
+	object.addString(AMC_API_KEY_UI_FORMDEFAULTVALUE, pGroup->getParameterValueByName(AMC_API_KEY_UI_FORMDEFAULTVALUE));
+	object.addRawJSON("uuidlist", m_pUUIDListDefinition->toJSON());
+	object.addString("parameter", m_sParameterReference);
+	object.addString("configschema", m_sConfigSchema);
+	object.addString("configpath", m_sConfigPath);
+	if (!m_sOnChangeEvent.empty())
+		object.addString(AMC_API_KEY_UI_FORMCHANGEEVENT, m_sOnChangeEvent);
+}
+
+void CUIModule_ContentFormUUIDList::registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore)
+{
+	CUIModule_ContentFormEntity::registerFrontendAttributes(pStore);
+
+	pStore->registerValue("value", eUIFrontendDefinitionAttributeType::atString, m_ValueExpression);
+
+	CUIExpression changeEventExpr;
+	changeEventExpr.setFixedValue(m_sOnChangeEvent);
+	pStore->registerValue("changeevent", eUIFrontendDefinitionAttributeType::atString, changeEventExpr);
+}
+
+
 // ── Shared XML parser ─────────────────────────────────────────────────────────
 
 void CUIModule_ContentForm::parseXmlFormNode(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData, std::function<void(PUIModule_ContentFormEntity)> addEntityFn)
@@ -1331,6 +1478,8 @@ void CUIModule_ContentForm::parseXmlFormNode(const pugi::xml_node& xmlNode, cons
 			pEntity = CUIModule_ContentFormScalarFunction::makeFromXML(formNode, sFormPath, pStateMachineData);
 		else if (sNodeName == "file")
 			pEntity = CUIModule_ContentFormFile::makeFromXML(formNode, sFormPath, pStateMachineData);
+		else if (sNodeName == "uuidlist")
+			pEntity = CUIModule_ContentFormUUIDList::makeFromXML(formNode, sFormPath, pStateMachineData);
 
 		if (pEntity != nullptr) {
 			pEntity->setDisabledExpression(CUIExpression(formNode, "disabled"));

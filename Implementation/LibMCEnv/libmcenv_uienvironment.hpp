@@ -95,6 +95,9 @@ private:
 	AMC::PUIEventFormValues m_pEventFormValues;
 
 	AMC::PParameterGroup getUIPropertyGroupForRead(const std::string& sElementPath, const std::string& sPropertyName);
+
+	// Resolves the state machine parameter a form field names in one of its client variables.
+	AMC::PParameterGroup findBoundParameterGroup(AMC::CParameterGroup* pPropertyGroup, const std::string& sReferenceName, std::string& sParameterName);
 	AMC::PParameterGroup getUIPropertyGroupForWrite(const std::string& sElementPath, const std::string& sPropertyName);
 
 protected:
@@ -163,6 +166,14 @@ public:
 	IScalarFunction* GetUIPropertyAsScalarFunction(const std::string& sElementPath, const std::string& sPropertyName) override;
 
 	IScalarFunction* CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer) override;
+
+	std::string GetUIPropertyAsEnum(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IUUIDList* GetUIPropertyAsUUIDList(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IUUIDList* CreateUUIDList() override;
+
+	IEnumeration* GetEnumeration(const std::string& sEnumerationName) override;
 
 	void SetUIProperty(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue) override;
 

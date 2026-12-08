@@ -59,6 +59,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_unittests_mesh.hpp"
 #include "amc_unittests_parameters.hpp"
 #include "amc_unittests_scalarfunctions.hpp"
+#include "amc_unittests_enumsuuidlists.hpp"
 #include "amc_unittests_telemetry.hpp"
 #include "amc_unittests_sessionvariables.hpp"
 #include "amc_unittests_uiformula.hpp"
@@ -122,6 +123,7 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerTestGroup(std::make_shared <CUnitTestGroup_Mesh>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_Parameters>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_ScalarFunctions>());
+	registerTestGroup(std::make_shared <CUnitTestGroup_EnumsAndUUIDLists>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_Telemetry>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_SessionVariables>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_UIFormula>());

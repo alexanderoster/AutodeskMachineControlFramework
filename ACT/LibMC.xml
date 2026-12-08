@@ -804,6 +804,15 @@
 		<error name="MACHINECONFIGURATIONASSETNOTFOUND" code="779" description="Machine configuration asset not found." />
 		<error name="MACHINECONFIGURATIONASSETMISMATCH" code="780" description="Machine configuration asset does not match its declaration." />
 		<error name="INVALIDMACHINECONFIGURATIONASSETUPLOAD" code="781" description="Invalid machine configuration asset upload." />
+		<error name="INVALIDENUMERATIONDEFINITION" code="782" description="Invalid enumeration declaration." />
+		<error name="ENUMERATIONNOTFOUND" code="783" description="Enumeration not found." />
+		<error name="INVALIDENUMVALUE" code="784" description="Value is not an option of the enumeration." />
+		<error name="ENUMOPTIONRETIRED" code="785" description="Enumeration option is retired and cannot be selected." />
+		<error name="PARAMETERISNOTANENUM" code="786" description="Parameter is not an enum parameter." />
+		<error name="ENUMOPTIONREMOVED" code="787" description="A known enumeration option was removed from the configuration. Retire it with replacedby instead." />
+		<error name="INVALIDUUIDLIST" code="788" description="Invalid UUID list value." />
+		<error name="INVALIDUUIDLISTDEFINITION" code="789" description="Invalid UUID list parameter declaration." />
+		<error name="PARAMETERISNOTAUUIDLIST" code="790" description="Parameter is not a UUID list parameter." />
 				
 		
 		

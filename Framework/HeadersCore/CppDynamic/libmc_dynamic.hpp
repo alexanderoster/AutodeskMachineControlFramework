@@ -873,6 +873,15 @@ public:
 			case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "MACHINECONFIGURATIONASSETNOTFOUND";
 			case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "MACHINECONFIGURATIONASSETMISMATCH";
 			case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "INVALIDMACHINECONFIGURATIONASSETUPLOAD";
+			case LIBMC_ERROR_INVALIDENUMERATIONDEFINITION: return "INVALIDENUMERATIONDEFINITION";
+			case LIBMC_ERROR_ENUMERATIONNOTFOUND: return "ENUMERATIONNOTFOUND";
+			case LIBMC_ERROR_INVALIDENUMVALUE: return "INVALIDENUMVALUE";
+			case LIBMC_ERROR_ENUMOPTIONRETIRED: return "ENUMOPTIONRETIRED";
+			case LIBMC_ERROR_PARAMETERISNOTANENUM: return "PARAMETERISNOTANENUM";
+			case LIBMC_ERROR_ENUMOPTIONREMOVED: return "ENUMOPTIONREMOVED";
+			case LIBMC_ERROR_INVALIDUUIDLIST: return "INVALIDUUIDLIST";
+			case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "INVALIDUUIDLISTDEFINITION";
+			case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "PARAMETERISNOTAUUIDLIST";
 		}
 		return "UNKNOWN";
 	}
@@ -1580,6 +1589,15 @@ public:
 			case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
 			case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its declaration.";
 			case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "Invalid machine configuration asset upload.";
+			case LIBMC_ERROR_INVALIDENUMERATIONDEFINITION: return "Invalid enumeration declaration.";
+			case LIBMC_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+			case LIBMC_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+			case LIBMC_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+			case LIBMC_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+			case LIBMC_ERROR_ENUMOPTIONREMOVED: return "A known enumeration option was removed from the configuration. Retire it with replacedby instead.";
+			case LIBMC_ERROR_INVALIDUUIDLIST: return "Invalid UUID list value.";
+			case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "Invalid UUID list parameter declaration.";
+			case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
 		}
 		return "unknown error";
 	}

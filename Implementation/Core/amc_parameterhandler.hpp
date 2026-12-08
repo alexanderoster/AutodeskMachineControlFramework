@@ -84,7 +84,7 @@ namespace AMC {
 
 		PParameterHandler duplicate();
 
-		void loadPersistentParameters(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp);
+		void loadPersistentParameters(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp, std::vector<std::string>* pWarnings = nullptr);
 
 	};
 

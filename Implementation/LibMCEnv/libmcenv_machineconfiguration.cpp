@@ -41,6 +41,8 @@ Abstract: This is a stub class definition of CMachineConfiguration
 #include "libmcenv_machineconfigurationasset.hpp"
 #include "libmcenv_machineconfigurationleaf.hpp"
 #include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_enumeration.hpp"
+#include "libmcenv_uuidlist.hpp"
 #include "amc_parametergroup.hpp"
 #include "common_utils.hpp"
 
@@ -215,6 +217,15 @@ bool CMachineConfiguration::GetBoolParameterDef(const std::string & sPath, const
 
 void CMachineConfiguration::SetStringParameter(const std::string & sPath, const std::string & sValue)
 {
+    AMC::PEnumDefinition pEnumDefinition;
+    AMC::PUUIDListDefinition pUUIDListDefinition;
+    findMappedListDefinitions(sPath, pEnumDefinition, pUUIDListDefinition);
+    if (pEnumDefinition.get() != nullptr) {
+        CEnumeration::translateEnumErrors([&]() {
+            pEnumDefinition->checkSelectableValue(sValue);
+        });
+    }
+
     auto pLeaf = resolvePathNode(sPath, true);
     CXMLDocumentNode leaf(m_pXMLDocument, pLeaf);
     if (leaf.HasAttribute(m_sDefaultNamespace, MACHINECONFIGURATION_VALUEATTRIBUTE))
@@ -271,6 +282,72 @@ void CMachineConfiguration::findMappedDefinitions(const std::string& sPath, AMC:
         pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
         pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
     }
+}
+
+void CMachineConfiguration::findMappedListDefinitions(const std::string& sPath, AMC::PEnumDefinition& pEnumDefinition, AMC::PUUIDListDefinition& pUUIDListDefinition)
+{
+    pEnumDefinition = nullptr;
+    pUUIDListDefinition = nullptr;
+
+    if ((m_pStateMachineData.get() == nullptr) || (m_pDataType.get() == nullptr))
+        return;
+
+    AMC::PParameterGroup pGroup;
+    std::string sParameterName;
+    if (m_pStateMachineData->findConfigurationMappedParameter(m_pDataType->GetSchemaType(), sPath, pGroup, sParameterName)) {
+        pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
+        pUUIDListDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
+    }
+}
+
+AMC::PUUIDList CMachineConfiguration::readUUIDList(const std::string& sPath, AMC::PUUIDListDefinition pUUIDListDefinition)
+{
+    auto pLeaf = resolvePathNode(sPath, false);
+    if (pLeaf.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "configuration UUID list not found: " + sPath);
+
+    auto items = CMachineConfigurationLeaf::readUUIDListItems(m_pXMLDocument.get(), pLeaf.get(), sPath);
+
+    AMC::PUUIDList pUUIDList;
+    CUUIDList::translateUUIDListErrors([&]() {
+        pUUIDList = std::make_shared<AMC::CUUIDList>(items, pUUIDListDefinition.get());
+    });
+    return pUUIDList;
+}
+
+bool CMachineConfiguration::HasUUIDList(const std::string & sPath)
+{
+    auto pLeaf = resolvePathNode(sPath, false);
+    if (pLeaf.get() == nullptr)
+        return false;
+
+    return CMachineConfigurationLeaf::isUUIDListLeaf(m_pXMLDocument.get(), pLeaf.get());
+}
+
+IUUIDList * CMachineConfiguration::GetUUIDList(const std::string & sPath)
+{
+    AMC::PEnumDefinition pEnumDefinition;
+    AMC::PUUIDListDefinition pUUIDListDefinition;
+    findMappedListDefinitions(sPath, pEnumDefinition, pUUIDListDefinition);
+
+    return new CUUIDList(readUUIDList(sPath, pUUIDListDefinition));
+}
+
+void CMachineConfiguration::SetUUIDList(const std::string & sPath, IUUIDList* pUUIDListInstance)
+{
+    auto pUUIDListObject = dynamic_cast<CUUIDList*>(pUUIDListInstance);
+    if (pUUIDListObject == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+    AMC::PEnumDefinition pEnumDefinition;
+    AMC::PUUIDListDefinition pUUIDListDefinition;
+    findMappedListDefinitions(sPath, pEnumDefinition, pUUIDListDefinition);
+
+    auto pUUIDList = pUUIDListObject->makeUUIDList(pUUIDListDefinition.get());
+
+    auto pLeaf = resolvePathNode(sPath, true);
+    CMachineConfigurationLeaf::writeUUIDList(m_pXMLDocument.get(), pLeaf.get(), pUUIDList->getItems());
+    m_bDirty = true;
 }
 
 bool CMachineConfiguration::hasLeafNode(const std::string& sPath)

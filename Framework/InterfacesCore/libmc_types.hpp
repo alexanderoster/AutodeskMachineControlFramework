@@ -795,6 +795,15 @@ typedef void * LibMC_pvoid;
 #define LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND 779 /** Machine configuration asset not found. */
 #define LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH 780 /** Machine configuration asset does not match its declaration. */
 #define LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD 781 /** Invalid machine configuration asset upload. */
+#define LIBMC_ERROR_INVALIDENUMERATIONDEFINITION 782 /** Invalid enumeration declaration. */
+#define LIBMC_ERROR_ENUMERATIONNOTFOUND 783 /** Enumeration not found. */
+#define LIBMC_ERROR_INVALIDENUMVALUE 784 /** Value is not an option of the enumeration. */
+#define LIBMC_ERROR_ENUMOPTIONRETIRED 785 /** Enumeration option is retired and cannot be selected. */
+#define LIBMC_ERROR_PARAMETERISNOTANENUM 786 /** Parameter is not an enum parameter. */
+#define LIBMC_ERROR_ENUMOPTIONREMOVED 787 /** A known enumeration option was removed from the configuration. Retire it with replacedby instead. */
+#define LIBMC_ERROR_INVALIDUUIDLIST 788 /** Invalid UUID list value. */
+#define LIBMC_ERROR_INVALIDUUIDLISTDEFINITION 789 /** Invalid UUID list parameter declaration. */
+#define LIBMC_ERROR_PARAMETERISNOTAUUIDLIST 790 /** Parameter is not a UUID list parameter. */
 
 /*************************************************************************************************************************
  Error strings for LibMC
@@ -1502,6 +1511,15 @@ inline const char * LIBMC_GETERRORSTRING (LibMCResult nErrorCode) {
     case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
     case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its declaration.";
     case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "Invalid machine configuration asset upload.";
+    case LIBMC_ERROR_INVALIDENUMERATIONDEFINITION: return "Invalid enumeration declaration.";
+    case LIBMC_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+    case LIBMC_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+    case LIBMC_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+    case LIBMC_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+    case LIBMC_ERROR_ENUMOPTIONREMOVED: return "A known enumeration option was removed from the configuration. Retire it with replacedby instead.";
+    case LIBMC_ERROR_INVALIDUUIDLIST: return "Invalid UUID list value.";
+    case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "Invalid UUID list parameter declaration.";
+    case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
     default: return "unknown error";
   }
 }

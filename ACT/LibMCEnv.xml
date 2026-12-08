@@ -349,6 +349,15 @@
 		<error name="MACHINECONFIGURATIONASSETNOTSET" code="10309" description="Machine configuration asset parameter has no asset assigned." />
 		<error name="PARAMETERISNOTASCALARFUNCTION" code="10310" description="Parameter is not a scalar function parameter." />
 		<error name="PARAMETERISNOTANASSET" code="10311" description="Parameter is not an asset parameter." />
+		<error name="INVALIDENUMVALUE" code="10312" description="Value is not an option of the enumeration." />
+		<error name="ENUMOPTIONRETIRED" code="10313" description="Enumeration option is retired and cannot be selected." />
+		<error name="ENUMERATIONNOTFOUND" code="10314" description="Enumeration not found." />
+		<error name="PARAMETERISNOTANENUM" code="10315" description="Parameter is not an enum parameter." />
+		<error name="ENUMOPTIONDEPRECATED" code="10316" description="Enumeration option is deprecated and can only be kept, not newly chosen." />
+		<error name="INVALIDENUMOPTIONINDEX" code="10317" description="Invalid enumeration option index." />
+		<error name="INVALIDUUIDLIST" code="10318" description="Invalid UUID list." />
+		<error name="PARAMETERISNOTAUUIDLIST" code="10319" description="Parameter is not a UUID list parameter." />
+		<error name="INVALIDUUIDLISTINDEX" code="10320" description="Invalid UUID list index." />
 		
 	</errors>
 
@@ -390,7 +399,15 @@
 		<option name="Bool" value="5"/>
 		<option name="ScalarFunction" value="6"/>
 		<option name="Asset" value="7"/>
+		<option name="Enum" value="8"/>
+		<option name="UUIDList" value="9"/>
 	</enum>	
+
+	<enum name="EnumerationOptionStatus">
+		<option name="Active" value="0"/>
+		<option name="Deprecated" value="1"/>
+		<option name="Retired" value="2"/>
+	</enum>
 
 	<enum name="ScalarFunctionMonotonicity">
 		<option name="None" value="0"/>
@@ -5317,6 +5334,83 @@
 
 	</class>
 
+	<class name="Enumeration" parent="Base" description="Read-only view of an enumeration declared in the enumerations section of the configuration.">
+
+		<method name="GetName" description="Returns the name of the enumeration.">
+			<param name="Name" type="string" pass="return" description="Name of the enumeration." />
+		</method>
+
+		<method name="GetDescription" description="Returns the description of the enumeration.">
+			<param name="Description" type="string" pass="return" description="Description of the enumeration." />
+		</method>
+
+		<method name="GetOptionCount" description="Returns the number of options, including deprecated and retired ones.">
+			<param name="OptionCount" type="uint32" pass="return" description="Number of options." />
+		</method>
+
+		<method name="GetOption" description="Returns an option in declaration order.">
+			<param name="Index" type="uint32" pass="in" description="Index of the option, 0-based. Fails with INVALIDENUMOPTIONINDEX if out of range." />
+			<param name="Value" type="string" pass="out" description="Key of the option." />
+			<param name="Caption" type="string" pass="out" description="Display text of the option." />
+			<param name="Status" type="enum" class="EnumerationOptionStatus" pass="out" description="Status of the option." />
+		</method>
+
+		<method name="HasOption" description="Returns if a key is an option of the enumeration, in any status.">
+			<param name="Value" type="string" pass="in" description="Key of the option." />
+			<param name="OptionExists" type="bool" pass="return" description="True if the key is an option." />
+		</method>
+
+		<method name="GetOptionStatus" description="Returns the status of an option. Fails with INVALIDENUMVALUE if the key is not an option.">
+			<param name="Value" type="string" pass="in" description="Key of the option." />
+			<param name="Status" type="enum" class="EnumerationOptionStatus" pass="return" description="Status of the option." />
+		</method>
+
+		<method name="GetOptionCaption" description="Returns the display text of an option. Fails with INVALIDENUMVALUE if the key is not an option.">
+			<param name="Value" type="string" pass="in" description="Key of the option." />
+			<param name="Caption" type="string" pass="return" description="Display text of the option." />
+		</method>
+
+		<method name="ResolveValue" description="Maps a retired key to its replacement, following replacedby chains. Active and deprecated keys are returned unchanged. Fails with INVALIDENUMVALUE if the key is not an option.">
+			<param name="Value" type="string" pass="in" description="Key of the option." />
+			<param name="ResolvedValue" type="string" pass="return" description="Active or deprecated key." />
+		</method>
+
+	</class>
+
+	<class name="UUIDList" parent="Base" description="List of distinct, non-nil UUIDs in canonical form. The declaration of a parameter is applied when the list is set.">
+
+		<method name="GetCount" description="Returns the number of UUIDs.">
+			<param name="Count" type="uint32" pass="return" description="Number of UUIDs." />
+		</method>
+
+		<method name="GetUUID" description="Returns a UUID of the list.">
+			<param name="Index" type="uint32" pass="in" description="Index of the UUID, 0-based. Fails with INVALIDUUIDLISTINDEX if out of range." />
+			<param name="UUID" type="string" pass="return" description="UUID in canonical form." />
+		</method>
+
+		<method name="Contains" description="Returns if the list contains a UUID.">
+			<param name="UUID" type="string" pass="in" description="UUID to look for." />
+			<param name="ContainsUUID" type="bool" pass="return" description="True if the UUID is in the list." />
+		</method>
+
+		<method name="Add" description="Appends a UUID. Fails with INVALIDUUIDLIST if the UUID is invalid, nil, already in the list, or the list is full.">
+			<param name="UUID" type="string" pass="in" description="UUID to add." />
+		</method>
+
+		<method name="Remove" description="Removes a UUID. Does nothing if the UUID is not in the list.">
+			<param name="UUID" type="string" pass="in" description="UUID to remove." />
+			<param name="WasRemoved" type="bool" pass="return" description="True if the UUID was in the list." />
+		</method>
+
+		<method name="Clear" description="Removes all UUIDs.">
+		</method>
+
+		<method name="ToJSON" description="Returns the list as JSON array of UUID strings.">
+			<param name="JSON" type="string" pass="return" description="JSON array." />
+		</method>
+
+	</class>
+
 	<class name="MachineConfigurationAsset" parent="Base" description="Immutable binary file referenced by machine configuration versions, for example a scanner correction file.">
 
 		<method name="GetUUID" description="Returns the UUID of the asset.">
@@ -5621,6 +5715,21 @@
 		<method name="SetAsset" description="References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.">
 			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
 			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+		</method>
+
+		<method name="HasUUIDList" description="Returns if a UUID list is stored at the given path. An empty list counts as stored.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="Exists" type="bool" pass="return" description="True if the path exists and holds no value attribute." />
+		</method>
+
+		<method name="GetUUIDList" description="Reads the UUID list at the given path. If the path is mapped to a UUID list parameter, the list is validated against its declaration.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="return" description="UUID list." />
+		</method>
+
+		<method name="SetUUIDList" description="Writes a UUID list at the given path. If the path is mapped to a UUID list parameter, the list MUST satisfy its declaration. Change is held in memory until committed.">
+			<param name="Path" type="string" pass="in" description="Slash-separated element path beneath the root." />
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="in" description="UUID list to store." />
 		</method>
 
 		<!-- PERSISTENCE -->
@@ -6775,6 +6884,53 @@
 			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Scalar function instance" />
 		</method>
 
+		<method name="GetEnumParameter" description="returns the key of an enum parameter. The key is never a retired one. Fails with PARAMETERISNOTANENUM if the parameter is not of type enum.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="Value" type="string" pass="return" description="Key of the current option." />
+		</method>
+
+		<method name="SetEnumParameter" description="sets an enum parameter. Fails with INVALIDENUMVALUE for unknown keys and with ENUMOPTIONRETIRED for retired keys. Deprecated keys are accepted, with one log warning per parameter.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="Value" type="string" pass="in" description="Key of the option." />
+		</method>
+
+		<method name="EnumParameterIs" description="returns if an enum parameter has a given key. Fails with INVALIDENUMVALUE if the key is not an option and with ENUMOPTIONRETIRED if it is retired, so that misspelled or outdated keys are found.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="Value" type="string" pass="in" description="Key of the option." />
+			<param name="IsValue" type="bool" pass="return" description="True if the parameter has this key." />
+		</method>
+
+		<method name="GetEnumeration" description="returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.">
+			<param name="EnumerationName" type="string" pass="in" description="Name of the enumeration." />
+			<param name="EnumerationInstance" type="class" class="Enumeration" pass="return" description="Enumeration declaration" />
+		</method>
+
+		<method name="GetUUIDListParameter" description="returns the value of a UUID list parameter. Fails with PARAMETERISNOTAUUIDLIST if the parameter is not of type uuidlist.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="return" description="UUID list" />
+		</method>
+
+		<method name="SetUUIDListParameter" description="sets a UUID list parameter. The list MUST satisfy the declaration of the parameter. Unordered lists are stored sorted.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="in" description="UUID list" />
+		</method>
+
+		<method name="UUIDListParameterContains" description="returns if a UUID list parameter contains a UUID, without creating a list object.">
+			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
+			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
+			<param name="UUID" type="string" pass="in" description="UUID to look for." />
+			<param name="ContainsUUID" type="bool" pass="return" description="True if the UUID is in the list." />
+		</method>
+
+		<method name="CreateUUIDList" description="creates an empty UUID list.">
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="return" description="UUID list" />
+		</method>
+
 		<method name="GetDoubleParameter" description="returns a double parameter">
 			<param name="ParameterGroup" type="string" pass="in" description="Parameter Group" />
 			<param name="ParameterName" type="string" pass="in" description="Parameter Name" />
@@ -7366,6 +7522,27 @@
 			<param name="XValues" type="basicarray" class="double" pass="in" description="X values. MUST be strictly increasing and MUST NOT be empty." />
 			<param name="YValues" type="basicarray" class="double" pass="in" description="Y values. MUST have the same cardinality as XValues." />
 			<param name="ScalarFunctionInstance" type="class" class="ScalarFunction" pass="return" description="Scalar function instance" />
+		</method>
+
+		<method name="GetUIPropertyAsEnum" description="returns the key posted by a combobox that is bound to an enum parameter. Fails for unknown and retired keys, and with ENUMOPTIONDEPRECATED if a deprecated key was newly chosen instead of kept.">
+			<param name="ElementPath" type="string" pass="in" description="Path of UI Element. Fails if element does not exist." />
+			<param name="PropertyName" type="string" pass="in" description="Property name. Fails if property does not exist." />
+			<param name="Value" type="string" pass="return" description="Key of the chosen option." />
+		</method>
+
+		<method name="GetUIPropertyAsUUIDList" description="returns the value of a UUID list form field, validated against the UUID list parameter the field is bound to.">
+			<param name="ElementPath" type="string" pass="in" description="Path of UI Element. Fails if element does not exist." />
+			<param name="PropertyName" type="string" pass="in" description="Property name. Fails if property does not exist." />
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="return" description="Posted UUID list." />
+		</method>
+
+		<method name="CreateUUIDList" description="creates an empty UUID list.">
+			<param name="UUIDListInstance" type="class" class="UUIDList" pass="return" description="UUID list" />
+		</method>
+
+		<method name="GetEnumeration" description="returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.">
+			<param name="EnumerationName" type="string" pass="in" description="Name of the enumeration." />
+			<param name="EnumerationInstance" type="class" class="Enumeration" pass="return" description="Enumeration declaration" />
 		</method>
 
 		<method name="GetUIPropertyAsDouble" description="returns a double variable of a UI element on the client">

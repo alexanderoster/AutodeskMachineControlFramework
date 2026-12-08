@@ -68,6 +68,8 @@ private:
 
 	std::string m_sPreviousStateName;
 
+	AMC::PParameterGroup findParameterGroupOfType(const std::string& sParameterGroup, const std::string& sParameterName, AMC::eParameterDataType eDataType);
+
 protected:
 
 
@@ -242,6 +244,22 @@ public:
 	IMachineConfigurationAsset* GetAssetParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
 
 	IScalarFunction* CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer) override;
+
+	std::string GetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	void SetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue) override;
+
+	bool EnumParameterIs(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue) override;
+
+	IEnumeration* GetEnumeration(const std::string& sEnumerationName) override;
+
+	IUUIDList* GetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	void SetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName, IUUIDList* pUUIDListInstance) override;
+
+	bool UUIDListParameterContains(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sUUID) override;
+
+	IUUIDList* CreateUUIDList() override;
 
 	IDiscreteFieldData2D* CreateDiscreteField2D(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv_double dOriginX, const LibMCEnv_double dOriginY, const LibMCEnv_double dDefaultValue) override;	
 

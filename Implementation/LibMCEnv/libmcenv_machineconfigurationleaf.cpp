@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_interfaceexception.hpp"
 
 #include "amc_xmldocumentattribute.hpp"
+#include "amc_uuidlist.hpp"
 #include "common_utils.hpp"
 
 #include <cmath>
@@ -48,6 +49,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define MACHINECONFIGURATIONLEAF_FILENAME "filename"
 #define MACHINECONFIGURATIONLEAF_SIZE "size"
 #define MACHINECONFIGURATIONLEAF_MIMETYPE "mimetype"
+#define MACHINECONFIGURATIONLEAF_ITEM "Item"
+#define MACHINECONFIGURATIONLEAF_UUID "uuid"
 
 namespace LibMCEnv {
 namespace Impl {
@@ -267,6 +270,51 @@ namespace Impl {
 		auto leaves = collectAssetLeaves(pDocument.get());
 		validateAssetLeaves(pDataType, leaves);
 		return leaves;
+	}
+
+	bool CMachineConfigurationLeaf::isUUIDListLeaf(AMC::CXMLDocumentInstance* pDocument, AMC::CXMLDocumentNodeInstance* pNode)
+	{
+		if ((pDocument == nullptr) || (pNode == nullptr))
+			return false;
+
+		auto pNameSpace = pDocument->GetDefaultNamespace();
+		return !pNode->HasAttribute(pNameSpace.get(), MACHINECONFIGURATIONLEAF_VALUE);
+	}
+
+	std::vector<std::string> CMachineConfigurationLeaf::readUUIDListItems(AMC::CXMLDocumentInstance* pDocument, AMC::CXMLDocumentNodeInstance* pNode, const std::string& sPath)
+	{
+		if ((pDocument == nullptr) || (pNode == nullptr))
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "UUID list not found: " + sPath);
+
+		auto pNameSpace = pDocument->GetDefaultNamespace();
+		std::vector<std::string> items;
+
+		for (auto pChild : pNode->getChildren()) {
+			if ((pChild->GetNameSpace().get() != pNameSpace.get()) || (pChild->GetName() != MACHINECONFIGURATIONLEAF_ITEM))
+				continue;
+
+			if (items.size() >= AMC_UUIDLIST_MAXITEMS)
+				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDUUIDLIST, sPath + ": too many items");
+
+			items.push_back(getLeafAttribute(pDocument, pChild.get(), MACHINECONFIGURATIONLEAF_UUID));
+		}
+
+		return items;
+	}
+
+	void CMachineConfigurationLeaf::writeUUIDList(AMC::CXMLDocumentInstance* pDocument, AMC::CXMLDocumentNodeInstance* pNode, const std::vector<std::string>& items)
+	{
+		if ((pDocument == nullptr) || (pNode == nullptr))
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+		auto pNameSpace = pDocument->GetDefaultNamespace();
+		pNode->RemoveChildrenWithName(pNameSpace.get(), MACHINECONFIGURATIONLEAF_ITEM);
+		removeLeafAttribute(pDocument, pNode, MACHINECONFIGURATIONLEAF_VALUE);
+
+		for (auto& sItem : items) {
+			auto pItemNode = pNode->AddChild(pNameSpace, MACHINECONFIGURATIONLEAF_ITEM);
+			pItemNode->AddAttribute(pNameSpace, MACHINECONFIGURATIONLEAF_UUID, sItem);
+		}
 	}
 
 } // namespace Impl

@@ -47,7 +47,9 @@ namespace AMC {
 		Double = 4,
 		Bool = 5,
 		ScalarFunction = 6,
-		Asset = 7
+		Asset = 7,
+		Enum = 8,
+		UUIDList = 9
 	};
 
 }

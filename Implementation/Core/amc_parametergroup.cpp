@@ -701,6 +701,64 @@ namespace AMC {
 		return iIter->second->getAssetDefinition();
 	}
 
+	void CParameterGroup::addNewEnumParameter(const std::string& sName, const std::string& sDescription, PEnumDefinition pEnumDefinition, const std::string& sDefaultValue)
+	{
+		LibMCAssertNotNull(pEnumDefinition.get());
+		pEnumDefinition->checkDefaultValue(sDefaultValue);
+
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+
+		std::string sParameterPath = getLocalParameterPath(sName);
+
+		uint32_t nVariableID = 0;
+		if (m_pStateJournal != nullptr)
+			nVariableID = m_pStateJournal->registerStringValue(sParameterPath, sDefaultValue);
+
+		auto pParameter = std::make_shared<CParameter_Valued>(sName, sDescription, sDefaultValue, eParameterDataType::Enum, m_pStateJournal, nVariableID, sParameterPath);
+		pParameter->setEnumDefinition(pEnumDefinition);
+		addParameterInternal(pParameter);
+	}
+
+	void CParameterGroup::addNewUUIDListParameter(const std::string& sName, const std::string& sDescription, PUUIDListDefinition pUUIDListDefinition)
+	{
+		LibMCAssertNotNull(pUUIDListDefinition.get());
+		std::string sDefaultValue = pUUIDListDefinition->getDefaultJSON();
+
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+
+		std::string sParameterPath = getLocalParameterPath(sName);
+
+		uint32_t nVariableID = 0;
+		if (m_pStateJournal != nullptr)
+			nVariableID = m_pStateJournal->registerStringValue(sParameterPath, sDefaultValue);
+
+		auto pParameter = std::make_shared<CParameter_Valued>(sName, sDescription, sDefaultValue, eParameterDataType::UUIDList, m_pStateJournal, nVariableID, sParameterPath);
+		pParameter->setUUIDListDefinition(pUUIDListDefinition);
+		addParameterInternal(pParameter);
+	}
+
+	PEnumDefinition CParameterGroup::getEnumDefinitionByName(const std::string& sName)
+	{
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+		auto iIter = m_Parameters.find(sName);
+
+		if (iIter == m_Parameters.end())
+			throw ELibMCCustomException(LIBMC_ERROR_PARAMETERNOTFOUND, m_sName + "/" + sName);
+
+		return iIter->second->getEnumDefinition();
+	}
+
+	PUUIDListDefinition CParameterGroup::getUUIDListDefinitionByName(const std::string& sName)
+	{
+		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
+		auto iIter = m_Parameters.find(sName);
+
+		if (iIter == m_Parameters.end())
+			throw ELibMCCustomException(LIBMC_ERROR_PARAMETERNOTFOUND, m_sName + "/" + sName);
+
+		return iIter->second->getUUIDListDefinition();
+	}
+
 	void CParameterGroup::addNewDerivedParameter(const std::string& sName, AMC::PParameterGroup pParameterGroup, const std::string& sSourceParameterName)
 	{
 		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
@@ -767,14 +825,14 @@ namespace AMC {
 
 	}
 
-	void CParameterGroup::updateParameterPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp)
+	void CParameterGroup::updateParameterPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp, std::vector<std::string>* pWarnings)
 	{
 		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
 		for (auto pParameter : m_ParameterList) {
 			auto pValuedParameter = std::dynamic_pointer_cast<CParameter_Valued> (pParameter);
 			if (pValuedParameter.get() != nullptr) {
 				uint64_t nChangeCounter = pValuedParameter->getChangeCounter();
-				pValuedParameter->setPersistencyHandler (pPersistencyHandler, nAbsoluteTimeStamp);
+				pValuedParameter->setPersistencyHandler (pPersistencyHandler, nAbsoluteTimeStamp, pWarnings);
 				notifyFrontendIfChanged(pValuedParameter.get(), nChangeCounter);
 			}
 		}

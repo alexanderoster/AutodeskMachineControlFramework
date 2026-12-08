@@ -114,6 +114,11 @@ private:
 	void loadParameterGroup (const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup);
 	static AMC::PScalarFunctionDefinition readScalarFunctionDefinition(const pugi::xml_node& parameterNode, const std::string& sContext);
 	static AMC::PAssetDefinition readAssetDefinition(const pugi::xml_node& parameterNode, const std::string& sContext);
+	static AMC::PUUIDListDefinition readUUIDListDefinition(const pugi::xml_node& parameterNode, const std::string& sContext);
+	static AMC::PEnumDefinition readEnumDefinition(const pugi::xml_node& enumNode);
+	void loadEnumerations(const pugi::xml_node& xmlNode);
+	// Fails if an option that this machine has seen before was removed from config.xml.
+	void checkEnumerationRegistry();
 	void loadParameterGroupDerives (const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup, const std::string & sStateMachineInstance);
 	void loadDriverParameterGroup (const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup);
 	void loadAccessControl(const pugi::xml_node& xmlNode);

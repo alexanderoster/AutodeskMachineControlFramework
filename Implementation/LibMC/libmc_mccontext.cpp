@@ -226,6 +226,13 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
 
         }
 
+        auto enumerationsNode = mainNode.child("enumerations");
+        if (!enumerationsNode.empty()) {
+            m_pSystemState->logger()->logMessage("Reading enumerations", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
+            loadEnumerations(enumerationsNode);
+            checkEnumerationRegistry();
+        }
+
         auto sCoreResourcePath = m_pSystemState->getLibraryResourcePath("core");
         m_pSystemState->logger()->logMessage("Loading core resources from " + sCoreResourcePath + "...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
         auto pResourcePackageStream = std::make_shared<AMCCommon::CImportStream_Native>(sCoreResourcePath);
@@ -277,8 +284,11 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
         // Load persistent parameters
         auto pDataModel = m_pSystemState->getDataModelInstance();
         auto pPersistencyHandler = pDataModel->CreatePersistencyHandler();
+        std::vector<std::string> persistencyWarnings;
         for (auto pStateMachineInstance : m_InstanceList)
-            pStateMachineInstance->getParameterHandler()->loadPersistentParameters(pPersistencyHandler, m_pSystemState->getAbsoluteTimeStamp ());
+            pStateMachineInstance->getParameterHandler()->loadPersistentParameters(pPersistencyHandler, m_pSystemState->getAbsoluteTimeStamp (), &persistencyWarnings);
+        for (auto& sWarning : persistencyWarnings)
+            m_pSystemState->logger()->logMessage("Persistent parameter: " + sWarning, LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
 
         // Load User Interface
         auto userInterfaceNode = mainNode.child("userinterface");
@@ -335,6 +345,8 @@ void CMCContext::SetParameterOverride(const std::string& sParameterPath, const s
     case AMC::eParameterDataType::UUID:
     case AMC::eParameterDataType::ScalarFunction:
     case AMC::eParameterDataType::Asset:
+    case AMC::eParameterDataType::Enum:
+    case AMC::eParameterDataType::UUIDList:
         pParameterGroup->setParameterValueByName(sParameterName, sParameterValue);
         break;
     case AMC::eParameterDataType::Integer:
@@ -1142,6 +1154,105 @@ AMC::PAssetDefinition CMCContext::readAssetDefinition(const pugi::xml_node& para
     return std::make_shared<AMC::CAssetDefinition>(assetClassAttrib.as_string(), parameterNode.attribute("accept").as_string(), nMaxSize, sDefaultResource);
 }
 
+AMC::PUUIDListDefinition CMCContext::readUUIDListDefinition(const pugi::xml_node& parameterNode, const std::string& sContext)
+{
+    try {
+        auto minItemsAttrib = parameterNode.attribute("minitems");
+        auto maxItemsAttrib = parameterNode.attribute("maxitems");
+        int64_t nMinItems = minItemsAttrib.empty() ? 0 : minItemsAttrib.as_llong(-1);
+        int64_t nMaxItems = maxItemsAttrib.empty() ? AMC_UUIDLIST_DEFAULTMAXITEMS : maxItemsAttrib.as_llong(0);
+        if ((nMinItems < 0) || (nMinItems > AMC_UUIDLIST_MAXITEMS) || (nMaxItems < 1) || (nMaxItems > AMC_UUIDLIST_MAXITEMS))
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, sContext + ": minitems and maxitems must be between 0 and " + std::to_string(AMC_UUIDLIST_MAXITEMS));
+
+        auto pDefinition = std::make_shared<AMC::CUUIDListDefinition>(parameterNode.attribute("ordered").as_bool(false), (uint32_t)nMinItems, (uint32_t)nMaxItems);
+        for (pugi::xml_node itemNode : parameterNode.children("item"))
+            pDefinition->addDefaultItem(itemNode.attribute("uuid").as_string());
+
+        // Validates the default items against the declaration.
+        pDefinition->getDefaultJSON();
+
+        return pDefinition;
+    }
+    catch (ELibMCCustomException& E) {
+        if (E.getErrorCode() == LIBMC_ERROR_INVALIDUUIDLISTDEFINITION)
+            throw;
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, sContext + ": " + E.what());
+    }
+}
+
+AMC::PEnumDefinition CMCContext::readEnumDefinition(const pugi::xml_node& enumNode)
+{
+    std::string sName = enumNode.attribute("name").as_string();
+    try {
+        auto pDefinition = std::make_shared<AMC::CEnumDefinition>(sName, enumNode.attribute("description").as_string());
+
+        for (pugi::xml_node optionNode : enumNode.children("option")) {
+            if (!optionNode.attribute("code").empty())
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, "options have no code attribute");
+
+            pDefinition->addOption(optionNode.attribute("value").as_string(), optionNode.attribute("caption").as_string(),
+                AMC::CEnumDefinition::stringToStatus(optionNode.attribute("status").as_string()),
+                optionNode.attribute("replacedby").as_string(), optionNode.attribute("note").as_string());
+        }
+
+        pDefinition->finalize();
+        return pDefinition;
+    }
+    catch (ELibMCCustomException& E) {
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, "enum " + sName + ": " + E.what());
+    }
+}
+
+void CMCContext::loadEnumerations(const pugi::xml_node& xmlNode)
+{
+    auto pStateMachineData = m_pSystemState->stateMachineData();
+    for (pugi::xml_node enumNode : xmlNode.children("enum"))
+        pStateMachineData->addEnumDefinition(readEnumDefinition(enumNode));
+}
+
+void CMCContext::checkEnumerationRegistry()
+{
+    auto pStateMachineData = m_pSystemState->stateMachineData();
+    auto enumDefinitions = pStateMachineData->getEnumDefinitions();
+    if (enumDefinitions.empty())
+        return;
+
+    auto pPersistencyHandler = m_pSystemState->getDataModelInstance()->CreatePersistencyHandler();
+
+    std::string sRemovedOptions;
+    for (auto pEnumDefinition : enumDefinitions) {
+        std::string sKnownOptions = pPersistencyHandler->GetKnownEnumerationOptions(pEnumDefinition->getName());
+
+        size_t nStart = 0;
+        while (nStart < sKnownOptions.length()) {
+            size_t nEnd = sKnownOptions.find(',', nStart);
+            if (nEnd == std::string::npos)
+                nEnd = sKnownOptions.length();
+
+            std::string sOption = sKnownOptions.substr(nStart, nEnd - nStart);
+            if (!sOption.empty() && !pEnumDefinition->hasOption(sOption)) {
+                if (!sRemovedOptions.empty())
+                    sRemovedOptions += ", ";
+                sRemovedOptions += pEnumDefinition->getName() + "." + sOption;
+            }
+
+            nStart = nEnd + 1;
+        }
+    }
+
+    if (!sRemovedOptions.empty())
+        throw ELibMCCustomException(LIBMC_ERROR_ENUMOPTIONREMOVED, sRemovedOptions);
+
+    uint64_t nTimeStamp = m_pSystemState->getAbsoluteTimeStamp();
+    for (auto pEnumDefinition : enumDefinitions) {
+        size_t nOptionCount = pEnumDefinition->getOptionCount();
+        for (size_t nIndex = 0; nIndex < nOptionCount; nIndex++) {
+            auto& option = pEnumDefinition->getOption(nIndex);
+            pPersistencyHandler->RecordEnumerationOption(pEnumDefinition->getName(), option.m_sValue, AMC::CEnumDefinition::statusToString(option.m_Status), nTimeStamp);
+        }
+    }
+}
+
 void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup)
 {
     LibMCAssertNotNull(pGroup.get());
@@ -1160,9 +1271,11 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
         std::string sType = typeAttrib.as_string();
         bool bIsScalarFunction = (sType == "scalarfunction");
         bool bIsAsset = (sType == "asset");
+        bool bIsEnum = (sType == "enum");
+        bool bIsUUIDList = (sType == "uuidlist");
 
         auto defaultValueAttrib = parameterNode.attribute("default");
-        if (defaultValueAttrib.empty() && !bIsScalarFunction && !bIsAsset)
+        if (defaultValueAttrib.empty() && !bIsScalarFunction && !bIsAsset && !bIsUUIDList)
             throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDEFAULTVALUE, pGroup->getName() + "/" + nameAttrib.as_string());
         auto unitsAttrib = parameterNode.attribute("units");
         auto persistentAttrib = parameterNode.attribute("persistent");
@@ -1179,6 +1292,22 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
         }
         else if (bIsAsset) {
             pGroup->addNewAssetParameter(sName, descriptionAttrib.as_string(), readAssetDefinition(parameterNode, pGroup->getName() + "/" + sName));
+        }
+        else if (bIsEnum) {
+            std::string sEnumName = parameterNode.attribute("enum").as_string();
+            if (sEnumName.empty())
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, pGroup->getName() + "/" + sName + ": missing enum attribute");
+
+            try {
+                auto pEnumDefinition = m_pSystemState->stateMachineData()->findEnumDefinition(sEnumName, true);
+                pGroup->addNewEnumParameter(sName, descriptionAttrib.as_string(), pEnumDefinition, defaultValueAttrib.as_string());
+            }
+            catch (ELibMCCustomException& E) {
+                throw ELibMCCustomException(E.getErrorCode(), pGroup->getName() + "/" + sName + ": " + E.what());
+            }
+        }
+        else if (bIsUUIDList) {
+            pGroup->addNewUUIDListParameter(sName, descriptionAttrib.as_string(), readUUIDListDefinition(parameterNode, pGroup->getName() + "/" + sName));
         }
         else {
             pGroup->addNewTypedParameter(sName, sType, descriptionAttrib.as_string(), defaultValueAttrib.as_string(), unitsAttrib.as_string());

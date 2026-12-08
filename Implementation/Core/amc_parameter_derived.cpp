@@ -140,6 +140,16 @@ namespace AMC {
 		return m_pParameterGroup->getAssetDefinitionByName(m_sSourceParameterName);
 	}
 
+	PEnumDefinition CParameter_Derived::getEnumDefinition() const
+	{
+		return m_pParameterGroup->getEnumDefinitionByName(m_sSourceParameterName);
+	}
+
+	PUUIDListDefinition CParameter_Derived::getUUIDListDefinition() const
+	{
+		return m_pParameterGroup->getUUIDListDefinitionByName(m_sSourceParameterName);
+	}
+
 	std::string CParameter_Derived::getOriginalPath()
 	{
 		return m_pParameterGroup->getOriginalParameterPath(m_sSourceParameterName);

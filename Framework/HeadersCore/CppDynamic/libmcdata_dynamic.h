@@ -2983,6 +2983,30 @@ typedef LibMCDataResult (*PLibMCDataPersistencyHandler_RetrievePersistentInteger
 */
 typedef LibMCDataResult (*PLibMCDataPersistencyHandler_RetrievePersistentBoolParameterPtr) (LibMCData_PersistencyHandler pPersistencyHandler, const char * pUUID, bool * pValue);
 
+/**
+* Returns all option values that have ever been recorded for an enumeration.
+*
+* @param[in] pPersistencyHandler - PersistencyHandler instance.
+* @param[in] pEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+* @param[in] nOptionValuesBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOptionValuesNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOptionValuesBuffer -  buffer of Comma-separated, sorted list of option values. Empty if the enumeration has never been recorded., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataPersistencyHandler_GetKnownEnumerationOptionsPtr) (LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const LibMCData_uint32 nOptionValuesBufferSize, LibMCData_uint32* pOptionValuesNeededChars, char * pOptionValuesBuffer);
+
+/**
+* Records that the configuration declares an enumeration option. Options are never removed from the registry.
+*
+* @param[in] pPersistencyHandler - PersistencyHandler instance.
+* @param[in] pEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+* @param[in] pOptionValue - Value of the option. Lower-case letters, digits and underscores.
+* @param[in] pOptionStatus - Status of the option: active, deprecated or retired.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataPersistencyHandler_RecordEnumerationOptionPtr) (LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const char * pOptionValue, const char * pOptionStatus, LibMCData_uint64 nAbsoluteTimeStamp);
+
 /*************************************************************************************************************************
  Class definition for UserPreferenceHandler
 **************************************************************************************************************************/
@@ -4494,6 +4518,8 @@ typedef struct {
 	PLibMCDataPersistencyHandler_RetrievePersistentDoubleParameterPtr m_PersistencyHandler_RetrievePersistentDoubleParameter;
 	PLibMCDataPersistencyHandler_RetrievePersistentIntegerParameterPtr m_PersistencyHandler_RetrievePersistentIntegerParameter;
 	PLibMCDataPersistencyHandler_RetrievePersistentBoolParameterPtr m_PersistencyHandler_RetrievePersistentBoolParameter;
+	PLibMCDataPersistencyHandler_GetKnownEnumerationOptionsPtr m_PersistencyHandler_GetKnownEnumerationOptions;
+	PLibMCDataPersistencyHandler_RecordEnumerationOptionPtr m_PersistencyHandler_RecordEnumerationOption;
 	PLibMCDataUserPreferenceHandler_HasUserPreferencePtr m_UserPreferenceHandler_HasUserPreference;
 	PLibMCDataUserPreferenceHandler_RetrieveUserPreferencePtr m_UserPreferenceHandler_RetrieveUserPreference;
 	PLibMCDataUserPreferenceHandler_StoreUserPreferencePtr m_UserPreferenceHandler_StoreUserPreference;

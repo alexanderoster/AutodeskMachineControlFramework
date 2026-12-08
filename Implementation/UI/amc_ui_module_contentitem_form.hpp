@@ -62,8 +62,11 @@ namespace AMC {
 	amcDeclareDependingClass(CUIModule_ContentFormActionBar, PUIModule_ContentFormActionBar);
 	amcDeclareDependingClass(CUIModule_ContentFormScalarFunction, PUIModule_ContentFormScalarFunction);
 	amcDeclareDependingClass(CUIModule_ContentFormFile, PUIModule_ContentFormFile);
+	amcDeclareDependingClass(CUIModule_ContentFormUUIDList, PUIModule_ContentFormUUIDList);
 	amcDeclareDependingClass(CScalarFunctionDefinition, PScalarFunctionDefinition);
 	amcDeclareDependingClass(CAssetDefinition, PAssetDefinition);
+	amcDeclareDependingClass(CEnumDefinition, PEnumDefinition);
+	amcDeclareDependingClass(CUUIDListDefinition, PUUIDListDefinition);
 	amcDeclareDependingClass(CStateMachineData, PStateMachineData);
 	amcDeclareDependingClass(CParameterHandler, PParameterHandler);
 	amcDeclareDependingClass(CParameterGroup, PParameterGroup);
@@ -214,6 +217,9 @@ namespace AMC {
 		std::vector<std::pair<std::string, std::string>> m_Items;
 		// If true, the selected value is treated as a string; otherwise it is treated as a (legacy) integer.
 		bool m_bStringValue;
+		// Set if the value is bound to an enum parameter; the items then come from its declaration.
+		PEnumDefinition m_pEnumDefinition;
+		std::string m_sParameterReference;
 	public:
 
 		static PUIModule_ContentFormCombobox makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData);
@@ -221,6 +227,8 @@ namespace AMC {
 		CUIModule_ContentFormCombobox(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData, const std::vector<std::pair<std::string, std::string>>& items, bool bStringValue);
 
 		virtual ~CUIModule_ContentFormCombobox();
+
+		void setEnumBinding(PEnumDefinition pEnumDefinition, const std::string& sParameterReference);
 
 		virtual std::string getTypeString() override;
 
@@ -412,6 +420,29 @@ namespace AMC {
 
 		CUIModule_ContentFormFile(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData);
 		virtual ~CUIModule_ContentFormFile();
+		virtual std::string getTypeString() override;
+		virtual void populateClientVariables(CParameterHandler* pClientVariableHandler) override;
+		virtual void syncClientVariables(CParameterHandler* pClientVariableHandler) override;
+		virtual void writeVariablesToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler) override;
+		virtual void registerFrontendAttributes(PUIFrontendDefinitionModuleStore pStore) override;
+	};
+
+	// List of UUIDs bound to a UUID list parameter. The value is the canonical JSON array.
+	class CUIModule_ContentFormUUIDList : public CUIModule_ContentFormEntity {
+	protected:
+		CUIExpression m_ValueExpression;
+		std::string m_sParameterReference;
+		PUUIDListDefinition m_pUUIDListDefinition;
+		std::string m_sConfigSchema;
+		std::string m_sConfigPath;
+		std::string m_sOnChangeEvent;
+
+	public:
+
+		static PUIModule_ContentFormUUIDList makeFromXML(const pugi::xml_node& xmlNode, const std::string& sFormPath, PStateMachineData pStateMachineData);
+
+		CUIModule_ContentFormUUIDList(const std::string& sName, const std::string& sFormPath, CUIExpression Caption, CUIExpression Value, const std::string& sOnChangeEvent, PStateMachineData pStateMachineData);
+		virtual ~CUIModule_ContentFormUUIDList();
 		virtual std::string getTypeString() override;
 		virtual void populateClientVariables(CParameterHandler* pClientVariableHandler) override;
 		virtual void syncClientVariables(CParameterHandler* pClientVariableHandler) override;

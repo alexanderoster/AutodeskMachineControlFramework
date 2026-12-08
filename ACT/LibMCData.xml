@@ -463,6 +463,7 @@
 		<error name="MACHINECONFIGURATIONASSETALREADYEXISTS" code="461" description="A machine configuration asset with the same content already exists for this type" />
 		<error name="INVALIDMACHINECONFIGURATIONASSET" code="462" description="Invalid machine configuration asset" />
 		<error name="INVALIDMACHINECONFIGURATIONASSETPATH" code="463" description="Invalid machine configuration asset reference path" />
+		<error name="INVALIDENUMERATIONOPTION" code="464" description="Invalid enumeration name, option value or option status" />
 
 	</errors>
 	
@@ -2036,6 +2037,18 @@
 		<method name="RetrievePersistentBoolParameter" description="Retrieves a persistent parameter in the database. Fails if not existing or invalid type.">
 			<param name="UUID" type="string" pass="in" description="UUID of the parameter" />
 			<param name="Value" type="bool" pass="return" description="Value of the parameter." />
+		</method>
+
+		<method name="GetKnownEnumerationOptions" description="Returns all option values that have ever been recorded for an enumeration.">
+			<param name="EnumerationName" type="string" pass="in" description="Name of the enumeration. Lower-case letters, digits and underscores." />
+			<param name="OptionValues" type="string" pass="return" description="Comma-separated, sorted list of option values. Empty if the enumeration has never been recorded." />
+		</method>
+
+		<method name="RecordEnumerationOption" description="Records that the configuration declares an enumeration option. Options are never removed from the registry.">
+			<param name="EnumerationName" type="string" pass="in" description="Name of the enumeration. Lower-case letters, digits and underscores." />
+			<param name="OptionValue" type="string" pass="in" description="Value of the option. Lower-case letters, digits and underscores." />
+			<param name="OptionStatus" type="string" pass="in" description="Status of the option: active, deprecated or retired." />
+			<param name="AbsoluteTimeStamp" type="uint64" pass="in" description="Absolute Time Stamp in Microseconds since 1970." />
 		</method>
 
 

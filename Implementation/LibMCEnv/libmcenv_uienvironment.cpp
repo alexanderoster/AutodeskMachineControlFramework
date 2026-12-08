@@ -52,6 +52,8 @@ Abstract: This is a stub class definition of CUIEnvironment
 #include "libmcenv_videostream.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
 #include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_enumeration.hpp"
+#include "libmcenv_uuidlist.hpp"
 #include "libmcenv_formula.hpp"
 #include "libmcenv_operationsequencehandler.hpp"
 #include "libmcenv_operationsequenceerrors.hpp"
@@ -458,6 +460,71 @@ IScalarFunction* CUIEnvironment::GetUIPropertyAsScalarFunction(const std::string
 IScalarFunction* CUIEnvironment::CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer)
 {
     return new CScalarFunction(CScalarFunction::makeFromArrays(nXValuesBufferSize, pXValuesBuffer, nYValuesBufferSize, pYValuesBuffer));
+}
+
+AMC::PParameterGroup CUIEnvironment::findBoundParameterGroup(AMC::CParameterGroup* pPropertyGroup, const std::string& sReferenceName, std::string& sParameterName)
+{
+    std::string sInstanceName, sGroupName;
+    AMC::CStateMachineData::extractParameterDetailsFromDotString(pPropertyGroup->getParameterValueByName(sReferenceName), sInstanceName, sGroupName, sParameterName, false, true);
+    return m_pUISystemState->getStateMachineData()->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+}
+
+std::string CUIEnvironment::GetUIPropertyAsEnum(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    if (!pGroup->hasParameter(AMC_ENUM_UIPARAMETERREFERENCE))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sElementPath + " is not bound to an enum parameter");
+
+    std::string sValue = pGroup->getParameterValueByName(sPropertyName);
+
+    std::string sParameterName;
+    auto pBoundGroup = findBoundParameterGroup(pGroup.get(), AMC_ENUM_UIPARAMETERREFERENCE, sParameterName);
+    auto pEnumDefinition = pBoundGroup->getEnumDefinitionByName(sParameterName);
+    if (pEnumDefinition.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sElementPath + " is not bound to an enum parameter");
+
+    CEnumeration::translateEnumErrors([&]() {
+        pEnumDefinition->checkSelectableValue(sValue);
+    });
+
+    // A deprecated option may be kept, but not newly chosen.
+    if ((pEnumDefinition->getOptionStatus(sValue) == AMC::eEnumOptionStatus::Deprecated) && (pBoundGroup->getParameterValueByName(sParameterName) != sValue))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_ENUMOPTIONDEPRECATED, pEnumDefinition->getName() + ": " + sValue + " is deprecated and can no longer be chosen");
+
+    return sValue;
+}
+
+IUUIDList* CUIEnvironment::GetUIPropertyAsUUIDList(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    if (!pGroup->hasParameter(AMC_UUIDLIST_UIPARAMETERREFERENCE))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, sElementPath + " is not bound to a UUID list parameter");
+
+    std::string sValue = pGroup->getParameterValueByName(sPropertyName);
+
+    std::string sParameterName;
+    auto pBoundGroup = findBoundParameterGroup(pGroup.get(), AMC_UUIDLIST_UIPARAMETERREFERENCE, sParameterName);
+    auto pDefinition = pBoundGroup->getUUIDListDefinitionByName(sParameterName);
+
+    AMC::PUUIDList pUUIDList;
+    CUUIDList::translateUUIDListErrors([&]() {
+        pUUIDList = AMC::CUUIDList::makeFromJSON(sValue, pDefinition.get());
+    });
+    return new CUUIDList(pUUIDList);
+}
+
+IUUIDList* CUIEnvironment::CreateUUIDList()
+{
+    return new CUUIDList();
+}
+
+IEnumeration* CUIEnvironment::GetEnumeration(const std::string& sEnumerationName)
+{
+    AMC::PEnumDefinition pEnumDefinition;
+    CEnumeration::translateEnumErrors([&]() {
+        pEnumDefinition = m_pUISystemState->getStateMachineData()->findEnumDefinition(sEnumerationName, true);
+    });
+    return new CEnumeration(pEnumDefinition);
 }
 
 void CUIEnvironment::SetUIProperty(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue)

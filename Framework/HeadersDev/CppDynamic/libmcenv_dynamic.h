@@ -9476,6 +9476,174 @@ typedef LibMCEnvResult (*PLibMCEnvScalarFunction_EvaluateInversePtr) (LibMCEnv_S
 typedef LibMCEnvResult (*PLibMCEnvScalarFunction_ToJSONPtr) (LibMCEnv_ScalarFunction pScalarFunction, const LibMCEnv_uint32 nJSONBufferSize, LibMCEnv_uint32* pJSONNeededChars, char * pJSONBuffer);
 
 /*************************************************************************************************************************
+ Class definition for Enumeration
+**************************************************************************************************************************/
+
+/**
+* Returns the name of the enumeration.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the enumeration., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetNamePtr) (LibMCEnv_Enumeration pEnumeration, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the description of the enumeration.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the enumeration., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetDescriptionPtr) (LibMCEnv_Enumeration pEnumeration, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the number of options, including deprecated and retired ones.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[out] pOptionCount - Number of options.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionCountPtr) (LibMCEnv_Enumeration pEnumeration, LibMCEnv_uint32 * pOptionCount);
+
+/**
+* Returns an option in declaration order.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] nIndex - Index of the option, 0-based. Fails with INVALIDENUMOPTIONINDEX if out of range.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Key of the option., may be NULL
+* @param[in] nCaptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCaptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCaptionBuffer -  buffer of Display text of the option., may be NULL
+* @param[out] pStatus - Status of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionPtr) (LibMCEnv_Enumeration pEnumeration, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer, const LibMCEnv_uint32 nCaptionBufferSize, LibMCEnv_uint32* pCaptionNeededChars, char * pCaptionBuffer, LibMCEnv::eEnumerationOptionStatus * pStatus);
+
+/**
+* Returns if a key is an option of the enumeration, in any status.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[out] pOptionExists - True if the key is an option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_HasOptionPtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, bool * pOptionExists);
+
+/**
+* Returns the status of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[out] pStatus - Status of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionStatusPtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, LibMCEnv::eEnumerationOptionStatus * pStatus);
+
+/**
+* Returns the display text of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[in] nCaptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCaptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCaptionBuffer -  buffer of Display text of the option., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionCaptionPtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, const LibMCEnv_uint32 nCaptionBufferSize, LibMCEnv_uint32* pCaptionNeededChars, char * pCaptionBuffer);
+
+/**
+* Maps a retired key to its replacement, following replacedby chains. Active and deprecated keys are returned unchanged. Fails with INVALIDENUMVALUE if the key is not an option.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[in] nResolvedValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pResolvedValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pResolvedValueBuffer -  buffer of Active or deprecated key., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_ResolveValuePtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, const LibMCEnv_uint32 nResolvedValueBufferSize, LibMCEnv_uint32* pResolvedValueNeededChars, char * pResolvedValueBuffer);
+
+/*************************************************************************************************************************
+ Class definition for UUIDList
+**************************************************************************************************************************/
+
+/**
+* Returns the number of UUIDs.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[out] pCount - Number of UUIDs.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_GetCountPtr) (LibMCEnv_UUIDList pUUIDList, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns a UUID of the list.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] nIndex - Index of the UUID, 0-based. Fails with INVALIDUUIDLISTINDEX if out of range.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID in canonical form., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_GetUUIDPtr) (LibMCEnv_UUIDList pUUIDList, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns if the list contains a UUID.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] pUUID - UUID to look for.
+* @param[out] pContainsUUID - True if the UUID is in the list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_ContainsPtr) (LibMCEnv_UUIDList pUUIDList, const char * pUUID, bool * pContainsUUID);
+
+/**
+* Appends a UUID. Fails with INVALIDUUIDLIST if the UUID is invalid, nil, already in the list, or the list is full.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] pUUID - UUID to add.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_AddPtr) (LibMCEnv_UUIDList pUUIDList, const char * pUUID);
+
+/**
+* Removes a UUID. Does nothing if the UUID is not in the list.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] pUUID - UUID to remove.
+* @param[out] pWasRemoved - True if the UUID was in the list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_RemovePtr) (LibMCEnv_UUIDList pUUIDList, const char * pUUID, bool * pWasRemoved);
+
+/**
+* Removes all UUIDs.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_ClearPtr) (LibMCEnv_UUIDList pUUIDList);
+
+/**
+* Returns the list as JSON array of UUID strings.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] nJSONBufferSize - size of the buffer (including trailing 0)
+* @param[out] pJSONNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pJSONBuffer -  buffer of JSON array., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_ToJSONPtr) (LibMCEnv_UUIDList pUUIDList, const LibMCEnv_uint32 nJSONBufferSize, LibMCEnv_uint32* pJSONNeededChars, char * pJSONBuffer);
+
+/*************************************************************************************************************************
  Class definition for MachineConfigurationAsset
 **************************************************************************************************************************/
 
@@ -10100,6 +10268,36 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetAssetPtr) (LibMCEnv_Ma
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, const char * pAssetUUID);
+
+/**
+* Returns if a UUID list is stored at the given path. An empty list counts as stored.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pExists - True if the path exists and holds no value attribute.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasUUIDListPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pExists);
+
+/**
+* Reads the UUID list at the given path. If the path is mapped to a UUID list parameter, the list is validated against its declaration.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pUUIDListInstance - UUID list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetUUIDListPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* Writes a UUID list at the given path. If the path is mapped to a UUID list parameter, the list MUST satisfy its declaration. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pUUIDListInstance - UUID list to store.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetUUIDListPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_UUIDList pUUIDListInstance);
 
 /**
 * Returns whether the in-memory working copy has uncommitted changes.
@@ -12790,6 +12988,95 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetAssetParameterPtr) (LibMCE
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateScalarFunctionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
 
 /**
+* returns the key of an enum parameter. The key is never a retired one. Fails with PARAMETERISNOTANENUM if the parameter is not of type enum.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Key of the current option., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetEnumParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* sets an enum parameter. Fails with INVALIDENUMVALUE for unknown keys and with ENUMOPTIONRETIRED for retired keys. Deprecated keys are accepted, with one log warning per parameter.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pValue - Key of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetEnumParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const char * pValue);
+
+/**
+* returns if an enum parameter has a given key. Fails with INVALIDENUMVALUE if the key is not an option and with ENUMOPTIONRETIRED if it is retired, so that misspelled or outdated keys are found.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pValue - Key of the option.
+* @param[out] pIsValue - True if the parameter has this key.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EnumParameterIsPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const char * pValue, bool * pIsValue);
+
+/**
+* returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pEnumerationName - Name of the enumeration.
+* @param[out] pEnumerationInstance - Enumeration declaration
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetEnumerationPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pEnumerationName, LibMCEnv_Enumeration * pEnumerationInstance);
+
+/**
+* returns the value of a UUID list parameter. Fails with PARAMETERISNOTAUUIDLIST if the parameter is not of type uuidlist.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetUUIDListParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* sets a UUID list parameter. The list MUST satisfy the declaration of the parameter. Unordered lists are stored sorted.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetUUIDListParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_UUIDList pUUIDListInstance);
+
+/**
+* returns if a UUID list parameter contains a UUID, without creating a list object.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pUUID - UUID to look for.
+* @param[out] pContainsUUID - True if the UUID is in the list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_UUIDListParameterContainsPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const char * pUUID, bool * pContainsUUID);
+
+/**
+* creates an empty UUID list.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateUUIDListPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
 * returns a double parameter
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
@@ -13964,6 +14251,49 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateScalarFunctionPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* returns the key posted by a combobox that is bound to an enum parameter. Fails for unknown and retired keys, and with ENUMOPTIONDEPRECATED if a deprecated key was newly chosen instead of kept.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pElementPath - Path of UI Element. Fails if element does not exist.
+* @param[in] pPropertyName - Property name. Fails if property does not exist.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Key of the chosen option., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsEnumPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* returns the value of a UUID list form field, validated against the UUID list parameter the field is bound to.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pElementPath - Path of UI Element. Fails if element does not exist.
+* @param[in] pPropertyName - Property name. Fails if property does not exist.
+* @param[out] pUUIDListInstance - Posted UUID list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDListPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* creates an empty UUID list.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[out] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateUUIDListPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pEnumerationName - Name of the enumeration.
+* @param[out] pEnumerationInstance - Enumeration declaration
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetEnumerationPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pEnumerationName, LibMCEnv_Enumeration * pEnumerationInstance);
 
 /**
 * returns a double variable of a UI element on the client
@@ -15791,6 +16121,21 @@ typedef struct {
 	PLibMCEnvScalarFunction_IsInvertiblePtr m_ScalarFunction_IsInvertible;
 	PLibMCEnvScalarFunction_EvaluateInversePtr m_ScalarFunction_EvaluateInverse;
 	PLibMCEnvScalarFunction_ToJSONPtr m_ScalarFunction_ToJSON;
+	PLibMCEnvEnumeration_GetNamePtr m_Enumeration_GetName;
+	PLibMCEnvEnumeration_GetDescriptionPtr m_Enumeration_GetDescription;
+	PLibMCEnvEnumeration_GetOptionCountPtr m_Enumeration_GetOptionCount;
+	PLibMCEnvEnumeration_GetOptionPtr m_Enumeration_GetOption;
+	PLibMCEnvEnumeration_HasOptionPtr m_Enumeration_HasOption;
+	PLibMCEnvEnumeration_GetOptionStatusPtr m_Enumeration_GetOptionStatus;
+	PLibMCEnvEnumeration_GetOptionCaptionPtr m_Enumeration_GetOptionCaption;
+	PLibMCEnvEnumeration_ResolveValuePtr m_Enumeration_ResolveValue;
+	PLibMCEnvUUIDList_GetCountPtr m_UUIDList_GetCount;
+	PLibMCEnvUUIDList_GetUUIDPtr m_UUIDList_GetUUID;
+	PLibMCEnvUUIDList_ContainsPtr m_UUIDList_Contains;
+	PLibMCEnvUUIDList_AddPtr m_UUIDList_Add;
+	PLibMCEnvUUIDList_RemovePtr m_UUIDList_Remove;
+	PLibMCEnvUUIDList_ClearPtr m_UUIDList_Clear;
+	PLibMCEnvUUIDList_ToJSONPtr m_UUIDList_ToJSON;
 	PLibMCEnvMachineConfigurationAsset_GetUUIDPtr m_MachineConfigurationAsset_GetUUID;
 	PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr m_MachineConfigurationAsset_GetTypeUUID;
 	PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr m_MachineConfigurationAsset_GetAssetClass;
@@ -15847,6 +16192,9 @@ typedef struct {
 	PLibMCEnvMachineConfiguration_HasAssetPtr m_MachineConfiguration_HasAsset;
 	PLibMCEnvMachineConfiguration_GetAssetPtr m_MachineConfiguration_GetAsset;
 	PLibMCEnvMachineConfiguration_SetAssetPtr m_MachineConfiguration_SetAsset;
+	PLibMCEnvMachineConfiguration_HasUUIDListPtr m_MachineConfiguration_HasUUIDList;
+	PLibMCEnvMachineConfiguration_GetUUIDListPtr m_MachineConfiguration_GetUUIDList;
+	PLibMCEnvMachineConfiguration_SetUUIDListPtr m_MachineConfiguration_SetUUIDList;
 	PLibMCEnvMachineConfiguration_HasChangesPtr m_MachineConfiguration_HasChanges;
 	PLibMCEnvMachineConfiguration_CommitPtr m_MachineConfiguration_Commit;
 	PLibMCEnvMachineConfiguration_CommitAndActivatePtr m_MachineConfiguration_CommitAndActivate;
@@ -16100,6 +16448,14 @@ typedef struct {
 	PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr m_StateEnvironment_GetScalarFunctionParameter;
 	PLibMCEnvStateEnvironment_GetAssetParameterPtr m_StateEnvironment_GetAssetParameter;
 	PLibMCEnvStateEnvironment_CreateScalarFunctionPtr m_StateEnvironment_CreateScalarFunction;
+	PLibMCEnvStateEnvironment_GetEnumParameterPtr m_StateEnvironment_GetEnumParameter;
+	PLibMCEnvStateEnvironment_SetEnumParameterPtr m_StateEnvironment_SetEnumParameter;
+	PLibMCEnvStateEnvironment_EnumParameterIsPtr m_StateEnvironment_EnumParameterIs;
+	PLibMCEnvStateEnvironment_GetEnumerationPtr m_StateEnvironment_GetEnumeration;
+	PLibMCEnvStateEnvironment_GetUUIDListParameterPtr m_StateEnvironment_GetUUIDListParameter;
+	PLibMCEnvStateEnvironment_SetUUIDListParameterPtr m_StateEnvironment_SetUUIDListParameter;
+	PLibMCEnvStateEnvironment_UUIDListParameterContainsPtr m_StateEnvironment_UUIDListParameterContains;
+	PLibMCEnvStateEnvironment_CreateUUIDListPtr m_StateEnvironment_CreateUUIDList;
 	PLibMCEnvStateEnvironment_GetDoubleParameterPtr m_StateEnvironment_GetDoubleParameter;
 	PLibMCEnvStateEnvironment_GetIntegerParameterPtr m_StateEnvironment_GetIntegerParameter;
 	PLibMCEnvStateEnvironment_GetBoolParameterPtr m_StateEnvironment_GetBoolParameter;
@@ -16209,6 +16565,10 @@ typedef struct {
 	PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDPtr m_UIEnvironment_GetUIPropertyAsUUID;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr m_UIEnvironment_GetUIPropertyAsScalarFunction;
 	PLibMCEnvUIEnvironment_CreateScalarFunctionPtr m_UIEnvironment_CreateScalarFunction;
+	PLibMCEnvUIEnvironment_GetUIPropertyAsEnumPtr m_UIEnvironment_GetUIPropertyAsEnum;
+	PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDListPtr m_UIEnvironment_GetUIPropertyAsUUIDList;
+	PLibMCEnvUIEnvironment_CreateUUIDListPtr m_UIEnvironment_CreateUUIDList;
+	PLibMCEnvUIEnvironment_GetEnumerationPtr m_UIEnvironment_GetEnumeration;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsDoublePtr m_UIEnvironment_GetUIPropertyAsDouble;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsIntegerPtr m_UIEnvironment_GetUIPropertyAsInteger;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsBoolPtr m_UIEnvironment_GetUIPropertyAsBool;

@@ -131,6 +131,8 @@ class ITelemetryHandler;
 class IUserDetailList;
 class IUserManagementHandler;
 class IScalarFunction;
+class IEnumeration;
+class IUUIDList;
 class IMachineConfigurationAsset;
 class IMachineConfigurationAssetIterator;
 class IMachineConfigurationXSD;
@@ -7399,6 +7401,127 @@ typedef IBaseSharedPtr<IScalarFunction> PIScalarFunction;
 
 
 /*************************************************************************************************************************
+ Class interface for Enumeration 
+**************************************************************************************************************************/
+
+class IEnumeration : public virtual IBase {
+public:
+	/**
+	* IEnumeration::GetName - Returns the name of the enumeration.
+	* @return Name of the enumeration.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IEnumeration::GetDescription - Returns the description of the enumeration.
+	* @return Description of the enumeration.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IEnumeration::GetOptionCount - Returns the number of options, including deprecated and retired ones.
+	* @return Number of options.
+	*/
+	virtual LibMCEnv_uint32 GetOptionCount() = 0;
+
+	/**
+	* IEnumeration::GetOption - Returns an option in declaration order.
+	* @param[in] nIndex - Index of the option, 0-based. Fails with INVALIDENUMOPTIONINDEX if out of range.
+	* @param[out] sValue - Key of the option.
+	* @param[out] sCaption - Display text of the option.
+	* @param[out] eStatus - Status of the option.
+	*/
+	virtual void GetOption(const LibMCEnv_uint32 nIndex, std::string & sValue, std::string & sCaption, LibMCEnv::eEnumerationOptionStatus & eStatus) = 0;
+
+	/**
+	* IEnumeration::HasOption - Returns if a key is an option of the enumeration, in any status.
+	* @param[in] sValue - Key of the option.
+	* @return True if the key is an option.
+	*/
+	virtual bool HasOption(const std::string & sValue) = 0;
+
+	/**
+	* IEnumeration::GetOptionStatus - Returns the status of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Status of the option.
+	*/
+	virtual LibMCEnv::eEnumerationOptionStatus GetOptionStatus(const std::string & sValue) = 0;
+
+	/**
+	* IEnumeration::GetOptionCaption - Returns the display text of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Display text of the option.
+	*/
+	virtual std::string GetOptionCaption(const std::string & sValue) = 0;
+
+	/**
+	* IEnumeration::ResolveValue - Maps a retired key to its replacement, following replacedby chains. Active and deprecated keys are returned unchanged. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Active or deprecated key.
+	*/
+	virtual std::string ResolveValue(const std::string & sValue) = 0;
+
+};
+
+typedef IBaseSharedPtr<IEnumeration> PIEnumeration;
+
+
+/*************************************************************************************************************************
+ Class interface for UUIDList 
+**************************************************************************************************************************/
+
+class IUUIDList : public virtual IBase {
+public:
+	/**
+	* IUUIDList::GetCount - Returns the number of UUIDs.
+	* @return Number of UUIDs.
+	*/
+	virtual LibMCEnv_uint32 GetCount() = 0;
+
+	/**
+	* IUUIDList::GetUUID - Returns a UUID of the list.
+	* @param[in] nIndex - Index of the UUID, 0-based. Fails with INVALIDUUIDLISTINDEX if out of range.
+	* @return UUID in canonical form.
+	*/
+	virtual std::string GetUUID(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IUUIDList::Contains - Returns if the list contains a UUID.
+	* @param[in] sUUID - UUID to look for.
+	* @return True if the UUID is in the list.
+	*/
+	virtual bool Contains(const std::string & sUUID) = 0;
+
+	/**
+	* IUUIDList::Add - Appends a UUID. Fails with INVALIDUUIDLIST if the UUID is invalid, nil, already in the list, or the list is full.
+	* @param[in] sUUID - UUID to add.
+	*/
+	virtual void Add(const std::string & sUUID) = 0;
+
+	/**
+	* IUUIDList::Remove - Removes a UUID. Does nothing if the UUID is not in the list.
+	* @param[in] sUUID - UUID to remove.
+	* @return True if the UUID was in the list.
+	*/
+	virtual bool Remove(const std::string & sUUID) = 0;
+
+	/**
+	* IUUIDList::Clear - Removes all UUIDs.
+	*/
+	virtual void Clear() = 0;
+
+	/**
+	* IUUIDList::ToJSON - Returns the list as JSON array of UUID strings.
+	* @return JSON array.
+	*/
+	virtual std::string ToJSON() = 0;
+
+};
+
+typedef IBaseSharedPtr<IUUIDList> PIUUIDList;
+
+
+/*************************************************************************************************************************
  Class interface for MachineConfigurationAsset 
 **************************************************************************************************************************/
 
@@ -7847,6 +7970,27 @@ public:
 	* @param[in] sAssetUUID - UUID of the asset.
 	*/
 	virtual void SetAsset(const std::string & sPath, const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfiguration::HasUUIDList - Returns if a UUID list is stored at the given path. An empty list counts as stored.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the path exists and holds no value attribute.
+	*/
+	virtual bool HasUUIDList(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetUUIDList - Reads the UUID list at the given path. If the path is mapped to a UUID list parameter, the list is validated against its declaration.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return UUID list.
+	*/
+	virtual IUUIDList * GetUUIDList(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::SetUUIDList - Writes a UUID list at the given path. If the path is mapped to a UUID list parameter, the list MUST satisfy its declaration. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] pUUIDListInstance - UUID list to store.
+	*/
+	virtual void SetUUIDList(const std::string & sPath, IUUIDList* pUUIDListInstance) = 0;
 
 	/**
 	* IMachineConfiguration::HasChanges - Returns whether the in-memory working copy has uncommitted changes.
@@ -9809,6 +9953,69 @@ public:
 	virtual IScalarFunction * CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer) = 0;
 
 	/**
+	* IStateEnvironment::GetEnumParameter - returns the key of an enum parameter. The key is never a retired one. Fails with PARAMETERISNOTANENUM if the parameter is not of type enum.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Key of the current option.
+	*/
+	virtual std::string GetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::SetEnumParameter - sets an enum parameter. Fails with INVALIDENUMVALUE for unknown keys and with ENUMOPTIONRETIRED for retired keys. Deprecated keys are accepted, with one log warning per parameter.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sValue - Key of the option.
+	*/
+	virtual void SetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue) = 0;
+
+	/**
+	* IStateEnvironment::EnumParameterIs - returns if an enum parameter has a given key. Fails with INVALIDENUMVALUE if the key is not an option and with ENUMOPTIONRETIRED if it is retired, so that misspelled or outdated keys are found.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sValue - Key of the option.
+	* @return True if the parameter has this key.
+	*/
+	virtual bool EnumParameterIs(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue) = 0;
+
+	/**
+	* IStateEnvironment::GetEnumeration - returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+	* @param[in] sEnumerationName - Name of the enumeration.
+	* @return Enumeration declaration
+	*/
+	virtual IEnumeration * GetEnumeration(const std::string & sEnumerationName) = 0;
+
+	/**
+	* IStateEnvironment::GetUUIDListParameter - returns the value of a UUID list parameter. Fails with PARAMETERISNOTAUUIDLIST if the parameter is not of type uuidlist.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return UUID list
+	*/
+	virtual IUUIDList * GetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::SetUUIDListParameter - sets a UUID list parameter. The list MUST satisfy the declaration of the parameter. Unordered lists are stored sorted.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] pUUIDListInstance - UUID list
+	*/
+	virtual void SetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName, IUUIDList* pUUIDListInstance) = 0;
+
+	/**
+	* IStateEnvironment::UUIDListParameterContains - returns if a UUID list parameter contains a UUID, without creating a list object.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sUUID - UUID to look for.
+	* @return True if the UUID is in the list.
+	*/
+	virtual bool UUIDListParameterContains(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sUUID) = 0;
+
+	/**
+	* IStateEnvironment::CreateUUIDList - creates an empty UUID list.
+	* @return UUID list
+	*/
+	virtual IUUIDList * CreateUUIDList() = 0;
+
+	/**
 	* IStateEnvironment::GetDoubleParameter - returns a double parameter
 	* @param[in] sParameterGroup - Parameter Group
 	* @param[in] sParameterName - Parameter Name
@@ -10632,6 +10839,35 @@ public:
 	* @return Scalar function instance
 	*/
 	virtual IScalarFunction * CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer) = 0;
+
+	/**
+	* IUIEnvironment::GetUIPropertyAsEnum - returns the key posted by a combobox that is bound to an enum parameter. Fails for unknown and retired keys, and with ENUMOPTIONDEPRECATED if a deprecated key was newly chosen instead of kept.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Key of the chosen option.
+	*/
+	virtual std::string GetUIPropertyAsEnum(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::GetUIPropertyAsUUIDList - returns the value of a UUID list form field, validated against the UUID list parameter the field is bound to.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Posted UUID list.
+	*/
+	virtual IUUIDList * GetUIPropertyAsUUIDList(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::CreateUUIDList - creates an empty UUID list.
+	* @return UUID list
+	*/
+	virtual IUUIDList * CreateUUIDList() = 0;
+
+	/**
+	* IUIEnvironment::GetEnumeration - returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+	* @param[in] sEnumerationName - Name of the enumeration.
+	* @return Enumeration declaration
+	*/
+	virtual IEnumeration * GetEnumeration(const std::string & sEnumerationName) = 0;
 
 	/**
 	* IUIEnvironment::GetUIPropertyAsDouble - returns a double variable of a UI element on the client

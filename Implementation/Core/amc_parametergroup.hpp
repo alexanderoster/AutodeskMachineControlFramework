@@ -43,6 +43,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_parametertype.hpp"
 #include "amc_scalarfunction.hpp"
 #include "amc_assetdefinition.hpp"
+#include "amc_enumdefinition.hpp"
+#include "amc_uuidlist.hpp"
 
 #include "common_chrono.hpp"
 
@@ -125,6 +127,14 @@ namespace AMC {
 		PScalarFunctionDefinition getScalarFunctionDefinitionByName(const std::string& sName);
 		PAssetDefinition getAssetDefinitionByName(const std::string& sName);
 
+		// The default MUST be an active option of the enumeration.
+		void addNewEnumParameter(const std::string& sName, const std::string& sDescription, PEnumDefinition pEnumDefinition, const std::string& sDefaultValue);
+		void addNewUUIDListParameter(const std::string& sName, const std::string& sDescription, PUUIDListDefinition pUUIDListDefinition);
+
+		// Return nullptr if the parameter has no such declaration.
+		PEnumDefinition getEnumDefinitionByName(const std::string& sName);
+		PUUIDListDefinition getUUIDListDefinitionByName(const std::string& sName);
+
 		void addNewDerivedParameter(const std::string& sName, AMC::PParameterGroup pParameterGroup, const std::string& sSourceParameterName);
 
 		uint32_t getParameterCount();
@@ -172,7 +182,7 @@ namespace AMC {
 		void setFrontendChangeCounter(PFrontendChangeCounter pFrontendChangeCounter);
 
 		void setParameterPersistentUUID (const std::string& sParameterName, const std::string& sPersistentUUID);
-		void updateParameterPersistencyHandler (LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp);
+		void updateParameterPersistencyHandler (LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp, std::vector<std::string>* pWarnings = nullptr);
 
 	};
 

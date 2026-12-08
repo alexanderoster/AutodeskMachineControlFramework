@@ -406,6 +406,15 @@ typedef void * LibMCEnv_pvoid;
 #define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET 10309 /** Machine configuration asset parameter has no asset assigned. */
 #define LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION 10310 /** Parameter is not a scalar function parameter. */
 #define LIBMCENV_ERROR_PARAMETERISNOTANASSET 10311 /** Parameter is not an asset parameter. */
+#define LIBMCENV_ERROR_INVALIDENUMVALUE 10312 /** Value is not an option of the enumeration. */
+#define LIBMCENV_ERROR_ENUMOPTIONRETIRED 10313 /** Enumeration option is retired and cannot be selected. */
+#define LIBMCENV_ERROR_ENUMERATIONNOTFOUND 10314 /** Enumeration not found. */
+#define LIBMCENV_ERROR_PARAMETERISNOTANENUM 10315 /** Parameter is not an enum parameter. */
+#define LIBMCENV_ERROR_ENUMOPTIONDEPRECATED 10316 /** Enumeration option is deprecated and can only be kept, not newly chosen. */
+#define LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX 10317 /** Invalid enumeration option index. */
+#define LIBMCENV_ERROR_INVALIDUUIDLIST 10318 /** Invalid UUID list. */
+#define LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST 10319 /** Parameter is not a UUID list parameter. */
+#define LIBMCENV_ERROR_INVALIDUUIDLISTINDEX 10320 /** Invalid UUID list index. */
 
 /*************************************************************************************************************************
  Error strings for LibMCEnv
@@ -724,6 +733,15 @@ inline const char * LIBMCENV_GETERRORSTRING (LibMCEnvResult nErrorCode) {
     case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "Machine configuration asset parameter has no asset assigned.";
     case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
     case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
+    case LIBMCENV_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+    case LIBMCENV_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+    case LIBMCENV_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+    case LIBMCENV_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+    case LIBMCENV_ERROR_ENUMOPTIONDEPRECATED: return "Enumeration option is deprecated and can only be kept, not newly chosen.";
+    case LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX: return "Invalid enumeration option index.";
+    case LIBMCENV_ERROR_INVALIDUUIDLIST: return "Invalid UUID list.";
+    case LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
+    case LIBMCENV_ERROR_INVALIDUUIDLISTINDEX: return "Invalid UUID list index.";
     default: return "unknown error";
   }
 }
@@ -809,6 +827,8 @@ typedef LibMCEnvHandle LibMCEnv_TelemetryHandler;
 typedef LibMCEnvHandle LibMCEnv_UserDetailList;
 typedef LibMCEnvHandle LibMCEnv_UserManagementHandler;
 typedef LibMCEnvHandle LibMCEnv_ScalarFunction;
+typedef LibMCEnvHandle LibMCEnv_Enumeration;
+typedef LibMCEnvHandle LibMCEnv_UUIDList;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationAsset;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationAssetIterator;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationXSD;
@@ -884,7 +904,15 @@ namespace LibMCEnv {
     Double = 4,
     Bool = 5,
     ScalarFunction = 6,
-    Asset = 7
+    Asset = 7,
+    Enum = 8,
+    UUIDList = 9
+  };
+  
+  enum class eEnumerationOptionStatus : LibMCEnv_int32 {
+    Active = 0,
+    Deprecated = 1,
+    Retired = 2
   };
   
   enum class eScalarFunctionMonotonicity : LibMCEnv_int32 {
@@ -1171,6 +1199,7 @@ typedef LibMCEnv::eAlertLevel eLibMCEnvAlertLevel;
 typedef LibMCEnv::eLogLevel eLibMCEnvLogLevel;
 typedef LibMCEnv::eJSONObjectType eLibMCEnvJSONObjectType;
 typedef LibMCEnv::eParameterDataType eLibMCEnvParameterDataType;
+typedef LibMCEnv::eEnumerationOptionStatus eLibMCEnvEnumerationOptionStatus;
 typedef LibMCEnv::eScalarFunctionMonotonicity eLibMCEnvScalarFunctionMonotonicity;
 typedef LibMCEnv::eScalarFunctionInterpolation eLibMCEnvScalarFunctionInterpolation;
 typedef LibMCEnv::eScalarFunctionExtrapolation eLibMCEnvScalarFunctionExtrapolation;

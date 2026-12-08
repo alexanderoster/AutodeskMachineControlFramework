@@ -86,6 +86,7 @@ private:
 	AMC::PXMLDocumentNodeInstance resolvePathNode(const std::string& sPath, bool bCreate);
 
 	void findMappedDefinitions(const std::string& sPath, AMC::PScalarFunctionDefinition& pScalarFunctionDefinition, AMC::PAssetDefinition& pAssetDefinition);
+	void findMappedListDefinitions(const std::string& sPath, AMC::PEnumDefinition& pEnumDefinition, AMC::PUUIDListDefinition& pUUIDListDefinition);
 
 	IMachineConfigurationVersion* commitInternal(const std::string& sUserUUID, const std::string& sName, bool bActivate);
 
@@ -102,6 +103,9 @@ public:
 	// Returns the nil UUID if no asset is assigned. Otherwise checks that the asset exists, matches the
 	// recorded checksum and, if a declaration is given, has the declared asset class.
 	std::string readAssetUUID(const std::string& sPath, AMC::PAssetDefinition pAssetDefinition);
+
+	// Reads and validates a UUID list leaf. A null declaration only checks the basic rules.
+	AMC::PUUIDList readUUIDList(const std::string& sPath, AMC::PUUIDListDefinition pUUIDListDefinition);
 
 	virtual ~CMachineConfiguration();
 
@@ -150,6 +154,12 @@ public:
 	IMachineConfigurationAsset * GetAsset(const std::string & sPath) override;
 
 	void SetAsset(const std::string & sPath, const std::string & sAssetUUID) override;
+
+	bool HasUUIDList(const std::string & sPath) override;
+
+	IUUIDList * GetUUIDList(const std::string & sPath) override;
+
+	void SetUUIDList(const std::string & sPath, IUUIDList* pUUIDListInstance) override;
 
 	bool HasChanges() override;
 

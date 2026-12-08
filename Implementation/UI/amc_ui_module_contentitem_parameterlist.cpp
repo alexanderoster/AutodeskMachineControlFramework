@@ -65,6 +65,8 @@ static std::string parameterDataTypeToString(AMC::eParameterDataType eType)
 		case AMC::eParameterDataType::Bool: return "bool";
 		case AMC::eParameterDataType::ScalarFunction: return "scalarfunction";
 		case AMC::eParameterDataType::Asset: return "asset";
+		case AMC::eParameterDataType::Enum: return "enum";
+		case AMC::eParameterDataType::UUIDList: return "uuidlist";
 		default: return "unknown";
 	}
 }

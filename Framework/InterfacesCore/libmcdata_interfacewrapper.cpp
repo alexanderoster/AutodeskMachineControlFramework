@@ -9489,6 +9489,90 @@ LibMCDataResult libmcdata_persistencyhandler_retrievepersistentboolparameter(Lib
 	}
 }
 
+LibMCDataResult libmcdata_persistencyhandler_getknownenumerationoptions(LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const LibMCData_uint32 nOptionValuesBufferSize, LibMCData_uint32* pOptionValuesNeededChars, char * pOptionValuesBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pPersistencyHandler;
+
+	try {
+		if (pEnumerationName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pOptionValuesBuffer) && !(pOptionValuesNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEnumerationName(pEnumerationName);
+		std::string sOptionValues("");
+		IPersistencyHandler* pIPersistencyHandler = dynamic_cast<IPersistencyHandler*>(pIBaseClass);
+		if (!pIPersistencyHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pOptionValuesBuffer == nullptr);
+		if (isCacheCall) {
+			sOptionValues = pIPersistencyHandler->GetKnownEnumerationOptions(sEnumerationName);
+
+			pIPersistencyHandler->_setCache (new ParameterCache_1<std::string> (sOptionValues));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIPersistencyHandler->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sOptionValues);
+			pIPersistencyHandler->_setCache (nullptr);
+		}
+		
+		if (pOptionValuesNeededChars)
+			*pOptionValuesNeededChars = (LibMCData_uint32) (sOptionValues.size()+1);
+		if (pOptionValuesBuffer) {
+			if (sOptionValues.size() >= nOptionValuesBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iOptionValues = 0; iOptionValues < sOptionValues.size(); iOptionValues++)
+				pOptionValuesBuffer[iOptionValues] = sOptionValues[iOptionValues];
+			pOptionValuesBuffer[sOptionValues.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_persistencyhandler_recordenumerationoption(LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const char * pOptionValue, const char * pOptionStatus, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pPersistencyHandler;
+
+	try {
+		if (pEnumerationName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pOptionValue == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pOptionStatus == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEnumerationName(pEnumerationName);
+		std::string sOptionValue(pOptionValue);
+		std::string sOptionStatus(pOptionStatus);
+		IPersistencyHandler* pIPersistencyHandler = dynamic_cast<IPersistencyHandler*>(pIBaseClass);
+		if (!pIPersistencyHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIPersistencyHandler->RecordEnumerationOption(sEnumerationName, sOptionValue, sOptionStatus, nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for UserPreferenceHandler
@@ -14017,6 +14101,10 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_persistencyhandler_retrievepersistentintegerparameter;
 	if (sProcName == "libmcdata_persistencyhandler_retrievepersistentboolparameter") 
 		*ppProcAddress = (void*) &libmcdata_persistencyhandler_retrievepersistentboolparameter;
+	if (sProcName == "libmcdata_persistencyhandler_getknownenumerationoptions") 
+		*ppProcAddress = (void*) &libmcdata_persistencyhandler_getknownenumerationoptions;
+	if (sProcName == "libmcdata_persistencyhandler_recordenumerationoption") 
+		*ppProcAddress = (void*) &libmcdata_persistencyhandler_recordenumerationoption;
 	if (sProcName == "libmcdata_userpreferencehandler_hasuserpreference") 
 		*ppProcAddress = (void*) &libmcdata_userpreferencehandler_hasuserpreference;
 	if (sProcName == "libmcdata_userpreferencehandler_retrieveuserpreference") 

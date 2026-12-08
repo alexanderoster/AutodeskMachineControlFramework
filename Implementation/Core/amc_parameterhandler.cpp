@@ -146,10 +146,10 @@ namespace AMC {
 		return pResult;
 	}
 
-	void CParameterHandler::loadPersistentParameters(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp)
+	void CParameterHandler::loadPersistentParameters(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp, std::vector<std::string>* pWarnings)
 	{
 		for (auto pGroup : m_GroupList) {
-			pGroup->updateParameterPersistencyHandler(pPersistencyHandler, nAbsoluteTimeStamp);
+			pGroup->updateParameterPersistencyHandler(pPersistencyHandler, nAbsoluteTimeStamp, pWarnings);
 		}
 
 	}

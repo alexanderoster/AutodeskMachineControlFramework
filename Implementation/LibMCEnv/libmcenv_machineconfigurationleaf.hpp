@@ -78,6 +78,11 @@ namespace Impl {
 
 		static std::vector<sMachineConfigurationAssetLeaf> collectAndValidateAssetLeaves(LibMCData::PMachineConfigurationType pDataType, const std::string& sXMLString);
 
+		// A UUID list leaf holds one <Item uuid="..."/> child per entry and no value attribute.
+		static bool isUUIDListLeaf(AMC::CXMLDocumentInstance* pDocument, AMC::CXMLDocumentNodeInstance* pNode);
+		static std::vector<std::string> readUUIDListItems(AMC::CXMLDocumentInstance* pDocument, AMC::CXMLDocumentNodeInstance* pNode, const std::string& sPath);
+		static void writeUUIDList(AMC::CXMLDocumentInstance* pDocument, AMC::CXMLDocumentNodeInstance* pNode, const std::vector<std::string>& items);
+
 	};
 
 } // namespace Impl

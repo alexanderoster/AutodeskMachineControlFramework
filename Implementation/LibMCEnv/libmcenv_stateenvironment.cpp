@@ -59,6 +59,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_machineconfigurationhandler.hpp"
 #include "libmcenv_machineconfigurationasset.hpp"
 #include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_enumeration.hpp"
+#include "libmcenv_uuidlist.hpp"
 #include "libmcenv_modeldatacomponentinstance.hpp"
 #include "libmcenv_imageloader.hpp"
 #include "libmcenv_jsonobject.hpp"
@@ -571,6 +573,8 @@ static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataT
 		case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
 		case AMC::eParameterDataType::ScalarFunction: return LibMCEnv::eParameterDataType::ScalarFunction;
 		case AMC::eParameterDataType::Asset: return LibMCEnv::eParameterDataType::Asset;
+		case AMC::eParameterDataType::Enum: return LibMCEnv::eParameterDataType::Enum;
+		case AMC::eParameterDataType::UUIDList: return LibMCEnv::eParameterDataType::UUIDList;
 		default: return LibMCEnv::eParameterDataType::Unknown;
 	}
 }
@@ -956,6 +960,115 @@ IMachineConfigurationAsset* CStateEnvironment::GetAssetParameter(const std::stri
 IScalarFunction* CStateEnvironment::CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer)
 {
 	return new CScalarFunction(CScalarFunction::makeFromArrays(nXValuesBufferSize, pXValuesBuffer, nYValuesBufferSize, pYValuesBuffer));
+}
+
+AMC::PParameterGroup CStateEnvironment::findParameterGroupOfType(const std::string& sParameterGroup, const std::string& sParameterName, AMC::eParameterDataType eDataType)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (!pGroup->hasParameter(sParameterName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERNOTFOUND, "parameter not found: " + sParameterGroup + "/" + sParameterName);
+
+	if (pGroup->getParameterDataTypeByName(sParameterName) != eDataType) {
+		if (eDataType == AMC::eParameterDataType::Enum)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, "parameter is not an enum: " + sParameterGroup + "/" + sParameterName);
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, "parameter is not a UUID list: " + sParameterGroup + "/" + sParameterName);
+	}
+
+	return pGroup;
+}
+
+std::string CStateEnvironment::GetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::Enum);
+	return pGroup->getParameterValueByName(sParameterName);
+}
+
+void CStateEnvironment::SetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::Enum);
+	auto pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
+	if (pEnumDefinition.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sParameterGroup + "/" + sParameterName);
+
+	CEnumeration::translateEnumErrors([&]() {
+		pEnumDefinition->checkSelectableValue(sValue);
+	});
+
+	if (pEnumDefinition->getOptionStatus(sValue) == AMC::eEnumOptionStatus::Deprecated) {
+		std::string sParameterPath = m_sInstanceName + "." + sParameterGroup + "." + sParameterName;
+		if (pEnumDefinition->registerDeprecationWarning(sParameterPath))
+			LogWarning(sParameterPath + " is set to the deprecated option " + pEnumDefinition->getName() + "." + sValue);
+	}
+
+	pGroup->setParameterValueByName(sParameterName, sValue);
+}
+
+bool CStateEnvironment::EnumParameterIs(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::Enum);
+	auto pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
+	if (pEnumDefinition.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sParameterGroup + "/" + sParameterName);
+
+	CEnumeration::translateEnumErrors([&]() {
+		pEnumDefinition->checkSelectableValue(sValue);
+	});
+
+	return pGroup->getParameterValueByName(sParameterName) == sValue;
+}
+
+IEnumeration* CStateEnvironment::GetEnumeration(const std::string& sEnumerationName)
+{
+	AMC::PEnumDefinition pEnumDefinition;
+	CEnumeration::translateEnumErrors([&]() {
+		pEnumDefinition = m_pSystemState->getStateMachineData()->findEnumDefinition(sEnumerationName, true);
+	});
+	return new CEnumeration(pEnumDefinition);
+}
+
+IUUIDList* CStateEnvironment::GetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::UUIDList);
+	auto pDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
+	std::string sValue = pGroup->getParameterValueByName(sParameterName);
+
+	AMC::PUUIDList pUUIDList;
+	CUUIDList::translateUUIDListErrors([&]() {
+		pUUIDList = AMC::CUUIDList::makeFromJSON(sValue, pDefinition.get());
+	});
+	return new CUUIDList(pUUIDList);
+}
+
+void CStateEnvironment::SetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName, IUUIDList* pUUIDListInstance)
+{
+	auto pUUIDListObject = dynamic_cast<CUUIDList*>(pUUIDListInstance);
+	if (pUUIDListObject == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::UUIDList);
+	auto pDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
+
+	auto pUUIDList = pUUIDListObject->makeUUIDList(pDefinition.get());
+	pGroup->setParameterValueByName(sParameterName, pUUIDList->toJSON());
+}
+
+bool CStateEnvironment::UUIDListParameterContains(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sUUID)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::UUIDList);
+	if (!AMCCommon::CUtils::stringIsUUIDString(sUUID))
+		return false;
+
+	// Canonical values hold lower-case hyphenated UUIDs in quotes, so a text search is exact.
+	std::string sNeedle = "\"" + AMCCommon::CUtils::normalizeUUIDString(sUUID) + "\"";
+	return pGroup->getParameterValueByName(sParameterName).find(sNeedle) != std::string::npos;
+}
+
+IUUIDList* CStateEnvironment::CreateUUIDList()
+{
+	return new CUUIDList();
 }
 
 

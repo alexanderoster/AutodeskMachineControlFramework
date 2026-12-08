@@ -2492,6 +2492,22 @@ public:
 	*/
 	virtual bool RetrievePersistentBoolParameter(const std::string & sUUID) = 0;
 
+	/**
+	* IPersistencyHandler::GetKnownEnumerationOptions - Returns all option values that have ever been recorded for an enumeration.
+	* @param[in] sEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+	* @return Comma-separated, sorted list of option values. Empty if the enumeration has never been recorded.
+	*/
+	virtual std::string GetKnownEnumerationOptions(const std::string & sEnumerationName) = 0;
+
+	/**
+	* IPersistencyHandler::RecordEnumerationOption - Records that the configuration declares an enumeration option. Options are never removed from the registry.
+	* @param[in] sEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+	* @param[in] sOptionValue - Value of the option. Lower-case letters, digits and underscores.
+	* @param[in] sOptionStatus - Status of the option: active, deprecated or retired.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void RecordEnumerationOption(const std::string & sEnumerationName, const std::string & sOptionValue, const std::string & sOptionStatus, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
 };
 
 typedef IBaseSharedPtr<IPersistencyHandler> PIPersistencyHandler;

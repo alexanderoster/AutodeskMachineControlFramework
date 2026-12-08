@@ -721,6 +721,7 @@ public:
 			case LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS: return "MACHINECONFIGURATIONASSETALREADYEXISTS";
 			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET: return "INVALIDMACHINECONFIGURATIONASSET";
 			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH: return "INVALIDMACHINECONFIGURATIONASSETPATH";
+			case LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION: return "INVALIDENUMERATIONOPTION";
 		}
 		return "UNKNOWN";
 	}
@@ -1121,6 +1122,7 @@ public:
 			case LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS: return "A machine configuration asset with the same content already exists for this type";
 			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET: return "Invalid machine configuration asset";
 			case LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSETPATH: return "Invalid machine configuration asset reference path";
+			case LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION: return "Invalid enumeration name, option value or option status";
 		}
 		return "unknown error";
 	}
@@ -2048,6 +2050,8 @@ public:
 	inline LibMCData_double RetrievePersistentDoubleParameter(const std::string & sUUID);
 	inline LibMCData_int64 RetrievePersistentIntegerParameter(const std::string & sUUID);
 	inline bool RetrievePersistentBoolParameter(const std::string & sUUID);
+	inline std::string GetKnownEnumerationOptions(const std::string & sEnumerationName);
+	inline void RecordEnumerationOption(const std::string & sEnumerationName, const std::string & sOptionValue, const std::string & sOptionStatus, const LibMCData_uint64 nAbsoluteTimeStamp);
 };
 	
 /*************************************************************************************************************************
@@ -2753,6 +2757,8 @@ public:
 		pWrapperTable->m_PersistencyHandler_RetrievePersistentDoubleParameter = nullptr;
 		pWrapperTable->m_PersistencyHandler_RetrievePersistentIntegerParameter = nullptr;
 		pWrapperTable->m_PersistencyHandler_RetrievePersistentBoolParameter = nullptr;
+		pWrapperTable->m_PersistencyHandler_GetKnownEnumerationOptions = nullptr;
+		pWrapperTable->m_PersistencyHandler_RecordEnumerationOption = nullptr;
 		pWrapperTable->m_UserPreferenceHandler_HasUserPreference = nullptr;
 		pWrapperTable->m_UserPreferenceHandler_RetrieveUserPreference = nullptr;
 		pWrapperTable->m_UserPreferenceHandler_StoreUserPreference = nullptr;
@@ -5257,6 +5263,24 @@ public:
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_PersistencyHandler_GetKnownEnumerationOptions = (PLibMCDataPersistencyHandler_GetKnownEnumerationOptionsPtr) GetProcAddress(hLibrary, "libmcdata_persistencyhandler_getknownenumerationoptions");
+		#else // _WIN32
+		pWrapperTable->m_PersistencyHandler_GetKnownEnumerationOptions = (PLibMCDataPersistencyHandler_GetKnownEnumerationOptionsPtr) dlsym(hLibrary, "libmcdata_persistencyhandler_getknownenumerationoptions");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_PersistencyHandler_GetKnownEnumerationOptions == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_PersistencyHandler_RecordEnumerationOption = (PLibMCDataPersistencyHandler_RecordEnumerationOptionPtr) GetProcAddress(hLibrary, "libmcdata_persistencyhandler_recordenumerationoption");
+		#else // _WIN32
+		pWrapperTable->m_PersistencyHandler_RecordEnumerationOption = (PLibMCDataPersistencyHandler_RecordEnumerationOptionPtr) dlsym(hLibrary, "libmcdata_persistencyhandler_recordenumerationoption");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_PersistencyHandler_RecordEnumerationOption == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_UserPreferenceHandler_HasUserPreference = (PLibMCDataUserPreferenceHandler_HasUserPreferencePtr) GetProcAddress(hLibrary, "libmcdata_userpreferencehandler_hasuserpreference");
 		#else // _WIN32
 		pWrapperTable->m_UserPreferenceHandler_HasUserPreference = (PLibMCDataUserPreferenceHandler_HasUserPreferencePtr) dlsym(hLibrary, "libmcdata_userpreferencehandler_hasuserpreference");
@@ -7327,6 +7351,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdata_persistencyhandler_retrievepersistentboolparameter", (void**)&(pWrapperTable->m_PersistencyHandler_RetrievePersistentBoolParameter));
 		if ( (eLookupError != 0) || (pWrapperTable->m_PersistencyHandler_RetrievePersistentBoolParameter == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_persistencyhandler_getknownenumerationoptions", (void**)&(pWrapperTable->m_PersistencyHandler_GetKnownEnumerationOptions));
+		if ( (eLookupError != 0) || (pWrapperTable->m_PersistencyHandler_GetKnownEnumerationOptions == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_persistencyhandler_recordenumerationoption", (void**)&(pWrapperTable->m_PersistencyHandler_RecordEnumerationOption));
+		if ( (eLookupError != 0) || (pWrapperTable->m_PersistencyHandler_RecordEnumerationOption == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdata_userpreferencehandler_hasuserpreference", (void**)&(pWrapperTable->m_UserPreferenceHandler_HasUserPreference));
@@ -11559,6 +11591,34 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_PersistencyHandler_RetrievePersistentBoolParameter(m_pHandle, sUUID.c_str(), &resultValue));
 		
 		return resultValue;
+	}
+	
+	/**
+	* CPersistencyHandler::GetKnownEnumerationOptions - Returns all option values that have ever been recorded for an enumeration.
+	* @param[in] sEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+	* @return Comma-separated, sorted list of option values. Empty if the enumeration has never been recorded.
+	*/
+	std::string CPersistencyHandler::GetKnownEnumerationOptions(const std::string & sEnumerationName)
+	{
+		LibMCData_uint32 bytesNeededOptionValues = 0;
+		LibMCData_uint32 bytesWrittenOptionValues = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_PersistencyHandler_GetKnownEnumerationOptions(m_pHandle, sEnumerationName.c_str(), 0, &bytesNeededOptionValues, nullptr));
+		std::vector<char> bufferOptionValues(bytesNeededOptionValues);
+		CheckError(m_pWrapper->m_WrapperTable.m_PersistencyHandler_GetKnownEnumerationOptions(m_pHandle, sEnumerationName.c_str(), bytesNeededOptionValues, &bytesWrittenOptionValues, &bufferOptionValues[0]));
+		
+		return std::string(&bufferOptionValues[0]);
+	}
+	
+	/**
+	* CPersistencyHandler::RecordEnumerationOption - Records that the configuration declares an enumeration option. Options are never removed from the registry.
+	* @param[in] sEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+	* @param[in] sOptionValue - Value of the option. Lower-case letters, digits and underscores.
+	* @param[in] sOptionStatus - Status of the option: active, deprecated or retired.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	void CPersistencyHandler::RecordEnumerationOption(const std::string & sEnumerationName, const std::string & sOptionValue, const std::string & sOptionStatus, const LibMCData_uint64 nAbsoluteTimeStamp)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_PersistencyHandler_RecordEnumerationOption(m_pHandle, sEnumerationName.c_str(), sOptionValue.c_str(), sOptionStatus.c_str(), nAbsoluteTimeStamp));
 	}
 	
 	/**

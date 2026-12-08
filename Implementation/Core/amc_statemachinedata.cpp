@@ -155,6 +155,40 @@ namespace AMC {
 		return iIter->second;
 	}
 
+	void CStateMachineData::addEnumDefinition(PEnumDefinition pEnumDefinition)
+	{
+		LibMCAssertNotNull(pEnumDefinition.get());
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		std::string sName = pEnumDefinition->getName();
+		if (m_EnumDefinitions.find(sName) != m_EnumDefinitions.end())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, "duplicate enumeration: " + sName);
+
+		m_EnumDefinitions.insert(std::make_pair(sName, pEnumDefinition));
+	}
+
+	PEnumDefinition CStateMachineData::findEnumDefinition(const std::string& sName, bool bMustExist)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIter = m_EnumDefinitions.find(sName);
+		if (iIter == m_EnumDefinitions.end()) {
+			if (bMustExist)
+				throw ELibMCCustomException(LIBMC_ERROR_ENUMERATIONNOTFOUND, sName);
+			return nullptr;
+		}
+
+		return iIter->second;
+	}
+
+	std::vector<PEnumDefinition> CStateMachineData::getEnumDefinitions()
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		std::vector<PEnumDefinition> result;
+		for (auto& iIter : m_EnumDefinitions)
+			result.push_back(iIter.second);
+		return result;
+	}
+
 
 	CParameterGroup* CStateMachineData::getDataStore(const std::string& sInstanceName)
 	{

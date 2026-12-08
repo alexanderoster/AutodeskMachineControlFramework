@@ -136,6 +136,8 @@ class CTelemetryHandler;
 class CUserDetailList;
 class CUserManagementHandler;
 class CScalarFunction;
+class CEnumeration;
+class CUUIDList;
 class CMachineConfigurationAsset;
 class CMachineConfigurationAssetIterator;
 class CMachineConfigurationXSD;
@@ -250,6 +252,8 @@ typedef CTelemetryHandler CLibMCEnvTelemetryHandler;
 typedef CUserDetailList CLibMCEnvUserDetailList;
 typedef CUserManagementHandler CLibMCEnvUserManagementHandler;
 typedef CScalarFunction CLibMCEnvScalarFunction;
+typedef CEnumeration CLibMCEnvEnumeration;
+typedef CUUIDList CLibMCEnvUUIDList;
 typedef CMachineConfigurationAsset CLibMCEnvMachineConfigurationAsset;
 typedef CMachineConfigurationAssetIterator CLibMCEnvMachineConfigurationAssetIterator;
 typedef CMachineConfigurationXSD CLibMCEnvMachineConfigurationXSD;
@@ -364,6 +368,8 @@ typedef std::shared_ptr<CTelemetryHandler> PTelemetryHandler;
 typedef std::shared_ptr<CUserDetailList> PUserDetailList;
 typedef std::shared_ptr<CUserManagementHandler> PUserManagementHandler;
 typedef std::shared_ptr<CScalarFunction> PScalarFunction;
+typedef std::shared_ptr<CEnumeration> PEnumeration;
+typedef std::shared_ptr<CUUIDList> PUUIDList;
 typedef std::shared_ptr<CMachineConfigurationAsset> PMachineConfigurationAsset;
 typedef std::shared_ptr<CMachineConfigurationAssetIterator> PMachineConfigurationAssetIterator;
 typedef std::shared_ptr<CMachineConfigurationXSD> PMachineConfigurationXSD;
@@ -478,6 +484,8 @@ typedef PTelemetryHandler PLibMCEnvTelemetryHandler;
 typedef PUserDetailList PLibMCEnvUserDetailList;
 typedef PUserManagementHandler PLibMCEnvUserManagementHandler;
 typedef PScalarFunction PLibMCEnvScalarFunction;
+typedef PEnumeration PLibMCEnvEnumeration;
+typedef PUUIDList PLibMCEnvUUIDList;
 typedef PMachineConfigurationAsset PLibMCEnvMachineConfigurationAsset;
 typedef PMachineConfigurationAssetIterator PLibMCEnvMachineConfigurationAssetIterator;
 typedef PMachineConfigurationXSD PLibMCEnvMachineConfigurationXSD;
@@ -899,6 +907,15 @@ public:
 			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "MACHINECONFIGURATIONASSETNOTSET";
 			case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "PARAMETERISNOTASCALARFUNCTION";
 			case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "PARAMETERISNOTANASSET";
+			case LIBMCENV_ERROR_INVALIDENUMVALUE: return "INVALIDENUMVALUE";
+			case LIBMCENV_ERROR_ENUMOPTIONRETIRED: return "ENUMOPTIONRETIRED";
+			case LIBMCENV_ERROR_ENUMERATIONNOTFOUND: return "ENUMERATIONNOTFOUND";
+			case LIBMCENV_ERROR_PARAMETERISNOTANENUM: return "PARAMETERISNOTANENUM";
+			case LIBMCENV_ERROR_ENUMOPTIONDEPRECATED: return "ENUMOPTIONDEPRECATED";
+			case LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX: return "INVALIDENUMOPTIONINDEX";
+			case LIBMCENV_ERROR_INVALIDUUIDLIST: return "INVALIDUUIDLIST";
+			case LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST: return "PARAMETERISNOTAUUIDLIST";
+			case LIBMCENV_ERROR_INVALIDUUIDLISTINDEX: return "INVALIDUUIDLISTINDEX";
 		}
 		return "UNKNOWN";
 	}
@@ -1217,6 +1234,15 @@ public:
 			case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "Machine configuration asset parameter has no asset assigned.";
 			case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
 			case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
+			case LIBMCENV_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+			case LIBMCENV_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+			case LIBMCENV_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+			case LIBMCENV_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+			case LIBMCENV_ERROR_ENUMOPTIONDEPRECATED: return "Enumeration option is deprecated and can only be kept, not newly chosen.";
+			case LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX: return "Invalid enumeration option index.";
+			case LIBMCENV_ERROR_INVALIDUUIDLIST: return "Invalid UUID list.";
+			case LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
+			case LIBMCENV_ERROR_INVALIDUUIDLISTINDEX: return "Invalid UUID list index.";
 		}
 		return "unknown error";
 	}
@@ -1410,6 +1436,8 @@ private:
 	friend class CUserDetailList;
 	friend class CUserManagementHandler;
 	friend class CScalarFunction;
+	friend class CEnumeration;
+	friend class CUUIDList;
 	friend class CMachineConfigurationAsset;
 	friend class CMachineConfigurationAssetIterator;
 	friend class CMachineConfigurationXSD;
@@ -3597,6 +3625,53 @@ public:
 };
 	
 /*************************************************************************************************************************
+ Class CEnumeration 
+**************************************************************************************************************************/
+class CEnumeration : public CBase {
+public:
+	
+	/**
+	* CEnumeration::CEnumeration - Constructor for Enumeration class.
+	*/
+	CEnumeration(CWrapper* pWrapper, LibMCEnvHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetName();
+	inline std::string GetDescription();
+	inline LibMCEnv_uint32 GetOptionCount();
+	inline void GetOption(const LibMCEnv_uint32 nIndex, std::string & sValue, std::string & sCaption, eEnumerationOptionStatus & eStatus);
+	inline bool HasOption(const std::string & sValue);
+	inline eEnumerationOptionStatus GetOptionStatus(const std::string & sValue);
+	inline std::string GetOptionCaption(const std::string & sValue);
+	inline std::string ResolveValue(const std::string & sValue);
+};
+	
+/*************************************************************************************************************************
+ Class CUUIDList 
+**************************************************************************************************************************/
+class CUUIDList : public CBase {
+public:
+	
+	/**
+	* CUUIDList::CUUIDList - Constructor for UUIDList class.
+	*/
+	CUUIDList(CWrapper* pWrapper, LibMCEnvHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline LibMCEnv_uint32 GetCount();
+	inline std::string GetUUID(const LibMCEnv_uint32 nIndex);
+	inline bool Contains(const std::string & sUUID);
+	inline void Add(const std::string & sUUID);
+	inline bool Remove(const std::string & sUUID);
+	inline void Clear();
+	inline std::string ToJSON();
+};
+	
+/*************************************************************************************************************************
  Class CMachineConfigurationAsset 
 **************************************************************************************************************************/
 class CMachineConfigurationAsset : public CBase {
@@ -3762,6 +3837,9 @@ public:
 	inline bool HasAsset(const std::string & sPath);
 	inline PMachineConfigurationAsset GetAsset(const std::string & sPath);
 	inline void SetAsset(const std::string & sPath, const std::string & sAssetUUID);
+	inline bool HasUUIDList(const std::string & sPath);
+	inline PUUIDList GetUUIDList(const std::string & sPath);
+	inline void SetUUIDList(const std::string & sPath, classParam<CUUIDList> pUUIDListInstance);
 	inline bool HasChanges();
 	inline PMachineConfigurationVersion Commit(const std::string & sUserUUID, const std::string & sName);
 	inline PMachineConfigurationVersion CommitAndActivate(const std::string & sUserUUID, const std::string & sName);
@@ -4383,6 +4461,14 @@ public:
 	inline PScalarFunction GetScalarFunctionParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline PMachineConfigurationAsset GetAssetParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline PScalarFunction CreateScalarFunction(const CInputVector<LibMCEnv_double> & XValuesBuffer, const CInputVector<LibMCEnv_double> & YValuesBuffer);
+	inline std::string GetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName);
+	inline void SetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue);
+	inline bool EnumParameterIs(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue);
+	inline PEnumeration GetEnumeration(const std::string & sEnumerationName);
+	inline PUUIDList GetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName);
+	inline void SetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName, classParam<CUUIDList> pUUIDListInstance);
+	inline bool UUIDListParameterContains(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sUUID);
+	inline PUUIDList CreateUUIDList();
 	inline LibMCEnv_double GetDoubleParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline LibMCEnv_int64 GetIntegerParameter(const std::string & sParameterGroup, const std::string & sParameterName);
 	inline bool GetBoolParameter(const std::string & sParameterGroup, const std::string & sParameterName);
@@ -4524,6 +4610,10 @@ public:
 	inline std::string GetUIPropertyAsUUID(const std::string & sElementPath, const std::string & sPropertyName);
 	inline PScalarFunction GetUIPropertyAsScalarFunction(const std::string & sElementPath, const std::string & sPropertyName);
 	inline PScalarFunction CreateScalarFunction(const CInputVector<LibMCEnv_double> & XValuesBuffer, const CInputVector<LibMCEnv_double> & YValuesBuffer);
+	inline std::string GetUIPropertyAsEnum(const std::string & sElementPath, const std::string & sPropertyName);
+	inline PUUIDList GetUIPropertyAsUUIDList(const std::string & sElementPath, const std::string & sPropertyName);
+	inline PUUIDList CreateUUIDList();
+	inline PEnumeration GetEnumeration(const std::string & sEnumerationName);
 	inline LibMCEnv_double GetUIPropertyAsDouble(const std::string & sElementPath, const std::string & sPropertyName);
 	inline LibMCEnv_int64 GetUIPropertyAsInteger(const std::string & sElementPath, const std::string & sPropertyName);
 	inline bool GetUIPropertyAsBool(const std::string & sElementPath, const std::string & sPropertyName);
@@ -5570,6 +5660,21 @@ public:
 		pWrapperTable->m_ScalarFunction_IsInvertible = nullptr;
 		pWrapperTable->m_ScalarFunction_EvaluateInverse = nullptr;
 		pWrapperTable->m_ScalarFunction_ToJSON = nullptr;
+		pWrapperTable->m_Enumeration_GetName = nullptr;
+		pWrapperTable->m_Enumeration_GetDescription = nullptr;
+		pWrapperTable->m_Enumeration_GetOptionCount = nullptr;
+		pWrapperTable->m_Enumeration_GetOption = nullptr;
+		pWrapperTable->m_Enumeration_HasOption = nullptr;
+		pWrapperTable->m_Enumeration_GetOptionStatus = nullptr;
+		pWrapperTable->m_Enumeration_GetOptionCaption = nullptr;
+		pWrapperTable->m_Enumeration_ResolveValue = nullptr;
+		pWrapperTable->m_UUIDList_GetCount = nullptr;
+		pWrapperTable->m_UUIDList_GetUUID = nullptr;
+		pWrapperTable->m_UUIDList_Contains = nullptr;
+		pWrapperTable->m_UUIDList_Add = nullptr;
+		pWrapperTable->m_UUIDList_Remove = nullptr;
+		pWrapperTable->m_UUIDList_Clear = nullptr;
+		pWrapperTable->m_UUIDList_ToJSON = nullptr;
 		pWrapperTable->m_MachineConfigurationAsset_GetUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationAsset_GetAssetClass = nullptr;
@@ -5626,6 +5731,9 @@ public:
 		pWrapperTable->m_MachineConfiguration_HasAsset = nullptr;
 		pWrapperTable->m_MachineConfiguration_GetAsset = nullptr;
 		pWrapperTable->m_MachineConfiguration_SetAsset = nullptr;
+		pWrapperTable->m_MachineConfiguration_HasUUIDList = nullptr;
+		pWrapperTable->m_MachineConfiguration_GetUUIDList = nullptr;
+		pWrapperTable->m_MachineConfiguration_SetUUIDList = nullptr;
 		pWrapperTable->m_MachineConfiguration_HasChanges = nullptr;
 		pWrapperTable->m_MachineConfiguration_Commit = nullptr;
 		pWrapperTable->m_MachineConfiguration_CommitAndActivate = nullptr;
@@ -5879,6 +5987,14 @@ public:
 		pWrapperTable->m_StateEnvironment_GetScalarFunctionParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetAssetParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_CreateScalarFunction = nullptr;
+		pWrapperTable->m_StateEnvironment_GetEnumParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_SetEnumParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_EnumParameterIs = nullptr;
+		pWrapperTable->m_StateEnvironment_GetEnumeration = nullptr;
+		pWrapperTable->m_StateEnvironment_GetUUIDListParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_SetUUIDListParameter = nullptr;
+		pWrapperTable->m_StateEnvironment_UUIDListParameterContains = nullptr;
+		pWrapperTable->m_StateEnvironment_CreateUUIDList = nullptr;
 		pWrapperTable->m_StateEnvironment_GetDoubleParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetIntegerParameter = nullptr;
 		pWrapperTable->m_StateEnvironment_GetBoolParameter = nullptr;
@@ -5988,6 +6104,10 @@ public:
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUID = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsScalarFunction = nullptr;
 		pWrapperTable->m_UIEnvironment_CreateScalarFunction = nullptr;
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsEnum = nullptr;
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUIDList = nullptr;
+		pWrapperTable->m_UIEnvironment_CreateUUIDList = nullptr;
+		pWrapperTable->m_UIEnvironment_GetEnumeration = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsDouble = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsInteger = nullptr;
 		pWrapperTable->m_UIEnvironment_GetUIPropertyAsBool = nullptr;
@@ -14031,6 +14151,141 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_GetName = (PLibMCEnvEnumeration_GetNamePtr) GetProcAddress(hLibrary, "libmcenv_enumeration_getname");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_GetName = (PLibMCEnvEnumeration_GetNamePtr) dlsym(hLibrary, "libmcenv_enumeration_getname");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_GetName == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_GetDescription = (PLibMCEnvEnumeration_GetDescriptionPtr) GetProcAddress(hLibrary, "libmcenv_enumeration_getdescription");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_GetDescription = (PLibMCEnvEnumeration_GetDescriptionPtr) dlsym(hLibrary, "libmcenv_enumeration_getdescription");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_GetDescription == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_GetOptionCount = (PLibMCEnvEnumeration_GetOptionCountPtr) GetProcAddress(hLibrary, "libmcenv_enumeration_getoptioncount");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_GetOptionCount = (PLibMCEnvEnumeration_GetOptionCountPtr) dlsym(hLibrary, "libmcenv_enumeration_getoptioncount");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_GetOptionCount == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_GetOption = (PLibMCEnvEnumeration_GetOptionPtr) GetProcAddress(hLibrary, "libmcenv_enumeration_getoption");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_GetOption = (PLibMCEnvEnumeration_GetOptionPtr) dlsym(hLibrary, "libmcenv_enumeration_getoption");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_GetOption == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_HasOption = (PLibMCEnvEnumeration_HasOptionPtr) GetProcAddress(hLibrary, "libmcenv_enumeration_hasoption");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_HasOption = (PLibMCEnvEnumeration_HasOptionPtr) dlsym(hLibrary, "libmcenv_enumeration_hasoption");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_HasOption == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_GetOptionStatus = (PLibMCEnvEnumeration_GetOptionStatusPtr) GetProcAddress(hLibrary, "libmcenv_enumeration_getoptionstatus");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_GetOptionStatus = (PLibMCEnvEnumeration_GetOptionStatusPtr) dlsym(hLibrary, "libmcenv_enumeration_getoptionstatus");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_GetOptionStatus == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_GetOptionCaption = (PLibMCEnvEnumeration_GetOptionCaptionPtr) GetProcAddress(hLibrary, "libmcenv_enumeration_getoptioncaption");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_GetOptionCaption = (PLibMCEnvEnumeration_GetOptionCaptionPtr) dlsym(hLibrary, "libmcenv_enumeration_getoptioncaption");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_GetOptionCaption == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_Enumeration_ResolveValue = (PLibMCEnvEnumeration_ResolveValuePtr) GetProcAddress(hLibrary, "libmcenv_enumeration_resolvevalue");
+		#else // _WIN32
+		pWrapperTable->m_Enumeration_ResolveValue = (PLibMCEnvEnumeration_ResolveValuePtr) dlsym(hLibrary, "libmcenv_enumeration_resolvevalue");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_Enumeration_ResolveValue == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_GetCount = (PLibMCEnvUUIDList_GetCountPtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_getcount");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_GetCount = (PLibMCEnvUUIDList_GetCountPtr) dlsym(hLibrary, "libmcenv_uuidlist_getcount");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_GetCount == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_GetUUID = (PLibMCEnvUUIDList_GetUUIDPtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_GetUUID = (PLibMCEnvUUIDList_GetUUIDPtr) dlsym(hLibrary, "libmcenv_uuidlist_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_GetUUID == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_Contains = (PLibMCEnvUUIDList_ContainsPtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_contains");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_Contains = (PLibMCEnvUUIDList_ContainsPtr) dlsym(hLibrary, "libmcenv_uuidlist_contains");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_Contains == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_Add = (PLibMCEnvUUIDList_AddPtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_add");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_Add = (PLibMCEnvUUIDList_AddPtr) dlsym(hLibrary, "libmcenv_uuidlist_add");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_Add == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_Remove = (PLibMCEnvUUIDList_RemovePtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_remove");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_Remove = (PLibMCEnvUUIDList_RemovePtr) dlsym(hLibrary, "libmcenv_uuidlist_remove");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_Remove == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_Clear = (PLibMCEnvUUIDList_ClearPtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_clear");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_Clear = (PLibMCEnvUUIDList_ClearPtr) dlsym(hLibrary, "libmcenv_uuidlist_clear");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_Clear == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UUIDList_ToJSON = (PLibMCEnvUUIDList_ToJSONPtr) GetProcAddress(hLibrary, "libmcenv_uuidlist_tojson");
+		#else // _WIN32
+		pWrapperTable->m_UUIDList_ToJSON = (PLibMCEnvUUIDList_ToJSONPtr) dlsym(hLibrary, "libmcenv_uuidlist_tojson");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UUIDList_ToJSON == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCEnvMachineConfigurationAsset_GetUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationasset_getuuid");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCEnvMachineConfigurationAsset_GetUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationasset_getuuid");
@@ -14532,6 +14787,33 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MachineConfiguration_SetAsset == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_HasUUIDList = (PLibMCEnvMachineConfiguration_HasUUIDListPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_hasuuidlist");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_HasUUIDList = (PLibMCEnvMachineConfiguration_HasUUIDListPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_hasuuidlist");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_HasUUIDList == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_GetUUIDList = (PLibMCEnvMachineConfiguration_GetUUIDListPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_getuuidlist");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_GetUUIDList = (PLibMCEnvMachineConfiguration_GetUUIDListPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_getuuidlist");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_GetUUIDList == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfiguration_SetUUIDList = (PLibMCEnvMachineConfiguration_SetUUIDListPtr) GetProcAddress(hLibrary, "libmcenv_machineconfiguration_setuuidlist");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfiguration_SetUUIDList = (PLibMCEnvMachineConfiguration_SetUUIDListPtr) dlsym(hLibrary, "libmcenv_machineconfiguration_setuuidlist");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfiguration_SetUUIDList == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -16812,6 +17094,78 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_GetEnumParameter = (PLibMCEnvStateEnvironment_GetEnumParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getenumparameter");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_GetEnumParameter = (PLibMCEnvStateEnvironment_GetEnumParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getenumparameter");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_GetEnumParameter == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_SetEnumParameter = (PLibMCEnvStateEnvironment_SetEnumParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_setenumparameter");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_SetEnumParameter = (PLibMCEnvStateEnvironment_SetEnumParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_setenumparameter");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_SetEnumParameter == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_EnumParameterIs = (PLibMCEnvStateEnvironment_EnumParameterIsPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_enumparameteris");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_EnumParameterIs = (PLibMCEnvStateEnvironment_EnumParameterIsPtr) dlsym(hLibrary, "libmcenv_stateenvironment_enumparameteris");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_EnumParameterIs == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_GetEnumeration = (PLibMCEnvStateEnvironment_GetEnumerationPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getenumeration");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_GetEnumeration = (PLibMCEnvStateEnvironment_GetEnumerationPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getenumeration");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_GetEnumeration == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_GetUUIDListParameter = (PLibMCEnvStateEnvironment_GetUUIDListParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getuuidlistparameter");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_GetUUIDListParameter = (PLibMCEnvStateEnvironment_GetUUIDListParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getuuidlistparameter");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_GetUUIDListParameter == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_SetUUIDListParameter = (PLibMCEnvStateEnvironment_SetUUIDListParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_setuuidlistparameter");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_SetUUIDListParameter = (PLibMCEnvStateEnvironment_SetUUIDListParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_setuuidlistparameter");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_SetUUIDListParameter == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_UUIDListParameterContains = (PLibMCEnvStateEnvironment_UUIDListParameterContainsPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_uuidlistparametercontains");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_UUIDListParameterContains = (PLibMCEnvStateEnvironment_UUIDListParameterContainsPtr) dlsym(hLibrary, "libmcenv_stateenvironment_uuidlistparametercontains");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_UUIDListParameterContains == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StateEnvironment_CreateUUIDList = (PLibMCEnvStateEnvironment_CreateUUIDListPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_createuuidlist");
+		#else // _WIN32
+		pWrapperTable->m_StateEnvironment_CreateUUIDList = (PLibMCEnvStateEnvironment_CreateUUIDListPtr) dlsym(hLibrary, "libmcenv_stateenvironment_createuuidlist");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StateEnvironment_CreateUUIDList == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_StateEnvironment_GetDoubleParameter = (PLibMCEnvStateEnvironment_GetDoubleParameterPtr) GetProcAddress(hLibrary, "libmcenv_stateenvironment_getdoubleparameter");
 		#else // _WIN32
 		pWrapperTable->m_StateEnvironment_GetDoubleParameter = (PLibMCEnvStateEnvironment_GetDoubleParameterPtr) dlsym(hLibrary, "libmcenv_stateenvironment_getdoubleparameter");
@@ -17790,6 +18144,42 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_UIEnvironment_CreateScalarFunction == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsEnum = (PLibMCEnvUIEnvironment_GetUIPropertyAsEnumPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_getuipropertyasenum");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsEnum = (PLibMCEnvUIEnvironment_GetUIPropertyAsEnumPtr) dlsym(hLibrary, "libmcenv_uienvironment_getuipropertyasenum");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_GetUIPropertyAsEnum == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUIDList = (PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDListPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_getuipropertyasuuidlist");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUIDList = (PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDListPtr) dlsym(hLibrary, "libmcenv_uienvironment_getuipropertyasuuidlist");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUIDList == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_CreateUUIDList = (PLibMCEnvUIEnvironment_CreateUUIDListPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_createuuidlist");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_CreateUUIDList = (PLibMCEnvUIEnvironment_CreateUUIDListPtr) dlsym(hLibrary, "libmcenv_uienvironment_createuuidlist");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_CreateUUIDList == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_GetEnumeration = (PLibMCEnvUIEnvironment_GetEnumerationPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_getenumeration");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_GetEnumeration = (PLibMCEnvUIEnvironment_GetEnumerationPtr) dlsym(hLibrary, "libmcenv_uienvironment_getenumeration");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_GetEnumeration == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -22130,6 +22520,66 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_ScalarFunction_ToJSON == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_enumeration_getname", (void**)&(pWrapperTable->m_Enumeration_GetName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_GetName == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_getdescription", (void**)&(pWrapperTable->m_Enumeration_GetDescription));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_GetDescription == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_getoptioncount", (void**)&(pWrapperTable->m_Enumeration_GetOptionCount));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_GetOptionCount == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_getoption", (void**)&(pWrapperTable->m_Enumeration_GetOption));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_GetOption == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_hasoption", (void**)&(pWrapperTable->m_Enumeration_HasOption));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_HasOption == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_getoptionstatus", (void**)&(pWrapperTable->m_Enumeration_GetOptionStatus));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_GetOptionStatus == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_getoptioncaption", (void**)&(pWrapperTable->m_Enumeration_GetOptionCaption));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_GetOptionCaption == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_enumeration_resolvevalue", (void**)&(pWrapperTable->m_Enumeration_ResolveValue));
+		if ( (eLookupError != 0) || (pWrapperTable->m_Enumeration_ResolveValue == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_getcount", (void**)&(pWrapperTable->m_UUIDList_GetCount));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_GetCount == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_getuuid", (void**)&(pWrapperTable->m_UUIDList_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_GetUUID == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_contains", (void**)&(pWrapperTable->m_UUIDList_Contains));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_Contains == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_add", (void**)&(pWrapperTable->m_UUIDList_Add));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_Add == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_remove", (void**)&(pWrapperTable->m_UUIDList_Remove));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_Remove == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_clear", (void**)&(pWrapperTable->m_UUIDList_Clear));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_Clear == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uuidlist_tojson", (void**)&(pWrapperTable->m_UUIDList_ToJSON));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UUIDList_ToJSON == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_machineconfigurationasset_getuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetUUID));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetUUID == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -22352,6 +22802,18 @@ public:
 		
 		eLookupError = (*pLookup)("libmcenv_machineconfiguration_setasset", (void**)&(pWrapperTable->m_MachineConfiguration_SetAsset));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_SetAsset == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_hasuuidlist", (void**)&(pWrapperTable->m_MachineConfiguration_HasUUIDList));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_HasUUIDList == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_getuuidlist", (void**)&(pWrapperTable->m_MachineConfiguration_GetUUIDList));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_GetUUIDList == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_machineconfiguration_setuuidlist", (void**)&(pWrapperTable->m_MachineConfiguration_SetUUIDList));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfiguration_SetUUIDList == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_machineconfiguration_haschanges", (void**)&(pWrapperTable->m_MachineConfiguration_HasChanges));
@@ -23366,6 +23828,38 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_CreateScalarFunction == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_getenumparameter", (void**)&(pWrapperTable->m_StateEnvironment_GetEnumParameter));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetEnumParameter == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_setenumparameter", (void**)&(pWrapperTable->m_StateEnvironment_SetEnumParameter));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_SetEnumParameter == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_enumparameteris", (void**)&(pWrapperTable->m_StateEnvironment_EnumParameterIs));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_EnumParameterIs == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_getenumeration", (void**)&(pWrapperTable->m_StateEnvironment_GetEnumeration));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetEnumeration == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_getuuidlistparameter", (void**)&(pWrapperTable->m_StateEnvironment_GetUUIDListParameter));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetUUIDListParameter == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_setuuidlistparameter", (void**)&(pWrapperTable->m_StateEnvironment_SetUUIDListParameter));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_SetUUIDListParameter == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_uuidlistparametercontains", (void**)&(pWrapperTable->m_StateEnvironment_UUIDListParameterContains));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_UUIDListParameterContains == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_stateenvironment_createuuidlist", (void**)&(pWrapperTable->m_StateEnvironment_CreateUUIDList));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_CreateUUIDList == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcenv_stateenvironment_getdoubleparameter", (void**)&(pWrapperTable->m_StateEnvironment_GetDoubleParameter));
 		if ( (eLookupError != 0) || (pWrapperTable->m_StateEnvironment_GetDoubleParameter == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -23800,6 +24294,22 @@ public:
 		
 		eLookupError = (*pLookup)("libmcenv_uienvironment_createscalarfunction", (void**)&(pWrapperTable->m_UIEnvironment_CreateScalarFunction));
 		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_CreateScalarFunction == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_getuipropertyasenum", (void**)&(pWrapperTable->m_UIEnvironment_GetUIPropertyAsEnum));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_GetUIPropertyAsEnum == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_getuipropertyasuuidlist", (void**)&(pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUIDList));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_GetUIPropertyAsUUIDList == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_createuuidlist", (void**)&(pWrapperTable->m_UIEnvironment_CreateUUIDList));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_CreateUUIDList == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_getenumeration", (void**)&(pWrapperTable->m_UIEnvironment_GetEnumeration));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_GetEnumeration == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_uienvironment_getuipropertyasdouble", (void**)&(pWrapperTable->m_UIEnvironment_GetUIPropertyAsDouble));
@@ -36203,6 +36713,221 @@ public:
 	}
 	
 	/**
+	 * Method definitions for class CEnumeration
+	 */
+	
+	/**
+	* CEnumeration::GetName - Returns the name of the enumeration.
+	* @return Name of the enumeration.
+	*/
+	std::string CEnumeration::GetName()
+	{
+		LibMCEnv_uint32 bytesNeededName = 0;
+		LibMCEnv_uint32 bytesWrittenName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetName(m_pHandle, 0, &bytesNeededName, nullptr));
+		std::vector<char> bufferName(bytesNeededName);
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetName(m_pHandle, bytesNeededName, &bytesWrittenName, &bufferName[0]));
+		
+		return std::string(&bufferName[0]);
+	}
+	
+	/**
+	* CEnumeration::GetDescription - Returns the description of the enumeration.
+	* @return Description of the enumeration.
+	*/
+	std::string CEnumeration::GetDescription()
+	{
+		LibMCEnv_uint32 bytesNeededDescription = 0;
+		LibMCEnv_uint32 bytesWrittenDescription = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetDescription(m_pHandle, 0, &bytesNeededDescription, nullptr));
+		std::vector<char> bufferDescription(bytesNeededDescription);
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetDescription(m_pHandle, bytesNeededDescription, &bytesWrittenDescription, &bufferDescription[0]));
+		
+		return std::string(&bufferDescription[0]);
+	}
+	
+	/**
+	* CEnumeration::GetOptionCount - Returns the number of options, including deprecated and retired ones.
+	* @return Number of options.
+	*/
+	LibMCEnv_uint32 CEnumeration::GetOptionCount()
+	{
+		LibMCEnv_uint32 resultOptionCount = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetOptionCount(m_pHandle, &resultOptionCount));
+		
+		return resultOptionCount;
+	}
+	
+	/**
+	* CEnumeration::GetOption - Returns an option in declaration order.
+	* @param[in] nIndex - Index of the option, 0-based. Fails with INVALIDENUMOPTIONINDEX if out of range.
+	* @param[out] sValue - Key of the option.
+	* @param[out] sCaption - Display text of the option.
+	* @param[out] eStatus - Status of the option.
+	*/
+	void CEnumeration::GetOption(const LibMCEnv_uint32 nIndex, std::string & sValue, std::string & sCaption, eEnumerationOptionStatus & eStatus)
+	{
+		LibMCEnv_uint32 bytesNeededValue = 0;
+		LibMCEnv_uint32 bytesWrittenValue = 0;
+		LibMCEnv_uint32 bytesNeededCaption = 0;
+		LibMCEnv_uint32 bytesWrittenCaption = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetOption(m_pHandle, nIndex, 0, &bytesNeededValue, nullptr, 0, &bytesNeededCaption, nullptr, &eStatus));
+		std::vector<char> bufferValue(bytesNeededValue);
+		std::vector<char> bufferCaption(bytesNeededCaption);
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetOption(m_pHandle, nIndex, bytesNeededValue, &bytesWrittenValue, &bufferValue[0], bytesNeededCaption, &bytesWrittenCaption, &bufferCaption[0], &eStatus));
+		sValue = std::string(&bufferValue[0]);
+		sCaption = std::string(&bufferCaption[0]);
+	}
+	
+	/**
+	* CEnumeration::HasOption - Returns if a key is an option of the enumeration, in any status.
+	* @param[in] sValue - Key of the option.
+	* @return True if the key is an option.
+	*/
+	bool CEnumeration::HasOption(const std::string & sValue)
+	{
+		bool resultOptionExists = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_HasOption(m_pHandle, sValue.c_str(), &resultOptionExists));
+		
+		return resultOptionExists;
+	}
+	
+	/**
+	* CEnumeration::GetOptionStatus - Returns the status of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Status of the option.
+	*/
+	eEnumerationOptionStatus CEnumeration::GetOptionStatus(const std::string & sValue)
+	{
+		eEnumerationOptionStatus resultStatus = (eEnumerationOptionStatus) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetOptionStatus(m_pHandle, sValue.c_str(), &resultStatus));
+		
+		return resultStatus;
+	}
+	
+	/**
+	* CEnumeration::GetOptionCaption - Returns the display text of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Display text of the option.
+	*/
+	std::string CEnumeration::GetOptionCaption(const std::string & sValue)
+	{
+		LibMCEnv_uint32 bytesNeededCaption = 0;
+		LibMCEnv_uint32 bytesWrittenCaption = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetOptionCaption(m_pHandle, sValue.c_str(), 0, &bytesNeededCaption, nullptr));
+		std::vector<char> bufferCaption(bytesNeededCaption);
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_GetOptionCaption(m_pHandle, sValue.c_str(), bytesNeededCaption, &bytesWrittenCaption, &bufferCaption[0]));
+		
+		return std::string(&bufferCaption[0]);
+	}
+	
+	/**
+	* CEnumeration::ResolveValue - Maps a retired key to its replacement, following replacedby chains. Active and deprecated keys are returned unchanged. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Active or deprecated key.
+	*/
+	std::string CEnumeration::ResolveValue(const std::string & sValue)
+	{
+		LibMCEnv_uint32 bytesNeededResolvedValue = 0;
+		LibMCEnv_uint32 bytesWrittenResolvedValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_ResolveValue(m_pHandle, sValue.c_str(), 0, &bytesNeededResolvedValue, nullptr));
+		std::vector<char> bufferResolvedValue(bytesNeededResolvedValue);
+		CheckError(m_pWrapper->m_WrapperTable.m_Enumeration_ResolveValue(m_pHandle, sValue.c_str(), bytesNeededResolvedValue, &bytesWrittenResolvedValue, &bufferResolvedValue[0]));
+		
+		return std::string(&bufferResolvedValue[0]);
+	}
+	
+	/**
+	 * Method definitions for class CUUIDList
+	 */
+	
+	/**
+	* CUUIDList::GetCount - Returns the number of UUIDs.
+	* @return Number of UUIDs.
+	*/
+	LibMCEnv_uint32 CUUIDList::GetCount()
+	{
+		LibMCEnv_uint32 resultCount = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_GetCount(m_pHandle, &resultCount));
+		
+		return resultCount;
+	}
+	
+	/**
+	* CUUIDList::GetUUID - Returns a UUID of the list.
+	* @param[in] nIndex - Index of the UUID, 0-based. Fails with INVALIDUUIDLISTINDEX if out of range.
+	* @return UUID in canonical form.
+	*/
+	std::string CUUIDList::GetUUID(const LibMCEnv_uint32 nIndex)
+	{
+		LibMCEnv_uint32 bytesNeededUUID = 0;
+		LibMCEnv_uint32 bytesWrittenUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_GetUUID(m_pHandle, nIndex, 0, &bytesNeededUUID, nullptr));
+		std::vector<char> bufferUUID(bytesNeededUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_GetUUID(m_pHandle, nIndex, bytesNeededUUID, &bytesWrittenUUID, &bufferUUID[0]));
+		
+		return std::string(&bufferUUID[0]);
+	}
+	
+	/**
+	* CUUIDList::Contains - Returns if the list contains a UUID.
+	* @param[in] sUUID - UUID to look for.
+	* @return True if the UUID is in the list.
+	*/
+	bool CUUIDList::Contains(const std::string & sUUID)
+	{
+		bool resultContainsUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_Contains(m_pHandle, sUUID.c_str(), &resultContainsUUID));
+		
+		return resultContainsUUID;
+	}
+	
+	/**
+	* CUUIDList::Add - Appends a UUID. Fails with INVALIDUUIDLIST if the UUID is invalid, nil, already in the list, or the list is full.
+	* @param[in] sUUID - UUID to add.
+	*/
+	void CUUIDList::Add(const std::string & sUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_Add(m_pHandle, sUUID.c_str()));
+	}
+	
+	/**
+	* CUUIDList::Remove - Removes a UUID. Does nothing if the UUID is not in the list.
+	* @param[in] sUUID - UUID to remove.
+	* @return True if the UUID was in the list.
+	*/
+	bool CUUIDList::Remove(const std::string & sUUID)
+	{
+		bool resultWasRemoved = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_Remove(m_pHandle, sUUID.c_str(), &resultWasRemoved));
+		
+		return resultWasRemoved;
+	}
+	
+	/**
+	* CUUIDList::Clear - Removes all UUIDs.
+	*/
+	void CUUIDList::Clear()
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_Clear(m_pHandle));
+	}
+	
+	/**
+	* CUUIDList::ToJSON - Returns the list as JSON array of UUID strings.
+	* @return JSON array.
+	*/
+	std::string CUUIDList::ToJSON()
+	{
+		LibMCEnv_uint32 bytesNeededJSON = 0;
+		LibMCEnv_uint32 bytesWrittenJSON = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_ToJSON(m_pHandle, 0, &bytesNeededJSON, nullptr));
+		std::vector<char> bufferJSON(bytesNeededJSON);
+		CheckError(m_pWrapper->m_WrapperTable.m_UUIDList_ToJSON(m_pHandle, bytesNeededJSON, &bytesWrittenJSON, &bufferJSON[0]));
+		
+		return std::string(&bufferJSON[0]);
+	}
+	
+	/**
 	 * Method definitions for class CMachineConfigurationAsset
 	 */
 	
@@ -37034,6 +37759,46 @@ public:
 	void CMachineConfiguration::SetAsset(const std::string & sPath, const std::string & sAssetUUID)
 	{
 		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_SetAsset(m_pHandle, sPath.c_str(), sAssetUUID.c_str()));
+	}
+	
+	/**
+	* CMachineConfiguration::HasUUIDList - Returns if a UUID list is stored at the given path. An empty list counts as stored.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the path exists and holds no value attribute.
+	*/
+	bool CMachineConfiguration::HasUUIDList(const std::string & sPath)
+	{
+		bool resultExists = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_HasUUIDList(m_pHandle, sPath.c_str(), &resultExists));
+		
+		return resultExists;
+	}
+	
+	/**
+	* CMachineConfiguration::GetUUIDList - Reads the UUID list at the given path. If the path is mapped to a UUID list parameter, the list is validated against its declaration.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return UUID list.
+	*/
+	PUUIDList CMachineConfiguration::GetUUIDList(const std::string & sPath)
+	{
+		LibMCEnvHandle hUUIDListInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_GetUUIDList(m_pHandle, sPath.c_str(), &hUUIDListInstance));
+		
+		if (!hUUIDListInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CUUIDList>(m_pWrapper, hUUIDListInstance);
+	}
+	
+	/**
+	* CMachineConfiguration::SetUUIDList - Writes a UUID list at the given path. If the path is mapped to a UUID list parameter, the list MUST satisfy its declaration. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] pUUIDListInstance - UUID list to store.
+	*/
+	void CMachineConfiguration::SetUUIDList(const std::string & sPath, classParam<CUUIDList> pUUIDListInstance)
+	{
+		LibMCEnvHandle hUUIDListInstance = pUUIDListInstance.GetHandle();
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfiguration_SetUUIDList(m_pHandle, sPath.c_str(), hUUIDListInstance));
 	}
 	
 	/**
@@ -40692,6 +41457,124 @@ public:
 	}
 	
 	/**
+	* CStateEnvironment::GetEnumParameter - returns the key of an enum parameter. The key is never a retired one. Fails with PARAMETERISNOTANENUM if the parameter is not of type enum.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Key of the current option.
+	*/
+	std::string CStateEnvironment::GetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName)
+	{
+		LibMCEnv_uint32 bytesNeededValue = 0;
+		LibMCEnv_uint32 bytesWrittenValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_GetEnumParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), 0, &bytesNeededValue, nullptr));
+		std::vector<char> bufferValue(bytesNeededValue);
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_GetEnumParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), bytesNeededValue, &bytesWrittenValue, &bufferValue[0]));
+		
+		return std::string(&bufferValue[0]);
+	}
+	
+	/**
+	* CStateEnvironment::SetEnumParameter - sets an enum parameter. Fails with INVALIDENUMVALUE for unknown keys and with ENUMOPTIONRETIRED for retired keys. Deprecated keys are accepted, with one log warning per parameter.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sValue - Key of the option.
+	*/
+	void CStateEnvironment::SetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_SetEnumParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), sValue.c_str()));
+	}
+	
+	/**
+	* CStateEnvironment::EnumParameterIs - returns if an enum parameter has a given key. Fails with INVALIDENUMVALUE if the key is not an option and with ENUMOPTIONRETIRED if it is retired, so that misspelled or outdated keys are found.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sValue - Key of the option.
+	* @return True if the parameter has this key.
+	*/
+	bool CStateEnvironment::EnumParameterIs(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue)
+	{
+		bool resultIsValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_EnumParameterIs(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), sValue.c_str(), &resultIsValue));
+		
+		return resultIsValue;
+	}
+	
+	/**
+	* CStateEnvironment::GetEnumeration - returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+	* @param[in] sEnumerationName - Name of the enumeration.
+	* @return Enumeration declaration
+	*/
+	PEnumeration CStateEnvironment::GetEnumeration(const std::string & sEnumerationName)
+	{
+		LibMCEnvHandle hEnumerationInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_GetEnumeration(m_pHandle, sEnumerationName.c_str(), &hEnumerationInstance));
+		
+		if (!hEnumerationInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CEnumeration>(m_pWrapper, hEnumerationInstance);
+	}
+	
+	/**
+	* CStateEnvironment::GetUUIDListParameter - returns the value of a UUID list parameter. Fails with PARAMETERISNOTAUUIDLIST if the parameter is not of type uuidlist.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return UUID list
+	*/
+	PUUIDList CStateEnvironment::GetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName)
+	{
+		LibMCEnvHandle hUUIDListInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_GetUUIDListParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), &hUUIDListInstance));
+		
+		if (!hUUIDListInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CUUIDList>(m_pWrapper, hUUIDListInstance);
+	}
+	
+	/**
+	* CStateEnvironment::SetUUIDListParameter - sets a UUID list parameter. The list MUST satisfy the declaration of the parameter. Unordered lists are stored sorted.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] pUUIDListInstance - UUID list
+	*/
+	void CStateEnvironment::SetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName, classParam<CUUIDList> pUUIDListInstance)
+	{
+		LibMCEnvHandle hUUIDListInstance = pUUIDListInstance.GetHandle();
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_SetUUIDListParameter(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), hUUIDListInstance));
+	}
+	
+	/**
+	* CStateEnvironment::UUIDListParameterContains - returns if a UUID list parameter contains a UUID, without creating a list object.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sUUID - UUID to look for.
+	* @return True if the UUID is in the list.
+	*/
+	bool CStateEnvironment::UUIDListParameterContains(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sUUID)
+	{
+		bool resultContainsUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_UUIDListParameterContains(m_pHandle, sParameterGroup.c_str(), sParameterName.c_str(), sUUID.c_str(), &resultContainsUUID));
+		
+		return resultContainsUUID;
+	}
+	
+	/**
+	* CStateEnvironment::CreateUUIDList - creates an empty UUID list.
+	* @return UUID list
+	*/
+	PUUIDList CStateEnvironment::CreateUUIDList()
+	{
+		LibMCEnvHandle hUUIDListInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_StateEnvironment_CreateUUIDList(m_pHandle, &hUUIDListInstance));
+		
+		if (!hUUIDListInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CUUIDList>(m_pWrapper, hUUIDListInstance);
+	}
+	
+	/**
 	* CStateEnvironment::GetDoubleParameter - returns a double parameter
 	* @param[in] sParameterGroup - Parameter Group
 	* @param[in] sParameterName - Parameter Name
@@ -42275,6 +43158,71 @@ public:
 			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
 		}
 		return std::make_shared<CScalarFunction>(m_pWrapper, hScalarFunctionInstance);
+	}
+	
+	/**
+	* CUIEnvironment::GetUIPropertyAsEnum - returns the key posted by a combobox that is bound to an enum parameter. Fails for unknown and retired keys, and with ENUMOPTIONDEPRECATED if a deprecated key was newly chosen instead of kept.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Key of the chosen option.
+	*/
+	std::string CUIEnvironment::GetUIPropertyAsEnum(const std::string & sElementPath, const std::string & sPropertyName)
+	{
+		LibMCEnv_uint32 bytesNeededValue = 0;
+		LibMCEnv_uint32 bytesWrittenValue = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_GetUIPropertyAsEnum(m_pHandle, sElementPath.c_str(), sPropertyName.c_str(), 0, &bytesNeededValue, nullptr));
+		std::vector<char> bufferValue(bytesNeededValue);
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_GetUIPropertyAsEnum(m_pHandle, sElementPath.c_str(), sPropertyName.c_str(), bytesNeededValue, &bytesWrittenValue, &bufferValue[0]));
+		
+		return std::string(&bufferValue[0]);
+	}
+	
+	/**
+	* CUIEnvironment::GetUIPropertyAsUUIDList - returns the value of a UUID list form field, validated against the UUID list parameter the field is bound to.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Posted UUID list.
+	*/
+	PUUIDList CUIEnvironment::GetUIPropertyAsUUIDList(const std::string & sElementPath, const std::string & sPropertyName)
+	{
+		LibMCEnvHandle hUUIDListInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_GetUIPropertyAsUUIDList(m_pHandle, sElementPath.c_str(), sPropertyName.c_str(), &hUUIDListInstance));
+		
+		if (!hUUIDListInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CUUIDList>(m_pWrapper, hUUIDListInstance);
+	}
+	
+	/**
+	* CUIEnvironment::CreateUUIDList - creates an empty UUID list.
+	* @return UUID list
+	*/
+	PUUIDList CUIEnvironment::CreateUUIDList()
+	{
+		LibMCEnvHandle hUUIDListInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_CreateUUIDList(m_pHandle, &hUUIDListInstance));
+		
+		if (!hUUIDListInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CUUIDList>(m_pWrapper, hUUIDListInstance);
+	}
+	
+	/**
+	* CUIEnvironment::GetEnumeration - returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+	* @param[in] sEnumerationName - Name of the enumeration.
+	* @return Enumeration declaration
+	*/
+	PEnumeration CUIEnvironment::GetEnumeration(const std::string & sEnumerationName)
+	{
+		LibMCEnvHandle hEnumerationInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_GetEnumeration(m_pHandle, sEnumerationName.c_str(), &hEnumerationInstance));
+		
+		if (!hEnumerationInstance) {
+			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CEnumeration>(m_pWrapper, hEnumerationInstance);
 	}
 	
 	/**
