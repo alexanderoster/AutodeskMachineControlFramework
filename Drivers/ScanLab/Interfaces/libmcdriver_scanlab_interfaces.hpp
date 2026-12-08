@@ -2036,6 +2036,32 @@ public:
 	virtual LibMCDriver_ScanLab_double GetMinimumJumpDistance() = 0;
 
 	/**
+	* IRTCContext::SetPowerRampStepLength - Sets the length of the mark steps that are used for laser power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+	* @param[in] dStepLengthInMM - Step length in mm. MUST be positive.
+	*/
+	virtual void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM) = 0;
+
+	/**
+	* IRTCContext::GetPowerRampStepLength - Returns the length of the mark steps that are used for laser power ramps along hatches.
+	* @return Step length in mm.
+	*/
+	virtual LibMCDriver_ScanLab_double GetPowerRampStepLength() = 0;
+
+	/**
+	* IRTCContext::SetPowerRampSubdivision - Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+	* @param[in] eSubdivision - Subdivision mode.
+	* @param[in] dToleranceInWatts - Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive.
+	*/
+	virtual void SetPowerRampSubdivision(const LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts) = 0;
+
+	/**
+	* IRTCContext::GetPowerRampSubdivision - Returns which parts of a laser power ramp are split into steps.
+	* @param[out] eSubdivision - Subdivision mode.
+	* @param[out] dToleranceInWatts - Laser power tolerance in watts.
+	*/
+	virtual void GetPowerRampSubdivision(LibMCDriver_ScanLab::ePowerRampSubdivision & eSubdivision, LibMCDriver_ScanLab_double & dToleranceInWatts) = 0;
+
+	/**
 	* IRTCContext::ReadMultiMCBSP - Reads a multi MCBSP register from the RTC Card. Should be used only for debugging purposes.
 	* @param[in] nRegisterNo - Number of the register to read.
 	* @return Value of the register.
@@ -2994,7 +3020,7 @@ public:
 	virtual LibMCDriver_ScanLab_double MapLaserPowerToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts) = 0;
 
 	/**
-	* IRTC4Context::SetPowerRampStepLength - Sets the length of the mark steps that are used for power ramps along hatches.
+	* IRTC4Context::SetPowerRampStepLength - Sets the length of the mark steps that are used for power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
 	* @param[in] dStepLengthInMM - Step length in mm. MUST be positive.
 	*/
 	virtual void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM) = 0;
@@ -3004,6 +3030,20 @@ public:
 	* @return Step length in mm.
 	*/
 	virtual LibMCDriver_ScanLab_double GetPowerRampStepLength() = 0;
+
+	/**
+	* IRTC4Context::SetPowerRampSubdivision - Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+	* @param[in] eSubdivision - Subdivision mode.
+	* @param[in] dToleranceInWatts - Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive.
+	*/
+	virtual void SetPowerRampSubdivision(const LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts) = 0;
+
+	/**
+	* IRTC4Context::GetPowerRampSubdivision - Returns which parts of a laser power ramp are split into steps.
+	* @param[out] eSubdivision - Subdivision mode.
+	* @param[out] dToleranceInWatts - Laser power tolerance in watts.
+	*/
+	virtual void GetPowerRampSubdivision(LibMCDriver_ScanLab::ePowerRampSubdivision & eSubdivision, LibMCDriver_ScanLab_double & dToleranceInWatts) = 0;
 
 	/**
 	* IRTC4Context::SetQueueTimeout - Sets the time that the list queue may make no progress before DrawLayer fails.

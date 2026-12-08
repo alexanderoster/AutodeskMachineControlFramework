@@ -39,11 +39,15 @@ Abstract: This is the class declaration of CRTCPowerRamp
 #include <cstddef>
 #include <cmath>
 #include <vector>
+#include <string>
 
 // Header only and without driver dependencies, so that amc_unittest can test it.
 
 // Maximum length of a sub-vector of a power ramp in mm.
 #define RTCPOWERRAMP_DEFAULT_STEPLENGTH 0.1
+
+// Power differences up to this value in watts count as constant power.
+#define RTCPOWERRAMP_DEFAULT_TOLERANCEINWATTS 0.001
 
 // Upper bound of sub-vectors per vector. Longer vectors get longer sub-vectors.
 #define RTCPOWERRAMP_MAX_STEPSPERVECTOR 1024
@@ -51,8 +55,40 @@ Abstract: This is the class declaration of CRTCPowerRamp
 // Support points closer than this to their predecessor or to the vector end are ignored.
 #define RTCPOWERRAMP_MIN_PARAMETERDISTANCE 1.0e-9
 
+// Segment profile values that override the power ramp settings of the context.
+#define RTCPOWERRAMP_PROFILENAMESPACE "http://schemas.scanlab.com/powerramp/2026/12"
+#define RTCPOWERRAMP_PROFILEVALUE_STEPLENGTH "steplength"
+#define RTCPOWERRAMP_PROFILEVALUE_SUBDIVISION "subdivision"
+#define RTCPOWERRAMP_PROFILEVALUE_TOLERANCE "tolerance"
+
+// Values of the subdivision profile value. They MUST match the PowerRampSubdivision enum.
+#define RTCPOWERRAMP_SUBDIVISION_ONPOWERCHANGE 0
+#define RTCPOWERRAMP_SUBDIVISION_ALWAYS 1
+
 namespace LibMCDriver_ScanLab {
 namespace Impl {
+
+typedef struct _sRTCPowerRampSettings {
+	double m_dStepLengthInMM;
+	bool m_bAlwaysSubdivide;
+	double m_dToleranceInWatts;
+} sRTCPowerRampSettings;
+
+typedef struct _sRTCPowerRampProfileValues {
+	bool m_bHasStepLength;
+	double m_dStepLengthInMM;
+	bool m_bHasSubdivision;
+	double m_dSubdivision;
+	bool m_bHasTolerance;
+	double m_dToleranceInWatts;
+} sRTCPowerRampProfileValues;
+
+enum class eRTCPowerRampOverride : int32_t {
+	Valid = 0,
+	InvalidStepLength = 1,
+	InvalidSubdivision = 2,
+	InvalidTolerance = 3
+};
 
 typedef struct _sRTCPowerRampSupportPoint {
 	double m_dParameter;
@@ -131,6 +167,13 @@ public:
 	// dValueTolerance from the first one are merged. A step length of 0 or less gives one sub-vector per piece.
 	static void computeSteps(double dVectorLength, double dStartValue, double dEndValue, const sRTCPowerRampSupportPoint* pSupportPoints, size_t nSupportPointCount, double dMaxStepLength, double dValueTolerance, std::vector<sRTCPowerRampStep>& steps)
 	{
+		computeSteps(dVectorLength, dStartValue, dEndValue, pSupportPoints, nSupportPointCount, dMaxStepLength, dValueTolerance, false, steps);
+	}
+
+	// With bAlwaysSubdivide, every piece is split into sub-vectors of at most the step length, also where the
+	// value is constant, and nothing is merged. The tolerance is ignored then.
+	static void computeSteps(double dVectorLength, double dStartValue, double dEndValue, const sRTCPowerRampSupportPoint* pSupportPoints, size_t nSupportPointCount, double dMaxStepLength, double dValueTolerance, bool bAlwaysSubdivide, std::vector<sRTCPowerRampStep>& steps)
+	{
 		steps.clear();
 
 		std::vector<sRTCPowerRampSupportPoint> knots;
@@ -155,7 +198,7 @@ public:
 			double dValueSpan = knot1.m_dValue - knot0.m_dValue;
 
 			uint32_t nStepCount = 1;
-			if ((std::abs(dValueSpan) > dValueTolerance) && (dEffectiveStepLength > 0.0)) {
+			if ((bAlwaysSubdivide || (std::abs(dValueSpan) > dValueTolerance)) && (dEffectiveStepLength > 0.0)) {
 				double dPieceLength = dParameterSpan * dVectorLength;
 				double dStepCount = std::ceil(dPieceLength / dEffectiveStepLength);
 				if (dStepCount > 1.0)
@@ -167,7 +210,7 @@ public:
 				double dEndParameter = (nStepIndex + 1 == nStepCount) ? knot1.m_dParameter : (knot0.m_dParameter + dParameterSpan * ((double)(nStepIndex + 1) / (double)nStepCount));
 				double dValue = knot0.m_dValue + dValueSpan * (((double)nStepIndex + 0.5) / (double)nStepCount);
 
-				if (!steps.empty() && (std::abs(steps.back().m_dValue - dValue) <= dValueTolerance)) {
+				if (!bAlwaysSubdivide && !steps.empty() && (std::abs(steps.back().m_dValue - dValue) <= dValueTolerance)) {
 					steps.back().m_dEndParameter = dEndParameter;
 				}
 				else {
@@ -175,6 +218,76 @@ public:
 				}
 			}
 		}
+	}
+
+	static void computeSteps(double dVectorLength, double dStartValue, double dEndValue, const sRTCPowerRampSupportPoint* pSupportPoints, size_t nSupportPointCount, const sRTCPowerRampSettings& settings, std::vector<sRTCPowerRampStep>& steps)
+	{
+		computeSteps(dVectorLength, dStartValue, dEndValue, pSupportPoints, nSupportPointCount, settings.m_dStepLengthInMM, settings.m_dToleranceInWatts, settings.m_bAlwaysSubdivide, steps);
+	}
+
+	// Every value that the profile has replaces the corresponding context setting; the others are kept.
+	// resolvedSettings is only written if all values of the profile are valid.
+	static eRTCPowerRampOverride resolveSegmentSettings(const sRTCPowerRampProfileValues& profileValues, const sRTCPowerRampSettings& contextSettings, sRTCPowerRampSettings& resolvedSettings)
+	{
+		sRTCPowerRampSettings settings = contextSettings;
+
+		if (profileValues.m_bHasStepLength) {
+			if (!std::isfinite(profileValues.m_dStepLengthInMM) || !(profileValues.m_dStepLengthInMM > 0.0))
+				return eRTCPowerRampOverride::InvalidStepLength;
+			settings.m_dStepLengthInMM = profileValues.m_dStepLengthInMM;
+		}
+
+		if (profileValues.m_bHasSubdivision) {
+			if (profileValues.m_dSubdivision == (double)RTCPOWERRAMP_SUBDIVISION_ONPOWERCHANGE)
+				settings.m_bAlwaysSubdivide = false;
+			else if (profileValues.m_dSubdivision == (double)RTCPOWERRAMP_SUBDIVISION_ALWAYS)
+				settings.m_bAlwaysSubdivide = true;
+			else
+				return eRTCPowerRampOverride::InvalidSubdivision;
+		}
+
+		if (profileValues.m_bHasTolerance) {
+			if (!std::isfinite(profileValues.m_dToleranceInWatts) || (profileValues.m_dToleranceInWatts < 0.0))
+				return eRTCPowerRampOverride::InvalidTolerance;
+			settings.m_dToleranceInWatts = profileValues.m_dToleranceInWatts;
+		}
+
+		resolvedSettings = settings;
+		return eRTCPowerRampOverride::Valid;
+	}
+
+	static std::string getOverrideErrorMessage(eRTCPowerRampOverride result, const sRTCPowerRampProfileValues& profileValues)
+	{
+		switch (result) {
+		case eRTCPowerRampOverride::InvalidStepLength:
+			return std::string(RTCPOWERRAMP_PROFILEVALUE_STEPLENGTH) + " " + std::to_string(profileValues.m_dStepLengthInMM) + " (MUST be positive)";
+		case eRTCPowerRampOverride::InvalidSubdivision:
+			return std::string(RTCPOWERRAMP_PROFILEVALUE_SUBDIVISION) + " " + std::to_string(profileValues.m_dSubdivision) + " (MUST be 0 or 1)";
+		case eRTCPowerRampOverride::InvalidTolerance:
+			return std::string(RTCPOWERRAMP_PROFILEVALUE_TOLERANCE) + " " + std::to_string(profileValues.m_dToleranceInWatts) + " (MUST be 0 or positive)";
+		default:
+			return "";
+		}
+	}
+
+	// TLayer is LibMCEnv::CToolpathLayer, or a mock in the unit tests.
+	template <class TLayer> static sRTCPowerRampProfileValues readProfileValues(TLayer* pLayer, uint32_t nSegmentIndex)
+	{
+		sRTCPowerRampProfileValues profileValues = { false, 0.0, false, 0.0, false, 0.0 };
+
+		profileValues.m_bHasStepLength = pLayer->SegmentProfileHasValue(nSegmentIndex, RTCPOWERRAMP_PROFILENAMESPACE, RTCPOWERRAMP_PROFILEVALUE_STEPLENGTH);
+		if (profileValues.m_bHasStepLength)
+			profileValues.m_dStepLengthInMM = pLayer->GetSegmentProfileDoubleValue(nSegmentIndex, RTCPOWERRAMP_PROFILENAMESPACE, RTCPOWERRAMP_PROFILEVALUE_STEPLENGTH);
+
+		profileValues.m_bHasSubdivision = pLayer->SegmentProfileHasValue(nSegmentIndex, RTCPOWERRAMP_PROFILENAMESPACE, RTCPOWERRAMP_PROFILEVALUE_SUBDIVISION);
+		if (profileValues.m_bHasSubdivision)
+			profileValues.m_dSubdivision = pLayer->GetSegmentProfileDoubleValue(nSegmentIndex, RTCPOWERRAMP_PROFILENAMESPACE, RTCPOWERRAMP_PROFILEVALUE_SUBDIVISION);
+
+		profileValues.m_bHasTolerance = pLayer->SegmentProfileHasValue(nSegmentIndex, RTCPOWERRAMP_PROFILENAMESPACE, RTCPOWERRAMP_PROFILEVALUE_TOLERANCE);
+		if (profileValues.m_bHasTolerance)
+			profileValues.m_dToleranceInWatts = pLayer->GetSegmentProfileDoubleValue(nSegmentIndex, RTCPOWERRAMP_PROFILENAMESPACE, RTCPOWERRAMP_PROFILEVALUE_TOLERANCE);
+
+		return profileValues;
 	}
 
 };

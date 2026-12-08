@@ -5997,6 +5997,108 @@ LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getminimumjumpdistance(
 	}
 }
 
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_setpowerrampsteplength(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_double dStepLengthInMM)
+{
+	IBase* pIBaseClass = (IBase *)pRTCContext;
+
+	try {
+		IRTCContext* pIRTCContext = dynamic_cast<IRTCContext*>(pIBaseClass);
+		if (!pIRTCContext)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		pIRTCContext->SetPowerRampStepLength(dStepLengthInMM);
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getpowerrampsteplength(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_double * pStepLengthInMM)
+{
+	IBase* pIBaseClass = (IBase *)pRTCContext;
+
+	try {
+		if (pStepLengthInMM == nullptr)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		IRTCContext* pIRTCContext = dynamic_cast<IRTCContext*>(pIBaseClass);
+		if (!pIRTCContext)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		*pStepLengthInMM = pIRTCContext->GetPowerRampStepLength();
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_setpowerrampsubdivision(LibMCDriver_ScanLab_RTCContext pRTCContext, eLibMCDriver_ScanLabPowerRampSubdivision eSubdivision, LibMCDriver_ScanLab_double dToleranceInWatts)
+{
+	IBase* pIBaseClass = (IBase *)pRTCContext;
+
+	try {
+		IRTCContext* pIRTCContext = dynamic_cast<IRTCContext*>(pIBaseClass);
+		if (!pIRTCContext)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		pIRTCContext->SetPowerRampSubdivision(eSubdivision, dToleranceInWatts);
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getpowerrampsubdivision(LibMCDriver_ScanLab_RTCContext pRTCContext, eLibMCDriver_ScanLabPowerRampSubdivision * pSubdivision, LibMCDriver_ScanLab_double * pToleranceInWatts)
+{
+	IBase* pIBaseClass = (IBase *)pRTCContext;
+
+	try {
+		if (!pSubdivision)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		if (!pToleranceInWatts)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		IRTCContext* pIRTCContext = dynamic_cast<IRTCContext*>(pIBaseClass);
+		if (!pIRTCContext)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		pIRTCContext->GetPowerRampSubdivision(*pSubdivision, *pToleranceInWatts);
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_readmultimcbsp(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_uint32 nRegisterNo, LibMCDriver_ScanLab_int32 * pRegisterContent)
 {
 	IBase* pIBaseClass = (IBase *)pRTCContext;
@@ -9389,6 +9491,58 @@ LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_getpowerrampsteplength
 	}
 }
 
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_setpowerrampsubdivision(LibMCDriver_ScanLab_RTC4Context pRTC4Context, eLibMCDriver_ScanLabPowerRampSubdivision eSubdivision, LibMCDriver_ScanLab_double dToleranceInWatts)
+{
+	IBase* pIBaseClass = (IBase *)pRTC4Context;
+
+	try {
+		IRTC4Context* pIRTC4Context = dynamic_cast<IRTC4Context*>(pIBaseClass);
+		if (!pIRTC4Context)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		pIRTC4Context->SetPowerRampSubdivision(eSubdivision, dToleranceInWatts);
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_getpowerrampsubdivision(LibMCDriver_ScanLab_RTC4Context pRTC4Context, eLibMCDriver_ScanLabPowerRampSubdivision * pSubdivision, LibMCDriver_ScanLab_double * pToleranceInWatts)
+{
+	IBase* pIBaseClass = (IBase *)pRTC4Context;
+
+	try {
+		if (!pSubdivision)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		if (!pToleranceInWatts)
+			throw ELibMCDriver_ScanLabInterfaceException (LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
+		IRTC4Context* pIRTC4Context = dynamic_cast<IRTC4Context*>(pIBaseClass);
+		if (!pIRTC4Context)
+			throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDCAST);
+		
+		pIRTC4Context->GetPowerRampSubdivision(*pSubdivision, *pToleranceInWatts);
+
+		return LIBMCDRIVER_SCANLAB_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_setqueuetimeout(LibMCDriver_ScanLab_RTC4Context pRTC4Context, LibMCDriver_ScanLab_uint32 nTimeoutInMilliseconds)
 {
 	IBase* pIBaseClass = (IBase *)pRTC4Context;
@@ -11226,6 +11380,14 @@ LibMCDriver_ScanLabResult LibMCDriver_ScanLab::Impl::LibMCDriver_ScanLab_GetProc
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_setminimumjumpdistance;
 	if (sProcName == "libmcdriver_scanlab_rtccontext_getminimumjumpdistance") 
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_getminimumjumpdistance;
+	if (sProcName == "libmcdriver_scanlab_rtccontext_setpowerrampsteplength") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_setpowerrampsteplength;
+	if (sProcName == "libmcdriver_scanlab_rtccontext_getpowerrampsteplength") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_getpowerrampsteplength;
+	if (sProcName == "libmcdriver_scanlab_rtccontext_setpowerrampsubdivision") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_setpowerrampsubdivision;
+	if (sProcName == "libmcdriver_scanlab_rtccontext_getpowerrampsubdivision") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_getpowerrampsubdivision;
 	if (sProcName == "libmcdriver_scanlab_rtccontext_readmultimcbsp") 
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtccontext_readmultimcbsp;
 	if (sProcName == "libmcdriver_scanlab_rtccontext_createuartconnection") 
@@ -11474,6 +11636,10 @@ LibMCDriver_ScanLabResult LibMCDriver_ScanLab::Impl::LibMCDriver_ScanLab_GetProc
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtc4context_setpowerrampsteplength;
 	if (sProcName == "libmcdriver_scanlab_rtc4context_getpowerrampsteplength") 
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtc4context_getpowerrampsteplength;
+	if (sProcName == "libmcdriver_scanlab_rtc4context_setpowerrampsubdivision") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtc4context_setpowerrampsubdivision;
+	if (sProcName == "libmcdriver_scanlab_rtc4context_getpowerrampsubdivision") 
+		*ppProcAddress = (void*) &libmcdriver_scanlab_rtc4context_getpowerrampsubdivision;
 	if (sProcName == "libmcdriver_scanlab_rtc4context_setqueuetimeout") 
 		*ppProcAddress = (void*) &libmcdriver_scanlab_rtc4context_setqueuetimeout;
 	if (sProcName == "libmcdriver_scanlab_rtc4context_getqueuetimeout") 

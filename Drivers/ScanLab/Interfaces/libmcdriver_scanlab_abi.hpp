@@ -2313,6 +2313,44 @@ LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtcco
 LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getminimumjumpdistance(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_double * pMinimumJumpDistanceInMM);
 
 /**
+* Sets the length of the mark steps that are used for laser power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+*
+* @param[in] pRTCContext - RTCContext instance.
+* @param[in] dStepLengthInMM - Step length in mm. MUST be positive.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_setpowerrampsteplength(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_double dStepLengthInMM);
+
+/**
+* Returns the length of the mark steps that are used for laser power ramps along hatches.
+*
+* @param[in] pRTCContext - RTCContext instance.
+* @param[out] pStepLengthInMM - Step length in mm.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getpowerrampsteplength(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab_double * pStepLengthInMM);
+
+/**
+* Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+*
+* @param[in] pRTCContext - RTCContext instance.
+* @param[in] eSubdivision - Subdivision mode.
+* @param[in] dToleranceInWatts - Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_setpowerrampsubdivision(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, LibMCDriver_ScanLab_double dToleranceInWatts);
+
+/**
+* Returns which parts of a laser power ramp are split into steps.
+*
+* @param[in] pRTCContext - RTCContext instance.
+* @param[out] pSubdivision - Subdivision mode.
+* @param[out] pToleranceInWatts - Laser power tolerance in watts.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtccontext_getpowerrampsubdivision(LibMCDriver_ScanLab_RTCContext pRTCContext, LibMCDriver_ScanLab::ePowerRampSubdivision * pSubdivision, LibMCDriver_ScanLab_double * pToleranceInWatts);
+
+/**
 * Reads a multi MCBSP register from the RTC Card. Should be used only for debugging purposes.
 *
 * @param[in] pRTCContext - RTCContext instance.
@@ -3610,7 +3648,7 @@ LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4c
 LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_maplaserpowertopercent(LibMCDriver_ScanLab_RTC4Context pRTC4Context, LibMCDriver_ScanLab_double dLaserPowerInWatts, LibMCDriver_ScanLab_double * pLaserPowerInPercent);
 
 /**
-* Sets the length of the mark steps that are used for power ramps along hatches.
+* Sets the length of the mark steps that are used for power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
 *
 * @param[in] pRTC4Context - RTC4Context instance.
 * @param[in] dStepLengthInMM - Step length in mm. MUST be positive.
@@ -3626,6 +3664,26 @@ LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4c
 * @return error code or 0 (success)
 */
 LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_getpowerrampsteplength(LibMCDriver_ScanLab_RTC4Context pRTC4Context, LibMCDriver_ScanLab_double * pStepLengthInMM);
+
+/**
+* Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+*
+* @param[in] pRTC4Context - RTC4Context instance.
+* @param[in] eSubdivision - Subdivision mode.
+* @param[in] dToleranceInWatts - Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_setpowerrampsubdivision(LibMCDriver_ScanLab_RTC4Context pRTC4Context, LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, LibMCDriver_ScanLab_double dToleranceInWatts);
+
+/**
+* Returns which parts of a laser power ramp are split into steps.
+*
+* @param[in] pRTC4Context - RTC4Context instance.
+* @param[out] pSubdivision - Subdivision mode.
+* @param[out] pToleranceInWatts - Laser power tolerance in watts.
+* @return error code or 0 (success)
+*/
+LIBMCDRIVER_SCANLAB_DECLSPEC LibMCDriver_ScanLabResult libmcdriver_scanlab_rtc4context_getpowerrampsubdivision(LibMCDriver_ScanLab_RTC4Context pRTC4Context, LibMCDriver_ScanLab::ePowerRampSubdivision * pSubdivision, LibMCDriver_ScanLab_double * pToleranceInWatts);
 
 /**
 * Sets the time that the list queue may make no progress before DrawLayer fails.

@@ -57,7 +57,6 @@ using namespace LibMCDriver_ScanLab::Impl;
 #define RTCCONTEXT_LASERPOWERCALIBRATIONUNITS 0.005
 
 #define RTCCONTEXT_MIN_LINESUBDIVISIONTHRESHOLD 0.001
-#define RTCCONTEXT_POWERRAMP_VALUETOLERANCEINWATTS 0.001
 #define RTCCONTEXT_LASERPOWERPOLICY_TOLERANCEINWATTS 0.001
 #define RTCCONTEXT_MAX_LINESUBDIVISIONTHRESHOLD 1000000.0
 
@@ -583,6 +582,9 @@ CRTCContext::CRTCContext(PRTCContextOwnerData pOwnerData, uint32_t nCardNo, bool
 	m_pPowerMapping = std::make_shared<CRTCPowerMapping>();
 	m_LaserPowerPolicy = eLaserPowerPolicy::Clamp;
 	m_pJumpFilter = std::make_shared<CRTCJumpFilter>();
+	m_dPowerRampStepLengthInMM = RTCPOWERRAMP_DEFAULT_STEPLENGTH;
+	m_PowerRampSubdivision = ePowerRampSubdivision::OnPowerChange;
+	m_dPowerRampToleranceInWatts = RTCPOWERRAMP_DEFAULT_TOLERANCEINWATTS;
 
 	if (pDriverEnvironment.get () == nullptr)
 		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPARAM);
@@ -1994,6 +1996,36 @@ void CRTCContext::SetMinimumJumpDistance(const LibMCDriver_ScanLab_double dMinim
 LibMCDriver_ScanLab_double CRTCContext::GetMinimumJumpDistance()
 {
 	return m_pJumpFilter->getMinimumJumpDistance();
+}
+
+void CRTCContext::SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM)
+{
+	if (!std::isfinite(dStepLengthInMM) || !(dStepLengthInMM > 0.0))
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH, "Invalid power ramp step length: " + std::to_string(dStepLengthInMM));
+
+	m_dPowerRampStepLengthInMM = dStepLengthInMM;
+}
+
+LibMCDriver_ScanLab_double CRTCContext::GetPowerRampStepLength()
+{
+	return m_dPowerRampStepLengthInMM;
+}
+
+void CRTCContext::SetPowerRampSubdivision(const LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts)
+{
+	if ((eSubdivision != ePowerRampSubdivision::OnPowerChange) && (eSubdivision != ePowerRampSubdivision::Always))
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION, "Invalid power ramp subdivision mode: " + std::to_string((int)eSubdivision));
+	if (!std::isfinite(dToleranceInWatts) || (dToleranceInWatts < 0.0))
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION, "Invalid power ramp tolerance: " + std::to_string(dToleranceInWatts));
+
+	m_PowerRampSubdivision = eSubdivision;
+	m_dPowerRampToleranceInWatts = dToleranceInWatts;
+}
+
+void CRTCContext::GetPowerRampSubdivision(LibMCDriver_ScanLab::ePowerRampSubdivision& eSubdivision, LibMCDriver_ScanLab_double& dToleranceInWatts)
+{
+	eSubdivision = m_PowerRampSubdivision;
+	dToleranceInWatts = m_dPowerRampToleranceInWatts;
 }
 
 
@@ -3501,6 +3533,9 @@ void CRTCContext::validateProfileModifiersOfLayer(LibMCEnv::CToolpathLayer* pLay
 		if ((m_LaserPowerPolicy == eLaserPowerPolicy::Strict) && (nLaserIndexOfProfile == nCurrentLaserIndex) && pLayer->SegmentProfileHasValue(nSegmentIndex, "", "laserpower"))
 			checkLaserPowerIsInCalibratedRange(pLayer->GetSegmentProfileTypedValue(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserPower), sProfileUUID);
 
+		if (nLaserIndexOfProfile == nCurrentLaserIndex)
+			resolvePowerRampSettingsOfSegment(pLayer, nSegmentIndex);
+
 		uint32_t nModifierCount = pLayer->GetSegmentProfileModifierCount(nSegmentIndex);
 		for (uint32_t nModifierIndex = 0; nModifierIndex < nModifierCount; nModifierIndex++) {
 			std::string sNamespace;
@@ -3547,6 +3582,23 @@ bool CRTCContext::evaluatePolylinePowerModulation(LibMCEnv::CToolpathLayer* pLay
 	return true;
 }
 
+sRTCPowerRampSettings CRTCContext::getPowerRampSettings()
+{
+	return { m_dPowerRampStepLengthInMM, (m_PowerRampSubdivision == ePowerRampSubdivision::Always), m_dPowerRampToleranceInWatts };
+}
+
+sRTCPowerRampSettings CRTCContext::resolvePowerRampSettingsOfSegment(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex)
+{
+	auto profileValues = CRTCPowerRamp::readProfileValues(pLayer, nSegmentIndex);
+
+	sRTCPowerRampSettings resolvedSettings = { 0.0, false, 0.0 };
+	auto result = CRTCPowerRamp::resolveSegmentSettings(profileValues, getPowerRampSettings(), resolvedSettings);
+	if (result != eRTCPowerRampOverride::Valid)
+		throw ELibMCDriver_ScanLabInterfaceException(LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE, "profile " + pLayer->GetSegmentProfileUUID(nSegmentIndex) + " has an invalid power ramp " + CRTCPowerRamp::getOverrideErrorMessage(result, profileValues));
+
+	return resolvedSettings;
+}
+
 bool CRTCContext::evaluateHatchPowerModulation(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, const std::vector<sHatch2D>& hatches, CRTCPowerRampList& powerRamps)
 {
 	powerRamps.clear();
@@ -3554,6 +3606,8 @@ bool CRTCContext::evaluateHatchPowerModulation(LibMCEnv::CToolpathLayer* pLayer,
 	auto modificationType = pLayer->GetSegmentProfileTypedModificationType(nSegmentIndex, LibMCEnv::eToolpathProfileValueType::LaserPower);
 	if (modificationType == LibMCEnv::eToolpathProfileModificationType::NoModification)
 		return false;
+
+	auto powerRampSettings = resolvePowerRampSettingsOfSegment(pLayer, nSegmentIndex);
 
 	std::vector<double> startPowersInWatts;
 	std::vector<double> endPowersInWatts;
@@ -3592,7 +3646,7 @@ bool CRTCContext::evaluateHatchPowerModulation(LibMCEnv::CToolpathLayer* pLayer,
 		double dDeltaY = (double)hatch.m_Y2 - (double)hatch.m_Y1;
 		double dLengthInMM = sqrt(dDeltaX * dDeltaX + dDeltaY * dDeltaY);
 
-		CRTCPowerRamp::computeSteps(dLengthInMM, startPowersInWatts[nHatchIndex], endPowersInWatts[nHatchIndex], supportPoints.data(), supportPoints.size(), RTCPOWERRAMP_DEFAULT_STEPLENGTH, RTCCONTEXT_POWERRAMP_VALUETOLERANCEINWATTS, steps);
+		CRTCPowerRamp::computeSteps(dLengthInMM, startPowersInWatts[nHatchIndex], endPowersInWatts[nHatchIndex], supportPoints.data(), supportPoints.size(), powerRampSettings, steps);
 
 		for (auto& step : steps) {
 			double dPowerInPercent = 0.0;

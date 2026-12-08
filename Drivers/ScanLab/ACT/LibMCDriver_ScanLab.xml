@@ -251,6 +251,9 @@
 		<error name="RTC4INVALIDANALOGPORT" code="1199" description="Invalid RTC4 analog port. MUST be 1 or 2." />
 		<error name="RTC4INVALIDHEAD" code="1200" description="Invalid RTC4 scan head. MUST be 1 or 2." />
 		<error name="RTC4INVALIDQUEUETIMEOUT" code="1201" description="Invalid RTC4 queue timeout." />
+		<error name="INVALIDPOWERRAMPSTEPLENGTH" code="1202" description="Invalid power ramp step length." />
+		<error name="INVALIDPOWERRAMPSUBDIVISION" code="1203" description="Invalid power ramp subdivision mode or tolerance." />
+		<error name="INVALIDPOWERRAMPINPROFILE" code="1204" description="Invalid power ramp step length, subdivision or tolerance in a segment profile." />
 
 	</errors>
 
@@ -258,6 +261,11 @@
 	<enum name="LaserPowerPolicy" description="Handling of toolpath laser powers outside of the calibrated laser power range.">
 	   <option name="Strict" value="0" />
 	   <option name="Clamp" value="1" />
+	</enum>
+
+	<enum name="PowerRampSubdivision" description="Decides which parts of a power ramp are split into steps of the power ramp step length.">
+	   <option name="OnPowerChange" value="0" description="Only parts whose laser power changes by more than the tolerance are split. Adjacent steps within the tolerance are merged." />
+	   <option name="Always" value="1" description="Every hatch with a laser power modifier is split into steps of the step length, also where the laser power is constant." />
 	</enum>
 
 	<enum name="LaserMode">
@@ -1553,6 +1561,24 @@ Custom implementation
 		<method name="GetMinimumJumpDistance" description="Returns the minimum jump distance.">
 			<param name="MinimumJumpDistanceInMM" type="double" pass="return" description="Minimum jump distance in mm. 0 if disabled." />
 		</method>
+
+		<method name="SetPowerRampStepLength" description="Sets the length of the mark steps that are used for laser power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="StepLengthInMM" type="double" pass="in" description="Step length in mm. MUST be positive." />
+		</method>
+
+		<method name="GetPowerRampStepLength" description="Returns the length of the mark steps that are used for laser power ramps along hatches.">
+			<param name="StepLengthInMM" type="double" pass="return" description="Step length in mm." />
+		</method>
+
+		<method name="SetPowerRampSubdivision" description="Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="in" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="in" description="Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive." />
+		</method>
+
+		<method name="GetPowerRampSubdivision" description="Returns which parts of a laser power ramp are split into steps.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="out" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="out" description="Laser power tolerance in watts." />
+		</method>
 		
 		<method name="ReadMultiMCBSP" description="Reads a multi MCBSP register from the RTC Card. Should be used only for debugging purposes.">
 			<param name="RegisterNo" type="uint32" pass="in" description="Number of the register to read." />
@@ -2228,12 +2254,22 @@ Custom implementation
 			<param name="LaserPowerInPercent" type="double" pass="return" description="Laser power in percent." />
 		</method>
 
-		<method name="SetPowerRampStepLength" description="Sets the length of the mark steps that are used for power ramps along hatches.">
+		<method name="SetPowerRampStepLength" description="Sets the length of the mark steps that are used for power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
 			<param name="StepLengthInMM" type="double" pass="in" description="Step length in mm. MUST be positive." />
 		</method>
 
 		<method name="GetPowerRampStepLength" description="Returns the length of the mark steps that are used for power ramps along hatches.">
 			<param name="StepLengthInMM" type="double" pass="return" description="Step length in mm." />
+		</method>
+
+		<method name="SetPowerRampSubdivision" description="Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="in" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="in" description="Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive." />
+		</method>
+
+		<method name="GetPowerRampSubdivision" description="Returns which parts of a laser power ramp are split into steps.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="out" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="out" description="Laser power tolerance in watts." />
 		</method>
 
 		<method name="SetQueueTimeout" description="Sets the time that the list queue may make no progress before DrawLayer fails.">

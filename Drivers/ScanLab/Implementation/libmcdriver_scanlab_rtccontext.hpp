@@ -272,6 +272,10 @@ protected:
 	PRTCDefocusCorrectionByPower m_pDefocusCorrectionByPower;
 
 	PRTCJumpFilter m_pJumpFilter;
+
+	double m_dPowerRampStepLengthInMM;
+	LibMCDriver_ScanLab::ePowerRampSubdivision m_PowerRampSubdivision;
+	double m_dPowerRampToleranceInWatts;
 	
 	void writeJumpSpeed (float jumpSpeed);
 
@@ -307,6 +311,11 @@ protected:
 	// Returns false if the segment runs with its nominal power. Ramp values are in percent.
 	bool evaluatePolylinePowerModulation(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, std::vector<double>& linePowersInPercent);
 	bool evaluateHatchPowerModulation(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, const std::vector<sHatch2D>& hatches, CRTCPowerRampList& powerRamps);
+
+	sRTCPowerRampSettings getPowerRampSettings();
+
+	// The context settings with the overrides of the segment profile. Throws if a profile value is invalid.
+	sRTCPowerRampSettings resolvePowerRampSettingsOfSegment(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex);
 
 	// pLinePowersInPercent contains one value per line, or is nullptr for the constant power fPower.
 	void drawPolylineEx(const LibMCDriver_ScanLab_uint64 nPointsBufferSize, const LibMCDriver_ScanLab::sPoint2D* pPointsBuffer, const LibMCDriver_ScanLab_single fMarkSpeed, const LibMCDriver_ScanLab_single fJumpSpeed, const LibMCDriver_ScanLab_single fPower, const LibMCDriver_ScanLab_single fZValue, const uint32_t nOIEPIDControlIndex, const double* pLinePowersInPercent);
@@ -641,6 +650,14 @@ public:
 	void SetMinimumJumpDistance(const LibMCDriver_ScanLab_double dMinimumJumpDistanceInMM) override;
 
 	LibMCDriver_ScanLab_double GetMinimumJumpDistance() override;
+
+	void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM) override;
+
+	LibMCDriver_ScanLab_double GetPowerRampStepLength() override;
+
+	void SetPowerRampSubdivision(const LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts) override;
+
+	void GetPowerRampSubdivision(LibMCDriver_ScanLab::ePowerRampSubdivision& eSubdivision, LibMCDriver_ScanLab_double& dToleranceInWatts) override;
 
 	LibMCDriver_ScanLab_int32 ReadMultiMCBSP(const LibMCDriver_ScanLab_uint32 nRegisterNo) override;
 

@@ -422,6 +422,9 @@ public:
 			case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDANALOGPORT: return "RTC4INVALIDANALOGPORT";
 			case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDHEAD: return "RTC4INVALIDHEAD";
 			case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDQUEUETIMEOUT: return "RTC4INVALIDQUEUETIMEOUT";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH: return "INVALIDPOWERRAMPSTEPLENGTH";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION: return "INVALIDPOWERRAMPSUBDIVISION";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE: return "INVALIDPOWERRAMPINPROFILE";
 		}
 		return "UNKNOWN";
 	}
@@ -638,6 +641,9 @@ public:
 			case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDANALOGPORT: return "Invalid RTC4 analog port. MUST be 1 or 2.";
 			case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDHEAD: return "Invalid RTC4 scan head. MUST be 1 or 2.";
 			case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDQUEUETIMEOUT: return "Invalid RTC4 queue timeout.";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH: return "Invalid power ramp step length.";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION: return "Invalid power ramp subdivision mode or tolerance.";
+			case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE: return "Invalid power ramp step length, subdivision or tolerance in a segment profile.";
 		}
 		return "unknown error";
 	}
@@ -1179,6 +1185,10 @@ public:
 	inline void DisableLineSubdivision();
 	inline void SetMinimumJumpDistance(const LibMCDriver_ScanLab_double dMinimumJumpDistanceInMM);
 	inline LibMCDriver_ScanLab_double GetMinimumJumpDistance();
+	inline void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM);
+	inline LibMCDriver_ScanLab_double GetPowerRampStepLength();
+	inline void SetPowerRampSubdivision(const ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts);
+	inline void GetPowerRampSubdivision(ePowerRampSubdivision & eSubdivision, LibMCDriver_ScanLab_double & dToleranceInWatts);
 	inline LibMCDriver_ScanLab_int32 ReadMultiMCBSP(const LibMCDriver_ScanLab_uint32 nRegisterNo);
 	inline PUARTConnection CreateUARTConnection(const LibMCDriver_ScanLab_uint32 nDesiredBaudRate);
 	inline void EnableScanAhead(const LibMCDriver_ScanLab_uint32 nHeadNo, const LibMCDriver_ScanLab_uint32 nTableNo);
@@ -1383,6 +1393,8 @@ public:
 	inline LibMCDriver_ScanLab_double MapLaserPowerToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts);
 	inline void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM);
 	inline LibMCDriver_ScanLab_double GetPowerRampStepLength();
+	inline void SetPowerRampSubdivision(const ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts);
+	inline void GetPowerRampSubdivision(ePowerRampSubdivision & eSubdivision, LibMCDriver_ScanLab_double & dToleranceInWatts);
 	inline void SetQueueTimeout(const LibMCDriver_ScanLab_uint32 nTimeoutInMilliseconds);
 	inline LibMCDriver_ScanLab_uint32 GetQueueTimeout();
 	inline void GotoXY(const LibMCDriver_ScanLab_double dX, const LibMCDriver_ScanLab_double dY);
@@ -1796,6 +1808,10 @@ public:
 		pWrapperTable->m_RTCContext_DisableLineSubdivision = nullptr;
 		pWrapperTable->m_RTCContext_SetMinimumJumpDistance = nullptr;
 		pWrapperTable->m_RTCContext_GetMinimumJumpDistance = nullptr;
+		pWrapperTable->m_RTCContext_SetPowerRampStepLength = nullptr;
+		pWrapperTable->m_RTCContext_GetPowerRampStepLength = nullptr;
+		pWrapperTable->m_RTCContext_SetPowerRampSubdivision = nullptr;
+		pWrapperTable->m_RTCContext_GetPowerRampSubdivision = nullptr;
 		pWrapperTable->m_RTCContext_ReadMultiMCBSP = nullptr;
 		pWrapperTable->m_RTCContext_CreateUARTConnection = nullptr;
 		pWrapperTable->m_RTCContext_EnableScanAhead = nullptr;
@@ -1920,6 +1936,8 @@ public:
 		pWrapperTable->m_RTC4Context_MapLaserPowerToPercent = nullptr;
 		pWrapperTable->m_RTC4Context_SetPowerRampStepLength = nullptr;
 		pWrapperTable->m_RTC4Context_GetPowerRampStepLength = nullptr;
+		pWrapperTable->m_RTC4Context_SetPowerRampSubdivision = nullptr;
+		pWrapperTable->m_RTC4Context_GetPowerRampSubdivision = nullptr;
 		pWrapperTable->m_RTC4Context_SetQueueTimeout = nullptr;
 		pWrapperTable->m_RTC4Context_GetQueueTimeout = nullptr;
 		pWrapperTable->m_RTC4Context_GotoXY = nullptr;
@@ -4003,6 +4021,42 @@ public:
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_SetPowerRampStepLength = (PLibMCDriver_ScanLabRTCContext_SetPowerRampStepLengthPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_setpowerrampsteplength");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_SetPowerRampStepLength = (PLibMCDriver_ScanLabRTCContext_SetPowerRampStepLengthPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_setpowerrampsteplength");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_SetPowerRampStepLength == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_GetPowerRampStepLength = (PLibMCDriver_ScanLabRTCContext_GetPowerRampStepLengthPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_getpowerrampsteplength");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_GetPowerRampStepLength = (PLibMCDriver_ScanLabRTCContext_GetPowerRampStepLengthPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_getpowerrampsteplength");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_GetPowerRampStepLength == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_SetPowerRampSubdivision = (PLibMCDriver_ScanLabRTCContext_SetPowerRampSubdivisionPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_setpowerrampsubdivision");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_SetPowerRampSubdivision = (PLibMCDriver_ScanLabRTCContext_SetPowerRampSubdivisionPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_setpowerrampsubdivision");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_SetPowerRampSubdivision == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RTCContext_GetPowerRampSubdivision = (PLibMCDriver_ScanLabRTCContext_GetPowerRampSubdivisionPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_getpowerrampsubdivision");
+		#else // _WIN32
+		pWrapperTable->m_RTCContext_GetPowerRampSubdivision = (PLibMCDriver_ScanLabRTCContext_GetPowerRampSubdivisionPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_getpowerrampsubdivision");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTCContext_GetPowerRampSubdivision == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_RTCContext_ReadMultiMCBSP = (PLibMCDriver_ScanLabRTCContext_ReadMultiMCBSPPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtccontext_readmultimcbsp");
 		#else // _WIN32
 		pWrapperTable->m_RTCContext_ReadMultiMCBSP = (PLibMCDriver_ScanLabRTCContext_ReadMultiMCBSPPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtccontext_readmultimcbsp");
@@ -5116,6 +5170,24 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_RTC4Context_GetPowerRampStepLength == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RTC4Context_SetPowerRampSubdivision = (PLibMCDriver_ScanLabRTC4Context_SetPowerRampSubdivisionPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtc4context_setpowerrampsubdivision");
+		#else // _WIN32
+		pWrapperTable->m_RTC4Context_SetPowerRampSubdivision = (PLibMCDriver_ScanLabRTC4Context_SetPowerRampSubdivisionPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtc4context_setpowerrampsubdivision");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTC4Context_SetPowerRampSubdivision == nullptr)
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_RTC4Context_GetPowerRampSubdivision = (PLibMCDriver_ScanLabRTC4Context_GetPowerRampSubdivisionPtr) GetProcAddress(hLibrary, "libmcdriver_scanlab_rtc4context_getpowerrampsubdivision");
+		#else // _WIN32
+		pWrapperTable->m_RTC4Context_GetPowerRampSubdivision = (PLibMCDriver_ScanLabRTC4Context_GetPowerRampSubdivisionPtr) dlsym(hLibrary, "libmcdriver_scanlab_rtc4context_getpowerrampsubdivision");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_RTC4Context_GetPowerRampSubdivision == nullptr)
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -6559,6 +6631,22 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_GetMinimumJumpDistance == nullptr) )
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_setpowerrampsteplength", (void**)&(pWrapperTable->m_RTCContext_SetPowerRampStepLength));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_SetPowerRampStepLength == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_getpowerrampsteplength", (void**)&(pWrapperTable->m_RTCContext_GetPowerRampStepLength));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_GetPowerRampStepLength == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_setpowerrampsubdivision", (void**)&(pWrapperTable->m_RTCContext_SetPowerRampSubdivision));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_SetPowerRampSubdivision == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_getpowerrampsubdivision", (void**)&(pWrapperTable->m_RTCContext_GetPowerRampSubdivision));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_GetPowerRampSubdivision == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtccontext_readmultimcbsp", (void**)&(pWrapperTable->m_RTCContext_ReadMultiMCBSP));
 		if ( (eLookupError != 0) || (pWrapperTable->m_RTCContext_ReadMultiMCBSP == nullptr) )
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -7053,6 +7141,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtc4context_getpowerrampsteplength", (void**)&(pWrapperTable->m_RTC4Context_GetPowerRampStepLength));
 		if ( (eLookupError != 0) || (pWrapperTable->m_RTC4Context_GetPowerRampStepLength == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtc4context_setpowerrampsubdivision", (void**)&(pWrapperTable->m_RTC4Context_SetPowerRampSubdivision));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTC4Context_SetPowerRampSubdivision == nullptr) )
+			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlab_rtc4context_getpowerrampsubdivision", (void**)&(pWrapperTable->m_RTC4Context_GetPowerRampSubdivision));
+		if ( (eLookupError != 0) || (pWrapperTable->m_RTC4Context_GetPowerRampSubdivision == nullptr) )
 			return LIBMCDRIVER_SCANLAB_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlab_rtc4context_setqueuetimeout", (void**)&(pWrapperTable->m_RTC4Context_SetQueueTimeout));
@@ -9749,6 +9845,47 @@ public:
 	}
 	
 	/**
+	* CRTCContext::SetPowerRampStepLength - Sets the length of the mark steps that are used for laser power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+	* @param[in] dStepLengthInMM - Step length in mm. MUST be positive.
+	*/
+	void CRTCContext::SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_SetPowerRampStepLength(m_pHandle, dStepLengthInMM));
+	}
+	
+	/**
+	* CRTCContext::GetPowerRampStepLength - Returns the length of the mark steps that are used for laser power ramps along hatches.
+	* @return Step length in mm.
+	*/
+	LibMCDriver_ScanLab_double CRTCContext::GetPowerRampStepLength()
+	{
+		LibMCDriver_ScanLab_double resultStepLengthInMM = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_GetPowerRampStepLength(m_pHandle, &resultStepLengthInMM));
+		
+		return resultStepLengthInMM;
+	}
+	
+	/**
+	* CRTCContext::SetPowerRampSubdivision - Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+	* @param[in] eSubdivision - Subdivision mode.
+	* @param[in] dToleranceInWatts - Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive.
+	*/
+	void CRTCContext::SetPowerRampSubdivision(const ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_SetPowerRampSubdivision(m_pHandle, eSubdivision, dToleranceInWatts));
+	}
+	
+	/**
+	* CRTCContext::GetPowerRampSubdivision - Returns which parts of a laser power ramp are split into steps.
+	* @param[out] eSubdivision - Subdivision mode.
+	* @param[out] dToleranceInWatts - Laser power tolerance in watts.
+	*/
+	void CRTCContext::GetPowerRampSubdivision(ePowerRampSubdivision & eSubdivision, LibMCDriver_ScanLab_double & dToleranceInWatts)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RTCContext_GetPowerRampSubdivision(m_pHandle, &eSubdivision, &dToleranceInWatts));
+	}
+	
+	/**
 	* CRTCContext::ReadMultiMCBSP - Reads a multi MCBSP register from the RTC Card. Should be used only for debugging purposes.
 	* @param[in] nRegisterNo - Number of the register to read.
 	* @return Value of the register.
@@ -11203,7 +11340,7 @@ public:
 	}
 	
 	/**
-	* CRTC4Context::SetPowerRampStepLength - Sets the length of the mark steps that are used for power ramps along hatches.
+	* CRTC4Context::SetPowerRampStepLength - Sets the length of the mark steps that are used for power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
 	* @param[in] dStepLengthInMM - Step length in mm. MUST be positive.
 	*/
 	void CRTC4Context::SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM)
@@ -11221,6 +11358,26 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_RTC4Context_GetPowerRampStepLength(m_pHandle, &resultStepLengthInMM));
 		
 		return resultStepLengthInMM;
+	}
+	
+	/**
+	* CRTC4Context::SetPowerRampSubdivision - Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.
+	* @param[in] eSubdivision - Subdivision mode.
+	* @param[in] dToleranceInWatts - Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive.
+	*/
+	void CRTC4Context::SetPowerRampSubdivision(const ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RTC4Context_SetPowerRampSubdivision(m_pHandle, eSubdivision, dToleranceInWatts));
+	}
+	
+	/**
+	* CRTC4Context::GetPowerRampSubdivision - Returns which parts of a laser power ramp are split into steps.
+	* @param[out] eSubdivision - Subdivision mode.
+	* @param[out] dToleranceInWatts - Laser power tolerance in watts.
+	*/
+	void CRTC4Context::GetPowerRampSubdivision(ePowerRampSubdivision & eSubdivision, LibMCDriver_ScanLab_double & dToleranceInWatts)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_RTC4Context_GetPowerRampSubdivision(m_pHandle, &eSubdivision, &dToleranceInWatts));
 	}
 	
 	/**

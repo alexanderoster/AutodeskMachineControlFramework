@@ -92,6 +92,8 @@ private:
 	PRTCPowerMapping m_pPowerMapping;
 	LibMCDriver_ScanLab::eLaserPowerPolicy m_LaserPowerPolicy;
 	double m_dPowerRampStepLengthInMM;
+	LibMCDriver_ScanLab::ePowerRampSubdivision m_PowerRampSubdivision;
+	double m_dPowerRampToleranceInWatts;
 
 	uint32_t m_nQueueTimeoutInMS;
 
@@ -145,6 +147,11 @@ private:
 	void compileSegmentDelay(CRTC4CommandBuffer& buffer, double dWaitTimeInMicroseconds, int32_t nCustomDelayAttributeID, LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex);
 	void compilePolyline(CRTC4CommandBuffer& buffer, LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, uint32_t nPointCount, double dUnits, double dPowerInPercent, int32_t nZ);
 	void compileHatches(CRTC4CommandBuffer& buffer, LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, uint32_t nPointCount, double dUnits, double dPowerInPercent, int32_t nZ);
+
+	sRTCPowerRampSettings getPowerRampSettings();
+
+	// The context settings with the overrides of the segment profile. Throws if a profile value is invalid.
+	sRTCPowerRampSettings resolvePowerRampSettingsOfSegment(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex);
 
 	static int32_t microsecondsToTicks(double dMicroseconds, double dTicksPerMicrosecond, int32_t nMinTicks, int32_t nMaxTicks, uint32_t nErrorCode, const std::string& sName);
 
@@ -245,6 +252,10 @@ public:
 	void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM) override;
 
 	LibMCDriver_ScanLab_double GetPowerRampStepLength() override;
+
+	void SetPowerRampSubdivision(const LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts) override;
+
+	void GetPowerRampSubdivision(LibMCDriver_ScanLab::ePowerRampSubdivision& eSubdivision, LibMCDriver_ScanLab_double& dToleranceInWatts) override;
 
 	void SetQueueTimeout(const LibMCDriver_ScanLab_uint32 nTimeoutInMilliseconds) override;
 

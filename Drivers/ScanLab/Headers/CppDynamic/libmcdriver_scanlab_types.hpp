@@ -304,6 +304,9 @@ typedef void * LibMCDriver_ScanLab_pvoid;
 #define LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDANALOGPORT 1199 /** Invalid RTC4 analog port. MUST be 1 or 2. */
 #define LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDHEAD 1200 /** Invalid RTC4 scan head. MUST be 1 or 2. */
 #define LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDQUEUETIMEOUT 1201 /** Invalid RTC4 queue timeout. */
+#define LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH 1202 /** Invalid power ramp step length. */
+#define LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION 1203 /** Invalid power ramp subdivision mode or tolerance. */
+#define LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE 1204 /** Invalid power ramp step length, subdivision or tolerance in a segment profile. */
 
 /*************************************************************************************************************************
  Error strings for LibMCDriver_ScanLab
@@ -520,6 +523,9 @@ inline const char * LIBMCDRIVER_SCANLAB_GETERRORSTRING (LibMCDriver_ScanLabResul
     case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDANALOGPORT: return "Invalid RTC4 analog port. MUST be 1 or 2.";
     case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDHEAD: return "Invalid RTC4 scan head. MUST be 1 or 2.";
     case LIBMCDRIVER_SCANLAB_ERROR_RTC4INVALIDQUEUETIMEOUT: return "Invalid RTC4 queue timeout.";
+    case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH: return "Invalid power ramp step length.";
+    case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION: return "Invalid power ramp subdivision mode or tolerance.";
+    case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE: return "Invalid power ramp step length, subdivision or tolerance in a segment profile.";
     default: return "unknown error";
   }
 }
@@ -556,6 +562,14 @@ namespace LibMCDriver_ScanLab {
   enum class eLaserPowerPolicy : LibMCDriver_ScanLab_int32 {
     Strict = 0,
     Clamp = 1
+  };
+  
+  /**
+  * enum class ePowerRampSubdivision - Decides which parts of a power ramp are split into steps of the power ramp step length.
+  */
+  enum class ePowerRampSubdivision : LibMCDriver_ScanLab_int32 {
+    OnPowerChange = 0, /** Only parts whose laser power changes by more than the tolerance are split. Adjacent steps within the tolerance are merged. */
+    Always = 1 /** Every hatch with a laser power modifier is split into steps of the step length, also where the laser power is constant. */
   };
   
   enum class eLaserMode : LibMCDriver_ScanLab_int32 {
@@ -751,6 +765,7 @@ namespace LibMCDriver_ScanLab {
 
 // define legacy C-names for enums, structs and function types
 typedef LibMCDriver_ScanLab::eLaserPowerPolicy eLibMCDriver_ScanLabLaserPowerPolicy;
+typedef LibMCDriver_ScanLab::ePowerRampSubdivision eLibMCDriver_ScanLabPowerRampSubdivision;
 typedef LibMCDriver_ScanLab::eLaserMode eLibMCDriver_ScanLabLaserMode;
 typedef LibMCDriver_ScanLab::eLaserPort eLibMCDriver_ScanLabLaserPort;
 typedef LibMCDriver_ScanLab::eRTC4PowerOutput eLibMCDriver_ScanLabRTC4PowerOutput;
