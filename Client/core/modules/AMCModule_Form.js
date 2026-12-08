@@ -183,6 +183,8 @@ export default class AMCApplicationModule_Form extends Common.AMCApplicationModu
 						// scalar function and file fields
 						scalarfunction:             entityJSON.scalarfunction,
 						asset:             entityJSON.asset,
+						enum:              entityJSON.enum,
+						uuidlist:          entityJSON.uuidlist,
 						parameter:         entityJSON.parameter,
 						configschema:      entityJSON.configschema,
 						configpath:        entityJSON.configpath,
@@ -292,7 +294,7 @@ export default class AMCApplicationModule_Form extends Common.AMCApplicationModu
 			if ((entity.type === "combobox" || entity.type === "multiselect") && sub.submodules) {
 				entity.items = sub.submodules.map(item => {
 					let ia = item.attributes || {};
-					return { value: String(ia.value !== undefined ? ia.value : ""), text: ia.text || String(ia.value !== undefined ? ia.value : "") };
+					return { value: String(ia.value !== undefined ? ia.value : ""), text: ia.text || String(ia.value !== undefined ? ia.value : ""), status: ia.status || "", note: ia.note || "" };
 				});
 				dataObject.items = entity.items;
 

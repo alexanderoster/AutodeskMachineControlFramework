@@ -9,6 +9,7 @@
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import FormScalarFunctionField from './form/FormScalarFunctionField.svelte';
 	import FormFileField from './form/FormFileField.svelte';
+	import FormUUIDListField from './form/FormUUIDListField.svelte';
 
 	import { useModuleTick } from '$lib/amcf/poll.svelte';
 
@@ -53,6 +54,19 @@
 	function onComboChange (entity: any, value: string) {
 		setValue(entity, value);
 		fireChangeEvent(entity);
+	}
+
+	// Deprecated enum options stay selectable only while they are the saved value, so existing
+	// configurations keep working but nobody can newly choose them.
+	function comboItems (entity: any): any[] {
+		const items = d(entity).items || entity.items || [];
+		const saved = String(d(entity).remotevalue ?? '');
+		return items.filter((i: any) => typeof i === 'string' || i.status !== 'deprecated' || String(i.value) === saved);
+	}
+
+	function findComboItem (entity: any): any {
+		const current = String(d(entity).value ?? '');
+		return (d(entity).items || []).find((i: any) => String(typeof i === 'string' ? i : i.value) === current);
 	}
 
 	function onActionCancel (entity: any) {
@@ -146,21 +160,35 @@
 				type="single"
 				value={String(d(entity).value ?? '')}
 				onValueChange={(v: string) => onComboChange(entity, v)}
-				disabled={d(entity).disabled}
+				disabled={d(entity).disabled || toBool(d(entity).readonly)}
 			>
 			<Select.Trigger class="h-8 text-sm">
-				{@const selectedItem = (d(entity).items || []).find((i: any) => String(typeof i === 'string' ? i : i.value) === String(d(entity).value ?? ''))}
-				{selectedItem ? (typeof selectedItem === 'string' ? selectedItem : selectedItem.text || selectedItem.value) : (d(entity).value != null && d(entity).value !== '' ? String(d(entity).value) : 'Select...')}
+				{@const selectedItem = findComboItem(entity)}
+				<span class="flex items-center gap-2">
+					{selectedItem ? (typeof selectedItem === 'string' ? selectedItem : selectedItem.text || selectedItem.value) : (d(entity).value != null && d(entity).value !== '' ? String(d(entity).value) : 'Select...')}
+					{#if selectedItem?.status === 'deprecated'}
+						<Badge variant="outline" class="text-[10px] text-amber-700 dark:text-amber-400">deprecated</Badge>
+					{/if}
+				</span>
 			</Select.Trigger>
 			<Select.Content>
-				{#each (d(entity).items || entity.items || []) as item (typeof item === 'string' ? item : item.value)}
-					<Select.Item value={String(typeof item === 'string' ? item : item.value)}>
+				{#each comboItems(entity) as item (typeof item === 'string' ? item : item.value)}
+					<Select.Item value={String(typeof item === 'string' ? item : item.value)} title={typeof item === 'string' ? undefined : item.note || undefined}>
 						{typeof item === 'string' ? item : item.text || item.value}
+						{#if typeof item !== 'string' && item.status === 'deprecated'}
+							<Badge variant="outline" class="ml-2 text-[10px] text-amber-700 dark:text-amber-400">deprecated</Badge>
+						{/if}
 					</Select.Item>
 				{/each}
 			</Select.Content>
 			</Select.Root>
 		</div>
+		{@const currentItem = findComboItem(entity)}
+		{#if currentItem?.status === 'deprecated'}
+			<p class="ml-[148px] text-xs text-amber-700 dark:text-amber-400">
+				This option is deprecated{currentItem.note ? `: ${currentItem.note}` : ''}. It stays valid until you choose another one.
+			</p>
+		{/if}
 
 	<!-- number -->
 	{:else if entity.type === 'number'}
@@ -299,6 +327,20 @@
 			<Label class="text-sm font-medium">{entity.caption}</Label>
 			<FormFileField
 				{app}
+				{entity}
+				value={d(entity).value}
+				readonly={d(entity).readonly}
+				disabled={d(entity).disabled}
+				remotevalue={d(entity).remotevalue}
+				onchange={(v: string) => { setValue(entity, v); fireChangeEvent(entity); }}
+			/>
+		</div>
+
+	<!-- UUID list (full width) -->
+	{:else if entity.type === 'uuidlist'}
+		<div class="flex flex-col gap-1.5">
+			<Label class="text-sm font-medium">{entity.caption}</Label>
+			<FormUUIDListField
 				{entity}
 				value={d(entity).value}
 				readonly={d(entity).readonly}
