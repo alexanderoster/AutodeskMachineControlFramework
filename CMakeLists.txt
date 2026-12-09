@@ -774,6 +774,11 @@ file(GLOB UNITTEST_SRC
 
 add_executable(amc_unittest ${UNITTEST_SRC})
 
+if (MSVC)
+	# amc_unittests.cpp includes every test group and exceeds the default section limit of an object file.
+	target_compile_options(amc_unittest PRIVATE /bigobj)
+endif()
+
 target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_HEADERS_CORE_DIR})
 target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML)
 target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Libraries/)
