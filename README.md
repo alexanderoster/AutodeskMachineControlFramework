@@ -162,7 +162,9 @@ Coverage builds only the requested targets under `build_coverage/work/<commit>`.
 | `production.info`, `tests.info` | Separate traces for production and test code |
 | `unit-tests.xml`, `lcov.log` | Test names, timings, errors and capture diagnostics |
 
-Production covers measured files in `Implementation` and `Drivers` excluding the unit and system test runners. A missing file has unknown coverage. An absent branch denominator displays as N/A. Function counts include aliases to match genhtml. Check LCOV inconsistency warnings in the log. A missing compiled implementation source, a previously measured file that still exists but disappears from a comparable trace, or an empty production line or branch inventory fails the measurement.
+Production covers measured files in `Implementation` and `Drivers` excluding the unit and system test runners. A missing file has unknown coverage. An absent branch denominator displays as N/A. Function counts include aliases to match genhtml. A missing compiled implementation source, a previously measured file that still exists but disappears from a comparable trace, or an empty production line or branch inventory fails the measurement.
+
+LCOV can encounter conflicting exception tags when merging C++ branch records. The summary counts these warnings and keeps branch coverage enabled. Other LCOV `mismatch` diagnostics fail the measurement. See `lcov.log` for details and compiler metadata warnings.
 
 For XML tests, use `DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --build-target libmctest_signalloadtest`. Add `--unittest` for both runs. Integration results have separate counters and go under `integration/`. They are diagnostic only. The system runner still has limitations propagating failed instances.
 

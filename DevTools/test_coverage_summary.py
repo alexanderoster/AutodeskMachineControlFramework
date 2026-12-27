@@ -75,6 +75,26 @@ class CoverageTests(unittest.TestCase):
         self.assertNotIn("UnitTest", (self.root / "production.info").read_text())
         self.assertNotIn("Core/state.cpp", (self.root / "tests.info").read_text())
 
+    def test_exception_tag_mismatch_preserves_branches(self):
+        (self.root / "lcov.log").write_text(
+            'lcov: WARNING: (mismatch) "/repo/Implementation/LibMCEnv/libmcenv_librarykind.cpp":473: '
+            "mismatched exception tag for id 1, 1: '1' -> '0'\n"
+            "Message summary:\n  1 warning message:\n    mismatch: 1\n")
+        result = coverage.summarize(self.args)
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["groups"]["Production"]["branches"], {"hit": 1, "total": 3})
+        self.assertIn("LCOV exception tag mismatches: 1", coverage.markdown(result))
+
+    def test_other_lcov_mismatches_fail_measurement(self):
+        self.save_baseline()
+        (self.root / "lcov.log").write_text(
+            "lcov: WARNING: (mismatch) mismatched exception tag for id 1, 1: '0' -> '1'\n"
+            "geninfo: WARNING: (mismatch) mismatched end line for function Step\n")
+        result = coverage.summarize(self.args)
+        self.assertFalse(result["eligible"])
+        self.assertFalse(result["deltas"])
+        self.assertIn("Unexpected LCOV mismatch", result["errors"][0])
+
     def test_bad_trace(self):
         for trace in ["", TRACE + TRACE, TRACE.replace("LH:1", "LH:2")]:
             with self.subTest(trace=trace), self.assertRaises(ValueError):

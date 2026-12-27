@@ -81,10 +81,10 @@ capture() {
 		includes+=(--include "$ROOT_DIR/$path")
 		args+=(--include "$path")
 	done
-	# Keep LCOV's existing tolerance for inconsistent compiler metadata, but retain warnings
-	# and cross-check instrumented files against the target's compile database.
+	# LCOV can disagree on exception tags when merging C++ branches. Keep the
+	# warnings in lcov.log so coverage_summary.py can reject other mismatches.
 	lcov --capture --branch-coverage --directory "$objects" --base-directory "$ROOT_DIR" \
-		"${includes[@]}" --ignore-errors unused,inconsistent --output-file "$out/coverage.info" \
+		"${includes[@]}" --ignore-errors unused,inconsistent,mismatch --output-file "$out/coverage.info" \
 		2>&1 | tee "$out/lcov.log" || return 1
 	if genhtml "$out/coverage.info" --branch-coverage --ignore-errors inconsistent \
 		--output-directory "$out/coverage_html" 2>&1 | tee -a "$out/lcov.log"; then

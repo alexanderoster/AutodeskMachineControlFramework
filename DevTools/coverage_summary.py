@@ -212,6 +212,9 @@ def markdown(report):
         body.append(f"\n**Measurement error** — {error}")
     if report.get("lcov_inconsistencies"):
         body.append(f"\nLCOV logged {report['lcov_inconsistencies']} inconsistencies. See `lcov.log` in the artifact.")
+    if report.get("lcov_exception_tag_mismatches"):
+        body.append(f"\nLCOV exception tag mismatches: {report['lcov_exception_tag_mismatches']}. "
+                    "Branch coverage remains enabled. See `lcov.log` in the artifact.")
     if report.get("tests"):
         t = report["tests"]
         body.append(f"\n{t['total']} JUnit cases in {t['seconds']:.2f}s · {t['failures']} failed · "
@@ -253,6 +256,15 @@ def summarize(args):
         "revision": "unknown", "base": None, "toolchain": None, "filters": args.include,
         "test_exit": args.exit_code, "errors": [], "deltas": {}, "eligible": False,
     }
+    log = output / "lcov.log"
+    if log.exists():
+        rows = log.read_text(errors="replace").splitlines()
+        report["lcov_inconsistencies"] = sum("(inconsistent)" in row for row in rows)
+        mismatches = [row for row in rows if "(mismatch)" in row]
+        tags = sum("mismatched exception tag for id " in row for row in mismatches)
+        report["lcov_exception_tag_mismatches"] = tags
+        if len(mismatches) != tags:
+            report["errors"].append("Unexpected LCOV mismatch. See lcov.log.")
     if args.build:
         report["revision"] = git(args.root, "rev-parse", "HEAD")
         report["dirty"] = bool(git(args.root, "status", "--porcelain", "--untracked-files=no"))
@@ -300,10 +312,6 @@ def summarize(args):
                 if old is not None and new is not None:
                     report["deltas"][name][metric] = round(new - old, 3)
 
-    log = output / "lcov.log"
-    if log.exists():
-        report["lcov_inconsistencies"] = sum("(inconsistent)" in row
-                                            for row in log.read_text(errors="replace").splitlines())
     (output / "coverage-summary.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (output / "coverage-summary.md").write_text(markdown(report), encoding="utf-8")
     return report
