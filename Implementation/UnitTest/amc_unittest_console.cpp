@@ -52,18 +52,34 @@ int main(int argc, char* argv[])
 		std::string sGitHash = __STRINGIZE_VALUE_OF(__GITHASH);
 
 		std::string sJUnitFile;
+		std::string sGroup, sTest;
+		bool bListOnly = false;
 		for (int idx = 1; idx < argc; idx++) {
 			std::string sArgument = argv[idx];
-			if (sArgument == "--githash" || sArgument == "--junit") {
-				if (++idx >= argc || !argv[idx][0])
-					throw std::runtime_error("missing " + sArgument + " value");
-
-				if (sArgument == "--githash")
-					sGitHash = argv[idx];
-				else
-					sJUnitFile = argv[idx];
+			if (sArgument == "--help") {
+				std::cout << "amc_unittest [--list] [--group NAME] [--test NAME] [--junit FILE] [--githash HASH]\n"
+					<< "Names are exact and case sensitive. Use --group with --test to select a single case.\n";
+				return 0;
 			}
+			if (sArgument == "--list") {
+				bListOnly = true;
+				continue;
+			}
+			if (sArgument != "--githash" && sArgument != "--junit" && sArgument != "--group" && sArgument != "--test")
+				throw std::runtime_error("unknown option: " + sArgument);
+			if (++idx >= argc || !argv[idx][0] || std::string(argv[idx]).find("--") == 0)
+				throw std::runtime_error("missing " + sArgument + " value");
+			if (sArgument == "--githash")
+				sGitHash = argv[idx];
+			else if (sArgument == "--junit")
+				sJUnitFile = argv[idx];
+			else if (sArgument == "--group")
+				sGroup = argv[idx];
+			else
+				sTest = argv[idx];
 		}
+		if (bListOnly && !sJUnitFile.empty())
+			throw std::runtime_error("--list cannot create a JUnit report");
 
 		auto pTestIO = std::make_shared <CUnitTestStdIO>();
 		pTestIO->logMessageString("----------------------------------------------------------------------------------");
@@ -72,8 +88,8 @@ int main(int argc, char* argv[])
 		pTestIO->logMessageString("Using core git hash " + sGitHash + "...");
 
 		CUnitTests unitTests (pTestIO);
-		const auto result = unitTests.runAllTests(sJUnitFile);
-		return result.successful() ? 0 : 1;
+		const auto result = unitTests.runAllTests(sJUnitFile, sGroup, sTest, bListOnly);
+		return (bListOnly || result.successful()) ? 0 : 1;
 	}
 	catch (std::exception& E)
 	{

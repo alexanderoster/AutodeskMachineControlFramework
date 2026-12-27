@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "amc_unittest_framework.hpp"
 #include "pugixml.hpp"
+#include <chrono>
 
 
 using namespace AMCUnitTest;
@@ -66,18 +67,14 @@ void CUnitTestFramework::registerTestGroup(PUnitTestGroup pTestGroup)
 
 }
 
-uint32_t CUnitTestFramework::countTests()
-{
-	uint32_t nCount = 0;
-	for (auto pTestGroup : m_TestGroupList) {
-		auto testNames = pTestGroup->getTestNames();
-		nCount += static_cast<uint32_t>(testNames.size());
-	}
-	return nCount;
-}
-
-
 namespace {
+	using Clock = std::chrono::steady_clock;
+
+	double elapsedSeconds(Clock::time_point start)
+	{
+		return std::chrono::duration<double>(Clock::now() - start).count();
+	}
+
 	template <class Callback>
 	bool tryRun(Callback callback, std::string& sError)
 	{
@@ -95,13 +92,37 @@ namespace {
 	}
 }
 
-sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile)
+sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile, const std::string& sGroupFilter,
+	const std::string& sTestFilter, bool bListOnly)
 {
 	sUnitTestResult result;
-	const uint32_t nTestCount = countTests();
+	const auto start = Clock::now();
+	uint32_t nTestCount = 0;
+	std::vector<std::pair<PUnitTestGroup, std::list<std::string>>> selection;
+	for (const auto& group : m_TestGroupList) {
+		if (!sGroupFilter.empty() && group->getTestGroupName() != sGroupFilter)
+			continue;
+		auto names = group->getTestNames();
+		if (!sTestFilter.empty())
+			names.remove_if([&](const std::string& sName) { return sName != sTestFilter; });
+		if (!names.empty()) {
+			nTestCount += static_cast<uint32_t>(names.size());
+			selection.emplace_back(group, std::move(names));
+		}
+	}
+	if (bListOnly) {
+		for (const auto& [group, names] : selection)
+			for (const auto& name : names)
+				m_pIO->logMessageString(group->getTestGroupName() + "/" + name);
+		if (selection.empty())
+			throw std::runtime_error("No tests matched the selection");
+		return result;
+	}
+
 	pugi::xml_document report;
 	auto suite = report.append_child("testsuite");
 	suite.append_attribute("name") = "amc_unittest";
+	suite.append_attribute("filtered") = !sGroupFilter.empty() || !sTestFilter.empty();
 
 	auto addCase = [&](const std::string& sGroup, const std::string& sName) {
 		auto test = suite.append_child("testcase");
@@ -119,17 +140,21 @@ sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile)
 	};
 
 	if (nTestCount == 0)
-		setupError("amc_unittest", "No tests registered");
+		setupError("amc_unittest", sGroupFilter.empty() && sTestFilter.empty()
+			? "No tests registered" : "No tests matched group '" + sGroupFilter + "' and test '" + sTestFilter + "'");
 
-	for (const auto& pTestGroup : m_TestGroupList) {
+	for (const auto& selected : selection) {
+		const auto& pTestGroup = selected.first;
 		const auto sGroup = pTestGroup->getTestGroupName();
 		std::string sError;
 		const bool bReady = tryRun([&]() { pTestGroup->initializeTests(); }, sError);
 		if (!bReady)
 			setupError(sGroup, sError);
 
-		for (const auto& sName : pTestGroup->getTestNames()) {
+		for (const auto& sName : selected.second) {
 			auto test = addCase(sGroup, sName);
+			const bool bMandatory = pTestGroup->getTestCategory(sName) == eUnitTestCategory::utMandatoryPass;
+			test.append_attribute("category") = bMandatory ? "mandatory" : "optional";
 			if (!bReady) {
 				result.m_nSkipped++;
 				test.append_child("skipped").append_attribute("message") = "Group setup failed";
@@ -137,12 +162,13 @@ sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile)
 			}
 
 			result.m_nAttempted++;
+			const auto testStart = Clock::now();
 			const bool bPassed = tryRun([&]() { pTestGroup->runTest(sName); }, sError);
+			test.append_attribute("time") = elapsedSeconds(testStart);
 			if (bPassed) {
 				result.m_nPassed++;
 			}
 			else {
-				const bool bMandatory = pTestGroup->getTestCategory(sName) == eUnitTestCategory::utMandatoryPass;
 				const auto sMessage = sGroup + "/" + sName + ": " + sError;
 				if (bMandatory) {
 					result.m_nMandatoryFailed++;
@@ -171,6 +197,7 @@ sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile)
 		+ ", setup errors: " + std::to_string(result.m_nSetupErrors));
 
 	if (!sJUnitFile.empty()) {
+		suite.append_attribute("time") = elapsedSeconds(start);
 		suite.append_attribute("tests") = nTestCount + result.m_nSetupErrors;
 		suite.append_attribute("failures") = result.m_nMandatoryFailed + result.m_nOptionalFailed;
 		suite.append_attribute("errors") = result.m_nSetupErrors;

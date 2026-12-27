@@ -17,11 +17,11 @@ class RunnerTests(unittest.TestCase):
         if cls.executable is None:
             raise unittest.SkipTest("Run test_runner.py with the amc_unittest_runner_fixture path")
 
-    def run_fixture(self, scenario, expected_exit):
+    def run_fixture(self, scenario, expected_exit, *filters):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "results.xml"
             run = subprocess.run(
-                [self.executable, "--junit", report],
+                [self.executable, "--junit", report, *filters],
                 cwd=directory,
                 env=dict(os.environ, AMCF_RUNNER_FIXTURE=scenario),
                 capture_output=True, text=True, timeout=30,
@@ -30,6 +30,39 @@ class RunnerTests(unittest.TestCase):
             suite = ET.parse(report).getroot()
             self.assertEqual(int(suite.get("tests")), len(suite.findall("testcase")))
             return suite, run.stdout
+
+    def test_select_one_case(self):
+        suite, log = self.run_fixture("mandatory", 0, "--group", "RunnerFixtureWithLongGroupName",
+                                      "--test", "LaterTest")
+        self.assertIn("attempted: 1", log)
+        self.assertEqual(suite.get("tests"), "1")
+        self.assertEqual(suite.get("filtered"), "true")
+        test = suite.find("testcase")
+        self.assertEqual(test.get("name"), "LaterTest")
+        self.assertEqual(test.get("category"), "mandatory")
+        self.assertGreaterEqual(float(test.get("time")), 0)
+        self.assertGreaterEqual(float(suite.get("time")), float(test.get("time")))
+
+    def test_no_match(self):
+        for flag in ["--group", "--test"]:
+            suite, log = self.run_fixture("mandatory", 1, flag, "Unknown")
+            self.assertIn("No tests matched", log)
+            self.assertEqual(suite.get("errors"), "1")
+
+    def test_list_does_not_initialize_groups(self):
+        run = subprocess.run(
+            [self.executable, "--list", "--test", "LaterTest"],
+            env=dict(os.environ, AMCF_RUNNER_FIXTURE="setup"),
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("RunnerFixtureWithLongGroupName/LaterTest", run.stdout)
+        self.assertNotIn("DeliberatelyFailing", run.stdout)
+
+    def test_bad_arguments(self):
+        for args in [["--group"], ["--test", "--list"], ["--list", "--junit", "unused.xml"], ["--typo"]]:
+            run = subprocess.run([self.executable, *args], capture_output=True, timeout=30)
+            self.assertNotEqual(run.returncode, 0)
 
     def test_mandatory_failure(self):
         suite, log = self.run_fixture("mandatory", 1)

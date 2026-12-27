@@ -68,9 +68,8 @@ namespace AMCUnitTest {
 
 		void registerTestGroup(PUnitTestGroup pTestGroup);
 
-		sUnitTestResult runAllTests(const std::string& sJUnitFile = "");
-
-		uint32_t countTests();
+		sUnitTestResult runAllTests(const std::string& sJUnitFile = "", const std::string& sGroupFilter = "",
+			const std::string& sTestFilter = "", bool bListOnly = false);
 
 		void logTestWarning(const std::string& sMessage) override;
 
