@@ -30,6 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 #include "amc_unittest_framework.hpp"
+#include "pugixml.hpp"
 
 
 using namespace AMCUnitTest;
@@ -76,41 +77,108 @@ uint32_t CUnitTestFramework::countTests()
 }
 
 
-uint32_t CUnitTestFramework::runAllTests()
-{
-	uint32_t nSucessfulTests = 0;
-	uint32_t nTestCount = countTests();
-	uint32_t nTestIndex = 0;
-
-	for (auto pTestGroup : m_TestGroupList) {
-
-		//m_pIO->logMessageString("Running test group: " + pTestGroup->getTestGroupName());
-		pTestGroup->initializeTests();
-
-		auto testNames = pTestGroup->getTestNames();
-		for (auto testName : testNames) {
-			try {
-				nTestIndex++;
-				
-				pTestGroup->runTest(testName);
-
-				m_pIO->writeTestResult(pTestGroup->getTestGroupName(), testName, nTestIndex, nTestCount, true);
-				nSucessfulTests++;
-			}
-			catch (const std::exception& e) {
-				m_pIO->writeTestError(e.what());
-				m_pIO->writeTestResult(pTestGroup->getTestGroupName(), testName, nTestIndex, nTestCount, false);
-			}
+namespace {
+	template <class Callback>
+	bool tryRun(Callback callback, std::string& sError)
+	{
+		try {
+			callback();
+			return true;
 		}
-
-
-
+		catch (const std::exception& e) {
+			sError = e.what();
+		}
+		catch (...) {
+			sError = "Unknown exception";
+		}
+		return false;
 	}
-	
-	if (nTestCount > 0)
-		m_pIO->logMessageString("Success rate " + std::to_string (nSucessfulTests * 100 / nTestCount) + "% (" + std::to_string (nSucessfulTests) + " of " + std::to_string (nTestCount) + ")");
+}
 
-	return nSucessfulTests;
+sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile)
+{
+	sUnitTestResult result;
+	const uint32_t nTestCount = countTests();
+	pugi::xml_document report;
+	auto suite = report.append_child("testsuite");
+	suite.append_attribute("name") = "amc_unittest";
+
+	auto addCase = [&](const std::string& sGroup, const std::string& sName) {
+		auto test = suite.append_child("testcase");
+		test.append_attribute("classname") = sGroup.c_str();
+		test.append_attribute("name") = sName.c_str();
+		return test;
+	};
+
+	auto setupError = [&](const std::string& sGroup, const std::string& sError) {
+		result.m_nSetupErrors++;
+		m_pIO->writeTestError(sGroup + " setup: " + sError);
+		auto error = addCase(sGroup, "setup").append_child("error");
+		error.append_attribute("message") = sError.c_str();
+		error.text().set(sError.c_str());
+	};
+
+	if (nTestCount == 0)
+		setupError("amc_unittest", "No tests registered");
+
+	for (const auto& pTestGroup : m_TestGroupList) {
+		const auto sGroup = pTestGroup->getTestGroupName();
+		std::string sError;
+		const bool bReady = tryRun([&]() { pTestGroup->initializeTests(); }, sError);
+		if (!bReady)
+			setupError(sGroup, sError);
+
+		for (const auto& sName : pTestGroup->getTestNames()) {
+			auto test = addCase(sGroup, sName);
+			if (!bReady) {
+				result.m_nSkipped++;
+				test.append_child("skipped").append_attribute("message") = "Group setup failed";
+				continue;
+			}
+
+			result.m_nAttempted++;
+			const bool bPassed = tryRun([&]() { pTestGroup->runTest(sName); }, sError);
+			if (bPassed) {
+				result.m_nPassed++;
+			}
+			else {
+				const bool bMandatory = pTestGroup->getTestCategory(sName) == eUnitTestCategory::utMandatoryPass;
+				const auto sMessage = sGroup + "/" + sName + ": " + sError;
+				if (bMandatory) {
+					result.m_nMandatoryFailed++;
+					m_pIO->writeTestError(sMessage);
+				}
+				else {
+					result.m_nOptionalFailed++;
+					m_pIO->writeTestWarning(sMessage);
+				}
+
+				auto failure = test.append_child("failure");
+				failure.append_attribute("type") = bMandatory ? "MandatoryFailure" : "OptionalFailure";
+				failure.append_attribute("message") = sError.c_str();
+				failure.text().set(sError.c_str());
+			}
+
+			m_pIO->writeTestResult(sGroup, sName, result.m_nAttempted + result.m_nSkipped, nTestCount, bPassed);
+		}
+	}
+
+	m_pIO->logMessageString("Tests attempted: " + std::to_string(result.m_nAttempted)
+		+ ", passed: " + std::to_string(result.m_nPassed)
+		+ ", mandatory failures: " + std::to_string(result.m_nMandatoryFailed)
+		+ ", optional failures: " + std::to_string(result.m_nOptionalFailed)
+		+ ", skipped: " + std::to_string(result.m_nSkipped)
+		+ ", setup errors: " + std::to_string(result.m_nSetupErrors));
+
+	if (!sJUnitFile.empty()) {
+		suite.append_attribute("tests") = nTestCount + result.m_nSetupErrors;
+		suite.append_attribute("failures") = result.m_nMandatoryFailed + result.m_nOptionalFailed;
+		suite.append_attribute("errors") = result.m_nSetupErrors;
+		suite.append_attribute("skipped") = result.m_nSkipped;
+		if (!report.save_file(sJUnitFile.c_str()))
+			throw std::runtime_error("Could not write JUnit report: " + sJUnitFile);
+	}
+	return result;
 }
 
 void CUnitTestFramework::logTestWarning(const std::string& sMessage)

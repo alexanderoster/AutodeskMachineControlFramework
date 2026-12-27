@@ -111,7 +111,7 @@ pushd "$BUILD_DIR" >/dev/null
 lcov --directory . --zerocounters
 
 if [[ $RUN_UNITTEST -eq 1 ]]; then
-	./Output/amc_unittest
+	./Output/amc_unittest --junit unit-tests.xml
 fi
 
 if [[ ${#TESTDEFS[@]} -gt 0 ]]; then

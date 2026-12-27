@@ -115,6 +115,22 @@ cd build_<platform>
 cmake --build .
 ```
 
+## Running unit tests
+
+Run the suite from the build directory so it can find the matching lib3mf library in `Output`. For example, on Linux after the initial build, run
+
+```bash
+cd build_linux64
+cmake --build . --target amc_unittest
+./Output/amc_unittest --junit unit-tests.xml
+```
+
+On Windows, use `build_win64`, add `--config Release` to the build command and run `.\Output\amc_unittest.exe --junit unit-tests.xml`.
+
+The optional `--junit` flag writes a JUnit XML report. Mandatory failures, setup errors, an empty suite or a report write error produce a nonzero exit code. Optional failures appear as `OptionalFailure` in the report and do not block CI. GitHub Actions uploads the regular and instrumented results as `unit-tests` and `coverage-unit-tests`.
+
+To check the runner itself, build the separate `amc_unittest_runner_fixture` target and run `python3 ../Implementation/UnitTest/test_runner.py ./Output/amc_unittest_runner_fixture` from the Linux build directory. This uses synthetic cases to verify exit codes and diagnostics.
+
 ## Running the Server
 
 From the build output folder:

@@ -30,8 +30,23 @@ jobs:
       env:
         AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
 
+    - name: Verify unit test runner exit codes and reporting
+      run: |
+        cmake --build build_linux64 --config Release --target amc_unittest_runner_fixture
+        python3 Implementation/UnitTest/test_runner.py build_linux64/Output/amc_unittest_runner_fixture
+
     - name: Run unit tests
-      run: ./build_linux64/Output/amc_unittest
+      id: unit_tests
+      working-directory: build_linux64
+      run: ./Output/amc_unittest --junit unit-tests.xml
+
+    - name: Upload unit test results
+      if: always() && steps.unit_tests.outcome != 'skipped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-tests
+        path: build_linux64/unit-tests.xml
+        if-no-files-found: error
 
   coverage:
     runs-on: ubuntu-latest
@@ -56,10 +71,19 @@ jobs:
         AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
 
     - name: Run coverage (unit tests)
+      id: coverage_tests
       run: |
         chmod +x ./coverage_linux.sh
         ./coverage_linux.sh
       shell: bash
+
+    - name: Upload instrumented unit test results
+      if: always() && steps.coverage_tests.outcome != 'skipped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-unit-tests
+        path: build_coverage/unit-tests.xml
+        if-no-files-found: error
 
     - name: Upload coverage report
       uses: actions/upload-artifact@v4
