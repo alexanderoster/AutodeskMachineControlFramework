@@ -57,11 +57,6 @@ set(CMAKE_AMCF_PROJECTDIR ${PROJECT_BINARY_DIR})
 add_subdirectory(${CMAKE_AMCF_PLUGINNAME})
 set(CMAKE_CURRENT_PLUGINS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${CMAKE_AMCF_PLUGINNAME})
 
-if(INCLUDE_TESTS)
-message(STATUS "Including Tests in build")
-add_subdirectory(Tests)
-endif()
-
 if(ENABLE_COVERAGE)
 	if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 		message(STATUS "Coverage enabled")
@@ -82,6 +77,12 @@ if(ENABLE_COVERAGE)
 	else()
 		message(WARNING "Coverage enabled but compiler is not supported for --coverage")
 	endif()
+endif()
+
+# Test plugins must inherit the same coverage instrumentation as the core.
+if(INCLUDE_TESTS)
+	message(STATUS "Including Tests in build")
+	add_subdirectory(Tests)
 endif()
 
 set (CMAKE_CXX_STANDARD 17)
@@ -576,7 +577,7 @@ add_custom_command(
 add_custom_target(create_core_resources ALL)
 add_custom_command(
 	TARGET create_core_resources POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E echo "creating core resources")
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/Output)
 
 add_custom_command(
 	TARGET create_core_resources POST_BUILD
@@ -763,6 +764,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_control.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/zlib/*.c
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_utils.cpp 
@@ -785,7 +787,7 @@ file(GLOB UNITTEST_SRC
 )
 
 add_executable(amc_unittest ${UNITTEST_SRC})
-add_dependencies(amc_unittest copy_distribution_libraries)
+add_dependencies(amc_unittest copy_distribution_libraries create_core_resources)
 
 if (MSVC)
 	# Large test groups can exceed the default section limit of an object file.

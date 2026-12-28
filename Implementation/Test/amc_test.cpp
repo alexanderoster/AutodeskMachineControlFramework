@@ -34,6 +34,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "common_utils.hpp"
 #include <iostream>
 #include <chrono>
+#include <thread>
+#include <exception>
 #include <pugixml.hpp>
 
 using namespace AMCTest;
@@ -157,6 +159,8 @@ CTest::CTest(PTestIO pTestIO, const std::string& sPackageConfigurationXML, const
 
 		m_TestDefinitions.push_back(pTestDefinition);
 	}
+	if (m_TestDefinitions.empty())
+		throw std::runtime_error("Test definition contains no tests");
 
 }
 
@@ -181,101 +185,114 @@ void onLogMessage(const char* pLogMessage, const char* pSubSystem, LibMCData::eL
 	}
 }
 
-void CTest::executeBlocking()
+void CTest::executeBlocking(uint32_t nTimeoutMS)
 {
 	m_pContext = nullptr;
 	m_pWrapper = nullptr;
 	m_pDataModel = nullptr;
 	m_pDataWrapper = nullptr;
 
-	try {
+	uint32_t nMajorDataVersion = 0;
+	uint32_t nMinorDataVersion = 0;
+	uint32_t nMicroDataVersion = 0;
 
-		uint32_t nMajorDataVersion = 0;
-		uint32_t nMinorDataVersion = 0;
-		uint32_t nMicroDataVersion = 0;
+	uint32_t nMajorFrameworkVersion = 0;
+	uint32_t nMinorFrameworkVersion = 0;
+	uint32_t nMicroFrameworkVersion = 0;
 
-		uint32_t nMajorFrameworkVersion = 0;
-		uint32_t nMinorFrameworkVersion = 0;
-		uint32_t nMicroFrameworkVersion = 0;
+	std::string sLibraryExtension = getPlatformLibraryExtension();
 
-		std::string sLibraryExtension = getPlatformLibraryExtension();
+	log ("Loading data model...");
+	std::string sDataModelLibraryPath = resolveLibraryPath(m_sGitHash + "_core_libmcdata" + sLibraryExtension);
+	std::string sCoreLibraryPath = resolveLibraryPath(m_sGitHash + "_core_libmc" + sLibraryExtension);
+	std::string sCoreLibraryResourcePath = m_sGitHash + "_core.data";
+	std::string sTestOutputDirectory = "./";
 
-		log ("Loading data model...");
-		std::string sDataModelLibraryPath = resolveLibraryPath(m_sGitHash + "_core_libmcdata" + sLibraryExtension);
-		std::string sCoreLibraryPath = resolveLibraryPath(m_sGitHash + "_core_libmc" + sLibraryExtension);
-		std::string sCoreLibraryResourcePath = m_sGitHash + "_core.data";
-		std::string sTestOutputDirectory = "./";
+	m_pDataWrapper = LibMCData::CWrapper::loadLibrary(sDataModelLibraryPath);
+	m_pDataWrapper->GetVersion(nMajorDataVersion, nMinorDataVersion, nMicroDataVersion);
 
-		m_pDataWrapper = LibMCData::CWrapper::loadLibrary(sDataModelLibraryPath);
-		m_pDataWrapper->GetVersion(nMajorDataVersion, nMinorDataVersion, nMicroDataVersion);
+	log("Found data model interface " + std::to_string(nMajorDataVersion) + "." + std::to_string(nMinorDataVersion) + "." + std::to_string(nMicroDataVersion));
 
-		log("Found data model interface " + std::to_string(nMajorDataVersion) + "." + std::to_string(nMinorDataVersion) + "." + std::to_string(nMicroDataVersion));
+	m_pDataModel = m_pDataWrapper->CreateDataModelInstance();
 
-		m_pDataModel = m_pDataWrapper->CreateDataModelInstance();
+	log("Initialising Database...");
+	m_pDataModel->InitialiseDatabase(sTestOutputDirectory, LibMCData::eDataBaseType::SqLite, sTestOutputDirectory + "output.db");
 
-		log("Initialising Database...");
-		m_pDataModel->InitialiseDatabase(sTestOutputDirectory, LibMCData::eDataBaseType::SqLite, sTestOutputDirectory + "output.db");
+	m_pDataModel->SetLogCallback(onLogMessage, this);
 
-		m_pDataModel->SetLogCallback(onLogMessage, this);
+	log("Loading framework...");
+	m_pWrapper = LibMC::CWrapper::loadLibrary(sCoreLibraryPath);
+	m_pWrapper->GetVersion(nMajorFrameworkVersion, nMinorFrameworkVersion, nMicroFrameworkVersion);
+	log("Found framework interface " + std::to_string(nMajorFrameworkVersion) + "." + std::to_string(nMinorFrameworkVersion) + "." + std::to_string(nMicroFrameworkVersion));
 
-		log("Loading framework...");
-		m_pWrapper = LibMC::CWrapper::loadLibrary(sCoreLibraryPath);
-		m_pWrapper->GetVersion(nMajorFrameworkVersion, nMinorFrameworkVersion, nMicroFrameworkVersion);
-		log("Found framework interface " + std::to_string(nMajorFrameworkVersion) + "." + std::to_string(nMinorFrameworkVersion) + "." + std::to_string(nMicroFrameworkVersion));
+	m_pWrapper->InjectComponent("LibMCData", m_pDataWrapper->GetSymbolLookupMethod());
 
-		m_pWrapper->InjectComponent("LibMCData", m_pDataWrapper->GetSymbolLookupMethod());
+	log("Initializing framework...");
+	auto pContext = m_pWrapper->CreateMCContext(m_pDataModel);
 
-		log("Initializing framework...");
-		auto pContext = m_pWrapper->CreateMCContext(m_pDataModel);
+	pContext->RegisterLibraryPath("core", sCoreLibraryPath, sCoreLibraryResourcePath);
+	for (const auto& pLibrary : m_TestLibraries) {
+		const auto path = pLibrary->getDLLFileName(m_sGitHash);
+		if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(path))
+			throw std::runtime_error("Missing test library: " + path);
+		pContext->RegisterLibraryPath(pLibrary->getName(), path, pLibrary->getResourceFileName(m_sGitHash));
+	}
 
-		pContext->RegisterLibraryPath("core", sCoreLibraryPath, sCoreLibraryResourcePath);
-		for (auto pLibrary : m_TestLibraries) {
-			pContext->RegisterLibraryPath(pLibrary->getName(), pLibrary->getDLLFileName(m_sGitHash), pLibrary->getResourceFileName(m_sGitHash));
-		}
+	pContext->Log("Parsing package configuration", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
+	pContext->ParseConfiguration(m_sPackageConfigurationXML);
 
-		pContext->Log("Parsing package configuration", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
-		pContext->ParseConfiguration(m_sPackageConfigurationXML);
+	for (auto pTestDefinition : m_TestDefinitions) {
+		auto sDescription = pTestDefinition->getDescription();
+		pContext->Log("Running Test " + sDescription + "...", LibMC::eLogSubSystem::Testing, LibMC::eLogLevel::Message);
+		auto instanceNames = pTestDefinition->getInstances();
 
-		for (auto pTestDefinition : m_TestDefinitions) {
-			auto sDescription = pTestDefinition->getDescription();
-			pContext->Log("Running Test " + sDescription + "...", LibMC::eLogSubSystem::Testing, LibMC::eLogLevel::Message);
-			auto instanceNames = pTestDefinition->getInstances();
-
-			for (std::string sInstanceName : instanceNames) {
-				pContext->StartInstanceThread(sInstanceName);
+		size_t started = 0;
+		std::exception_ptr failure;
+		const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(nTimeoutMS);
+		try {
+			for (const auto& name : instanceNames) {
+				pContext->StartInstanceThread(name);
+				++started;
 			}
-
-			bool bAllInstancesAreFinished = false;
-			bool bAllInstancesAreSuccessful = false;
-			while (!bAllInstancesAreFinished) {
-				bAllInstancesAreFinished = true;
-				bAllInstancesAreSuccessful = true;
-
-				for (std::string sInstanceName : instanceNames) {
-					bool bInstanceIsSuccessful = pContext->InstanceStateIsSuccessful(sInstanceName);
-					bool bInstanceHasFailed = pContext->InstanceStateHasFailed(sInstanceName);
-					bool bInstanceIsFinished = bInstanceIsSuccessful || bInstanceHasFailed;
-					bAllInstancesAreFinished = bAllInstancesAreFinished && bInstanceIsFinished;
-					bAllInstancesAreSuccessful = bAllInstancesAreSuccessful && bInstanceIsSuccessful;
+			for (;;) {
+				bool complete = true;
+				for (const auto& name : instanceNames) {
+					if (pContext->InstanceStateHasFailed(name))
+						throw std::runtime_error(sDescription + ": failed instance " + name);
+					if (!pContext->InstanceStateIsSuccessful(name))
+						complete = false;
 				}
-
-				std::this_thread::sleep_for(std::chrono::milliseconds(100));
+				if (complete)
+					break;
+				if (std::chrono::steady_clock::now() >= deadline)
+					throw std::runtime_error(sDescription + ": timed out after " + std::to_string(nTimeoutMS) + " ms");
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
 			}
-
-			for (std::string sInstanceName : instanceNames) {
-				pContext->TerminateInstanceThread(sInstanceName);
-			}
-
+		}
+		catch (...) {
+			failure = std::current_exception();
 		}
 
-	
-		pContext->Log("Testing finished", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
+		// A partial startup or one failed termination must not strand the other workers.
+		while (started) {
+			const auto& name = instanceNames[--started];
+			try {
+				pContext->TerminateInstanceThread(name);
+				log("Stopped instance " + name);
+			}
+			catch (...) {
+				log("Failed to stop instance " + name);
+				if (!failure)
+					failure = std::current_exception();
+			}
+		}
+		if (failure)
+			std::rethrow_exception(failure);
 
 	}
 
-	catch (std::exception& E) {
-		this->log("Fatal initialization error: " + std::string (E.what ()));
-	}
+
+	pContext->Log("Testing finished", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
 }
 
 

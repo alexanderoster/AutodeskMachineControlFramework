@@ -36,6 +36,11 @@ elif [[ ${#TESTDEFS[@]} -eq 0 || ${#FILTERS[@]} -gt 0 ]]; then
 fi
 if [[ ${#TESTDEFS[@]} -gt 0 ]]; then
 	TARGETS+=(amc_test libmc libmcdata create_core_resources)
+	for def in "${TESTDEFS[@]}"; do
+		if [[ "$def" == "$ROOT_DIR/Tests/signalloadtest.xml" ]]; then
+			TARGETS+=(libmctest_signalloadtest)
+		fi
+	done
 fi
 
 for tool in git cmake lcov genhtml python3; do
@@ -107,14 +112,31 @@ fi
 if [[ ${#TESTDEFS[@]} -gt 0 ]]; then
 	mkdir -p "$BUILD_DIR/integration"
 	lcov --directory . --zerocounters
-	CMD=(./amc_test)
-	for def in "${TESTDEFS[@]}"; do
-		CMD+=(--testdefinition "$def")
-	done
 	INTEGRATION_STATUS=0
-	(cd Output && "${CMD[@]}") || INTEGRATION_STATUS=$?
+	PILOT=0
+	for def in "${TESTDEFS[@]}"; do
+		if [[ "$def" == "$ROOT_DIR/Tests/signalloadtest.xml" ]]; then
+			PILOT=1
+			python3 -B "$ROOT_DIR/Implementation/Test/test_simulation.py" "$WORK" \
+				2>&1 | tee "$BUILD_DIR/integration/simulation.log" || INTEGRATION_STATUS=$?
+		else
+			# Other explicitly requested XML tests may require local equipment.
+			(cd Output && timeout --kill-after=10s 210s ./amc_test --testdefinition "$def") || INTEGRATION_STATUS=$?
+		fi
+	done
 	if [[ $TEST_STATUS -eq 0 ]]; then TEST_STATUS=$INTEGRATION_STATUS; fi
 	capture integration "$BUILD_DIR/integration" "$INTEGRATION_STATUS" || REPORT_STATUS=1
+	if [[ $RUN_UNITTEST -eq 1 && $TEST_STATUS -eq 0 && $REPORT_STATUS -eq 0 ]]; then
+		python3 -B "$ROOT_DIR/DevTools/coverage_reach.py" "$BUILD_DIR/coverage-summary.json" \
+			"$BUILD_DIR/integration/coverage-summary.json" "$BUILD_DIR/comparison" || REPORT_STATUS=1
+	fi
+	# Expected failures must never contribute hits to the simulation report.
+	if [[ $PILOT -eq 1 ]]; then
+		CONTROL_STATUS=0
+		python3 -B "$ROOT_DIR/Implementation/Test/test_simulation.py" "$WORK" --negative \
+			2>&1 | tee "$BUILD_DIR/integration/negative.log" || CONTROL_STATUS=$?
+		if [[ $TEST_STATUS -eq 0 ]]; then TEST_STATUS=$CONTROL_STATUS; fi
+	fi
 fi
 
 if [[ $TEST_STATUS -ne 0 ]]; then exit "$TEST_STATUS"; fi

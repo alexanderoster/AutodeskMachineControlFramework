@@ -180,7 +180,38 @@ Production covers measured files in `Implementation` and `Drivers` excluding the
 
 LCOV can encounter conflicting exception tags when merging C++ branch records. The summary counts these warnings and keeps branch coverage enabled. Other LCOV `mismatch` diagnostics fail the measurement. See `lcov.log` for details and compiler metadata warnings.
 
-For XML tests, use `DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --build-target libmctest_signalloadtest`. Add `--unittest` for both runs. Integration results have separate counters and go under `integration/`. They are diagnostic only. The system runner still has limitations propagating failed instances.
+### Component and simulation tests
+
+The integration maintainers own `ComponentBoundaries`. The group loads the core resources, configures an in-process API over temporary SQLite storage and uploads a one-layer 3MF. It checks job listings, stored data, and a refused update. File uploads cover missing checksums and unsupported contexts. A parsed XML form exercises event handling, snapshot changes and repeated updates.
+
+The driver maintainers own `ScanLab_RTC4CommandBuffer/RecordedSequence` and `InterruptedSequence`. A recording sink checks command ordering, duplicate suppression, queue timeout and a simulated disconnect. Hosted jobs use software simulation only. Run hardware-dependent definitions separately in a supervised, isolated environment.
+
+From the repository root, run the signal pilot on Linux with
+
+```bash
+DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+```
+
+For both suites and a file comparison, use a clean checkout and run
+
+```bash
+./coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+```
+
+The pilot builds the matching plugin, core libraries and resources. Each run uses an absolute XML path and a fresh working directory with its own database. The test runs twice. After coverage capture, six controls verify that an empty definition, missing plugin, unresolved state, partial startup, failed instance and stalled instance each return a failure. The runner accepts a per-test `--timeout-ms` value (default 180000). The Python harness adds a 30-second allowance for setup and shutdown, then terminates a stuck process.
+
+To run without LCOV, start with an existing build tree with the framework headers staged. On Windows, use
+
+```powershell
+cmake -S . -B build_win64 -DINCLUDE_TESTS=ON
+cmake --build build_win64 --config Release --target amc_test libmctest_signalloadtest libmc libmcdata create_core_resources
+python -B Implementation/Test/test_simulation.py build_win64
+python -B Implementation/Test/test_simulation.py build_win64 --negative
+```
+
+The `integration-report` artifact contains the simulation logs and separate LCOV and summary files. The `coverage-reach` artifact lists production files with at least one executed line in each suite, including files reached by just one. A missing file may be outside the other suite's build. The local equivalents are `build_coverage/integration/` and `build_coverage/comparison/`. Only unit coverage feeds the baseline.
+
+CI runs the two client suites in separate Node 22 jobs. Run `npm --prefix Client/tests test` and `npm --prefix Client/svelte test` locally. Client results stay separate from C++ coverage.
 
 ### Comparing runs
 

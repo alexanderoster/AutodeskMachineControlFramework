@@ -74,7 +74,7 @@ namespace AMCTest {
 
 			virtual ~CTest();
 						
-			void executeBlocking ();
+			void executeBlocking(uint32_t nTimeoutMS);
 			
 			void log (const std::string & sMessage);
 			

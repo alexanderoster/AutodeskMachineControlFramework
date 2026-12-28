@@ -49,6 +49,7 @@ int main(int argc, char* argv[])
 	{
 
 		std::string sGitHash = __STRINGIZE_VALUE_OF(__GITHASH);
+		uint32_t nTimeoutMS = 180000;
 		std::vector<std::string> testDefinitions;
 
 		std::vector<std::string> commandArguments;
@@ -67,13 +68,26 @@ int main(int argc, char* argv[])
 				sGitHash = commandArguments[nIndex];				
 			}
 
-			if (sArgument == "--testdefinition") {
+			else if (sArgument == "--timeout-ms") {
+				if (++nIndex >= commandArguments.size())
+					throw std::runtime_error("missing --timeout-ms value");
+				const auto& value = commandArguments[nIndex];
+				if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
+					throw std::runtime_error("invalid --timeout-ms value");
+				const auto timeout = std::stoull(value);
+				if (!timeout || timeout > UINT32_MAX)
+					throw std::runtime_error("invalid --timeout-ms value");
+				nTimeoutMS = static_cast<uint32_t>(timeout);
+			}
+			else if (sArgument == "--testdefinition") {
 				nIndex++;
 				if (nIndex >= commandArguments.size())
 					throw std::runtime_error("missing --testdefinition path");
 
 				testDefinitions.push_back (commandArguments[nIndex]);
 			}
+			else
+				throw std::runtime_error("unknown argument " + sArgument);
 
 		}
 
@@ -95,7 +109,7 @@ int main(int argc, char* argv[])
 			std::string sTestDefinitionXML = pTestIO->readConfigurationXMLString(sFullPathName);
 			
 			auto pTest = std::make_shared <CTest>(pTestIO, sTestDefinitionXML, sGitHash);
-			pTest->executeBlocking();
+			pTest->executeBlocking(nTimeoutMS);
 		}
 
 
