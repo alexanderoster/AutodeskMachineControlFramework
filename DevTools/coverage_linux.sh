@@ -38,7 +38,7 @@ if [[ ${#TESTDEFS[@]} -gt 0 ]]; then
 	TARGETS+=(amc_test libmc libmcdata create_core_resources)
 	for def in "${TESTDEFS[@]}"; do
 		if [[ "$def" == "$ROOT_DIR/Tests/signalloadtest.xml" ]]; then
-			TARGETS+=(libmctest_signalloadtest)
+			TARGETS+=(libmctest_signalloadtest amc_runner_tests)
 		fi
 	done
 fi
@@ -114,15 +114,17 @@ if [[ ${#TESTDEFS[@]} -gt 0 ]]; then
 	lcov --directory . --zerocounters
 	INTEGRATION_STATUS=0
 	PILOT=0
+	INDEX=0
 	for def in "${TESTDEFS[@]}"; do
+		INDEX=$((INDEX + 1))
+		REPEAT=1
 		if [[ "$def" == "$ROOT_DIR/Tests/signalloadtest.xml" ]]; then
 			PILOT=1
-			python3 -B "$ROOT_DIR/Implementation/Test/test_simulation.py" "$WORK" \
-				2>&1 | tee "$BUILD_DIR/integration/simulation.log" || INTEGRATION_STATUS=$?
-		else
-			# Other explicitly requested XML tests may require local equipment.
-			(cd Output && timeout --kill-after=10s 210s ./amc_test --testdefinition "$def") || INTEGRATION_STATUS=$?
+			REPEAT=2
 		fi
+		./Output/amc_test --testdefinition "$def" --repeat "$REPEAT" \
+			--junit "$BUILD_DIR/integration/system-tests-$INDEX.xml" \
+			2>&1 | tee "$BUILD_DIR/integration/simulation-$INDEX.log" || INTEGRATION_STATUS=$?
 	done
 	if [[ $TEST_STATUS -eq 0 ]]; then TEST_STATUS=$INTEGRATION_STATUS; fi
 	capture integration "$BUILD_DIR/integration" "$INTEGRATION_STATUS" || REPORT_STATUS=1
@@ -133,7 +135,8 @@ if [[ ${#TESTDEFS[@]} -gt 0 ]]; then
 	# Expected failures must never contribute hits to the simulation report.
 	if [[ $PILOT -eq 1 ]]; then
 		CONTROL_STATUS=0
-		python3 -B "$ROOT_DIR/Implementation/Test/test_simulation.py" "$WORK" --negative \
+		./Output/amc_runner_tests --system "$ROOT_DIR/Tests/signalloadtest.xml" \
+			--junit "$BUILD_DIR/integration/runner-tests.xml" \
 			2>&1 | tee "$BUILD_DIR/integration/negative.log" || CONTROL_STATUS=$?
 		if [[ $TEST_STATUS -eq 0 ]]; then TEST_STATUS=$CONTROL_STATUS; fi
 	fi

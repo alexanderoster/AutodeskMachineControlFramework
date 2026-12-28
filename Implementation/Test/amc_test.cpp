@@ -36,6 +36,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <chrono>
 #include <thread>
 #include <exception>
+#include <set>
+#include "Support/amc_test_process.hpp"
 #include <pugixml.hpp>
 
 using namespace AMCTest;
@@ -56,22 +58,7 @@ static std::string getPlatformLibraryExtension()
 #endif
 }
 
-static std::string resolveLibraryPath(const std::string& sLibraryName)
-{
-	std::vector<std::string> searchPaths = {
-		"./" + sLibraryName,
-		"./Output/" + sLibraryName,
-		"../Output/" + sLibraryName,
-		"build_linux64/Output/" + sLibraryName
-	};
 
-	for (const auto& sPath : searchPaths) {
-		if (AMCCommon::CUtils::fileOrPathExistsOnDisk(sPath))
-			return sPath;
-	}
-
-	return "./" + sLibraryName;
-}
 
 CTest::CTest(PTestIO pTestIO, const std::string& sPackageConfigurationXML, const std::string& sGitHash)
 	: m_pTestIO (pTestIO), m_sGitHash (sGitHash), m_sPackageConfigurationXML (sPackageConfigurationXML)
@@ -135,6 +122,7 @@ CTest::CTest(PTestIO pTestIO, const std::string& sPackageConfigurationXML, const
 	}
 
 	auto testNodes = amcNode.children("test");
+	std::set<std::string> names;
 	for (auto testNode : testNodes) {
 		auto descriptionAttrib = testNode.attribute("description");
 		std::string sDescription = descriptionAttrib.as_string();
@@ -142,6 +130,13 @@ CTest::CTest(PTestIO pTestIO, const std::string& sPackageConfigurationXML, const
 			throw LibMC::ELibMCException(LIBMC_ERROR_MISSINGTESTDESCRIPTION, "Missing test description");
 
 		auto pTestDefinition = std::make_shared<CTestDefinition>(sDescription);
+		pTestDefinition->name = testNode.attribute("name").as_string(sDescription.c_str());
+		if (pTestDefinition->name.empty() || !names.insert(pTestDefinition->name).second)
+			throw std::runtime_error("Empty or duplicate test name: " + pTestDefinition->name);
+		if (auto timeout = testNode.attribute("timeout"))
+			pTestDefinition->timeoutMS = parsePositive(timeout.value(), "test timeout");
+		if (std::string(testNode.attribute("isolation").as_string("process")) != "process")
+			throw std::runtime_error("Only process isolation is supported");
 
 		auto instanceNodes = testNode.children("instance");
 		for (auto instanceNode : instanceNodes) {
@@ -157,6 +152,15 @@ CTest::CTest(PTestIO pTestIO, const std::string& sPackageConfigurationXML, const
 			throw LibMC::ELibMCException(LIBMC_ERROR_TESTDEFINITIONHASNOINSTANCES, "Test definition has no instances");
 
 
+		for (auto expectation : testNode.children("expect")) {
+			const std::string instance = expectation.attribute("instance").value();
+			const std::string state = expectation.attribute("state").value();
+			auto machine = amcNode.find_child_by_attribute("statemachine", "name", instance.c_str());
+			bool failed = state == machine.attribute("failedstate").value();
+			if (machine.empty() || state.empty() || (!failed && state != machine.attribute("successstate").value()))
+				throw std::runtime_error("Expected a declared terminal state for " + instance + ": " + state);
+			pTestDefinition->expect(instance, failed);
+		}
 		m_TestDefinitions.push_back(pTestDefinition);
 	}
 	if (m_TestDefinitions.empty())
@@ -185,7 +189,7 @@ void onLogMessage(const char* pLogMessage, const char* pSubSystem, LibMCData::eL
 	}
 }
 
-void CTest::executeBlocking(uint32_t nTimeoutMS)
+void CTest::executeBlocking(const PTestDefinition& pTestDefinition, uint32_t nTimeoutMS)
 {
 	m_pContext = nullptr;
 	m_pWrapper = nullptr;
@@ -203,9 +207,9 @@ void CTest::executeBlocking(uint32_t nTimeoutMS)
 	std::string sLibraryExtension = getPlatformLibraryExtension();
 
 	log ("Loading data model...");
-	std::string sDataModelLibraryPath = resolveLibraryPath(m_sGitHash + "_core_libmcdata" + sLibraryExtension);
-	std::string sCoreLibraryPath = resolveLibraryPath(m_sGitHash + "_core_libmc" + sLibraryExtension);
-	std::string sCoreLibraryResourcePath = m_sGitHash + "_core.data";
+	std::string sDataModelLibraryPath = runtimePath(m_sGitHash + "_core_libmcdata" + sLibraryExtension);
+	std::string sCoreLibraryPath = runtimePath(m_sGitHash + "_core_libmc" + sLibraryExtension);
+	std::string sCoreLibraryResourcePath = runtimePath(m_sGitHash + "_core.data");
 	std::string sTestOutputDirectory = "./";
 
 	m_pDataWrapper = LibMCData::CWrapper::loadLibrary(sDataModelLibraryPath);
@@ -241,7 +245,7 @@ void CTest::executeBlocking(uint32_t nTimeoutMS)
 	pContext->Log("Parsing package configuration", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
 	pContext->ParseConfiguration(m_sPackageConfigurationXML);
 
-	for (auto pTestDefinition : m_TestDefinitions) {
+	{
 		auto sDescription = pTestDefinition->getDescription();
 		pContext->Log("Running Test " + sDescription + "...", LibMC::eLogSubSystem::Testing, LibMC::eLogLevel::Message);
 		auto instanceNames = pTestDefinition->getInstances();
@@ -257,15 +261,19 @@ void CTest::executeBlocking(uint32_t nTimeoutMS)
 			for (;;) {
 				bool complete = true;
 				for (const auto& name : instanceNames) {
-					if (pContext->InstanceStateHasFailed(name))
-						throw std::runtime_error(sDescription + ": failed instance " + name);
-					if (!pContext->InstanceStateIsSuccessful(name))
+					bool failed = pContext->InstanceStateHasFailed(name);
+					bool succeeded = pContext->InstanceStateIsSuccessful(name);
+					if (failed && !pTestDefinition->expectsFailure(name))
+						throw CInstanceFailure(sDescription + ": failed instance " + name);
+					if (succeeded && pTestDefinition->expectsFailure(name))
+						throw CInstanceFailure(sDescription + ": unexpected success of " + name);
+					if (!succeeded && !failed)
 						complete = false;
 				}
+				if (std::chrono::steady_clock::now() >= deadline)
+					throw CTestTimeout(sDescription + ": timed out after " + std::to_string(nTimeoutMS) + " ms");
 				if (complete)
 					break;
-				if (std::chrono::steady_clock::now() >= deadline)
-					throw std::runtime_error(sDescription + ": timed out after " + std::to_string(nTimeoutMS) + " ms");
 				std::this_thread::sleep_for(std::chrono::milliseconds(10));
 			}
 		}

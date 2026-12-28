@@ -48,6 +48,7 @@ endif()
 
 option(INCLUDE_DRIVERS "Include the drivers in the build" ON)
 option(INCLUDE_TESTS "Include the test system in the build" OFF)
+option(INCLUDE_SDK_TESTS "Package the native test runner and signal example" OFF)
 option(ENABLE_COVERAGE "Enable coverage instrumentation (GCC/Clang)" OFF)
 
 set(CMAKE_AMCF_PLUGINNAME Examples/RemoteLPBF)
@@ -83,6 +84,8 @@ endif()
 if(INCLUDE_TESTS)
 	message(STATUS "Including Tests in build")
 	add_subdirectory(Tests)
+elseif(INCLUDE_SDK_TESTS)
+	add_subdirectory(Tests/SignalLoadTest)
 endif()
 
 set (CMAKE_CXX_STANDARD 17)
@@ -871,7 +874,14 @@ target_include_directories(amc_unittest_runner_fixture PRIVATE $<TARGET_PROPERTY
 target_compile_definitions(amc_unittest_runner_fixture PRIVATE __GITHASH=${GLOBALGITHASH})
 target_link_libraries(amc_unittest_runner_fixture PRIVATE $<TARGET_PROPERTY:amc_unittest,LINK_LIBRARIES>)
 
-set_target_properties(amc_unittest amc_unittest_runner_fixture
+add_executable(amc_runner_tests EXCLUDE_FROM_ALL
+	Implementation/Test/amc_runner_tests.cpp
+	Implementation/Test/Support/amc_test_process.cpp
+	Libraries/PugiXML/pugixml.cpp
+)
+target_include_directories(amc_runner_tests PRIVATE Libraries/PugiXML Framework/PluginCpp)
+
+set_target_properties(amc_unittest amc_unittest_runner_fixture amc_runner_tests
     PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Output"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${PROJECT_BINARY_DIR}/Output"
@@ -892,6 +902,7 @@ set_target_properties(amc_unittest amc_unittest_runner_fixture
 
 
 file(GLOB TEST_SRC
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/Support/amc_test_process.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/amc_test.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/amc_test_library.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/amc_test_console.cpp
@@ -943,6 +954,23 @@ set_target_properties(amc_test
 	VS_DEBUGGER_WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/Output"	
     
 )
+
+if(INCLUDE_SDK_TESTS OR INCLUDE_TESTS)
+	set(SDK_TEST_DIR "${PROJECT_BINARY_DIR}/DevPackage/Framework/Testing")
+	add_custom_target(stage_sdk_tests ALL
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${SDK_TEST_DIR}"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			"$<TARGET_FILE:amc_test>"
+			"$<TARGET_FILE:libmctest_signalloadtest>"
+			"${PROJECT_BINARY_DIR}/Output/${GLOBALGITHASH}_core.data"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/signalloadtest.xml"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/SignalLoadTest/mctest_signalloadtest.cpp"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/SignalLoadTest/README.md"
+			"${SDK_TEST_DIR}"
+		DEPENDS amc_test libmctest_signalloadtest create_core_resources
+		VERBATIM
+	)
+endif()
 
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT amc_server)
 
