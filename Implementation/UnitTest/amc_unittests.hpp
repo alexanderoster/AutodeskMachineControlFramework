@@ -50,6 +50,7 @@ namespace AMCUnitTest {
 		void registerEnvironmentTests();
 		void registerImageTests();
 		void registerJournalReaderTests();
+		void registerContextTests();
 
 	public:
 
