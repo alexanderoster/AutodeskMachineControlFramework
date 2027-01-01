@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UIComponentIntegration">
+<meta name="amcf-group-title" content="UI component integration">
+<meta name="amcf-group-summary" content="How operator selections trigger scripted callbacks and how clients replay frontend patches.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_uiintegrity.cpp">
+<meta name="amcf-source-commit" content="b157dc49f5037451a83e21d84e7e64fe4eeadc6b">
+<meta name="amcf-source-blob" content="3ab1362ba0adc7d470089b3942ca81b6d759afbb">
+<meta name="amcf-source-state" content="committed">
+<title>UIComponentIntegration · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UIComponentIntegration</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="OperatorWorkflow" data-line="1243" data-description="Process a part from the operator view" aria-labelledby="heading-OperatorWorkflow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>01 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>OperatorWorkflow</div>
+          <h1 id="heading-OperatorWorkflow">Process a part from the operator view</h1>
+          <p class="explain">Bind a stored job, select a part through the plugin and step the station. Replay the incremental response against the original view.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The station receives the right part and the rebuilt view matches a fresh poll.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The station receives the right part and the rebuilt view matches a fresh poll.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Select part</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Signal</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">run</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Process a part from the operator view</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render(), 1)), &quot;activestate&quot;) == &quot;run&quot; &amp;&amp; before.equals(after));</code>
+        <template>registerTest(&quot;OperatorWorkflow&quot;, &quot;Process a part from the operator view&quot;, mandatory, [this]() {
+    CStationUI f;
+    f.bindJob();
+    auto before = f.snapshot();
+    auto part = Utils::createUUID();
+    f.selectPart(part, &quot;processpart&quot;);
+    assertTrue(f.process() == part);
+    auto after = f.snapshot();
+    auto patch = AMC::CUIFrontendPatch::createDiff(before, after);
+    patch.applyTo(before);
+    assertTrue(str(attrs(widget(f.render(), 1)), &quot;activestate&quot;) == &quot;run&quot; &amp;&amp; before.equals(after));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InitialState" data-line="1255" data-description="Show the initialized state" aria-labelledby="heading-InitialState">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>02 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>InitialState</div>
+          <h1 id="heading-InitialState">Show the initialized state</h1>
+          <p class="explain">The scripted station starts in idle. Compare its live state with the first rendered graph.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The machine and graph agree on idle.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The machine and graph agree on idle.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Initialize</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Read</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">idle</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Show the initialized state</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.station.machine.getCurrentStateName() == &quot;idle&quot; &amp;&amp; str(attrs(widget(doc, 1)), &quot;activestate&quot;) == &quot;idle&quot;);</code>
+        <template>registerTest(&quot;InitialState&quot;, &quot;Show the initialized state&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto doc = f.render();
+    assertTrue(f.station.machine.getCurrentStateName() == &quot;idle&quot; &amp;&amp; str(attrs(widget(doc, 1)), &quot;activestate&quot;) == &quot;idle&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Dispatch" data-line="1260" data-description="Keep UI dispatch separate from execution" aria-labelledby="heading-Dispatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>03 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Dispatch</div>
+          <h1 id="heading-Dispatch">Keep UI dispatch separate from execution</h1>
+          <p class="explain">Send the process action without stepping the machine. Read the part identifier echoed by the plugin.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The selection is accepted while the station remains idle.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The selection is accepted while the station remains idle.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Select</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Queued</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">idle</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep UI dispatch separate from execution</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(result, &quot;part&quot;) == part &amp;&amp; f.station.machine.getCurrentStateName() == &quot;idle&quot;);</code>
+        <template>registerTest(&quot;Dispatch&quot;, &quot;Keep UI dispatch separate from execution&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto part = Utils::createUUID();
+    auto result = f.selectPart(part, &quot;processpart&quot;);
+    assertTrue(str(result, &quot;part&quot;) == part &amp;&amp; f.station.machine.getCurrentStateName() == &quot;idle&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Order" data-line="1266" data-description="Preserve queued part order" aria-labelledby="heading-Order">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>04 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Order</div>
+          <h1 id="heading-Order">Preserve queued part order</h1>
+          <p class="explain">Submit two selections before the station runs. The second update must not overwrite the first pending command.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each callback receives the part selected for that command.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — Each callback receives the part selected for that command.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Part A</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Part B</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">FIFO</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve queued part order</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.process() == b);</code>
+        <template>registerTest(&quot;Order&quot;, &quot;Preserve queued part order&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto a = Utils::createUUID(), b = Utils::createUUID();
+    f.selectPart(a, &quot;processpart&quot;);
+    f.selectPart(b, &quot;processpart&quot;);
+    assertTrue(f.process() == a);
+    assertTrue(f.process() == b);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SelectionSnapshot" data-line="1274" data-description="Keep the queued selection after deselection" aria-labelledby="heading-SelectionSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>05 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SelectionSnapshot</div>
+          <h1 id="heading-SelectionSnapshot">Keep the queued selection after deselection</h1>
+          <p class="explain">Post a command and clear the displayed selection before the station claims it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The command retains its own original UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The command retains its own original UUID.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Queue</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Clear</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Original ID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep the queued selection after deselection</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.selected() == Utils::createEmptyUUID() &amp;&amp; f.process() == part);</code>
+        <template>registerTest(&quot;SelectionSnapshot&quot;, &quot;Keep the queued selection after deselection&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto part = Utils::createUUID();
+    f.selectPart(part, &quot;processpart&quot;);
+    f.selectPart(Utils::createEmptyUUID());
+    assertTrue(f.selected() == Utils::createEmptyUUID() &amp;&amp; f.process() == part);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionSelection" data-line="1281" data-description="Separate the current part across sessions" aria-labelledby="heading-SessionSelection">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>06 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>SessionSelection</div>
+          <h1 id="heading-SessionSelection">Separate the current part across sessions</h1>
+          <p class="explain">Two sessions select different parts using the same list. Return to the first operator.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each session retains its own part.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — Each session retains its own part.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Session A</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Session B</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Session A</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Separate the current part across sessions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.selected() == a);</code>
+        <template>registerTest(&quot;SessionSelection&quot;, &quot;Separate the current part across sessions&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto first = f.auth;
+    auto a = Utils::createUUID(), b = Utils::createUUID();
+    f.selectPart(a);
+    f.auth = f.session();
+    assertTrue(f.selected() == Utils::createEmptyUUID());
+    f.selectPart(b);
+    assertTrue(f.selected() == b);
+    f.auth = first;
+    assertTrue(f.selected() == a);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SharedState" data-line="1293" data-description="Share physical machine state across sessions" aria-labelledby="heading-SharedState">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>07 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>SharedState</div>
+          <h1 id="heading-SharedState">Share physical machine state across sessions</h1>
+          <p class="explain">One operator starts processing. A second operator opens the page after the transition.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The graph shows run and the new session has no selection.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The graph shows run and the new session has no selection.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Start</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">New session</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">run</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="18">Share physical machine state across sessions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render(), 1)), &quot;activestate&quot;) == &quot;run&quot; &amp;&amp; f.selected() == Utils::createEmptyUUID());</code>
+        <template>registerTest(&quot;SharedState&quot;, &quot;Share physical machine state across sessions&quot;, mandatory, [this]() {
+    CStationUI f;
+    f.selectPart(Utils::createUUID(), &quot;processpart&quot;);
+    f.process();
+    f.auth = f.session();
+    assertTrue(str(attrs(widget(f.render(), 1)), &quot;activestate&quot;) == &quot;run&quot; &amp;&amp; f.selected() == Utils::createEmptyUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionBuild" data-line="1300" data-description="Resolve builds independently for each operator" aria-labelledby="heading-SessionBuild">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>08 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>SessionBuild</div>
+          <h1 id="heading-SessionBuild">Resolve builds independently for each operator</h1>
+          <p class="explain">Bind two different builds on two sessions of the same UI definition. Compare both views.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The list receives the build of the active session.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The list receives the build of the active session.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Build A</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Switch</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Build B</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="18">Resolve builds independently for each operator</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(first)), &quot;builduuid&quot;) == a &amp;&amp; str(attrs(widget(f.render())), &quot;builduuid&quot;) == b);</code>
+        <template>registerTest(&quot;SessionBuild&quot;, &quot;Resolve builds independently for each operator&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto a = Utils::createUUID(), b = Utils::createUUID();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariableAsUUID(&quot;build&quot;, a);
+    auto first = f.render();
+    f.auth = f.session();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariableAsUUID(&quot;build&quot;, b);
+    assertTrue(str(attrs(widget(first)), &quot;builduuid&quot;) == a &amp;&amp; str(attrs(widget(f.render())), &quot;builduuid&quot;) == b);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearBuild" data-line="1309" data-description="Deselect when the current build is closed" aria-labelledby="heading-ClearBuild">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>09 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ClearBuild</div>
+          <h1 id="heading-ClearBuild">Deselect when the current build is closed</h1>
+          <p class="explain">Clear the build binding on a panel that still has a selected part. Render the empty list.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both build and selection are nil.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — Both build and selection are nil.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Selected</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Close job</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Empty</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Deselect when the current build is closed</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(doc)), &quot;builduuid&quot;) == Utils::createEmptyUUID() &amp;&amp; f.selected() == Utils::createEmptyUUID());</code>
+        <template>registerTest(&quot;ClearBuild&quot;, &quot;Deselect when the current build is closed&quot;, mandatory, [this]() {
+    CStationUI f;
+    f.bindJob();
+    f.selectPart(Utils::createUUID());
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariableAsUUID(&quot;build&quot;, &quot;&quot;);
+    auto doc = f.render();
+    assertTrue(str(attrs(widget(doc)), &quot;builduuid&quot;) == Utils::createEmptyUUID() &amp;&amp; f.selected() == Utils::createEmptyUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Version" data-line="1317" data-description="Resolve the job to its storage stream" aria-labelledby="heading-Version">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>10 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>Version</div>
+          <h1 id="heading-Version">Resolve the job to its storage stream</h1>
+          <p class="explain">Disable a part on the storage stream behind the active build. The list needs a version change to refresh its data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The displayed version advances from zero to one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The displayed version advances from zero to one.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Job</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Disable</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Version 1</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve the job to its storage stream</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(attrs(widget(first)), &quot;partstateversion&quot;) == 0 &amp;&amp; member(attrs(widget(f.render())), &quot;partstateversion&quot;) == 1);</code>
+        <template>registerTest(&quot;Version&quot;, &quot;Resolve the job to its storage stream&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto stream = f.bindJob();
+    auto first = f.render();
+    f.system-&gt;toolpathHandler()-&gt;disablePart(stream, Utils::createUUID());
+    assertTrue(member(attrs(widget(first)), &quot;partstateversion&quot;) == 0 &amp;&amp; member(attrs(widget(f.render())), &quot;partstateversion&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="VersionIsolation" data-line="1324" data-description="Ignore activity on other streams" aria-labelledby="heading-VersionIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>11 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>VersionIsolation</div>
+          <h1 id="heading-VersionIsolation">Ignore activity on other streams</h1>
+          <p class="explain">A second storage stream changes its disabled parts while the operator watches the original job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The active list keeps its existing version.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The active list keeps its existing version.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Active job</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="19">Other stream</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Version 0</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Ignore activity on other streams</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(attrs(widget(f.render())), &quot;partstateversion&quot;) == 0);</code>
+        <template>registerTest(&quot;VersionIsolation&quot;, &quot;Ignore activity on other streams&quot;, mandatory, [this]() {
+    CStationUI f;
+    f.bindJob();
+    f.system-&gt;toolpathHandler()-&gt;disablePart(Utils::createUUID(), Utils::createUUID());
+    assertTrue(member(attrs(widget(f.render())), &quot;partstateversion&quot;) == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EnableAll" data-line="1330" data-description="Publish a fresh version when parts are enabled" aria-labelledby="heading-EnableAll">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>12 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>EnableAll</div>
+          <h1 id="heading-EnableAll">Publish a fresh version when parts are enabled</h1>
+          <p class="explain">Disable a part and then enable all parts. The UI must refresh even though the final set is empty again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The version records both updates.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The version records both updates.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Disable</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Enable</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Version 2</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="18">Publish a fresh version when parts are enabled</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(attrs(widget(f.render())), &quot;partstateversion&quot;) == 2);</code>
+        <template>registerTest(&quot;EnableAll&quot;, &quot;Publish a fresh version when parts are enabled&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto stream = f.bindJob();
+    f.system-&gt;toolpathHandler()-&gt;disablePart(stream, Utils::createUUID());
+    f.render();
+    f.system-&gt;toolpathHandler()-&gt;enableAllParts(stream);
+    assertTrue(member(attrs(widget(f.render())), &quot;partstateversion&quot;) == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CombinedPatch" data-line="1338" data-description="Serialize machine and part changes together" aria-labelledby="heading-CombinedPatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>13 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>CombinedPatch</div>
+          <h1 id="heading-CombinedPatch">Serialize machine and part changes together</h1>
+          <p class="explain">Disable a part and move the station to run between two snapshots. Both stores must be represented in the patch.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Applying both changes reproduces the full view.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — Applying both changes reproduces the full view.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two changes</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Patch</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Full match</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Serialize machine and part changes together</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(patch.getChanges().size() == 2 &amp;&amp; first.equals(last));</code>
+        <template>registerTest(&quot;CombinedPatch&quot;, &quot;Serialize machine and part changes together&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto stream = f.bindJob();
+    auto first = f.snapshot();
+    f.selectPart(Utils::createUUID(), &quot;processpart&quot;);
+    f.process();
+    f.system-&gt;toolpathHandler()-&gt;disablePart(stream, Utils::createUUID());
+    auto last = f.snapshot();
+    auto patch = AMC::CUIFrontendPatch::createDiff(first, last);
+    patch.applyTo(first);
+    assertTrue(patch.getChanges().size() == 2 &amp;&amp; first.equals(last));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MachineOnly" data-line="1350" data-description="Limit a machine transition to the graph" aria-labelledby="heading-MachineOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>14 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>MachineOnly</div>
+          <h1 id="heading-MachineOnly">Limit a machine transition to the graph</h1>
+          <p class="explain">Step a queued signal without changing the displayed build. The list store should need no refresh.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One graph attribute changes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — One graph attribute changes.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Signal</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Step</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Graph only</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Limit a machine transition to the graph</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(diff.getChanges().size() == 1 &amp;&amp; diff.getChanges().at(graph).count(&quot;activestate&quot;) == 1);</code>
+        <template>registerTest(&quot;MachineOnly&quot;, &quot;Limit a machine transition to the graph&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto graph = str(widget(f.render(), 1), &quot;uuid&quot;);
+    auto before = f.snapshot();
+    f.selectPart(Utils::createUUID(), &quot;processpart&quot;);
+    f.process();
+    auto diff = AMC::CUIFrontendPatch::createDiff(before, f.snapshot());
+    assertTrue(diff.getChanges().size() == 1 &amp;&amp; diff.getChanges().at(graph).count(&quot;activestate&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TwoOperators" data-line="1359" data-description="Keep command identities when operators alternate" aria-labelledby="heading-TwoOperators">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>15 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>TwoOperators</div>
+          <h1 id="heading-TwoOperators">Keep command identities when operators alternate</h1>
+          <p class="explain">Two sessions queue different actions before processing. The active browser session must not determine the consumed value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The station receives both original part identifiers in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The station receives both original part identifiers in order.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Operator A</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Operator B</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Two parts</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="17">Keep command identities when operators alternate</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.process() == b);</code>
+        <template>registerTest(&quot;TwoOperators&quot;, &quot;Keep command identities when operators alternate&quot;, mandatory, [this]() {
+    CStationUI f;
+    auto a = Utils::createUUID(), b = Utils::createUUID();
+    f.selectPart(a, &quot;processpart&quot;);
+    f.auth = f.session();
+    f.selectPart(b, &quot;processpart&quot;);
+    assertTrue(f.process() == a);
+    assertTrue(f.process() == b);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CustomPatch" data-line="1368" data-description="Reconstruct a changed custom property" aria-labelledby="heading-CustomPatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>16 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>CustomPatch</div>
+          <h1 id="heading-CustomPatch">Reconstruct a changed custom property</h1>
+          <p class="explain">Update a session property on a custom module and compare the replayed patch with the new snapshot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One changed store reconstructs the new panel.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — One changed store reconstructs the new panel.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Property</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Patch</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Full match</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Reconstruct a changed custom property</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(patch.getChanges().size() == 1 &amp;&amp; first.equals(last));</code>
+        <template>registerTest(&quot;CustomPatch&quot;, &quot;Reconstruct a changed custom property&quot;, mandatory, [this]() {
+    CPanel f;
+    f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; sync:value=&quot;session.label&quot;/&gt;)&quot;);
+    auto first = f.snapshot();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;manual&quot;);
+    auto last = f.snapshot();
+    auto patch = AMC::CUIFrontendPatch::createDiff(first, last);
+    patch.applyTo(first);
+    assertTrue(patch.getChanges().size() == 1 &amp;&amp; first.equals(last));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EventPatch" data-line="1378" data-description="Reconstruct a submitted custom parameter" aria-labelledby="heading-EventPatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>17 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>EventPatch</div>
+          <h1 id="heading-EventPatch">Reconstruct a submitted custom parameter</h1>
+          <p class="explain">Post through the custom callback. The updated parameter array must reach incremental clients.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A patch updates the saved parameter descriptor.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — A patch updates the saved parameter descriptor.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Post</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Parameters</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Full match</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Reconstruct a submitted custom parameter</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!patch.getChanges().empty() &amp;&amp; first.equals(last));</code>
+        <template>registerTest(&quot;EventPatch&quot;, &quot;Reconstruct a submitted custom parameter&quot;, mandatory, [this]() {
+    CPanel f;
+    f.submit(R&quot;(&lt;eventparameter name=&quot;value&quot; default=&quot;old&quot;/&gt;)&quot;);
+    auto first = f.snapshot();
+    f.postValue(&quot;new&quot;);
+    auto last = f.snapshot();
+    auto patch = AMC::CUIFrontendPatch::createDiff(first, last);
+    patch.applyTo(first);
+    assertTrue(!patch.getChanges().empty() &amp;&amp; first.equals(last));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ImagePatch" data-line="1388" data-description="Remove an optional image constraint by patch" aria-labelledby="heading-ImagePatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>18 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ImagePatch</div>
+          <h1 id="heading-ImagePatch">Remove an optional image constraint by patch</h1>
+          <p class="explain">Clear a synchronized width after taking a snapshot. The patch must remove the old value on the client.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The replayed view agrees with the unconstrained image.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The replayed view agrees with the unconstrained image.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Width</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Clear</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Full match</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="18">Remove an optional image constraint by patch</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!patch.getChanges().empty() &amp;&amp; first.equals(last));</code>
+        <template>registerTest(&quot;ImagePatch&quot;, &quot;Remove an optional image constraint by patch&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot; sync:maxwidth=&quot;session.label&quot;)&quot;);
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;360&quot;);
+    auto first = f.snapshot();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;&quot;);
+    auto last = f.snapshot();
+    auto patch = AMC::CUIFrontendPatch::createDiff(first, last);
+    patch.applyTo(first);
+    assertTrue(!patch.getChanges().empty() &amp;&amp; first.equals(last));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SharedBinding" data-line="1399" data-description="Update two widgets from one session variable" aria-labelledby="heading-SharedBinding">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>19 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>SharedBinding</div>
+          <h1 id="heading-SharedBinding">Update two widgets from one session variable</h1>
+          <p class="explain">Bind the loading message and a button caption to the same label. Update it once before polling.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both controls display the new text.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — Both controls display the new text.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">One label</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">List</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Button</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="18">Update two widgets from one session variable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(doc)), &quot;loadingtext&quot;) == &quot;Wait&quot; &amp;&amp; str(attrs(child(widget(doc, 1))), &quot;caption&quot;) == &quot;Wait&quot;);</code>
+        <template>registerTest(&quot;SharedBinding&quot;, &quot;Update two widgets from one session variable&quot;, mandatory, [this]() {
+    CPanel f;
+    f.configure(R&quot;(&lt;partlist name=&quot;parts&quot; sync:loadingtext=&quot;session.label&quot;/&gt;&lt;buttongroup name=&quot;bar&quot;&gt;&lt;button sync:caption=&quot;session.label&quot;/&gt;&lt;/buttongroup&gt;)&quot;, f.variables());
+    f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;Wait&quot;);
+    auto doc = f.render();
+    assertTrue(str(attrs(widget(doc)), &quot;loadingtext&quot;) == &quot;Wait&quot; &amp;&amp; str(attrs(child(widget(doc, 1))), &quot;caption&quot;) == &quot;Wait&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ScopeReturn" data-line="1407" data-description="Catch up after leaving a page" aria-labelledby="heading-ScopeReturn">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIComponentIntegration</b><span>20 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ScopeReturn</div>
+          <h1 id="heading-ScopeReturn">Catch up after leaving a page</h1>
+          <p class="explain">Exclude the station page during a transition and then restore the full scope. Reopening must read the latest machine state.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returning operator sees run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI component integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI component integration — The returning operator sees run.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-15 9l9 -18 9 18 10 -18 M-19 9h8 M9 -9h8" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Leave page</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-15 -11h30v18h-14l-8 7v-7h-8z M-8 -2h16 M4 -6l4 4 -4 4" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Step</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Return</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Catch up after leaving a page</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!entry(hidden, &quot;pages&quot;).HasMember(&quot;modules&quot;) &amp;&amp; str(attrs(widget(f.render(), 1)), &quot;activestate&quot;) == &quot;run&quot;);</code>
+        <template>registerTest(&quot;ScopeReturn&quot;, &quot;Catch up after leaving a page&quot;, mandatory, [this]() {
+    CStationUI f;
+    std::set&lt;std::string&gt; empty;
+    auto hidden = f.render(&amp;empty);
+    f.selectPart(Utils::createUUID(), &quot;processpart&quot;);
+    f.process();
+    assertTrue(!entry(hidden, &quot;pages&quot;).HasMember(&quot;modules&quot;) &amp;&amp; str(attrs(widget(f.render(), 1)), &quot;activestate&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 20</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UIComponentIntegration · 20 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_uiintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_uiintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="b157dc49f5037451a83e21d84e7e64fe4eeadc6b · 3ab1362ba0adc7d470089b3942ca81b6d759afbb">Source b157dc49f503 · Git blob 3ab1362ba0ad</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

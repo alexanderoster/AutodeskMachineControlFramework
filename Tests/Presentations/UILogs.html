@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UILogs">
+<meta name="amcf-group-title" content="Log viewers">
+<meta name="amcf-group-summary" content="How a log panel exposes its initial window, retention limit, toolbar and export options.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_uiintegrity.cpp">
+<meta name="amcf-source-commit" content="b157dc49f5037451a83e21d84e7e64fe4eeadc6b">
+<meta name="amcf-source-blob" content="3ab1362ba0adc7d470089b3942ca81b6d759afbb">
+<meta name="amcf-source-state" content="committed">
+<title>UILogs · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UILogs</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="DefaultCount" data-line="678" data-description="Start with the standard log window" aria-labelledby="heading-DefaultCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>01 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>DefaultCount</div>
+          <h1 id="heading-DefaultCount">Start with the standard log window</h1>
+          <p class="explain">Open an unconfigured log viewer and read the initial request size.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client requests 200 entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The client requests 200 entries.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Defaults</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Window</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">200 entries</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Start with the standard log window</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;defaultcount&quot;) == 200);</code>
+        <template>registerTest(&quot;DefaultCount&quot;, &quot;Start with the standard log window&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs();
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;defaultcount&quot;) == 200);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DefaultLimit" data-line="685" data-description="Set the default client retention limit" aria-labelledby="heading-DefaultLimit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>02 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>DefaultLimit</div>
+          <h1 id="heading-DefaultLimit">Set the default client retention limit</h1>
+          <p class="explain">Read the client buffer limit separately from the initial fetch count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client limit is 2000 entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The client limit is 2000 entries.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Defaults</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Capacity</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="19">2000 entries</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Set the default client retention limit</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;maxcliententries&quot;) == 2000);</code>
+        <template>registerTest(&quot;DefaultLimit&quot;, &quot;Set the default client retention limit&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs();
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;maxcliententries&quot;) == 2000);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DefaultToolbar" data-line="692" data-description="Show the toolbar by default" aria-labelledby="heading-DefaultToolbar">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>03 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>DefaultToolbar</div>
+          <h1 id="heading-DefaultToolbar">Show the toolbar by default</h1>
+          <p class="explain">Omit the toolbar switch on a new viewer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The toolbar flag is true.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The toolbar flag is true.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Default</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Toolbar</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Visible</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Show the toolbar by default</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;showtoolbar&quot;) == true);</code>
+        <template>registerTest(&quot;DefaultToolbar&quot;, &quot;Show the toolbar by default&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs();
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;showtoolbar&quot;) == true);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DownloadName" data-line="699" data-description="Set a fallback download prefix" aria-labelledby="heading-DownloadName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>04 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>DownloadName</div>
+          <h1 id="heading-DownloadName">Set a fallback download prefix</h1>
+          <p class="explain">A log panel has no explicit export name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The default filename prefix is log.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The default filename prefix is log.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Export</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Prefix</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">log</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Set a fallback download prefix</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;downloadprefix&quot;) == &quot;log&quot;);</code>
+        <template>registerTest(&quot;DownloadName&quot;, &quot;Set a fallback download prefix&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs();
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(str(a, &quot;downloadprefix&quot;) == &quot;log&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Caption" data-line="706" data-description="Preserve escaped caption text" aria-labelledby="heading-Caption">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>05 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Caption</div>
+          <h1 id="heading-Caption">Preserve escaped caption text</h1>
+          <p class="explain">Load a caption containing an XML entity. It should reach the client decoded exactly once.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The title includes a literal ampersand.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The title includes a literal ampersand.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">XML</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Decode</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Title</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve escaped caption text</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;caption&quot;) == &quot;Heat &amp; flow&quot;);</code>
+        <template>registerTest(&quot;Caption&quot;, &quot;Preserve escaped caption text&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(caption=&quot;Heat &amp;amp; flow&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(str(a, &quot;caption&quot;) == &quot;Heat &amp; flow&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Window" data-line="713" data-description="Separate initial and retained counts" aria-labelledby="heading-Window">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>06 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Window</div>
+          <h1 id="heading-Window">Separate initial and retained counts</h1>
+          <p class="explain">Use a small initial query and a much larger client history.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both numeric limits reach the client independently.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — Both numeric limits reach the client independently.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">20 initial</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Retain</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">800 entries</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Separate initial and retained counts</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;defaultcount&quot;) == 20 &amp;&amp; member(a, &quot;maxcliententries&quot;) == 800);</code>
+        <template>registerTest(&quot;Window&quot;, &quot;Separate initial and retained counts&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(defaultcount=&quot;20&quot; maxcliententries=&quot;800&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;defaultcount&quot;) == 20 &amp;&amp; member(a, &quot;maxcliententries&quot;) == 800);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoToolbar" data-line="720" data-description="Honor a hidden toolbar" aria-labelledby="heading-NoToolbar">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>07 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>NoToolbar</div>
+          <h1 id="heading-NoToolbar">Honor a hidden toolbar</h1>
+          <p class="explain">Turn off the toolbar on an otherwise visible log viewer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The viewer remains visible without controls.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The viewer remains visible without controls.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Visible</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Toolbar off</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Logs only</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Honor a hidden toolbar</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;showtoolbar&quot;) == false &amp;&amp; member(a, &quot;visible&quot;) == true);</code>
+        <template>registerTest(&quot;NoToolbar&quot;, &quot;Honor a hidden toolbar&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(showtoolbar=&quot;false&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;showtoolbar&quot;) == false &amp;&amp; member(a, &quot;visible&quot;) == true);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CustomPrefix" data-line="727" data-description="Use the configured export prefix" aria-labelledby="heading-CustomPrefix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>08 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>CustomPrefix</div>
+          <h1 id="heading-CustomPrefix">Use the configured export prefix</h1>
+          <p class="explain">Supply a machine specific export prefix for downloaded logs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client receives the full prefix.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The client receives the full prefix.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Export</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Name</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">station_2</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Use the configured export prefix</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;downloadprefix&quot;) == &quot;station_2&quot;);</code>
+        <template>registerTest(&quot;CustomPrefix&quot;, &quot;Use the configured export prefix&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(downloadprefix=&quot;station_2&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(str(a, &quot;downloadprefix&quot;) == &quot;station_2&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CountFallback" data-line="734" data-description="Recover from a nonnumeric window" aria-labelledby="heading-CountFallback">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>09 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>CountFallback</div>
+          <h1 id="heading-CountFallback">Recover from a nonnumeric window</h1>
+          <p class="explain">Supply text where the initial count expects an integer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The parser restores the standard window.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The parser restores the standard window.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Invalid</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Parse</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">200 entries</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Recover from a nonnumeric window</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;defaultcount&quot;) == 200);</code>
+        <template>registerTest(&quot;CountFallback&quot;, &quot;Recover from a nonnumeric window&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(defaultcount=&quot;many&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;defaultcount&quot;) == 200);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LimitFallback" data-line="741" data-description="Recover from a nonnumeric limit" aria-labelledby="heading-LimitFallback">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>10 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>LimitFallback</div>
+          <h1 id="heading-LimitFallback">Recover from a nonnumeric limit</h1>
+          <p class="explain">Pass an invalid retention value alongside a valid request size.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original query size remains in effect with the default limit.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The original query size remains in effect with the default limit.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Bad limit</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Parse</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Keep count</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Recover from a nonnumeric limit</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;maxcliententries&quot;) == 2000 &amp;&amp; member(a, &quot;defaultcount&quot;) == 12);</code>
+        <template>registerTest(&quot;LimitFallback&quot;, &quot;Recover from a nonnumeric limit&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(defaultcount=&quot;12&quot; maxcliententries=&quot;800extra&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;maxcliententries&quot;) == 2000 &amp;&amp; member(a, &quot;defaultcount&quot;) == 12);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ZeroWindow" data-line="748" data-description="Respect a zero initial count" aria-labelledby="heading-ZeroWindow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>11 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ZeroWindow</div>
+          <h1 id="heading-ZeroWindow">Respect a zero initial count</h1>
+          <p class="explain">Use an explicit zero for the initial window to distinguish it from an absent setting.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend receives zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The frontend receives zero.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Zero</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Window</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Zero</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Respect a zero initial count</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;defaultcount&quot;) == 0);</code>
+        <template>registerTest(&quot;ZeroWindow&quot;, &quot;Respect a zero initial count&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(defaultcount=&quot;0&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(member(a, &quot;defaultcount&quot;) == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Identity" data-line="755" data-description="Identify a log module in the frontend" aria-labelledby="heading-Identity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>12 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Identity</div>
+          <h1 id="heading-Identity">Identify a log module in the frontend</h1>
+          <p class="explain">Check the module discriminator alongside the caption used in the page.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The viewer is identified as logs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The viewer is identified as logs.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Page</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Type</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">logs</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Identify a log module in the frontend</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(rootModule(doc), &quot;moduletype&quot;) == &quot;logs&quot; &amp;&amp; str(a, &quot;caption&quot;) == &quot;History&quot;);</code>
+        <template>registerTest(&quot;Identity&quot;, &quot;Identify a log module in the frontend&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs(R&quot;(caption=&quot;History&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(rootModule(doc));
+    assertTrue(str(rootModule(doc), &quot;moduletype&quot;) == &quot;logs&quot; &amp;&amp; str(a, &quot;caption&quot;) == &quot;History&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TwoViewers" data-line="762" data-description="Isolate settings between log panels" aria-labelledby="heading-TwoViewers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>13 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>TwoViewers</div>
+          <h1 id="heading-TwoViewers">Isolate settings between log panels</h1>
+          <p class="explain">Put two viewers on a page using distinct export prefixes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each panel retains its own prefix and identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — Each panel retains its own prefix and identifier.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two viewers</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Render</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Two names</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Isolate settings between log panels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(rootModule(doc), &quot;uuid&quot;) != str(rootModule(doc, 1), &quot;uuid&quot;));</code>
+        <template>registerTest(&quot;TwoViewers&quot;, &quot;Isolate settings between log panels&quot;, mandatory, [this]() {
+    CPanel f;
+    f.configure(R&quot;(&lt;logs name=&quot;one&quot; downloadprefix=&quot;A&quot;/&gt;&lt;logs name=&quot;two&quot; downloadprefix=&quot;B&quot;/&gt;)&quot;);
+    auto doc = f.render();
+    assertTrue(str(attrs(rootModule(doc)), &quot;downloadprefix&quot;) == &quot;A&quot; &amp;&amp; str(attrs(rootModule(doc, 1)), &quot;downloadprefix&quot;) == &quot;B&quot;);
+    assertTrue(str(rootModule(doc), &quot;uuid&quot;) != str(rootModule(doc, 1), &quot;uuid&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Scope" data-line="769" data-description="Hide log modules outside the active page" aria-labelledby="heading-Scope">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>14 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Scope</div>
+          <h1 id="heading-Scope">Hide log modules outside the active page</h1>
+          <p class="explain">Request a page scope excluding the log panel and then return to the full view.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The panel appears only on a full poll.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — The panel appears only on a full poll.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Inactive</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Poll</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Restore</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Hide log modules outside the active page</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!entry(scoped, &quot;pages&quot;).HasMember(&quot;modules&quot;) &amp;&amp; str(rootModule(f.render()), &quot;moduletype&quot;) == &quot;logs&quot;);</code>
+        <template>registerTest(&quot;Scope&quot;, &quot;Hide log modules outside the active page&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs();
+    std::set&lt;std::string&gt; empty;
+    auto scoped = f.render(&amp;empty);
+    assertTrue(!entry(scoped, &quot;pages&quot;).HasMember(&quot;modules&quot;) &amp;&amp; str(rootModule(f.render()), &quot;moduletype&quot;) == &quot;logs&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StableView" data-line="776" data-description="Keep unchanged log settings stable" aria-labelledby="heading-StableView">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILogs</b><span>15 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>StableView</div>
+          <h1 id="heading-StableView">Keep unchanged log settings stable</h1>
+          <p class="explain">Create two consecutive snapshots without changing log settings. An idle viewer should not cause extra client work.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No frontend differences are produced.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Log viewers</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Log viewers — No frontend differences are produced.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-14 -14h28v28h-28z M-9 -7h18 M-9 0h18 M-9 7h12" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Snapshot</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Repeat</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">No changes</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep unchanged log settings stable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(first.equals(f.snapshot()));</code>
+        <template>registerTest(&quot;StableView&quot;, &quot;Keep unchanged log settings stable&quot;, mandatory, [this]() {
+    CPanel f;
+    f.logs();
+    auto first = f.snapshot();
+    assertTrue(first.equals(f.snapshot()));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 15</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UILogs · 15 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_uiintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_uiintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="b157dc49f5037451a83e21d84e7e64fe4eeadc6b · 3ab1362ba0adc7d470089b3942ca81b6d759afbb">Source b157dc49f503 · Git blob 3ab1362ba0ad</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

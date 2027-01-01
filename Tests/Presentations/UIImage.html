@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UIImage">
+<meta name="amcf-group-title" content="Images and themes">
+<meta name="amcf-group-summary" content="How the UI resolves light and dark resources, optional dimensions and per-session images.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_uiintegrity.cpp">
+<meta name="amcf-source-commit" content="b157dc49f5037451a83e21d84e7e64fe4eeadc6b">
+<meta name="amcf-source-blob" content="3ab1362ba0adc7d470089b3942ca81b6d759afbb">
+<meta name="amcf-source-state" content="committed">
+<title>UIImage · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UIImage</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Packaged" data-line="383" data-description="Resolve an image by package name" aria-labelledby="heading-Packaged">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Packaged</div>
+          <h1 id="heading-Packaged">Resolve an image by package name</h1>
+          <p class="explain">Read the favicon from a real resource package. A browser requests an image by its resolved identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UUID matches the package entry.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The UUID matches the package entry.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">favicon.png</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Lookup</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Resource ID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve an image by package name</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;resource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());</code>
+        <template>registerTest(&quot;Packaged&quot;, &quot;Resolve an image by package name&quot;, mandatory, [this]() {
+    CPanel f;
+    f.package();
+    f.image(R&quot;(resource=&quot;favicon.png&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;resource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Direct" data-line="391" data-description="Normalize an explicit image ID" aria-labelledby="heading-Direct">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Direct</div>
+          <h1 id="heading-Direct">Normalize an explicit image ID</h1>
+          <p class="explain">A direct reference can use uppercase UUID digits. The client should receive a canonical identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resource UUID is lowercase.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The resource UUID is lowercase.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Uppercase</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Normalize</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Lowercase</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Normalize an explicit image ID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;resource&quot;) == &quot;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&quot;);</code>
+        <template>registerTest(&quot;Direct&quot;, &quot;Normalize an explicit image ID&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;resource&quot;) == &quot;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Unknown" data-line="398" data-description="Render a missing resource safely" aria-labelledby="heading-Unknown">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Unknown</div>
+          <h1 id="heading-Unknown">Render a missing resource safely</h1>
+          <p class="explain">Use a resource name absent from the package. Returning the name as a UUID would cause a bad image request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The unresolved resource uses the nil UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The unresolved resource uses the nil UUID.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Missing</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Lookup</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Nil UUID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Render a missing resource safely</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;resource&quot;) == Utils::createEmptyUUID());</code>
+        <template>registerTest(&quot;Unknown&quot;, &quot;Render a missing resource safely&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;absent&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;resource&quot;) == Utils::createEmptyUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoDark" data-line="405" data-description="Keep the optional dark image unset" aria-labelledby="heading-NoDark">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>NoDark</div>
+          <h1 id="heading-NoDark">Keep the optional dark image unset</h1>
+          <p class="explain">Only a light image is provided. The frontend needs a sentinel for the missing alternate image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The alternate UUID is nil.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The alternate UUID is nil.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Light only</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Dark mode</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Nil UUID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep the optional dark image unset</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;dark_resource&quot;) == Utils::createEmptyUUID());</code>
+        <template>registerTest(&quot;NoDark&quot;, &quot;Keep the optional dark image unset&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;11111111-2222-3333-4444-555555555555&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;dark_resource&quot;) == Utils::createEmptyUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DarkPackage" data-line="412" data-description="Resolve the dark resource independently" aria-labelledby="heading-DarkPackage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>DarkPackage</div>
+          <h1 id="heading-DarkPackage">Resolve the dark resource independently</h1>
+          <p class="explain">Only the dark variant has a matching entry in the package.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The light reference stays empty while the alternate resolves.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The light reference stays empty while the alternate resolves.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two names</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Lookup</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Dark only</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve the dark resource independently</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;resource&quot;) == Utils::createEmptyUUID() &amp;&amp; str(a, &quot;dark_resource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());</code>
+        <template>registerTest(&quot;DarkPackage&quot;, &quot;Resolve the dark resource independently&quot;, mandatory, [this]() {
+    CPanel f;
+    f.package();
+    f.image(R&quot;(resource=&quot;absent&quot; dark_resource=&quot;favicon.png&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;resource&quot;) == Utils::createEmptyUUID() &amp;&amp; str(a, &quot;dark_resource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Alternates" data-line="420" data-description="Preserve distinct light and dark resources" aria-labelledby="heading-Alternates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Alternates</div>
+          <h1 id="heading-Alternates">Preserve distinct light and dark resources</h1>
+          <p class="explain">Supply a different UUID for each theme. A shared lookup could replace the wrong image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client receives two different image IDs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The client receives two different image IDs.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Light</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Dark</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Two IDs</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve distinct light and dark resources</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;dark_resource&quot;) == &quot;bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb&quot; &amp;&amp; str(a, &quot;resource&quot;) != str(a, &quot;dark_resource&quot;));</code>
+        <template>registerTest(&quot;Alternates&quot;, &quot;Preserve distinct light and dark resources&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;11111111-2222-3333-4444-555555555555&quot; dark_resource=&quot;bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;dark_resource&quot;) == &quot;bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb&quot; &amp;&amp; str(a, &quot;resource&quot;) != str(a, &quot;dark_resource&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NaturalSize" data-line="427" data-description="Omit unspecified dimensions" aria-labelledby="heading-NaturalSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>NaturalSize</div>
+          <h1 id="heading-NaturalSize">Omit unspecified dimensions</h1>
+          <p class="explain">An image with no layout hints should retain its natural sizing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three optional attributes are absent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — All three optional attributes are absent.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Image</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">No limits</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Natural</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Omit unspecified dimensions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!a.HasMember(&quot;aspectratio&quot;) &amp;&amp; !a.HasMember(&quot;maxwidth&quot;) &amp;&amp; !a.HasMember(&quot;maxheight&quot;));</code>
+        <template>registerTest(&quot;NaturalSize&quot;, &quot;Omit unspecified dimensions&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(!a.HasMember(&quot;aspectratio&quot;) &amp;&amp; !a.HasMember(&quot;maxwidth&quot;) &amp;&amp; !a.HasMember(&quot;maxheight&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Bounds" data-line="434" data-description="Keep independent width and height limits" aria-labelledby="heading-Bounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Bounds</div>
+          <h1 id="heading-Bounds">Keep independent width and height limits</h1>
+          <p class="explain">The designer sets different dimensions for a rectangular image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both limits survive as distinct strings.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — Both limits survive as distinct strings.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">480 wide</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">240 high</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Rectangle</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep independent width and height limits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;maxwidth&quot;) == &quot;480&quot; &amp;&amp; str(a, &quot;maxheight&quot;) == &quot;240&quot;);</code>
+        <template>registerTest(&quot;Bounds&quot;, &quot;Keep independent width and height limits&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot; maxwidth=&quot;480&quot; maxheight=&quot;240&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;maxwidth&quot;) == &quot;480&quot; &amp;&amp; str(a, &quot;maxheight&quot;) == &quot;240&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Ratio" data-line="441" data-description="Preserve a fractional aspect ratio" aria-labelledby="heading-Ratio">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Ratio</div>
+          <h1 id="heading-Ratio">Preserve a fractional aspect ratio</h1>
+          <p class="explain">A layout specifies a ratio without a maximum height. Preserve that choice when rendering.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The ratio is 1.25 and height remains unspecified.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The ratio is 1.25 and height remains unspecified.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Ratio</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">1.25</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">No height</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve a fractional aspect ratio</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;aspectratio&quot;) == &quot;1.25&quot; &amp;&amp; !a.HasMember(&quot;maxheight&quot;));</code>
+        <template>registerTest(&quot;Ratio&quot;, &quot;Preserve a fractional aspect ratio&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot; aspectratio=&quot;1.25&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(str(a, &quot;aspectratio&quot;) == &quot;1.25&quot; &amp;&amp; !a.HasMember(&quot;maxheight&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyWidth" data-line="448" data-description="Treat an empty width as unspecified" aria-labelledby="heading-EmptyWidth">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>EmptyWidth</div>
+          <h1 id="heading-EmptyWidth">Treat an empty width as unspecified</h1>
+          <p class="explain">Set an empty width and a valid height. The layout should only constrain height.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the height attribute is present.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — Only the height attribute is present.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Empty width</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Height</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">64</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Treat an empty width as unspecified</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!a.HasMember(&quot;maxwidth&quot;) &amp;&amp; str(a, &quot;maxheight&quot;) == &quot;64&quot;);</code>
+        <template>registerTest(&quot;EmptyWidth&quot;, &quot;Treat an empty width as unspecified&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot; maxwidth=&quot;&quot; maxheight=&quot;64&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(widget(doc));
+    assertTrue(!a.HasMember(&quot;maxwidth&quot;) &amp;&amp; str(a, &quot;maxheight&quot;) == &quot;64&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Required" data-line="455" data-description="Require a resource declaration" aria-labelledby="heading-Required">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>Required</div>
+          <h1 id="heading-Required">Require a resource declaration</h1>
+          <p class="explain">A normal image has no source when the resource attribute is absent.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader reports a missing expression.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The loader reports a missing expression.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">No source</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_EXPRESSIONVALUEMISSING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_EXPRESSIONVALUEMISSING</span>, [&amp;]() { f.image(&quot;&quot;); });</code>
+        <template>registerTest(&quot;Required&quot;, &quot;Require a resource declaration&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_EXPRESSIONVALUEMISSING, [&amp;]() { f.image(&quot;&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Conflicting" data-line="459" data-description="Reject competing image sources" aria-labelledby="heading-Conflicting">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Conflicting</div>
+          <h1 id="heading-Conflicting">Reject competing image sources</h1>
+          <p class="explain">Specify a fixed resource and a synchronized resource at the same time.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader rejects the ambiguous binding.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The loader rejects the ambiguous binding.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two sources</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_EXPRESSIONVALUEGIVENTWICE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_EXPRESSIONVALUEGIVENTWICE</span>, [&amp;]() { f.image(R&quot;(resource=&quot;a&quot; sync:resource=&quot;session.label&quot;)&quot;); });</code>
+        <template>registerTest(&quot;Conflicting&quot;, &quot;Reject competing image sources&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_EXPRESSIONVALUEGIVENTWICE, [&amp;]() { f.image(R&quot;(resource=&quot;a&quot; sync:resource=&quot;session.label&quot;)&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionResource" data-line="463" data-description="Resolve a session image" aria-labelledby="heading-SessionResource">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>SessionResource</div>
+          <h1 id="heading-SessionResource">Resolve a session image</h1>
+          <p class="explain">Set a resource UUID in the current operator session. A global evaluation would lose that reference.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The image uses the session UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The image uses the session UUID.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Session</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Resolve</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Image ID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve a session image</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;resource&quot;) == id);</code>
+        <template>registerTest(&quot;SessionResource&quot;, &quot;Resolve a session image&quot;, mandatory, [this]() {
+    CPanel f;
+    auto id = Utils::createUUID();
+    f.image(R&quot;(sync:resource=&quot;session.label&quot;)&quot;);
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, id);
+    assertTrue(str(attrs(widget(f.render())), &quot;resource&quot;) == id);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionDark" data-line="470" data-description="Refresh only the dark variant" aria-labelledby="heading-SessionDark">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>SessionDark</div>
+          <h1 id="heading-SessionDark">Refresh only the dark variant</h1>
+          <p class="explain">Switch a synchronized dark resource from an unknown name to a packaged image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The dark image now points at the packaged icon.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The dark image now points at the packaged icon.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Missing</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Change</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Icon</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Refresh only the dark variant</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(doc)), &quot;dark_resource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());</code>
+        <template>registerTest(&quot;SessionDark&quot;, &quot;Refresh only the dark variant&quot;, mandatory, [this]() {
+    CPanel f;
+    f.package();
+    f.image(R&quot;(resource=&quot;absent&quot; sync:dark_resource=&quot;session.label&quot;)&quot;);
+    f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;favicon.png&quot;);
+    auto doc = f.render();
+    assertTrue(str(attrs(widget(doc)), &quot;dark_resource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionBounds" data-line="479" data-description="Recompute a session width" aria-labelledby="heading-SessionBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>SessionBounds</div>
+          <h1 id="heading-SessionBounds">Recompute a session width</h1>
+          <p class="explain">Change the operator width setting between two polls while retaining a fixed height.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new width is visible alongside the fixed height.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The new width is visible alongside the fixed height.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Session</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Width</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">320</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Recompute a session width</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(doc)), &quot;maxwidth&quot;) == &quot;320&quot; &amp;&amp; str(attrs(widget(doc)), &quot;maxheight&quot;) == &quot;72&quot;);</code>
+        <template>registerTest(&quot;SessionBounds&quot;, &quot;Recompute a session width&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot; sync:maxwidth=&quot;session.label&quot; maxheight=&quot;72&quot;)&quot;);
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;160&quot;);
+    f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;320&quot;);
+    auto doc = f.render();
+    assertTrue(str(attrs(widget(doc)), &quot;maxwidth&quot;) == &quot;320&quot; &amp;&amp; str(attrs(widget(doc)), &quot;maxheight&quot;) == &quot;72&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearRatio" data-line="488" data-description="Remove a cleared sizing hint" aria-labelledby="heading-ClearRatio">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ClearRatio</div>
+          <h1 id="heading-ClearRatio">Remove a cleared sizing hint</h1>
+          <p class="explain">Clear the bound ratio after the first render. A stale attribute would keep constraining the image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The ratio disappears from the new snapshot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The ratio disappears from the new snapshot.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Ratio</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Clear</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Omitted</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Remove a cleared sizing hint</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(first)), &quot;aspectratio&quot;) == &quot;2&quot; &amp;&amp; !attrs(widget(f.render())).HasMember(&quot;aspectratio&quot;));</code>
+        <template>registerTest(&quot;ClearRatio&quot;, &quot;Remove a cleared sizing hint&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot; sync:aspectratio=&quot;session.label&quot;)&quot;);
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;2&quot;);
+    auto first = f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;&quot;);
+    assertTrue(str(attrs(widget(first)), &quot;aspectratio&quot;) == &quot;2&quot; &amp;&amp; !attrs(widget(f.render())).HasMember(&quot;aspectratio&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Isolation" data-line="496" data-description="Separate image caches by session" aria-labelledby="heading-Isolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>Isolation</div>
+          <h1 id="heading-Isolation">Separate image caches by session</h1>
+          <p class="explain">Load different UUIDs into two sessions sharing one image definition. Switch back to the original session.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each operator sees the corresponding image.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — Each operator sees the corresponding image.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">First ID</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Second ID</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">First ID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Separate image caches by session</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;resource&quot;) == a);</code>
+        <template>registerTest(&quot;Isolation&quot;, &quot;Separate image caches by session&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(sync:resource=&quot;session.label&quot;)&quot;);
+    auto first = f.auth;
+    auto a = Utils::createUUID(), b = Utils::createUUID();
+    first-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, a);
+    f.render();
+    f.auth = f.session();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, b);
+    assertTrue(str(attrs(widget(f.render())), &quot;resource&quot;) == b);
+    f.auth = first;
+    assertTrue(str(attrs(widget(f.render())), &quot;resource&quot;) == a);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Sender" data-line="509" data-description="Resolve a picture as an event sender" aria-labelledby="heading-Sender">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIImage</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>Sender</div>
+          <h1 id="heading-Sender">Resolve a picture as an event sender</h1>
+          <p class="explain">Pass the image widget ID through the plugin boundary. It identifies the component independently of the resource.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sender path is home.picture.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Images and themes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Images and themes — The sender path is home.picture.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-16 9l10 -12 7 8 6 -5 10 11 M6 -7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Widget ID</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Inspect</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="19">home.picture</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve a picture as an event sender</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, &quot;sender&quot;) == &quot;home.picture&quot;);</code>
+        <template>registerTest(&quot;Sender&quot;, &quot;Resolve a picture as an event sender&quot;, mandatory, [this]() {
+    CPanel f;
+    f.image(R&quot;(resource=&quot;logo&quot;)&quot;);
+    auto doc = f.invoke(&quot;inspect&quot;, str(widget(f.render()), &quot;uuid&quot;));
+    assertTrue(str(doc, &quot;sender&quot;) == &quot;home.picture&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UIImage · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_uiintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_uiintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="b157dc49f5037451a83e21d84e7e64fe4eeadc6b · 3ab1362ba0adc7d470089b3942ca81b6d759afbb">Source b157dc49f503 · Git blob 3ab1362ba0ad</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

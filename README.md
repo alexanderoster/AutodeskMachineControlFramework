@@ -523,6 +523,38 @@ Run the seven groups from the build directory.
 ./Output/amc_unittest --group APIIntegration
 ```
 
+### UI components and frontend integrity
+
+Stage 7.14 adds 160 mandatory [C++ cases](Implementation/UnitTest/amc_unittests_uiintegrity.cpp) using the existing [UI plugin](Implementation/UnitTest/amc_unittest_uiplugin.cpp) and [scripted state machine fixture](Implementation/UnitTest/amc_unittests_scriptedmachine.hpp). The tests run in process with a manual clock and temporary SQLite databases. The [operator workflow](Tests/Presentations/UIComponentIntegration.html#OperatorWorkflow) follows a part selection through plugin dispatch, a queued signal, a machine transition and a frontend update. It checks that applying the patch reproduces a full snapshot.
+
+| Group | Cases | Owner | Behavior under test |
+| --- | ---: | --- | --- |
+| [UIPartList](Tests/Presentations/UIPartList.html) | 20 | API maintainers | Build references, selection and deselection, payload validation and session settings |
+| [UIImage](Tests/Presentations/UIImage.html) | 18 | API maintainers | Resource lookup, alternate themes, dimensions and per-session image changes |
+| [UIStateMachineGraph](Tests/Presentations/UIStateMachineGraph.html) | 20 | Control maintainers | Active states, transitions, node positions and incremental updates |
+| [UILogs](Tests/Presentations/UILogs.html) | 15 | API maintainers | Initial and retained entry counts, toolbar visibility, page scope and export settings |
+| [UICustomPages](Tests/Presentations/UICustomPages.html) | 25 | API maintainers | Components, property declarations, synchronized values and embedded modules |
+| [UICustomEvents](Tests/Presentations/UICustomEvents.html) | 25 | API maintainers | Event registration, parameter identity, session defaults and plugin dispatch |
+| [UIButtonGroup](Tests/Presentations/UIButtonGroup.html) | 17 | API maintainers | Layout, visibility, metadata, icon resources and navigation targets |
+| [UIComponentIntegration](Tests/Presentations/UIComponentIntegration.html) | 20 | Control, data and API maintainers | Signal ordering, two operator sessions, part state versions and patch replay |
+
+When the part list renders a different build, it clears the previous selection in that session. Queued commands retain the part UUID supplied at dispatch. Image expressions and custom event defaults that reference session variables now use the active session. Duplicate property names on a custom page and duplicate parameter names within a custom event cause configuration errors. Check existing custom pages for repeated declarations before upgrading.
+
+A malformed graph coordinate uses the automatic layout sentinel. Invalid log counts fall back to 200 initial entries or 2,000 retained entries. An explicit zero remains valid. The [investigation register](Documentation/Architectural-Weaknesses.md#stage-714-investigation-scope) links these behaviors to the relevant tests.
+
+Run the groups from the build directory.
+
+```sh
+./Output/amc_unittest --group UIPartList
+./Output/amc_unittest --group UIImage
+./Output/amc_unittest --group UIStateMachineGraph
+./Output/amc_unittest --group UILogs
+./Output/amc_unittest --group UICustomPages
+./Output/amc_unittest --group UICustomEvents
+./Output/amc_unittest --group UIButtonGroup
+./Output/amc_unittest --group UIComponentIntegration
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

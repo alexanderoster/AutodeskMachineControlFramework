@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UICustomPages">
+<meta name="amcf-group-title" content="Custom pages">
+<meta name="amcf-group-summary" content="How the loader registers components, properties and nested modules and reports invalid declarations.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_uiintegrity.cpp">
+<meta name="amcf-source-commit" content="b157dc49f5037451a83e21d84e7e64fe4eeadc6b">
+<meta name="amcf-source-blob" content="3ab1362ba0adc7d470089b3942ca81b6d759afbb">
+<meta name="amcf-source-state" content="committed">
+<title>UICustomPages · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UICustomPages</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Duplicate" data-line="792" data-description="Reject conflicting property names" aria-labelledby="heading-Duplicate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>01 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Duplicate</div>
+          <h1 id="heading-Duplicate">Reject conflicting property names</h1>
+          <p class="explain">Two declarations assign different defaults to one property. Silently keeping the first would hide a configuration mistake.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader reports a duplicate frontend attribute.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The loader reports a duplicate frontend attribute.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two values</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">One key</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_DUPLICATEFRONTENDATTRIBUTENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_DUPLICATEFRONTENDATTRIBUTENAME</span>, [&amp;]() {
+        f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;a&quot;/&gt;&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;b&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;Duplicate&quot;, &quot;Reject conflicting property names&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_DUPLICATEFRONTENDATTRIBUTENAME, [&amp;]() {
+        f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;a&quot;/&gt;&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;b&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Property" data-line="798" data-description="Publish a custom property" aria-labelledby="heading-Property">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>02 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Property</div>
+          <h1 id="heading-Property">Publish a custom property</h1>
+          <p class="explain">Bind a text value to the custom module and read its frontend attributes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The mode is auto.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The mode is auto.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Text</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Panel</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">auto</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Publish a custom property</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(customModule(f.render())), &quot;mode&quot;) == &quot;auto&quot;);</code>
+        <template>registerTest(&quot;Property&quot;, &quot;Publish a custom property&quot;, mandatory, [this]() {
+    CPanel f;
+    f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;auto&quot;/&gt;)&quot;);
+    assertTrue(str(attrs(customModule(f.render())), &quot;mode&quot;) == &quot;auto&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoPageName" data-line="803" data-description="Require a custom page name" aria-labelledby="heading-NoPageName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>03 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>NoPageName</div>
+          <h1 id="heading-NoPageName">Require a custom page name</h1>
+          <p class="explain">Omit the name needed to index a page.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader reports the missing name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The loader reports the missing name.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">No name</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_MISSINGPAGENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_MISSINGPAGENAME</span>, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage component=&quot;JobPanel&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;NoPageName&quot;, &quot;Require a custom page name&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_MISSINGPAGENAME, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage component=&quot;JobPanel&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BadPageName" data-line="809" data-description="Reject a malformed page name" aria-labelledby="heading-BadPageName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>04 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>BadPageName</div>
+          <h1 id="heading-BadPageName">Reject a malformed page name</h1>
+          <p class="explain">A page identifier contains a space. The frontend needs an addressable name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The custom module reports an invalid name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The custom module reports an invalid name.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two words</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_INVALIDMODULENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDMODULENAME</span>, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;bad name&quot; component=&quot;JobPanel&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;BadPageName&quot;, &quot;Reject a malformed page name&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_INVALIDMODULENAME, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;bad name&quot; component=&quot;JobPanel&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoComponent" data-line="815" data-description="Require the component declaration" aria-labelledby="heading-NoComponent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>05 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>NoComponent</div>
+          <h1 id="heading-NoComponent">Require the component declaration</h1>
+          <p class="explain">A named custom page has no component to render.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The missing component is reported during loading.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The missing component is reported during loading.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="19">No component</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_MISSINGCOMPONENTNAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_MISSINGCOMPONENTNAME</span>, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;panel&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;NoComponent&quot;, &quot;Require the component declaration&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_MISSINGCOMPONENTNAME, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;panel&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyComponent" data-line="821" data-description="Reject an empty component" aria-labelledby="heading-EmptyComponent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>06 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>EmptyComponent</div>
+          <h1 id="heading-EmptyComponent">Reject an empty component</h1>
+          <p class="explain">Declare the attribute without an actual component name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader reports an invalid component.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The loader reports an invalid component.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Empty name</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_INVALIDCOMPONENTNAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDCOMPONENTNAME</span>, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;panel&quot; component=&quot;&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;EmptyComponent&quot;, &quot;Reject an empty component&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_INVALIDCOMPONENTNAME, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;panel&quot; component=&quot;&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PageCollision" data-line="827" data-description="Protect standard page names" aria-labelledby="heading-PageCollision">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>07 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>PageCollision</div>
+          <h1 id="heading-PageCollision">Protect standard page names</h1>
+          <p class="explain">Add a custom page using the existing home page name. Routing must remain unambiguous.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The normal and custom pages cannot share a name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The normal and custom pages cannot share a name.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">home</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">home</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_DUPLICATEPAGE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_DUPLICATEPAGE</span>, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;home&quot; component=&quot;Panel&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;PageCollision&quot;, &quot;Protect standard page names&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_DUPLICATEPAGE, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;home&quot; component=&quot;Panel&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CustomCollision" data-line="833" data-description="Reject duplicate custom pages" aria-labelledby="heading-CustomCollision">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>08 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>CustomCollision</div>
+          <h1 id="heading-CustomCollision">Reject duplicate custom pages</h1>
+          <p class="explain">Assign two different components to pages with the same name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only unique page names are accepted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — Only unique page names are accepted.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two panels</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">One name</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_DUPLICATEPAGE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_DUPLICATEPAGE</span>, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;panel&quot; component=&quot;A&quot;/&gt;&lt;custompage name=&quot;panel&quot; component=&quot;B&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;CustomCollision&quot;, &quot;Reject duplicate custom pages&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_DUPLICATEPAGE, [&amp;]() {
+        f.configure(&quot;&quot;, R&quot;(&lt;custompage name=&quot;panel&quot; component=&quot;A&quot;/&gt;&lt;custompage name=&quot;panel&quot; component=&quot;B&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoPropertyName" data-line="839" data-description="Require property names" aria-labelledby="heading-NoPropertyName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>09 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>NoPropertyName</div>
+          <h1 id="heading-NoPropertyName">Require property names</h1>
+          <p class="explain">A property has a default and a type but no key.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The property name error identifies the malformed declaration.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The property name error identifies the malformed declaration.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">No key</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_CUSTOMPAGEPROPERTYNAMEMISSING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_CUSTOMPAGEPROPERTYNAMEMISSING</span>, [&amp;]() {
+        f.properties(R&quot;(&lt;property type=&quot;string&quot; value=&quot;a&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;NoPropertyName&quot;, &quot;Require property names&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_CUSTOMPAGEPROPERTYNAMEMISSING, [&amp;]() {
+        f.properties(R&quot;(&lt;property type=&quot;string&quot; value=&quot;a&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoPropertyType" data-line="845" data-description="Require a property type" aria-labelledby="heading-NoPropertyType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>10 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>NoPropertyType</div>
+          <h1 id="heading-NoPropertyType">Require a property type</h1>
+          <p class="explain">Omit the type field on a named property.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The property type error reaches the caller.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The property type error reaches the caller.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">No type</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_CUSTOMPAGEPROPERTYTYPEMISSING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_CUSTOMPAGEPROPERTYTYPEMISSING</span>, [&amp;]() {
+        f.properties(R&quot;(&lt;property name=&quot;mode&quot; value=&quot;a&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;NoPropertyType&quot;, &quot;Require a property type&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_CUSTOMPAGEPROPERTYTYPEMISSING, [&amp;]() {
+        f.properties(R&quot;(&lt;property name=&quot;mode&quot; value=&quot;a&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ConflictingValue" data-line="851" data-description="Reject ambiguous property values" aria-labelledby="heading-ConflictingValue">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>11 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ConflictingValue</div>
+          <h1 id="heading-ConflictingValue">Reject ambiguous property values</h1>
+          <p class="explain">The designer provides both a literal and a synchronized value for the same property.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The conflicting expressions are rejected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The conflicting expressions are rejected.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two values</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Parse</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_EXPRESSIONVALUEGIVENTWICE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_EXPRESSIONVALUEGIVENTWICE</span>, [&amp;]() {
+        f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;a&quot; sync:value=&quot;session.label&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;ConflictingValue&quot;, &quot;Reject ambiguous property values&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_EXPRESSIONVALUEGIVENTWICE, [&amp;]() {
+        f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;a&quot; sync:value=&quot;session.label&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Identity" data-line="857" data-description="Resolve a custom component" aria-labelledby="heading-Identity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>12 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Identity</div>
+          <h1 id="heading-Identity">Resolve a custom component</h1>
+          <p class="explain">Read the component and the page name separately. They drive different parts of the client.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The panel resolves to JobPanel.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The panel resolves to JobPanel.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">panel</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Resolve</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">JobPanel</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve a custom component</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;name&quot;) == &quot;panel&quot; &amp;&amp; str(a, &quot;component&quot;) == &quot;JobPanel&quot;);</code>
+        <template>registerTest(&quot;Identity&quot;, &quot;Resolve a custom component&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom();
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(str(a, &quot;name&quot;) == &quot;panel&quot; &amp;&amp; str(a, &quot;component&quot;) == &quot;JobPanel&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Visible" data-line="864" data-description="Show a custom page by default" aria-labelledby="heading-Visible">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>13 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Visible</div>
+          <h1 id="heading-Visible">Show a custom page by default</h1>
+          <p class="explain">Omit the visibility expression on an ordinary panel.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The page starts visible.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The page starts visible.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">No flag</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Default</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Visible</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Show a custom page by default</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;visible&quot;) == true);</code>
+        <template>registerTest(&quot;Visible&quot;, &quot;Show a custom page by default&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom();
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(member(a, &quot;visible&quot;) == true);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Hidden" data-line="871" data-description="Respect an explicit hidden page" aria-labelledby="heading-Hidden">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>14 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Hidden</div>
+          <h1 id="heading-Hidden">Respect an explicit hidden page</h1>
+          <p class="explain">Supply a false visibility flag on the custom page.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The page remains registered with visibility off.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The page remains registered with visibility off.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Panel</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Hide</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Invisible</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Respect an explicit hidden page</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;visible&quot;) == false &amp;&amp; str(a, &quot;name&quot;) == &quot;panel&quot;);</code>
+        <template>registerTest(&quot;Hidden&quot;, &quot;Respect an explicit hidden page&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom(&quot;&quot;, R&quot;(visible=&quot;0&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(member(a, &quot;visible&quot;) == false &amp;&amp; str(a, &quot;name&quot;) == &quot;panel&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Metadata" data-line="878" data-description="Publish navigation metadata" aria-labelledby="heading-Metadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>15 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>Metadata</div>
+          <h1 id="heading-Metadata">Publish navigation metadata</h1>
+          <p class="explain">The operator uses a caption and description to distinguish similar pages.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The custom page preserves both strings.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The custom page preserves both strings.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Caption</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Panel</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Description</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Publish navigation metadata</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;caption&quot;) == &quot;Job&quot; &amp;&amp; str(a, &quot;description&quot;) == &quot;Review parts&quot;);</code>
+        <template>registerTest(&quot;Metadata&quot;, &quot;Publish navigation metadata&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom(&quot;&quot;, R&quot;(caption=&quot;Job&quot; description=&quot;Review parts&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(str(a, &quot;caption&quot;) == &quot;Job&quot; &amp;&amp; str(a, &quot;description&quot;) == &quot;Review parts&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Icon" data-line="885" data-description="Preserve the configured icon" aria-labelledby="heading-Icon">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>16 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>Icon</div>
+          <h1 id="heading-Icon">Preserve the configured icon</h1>
+          <p class="explain">Set an icon name independently of the component name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The page advertises the chosen icon.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The page advertises the chosen icon.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Settings</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Render</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">gear</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve the configured icon</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;icon&quot;) == &quot;gear&quot;);</code>
+        <template>registerTest(&quot;Icon&quot;, &quot;Preserve the configured icon&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom(&quot;&quot;, R&quot;(icon=&quot;gear&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(str(a, &quot;icon&quot;) == &quot;gear&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Separate" data-line="892" data-description="Separate normal and custom pages" aria-labelledby="heading-Separate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>17 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>Separate</div>
+          <h1 id="heading-Separate">Separate normal and custom pages</h1>
+          <p class="explain">Render a regular home page alongside a custom panel. Each must occupy its own collection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both arrays contain their expected page.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — Both arrays contain their expected page.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Home</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Panel</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Two lists</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Separate normal and custom pages</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(doc, &quot;pages&quot;), &quot;name&quot;) == &quot;home&quot; &amp;&amp; str(a, &quot;name&quot;) == &quot;panel&quot;);</code>
+        <template>registerTest(&quot;Separate&quot;, &quot;Separate normal and custom pages&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom();
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(str(entry(doc, &quot;pages&quot;), &quot;name&quot;) == &quot;home&quot; &amp;&amp; str(a, &quot;name&quot;) == &quot;panel&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ModuleType" data-line="899" data-description="Publish the custom module wrapper" aria-labelledby="heading-ModuleType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>18 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ModuleType</div>
+          <h1 id="heading-ModuleType">Publish the custom module wrapper</h1>
+          <p class="explain">Inspect the module created for the component even when it declares no properties.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first module is custom.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The first module is custom.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Component</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Wrapper</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">custom</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Publish the custom module wrapper</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(a, &quot;modules&quot;), &quot;moduletype&quot;) == &quot;custom&quot;);</code>
+        <template>registerTest(&quot;ModuleType&quot;, &quot;Publish the custom module wrapper&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom();
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(str(entry(a, &quot;modules&quot;), &quot;moduletype&quot;) == &quot;custom&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChildModule" data-line="906" data-description="Include additional modules on the panel" aria-labelledby="heading-ChildModule">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>19 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ChildModule</div>
+          <h1 id="heading-ChildModule">Include additional modules on the panel</h1>
+          <p class="explain">A custom page embeds a log viewer below its own properties. The embedded module should follow the custom module.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second module is a log viewer.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The second module is a log viewer.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Panel</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Embed</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Logs</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Include additional modules on the panel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(a, &quot;modules&quot;, 1), &quot;moduletype&quot;) == &quot;logs&quot;);</code>
+        <template>registerTest(&quot;ChildModule&quot;, &quot;Include additional modules on the panel&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom(R&quot;(&lt;modules&gt;&lt;logs name=&quot;history&quot;/&gt;&lt;/modules&gt;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = customPage(doc);
+    assertTrue(str(entry(a, &quot;modules&quot;, 1), &quot;moduletype&quot;) == &quot;logs&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Properties" data-line="913" data-description="Keep multiple property values distinct" aria-labelledby="heading-Properties">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>20 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>Properties</div>
+          <h1 id="heading-Properties">Keep multiple property values distinct</h1>
+          <p class="explain">Supply two properties in reverse alphabetical order. Read the resulting attributes by name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The title and detail retain their own values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The title and detail retain their own values.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two keys</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Render</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Two values</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep multiple property values distinct</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;title&quot;) == &quot;Top&quot; &amp;&amp; str(a, &quot;detail&quot;) == &quot;Bottom&quot;);</code>
+        <template>registerTest(&quot;Properties&quot;, &quot;Keep multiple property values distinct&quot;, mandatory, [this]() {
+    CPanel f;
+    f.properties(R&quot;(&lt;property name=&quot;title&quot; type=&quot;string&quot; value=&quot;Top&quot;/&gt;&lt;property name=&quot;detail&quot; type=&quot;string&quot; value=&quot;Bottom&quot;/&gt;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(customModule(doc));
+    assertTrue(str(a, &quot;title&quot;) == &quot;Top&quot; &amp;&amp; str(a, &quot;detail&quot;) == &quot;Bottom&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Escaped" data-line="920" data-description="Decode XML property text once" aria-labelledby="heading-Escaped">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>21 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>Escaped</div>
+          <h1 id="heading-Escaped">Decode XML property text once</h1>
+          <p class="explain">Send a literal ampersand and quotes encoded in the XML declaration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend receives the decoded text.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The frontend receives the decoded text.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Entities</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Decode</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Text</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Decode XML property text once</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(customModule(f.render())), &quot;title&quot;) == &quot;A &amp; \&quot;B\&quot;&quot;);</code>
+        <template>registerTest(&quot;Escaped&quot;, &quot;Decode XML property text once&quot;, mandatory, [this]() {
+    CPanel f;
+    f.properties(R&quot;(&lt;property name=&quot;title&quot; type=&quot;string&quot; value=&quot;A &amp;amp; &amp;quot;B&amp;quot;&quot;/&gt;)&quot;);
+    assertTrue(str(attrs(customModule(f.render())), &quot;title&quot;) == &quot;A &amp; \&quot;B\&quot;&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Legacy" data-line="925" data-description="Expose fixed properties to the plugin" aria-labelledby="heading-Legacy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>22 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>Legacy</div>
+          <h1 id="heading-Legacy">Expose fixed properties to the plugin</h1>
+          <p class="explain">Read the default value through the legacy page parameter group used by UI plugins.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Plugin state contains the configured property.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — Plugin state contains the configured property.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Fixed value</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Initialize</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Plugin</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Expose fixed properties to the plugin</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.group(&quot;panel&quot;)-&gt;getParameterValueByName(&quot;mode&quot;) == &quot;manual&quot;);</code>
+        <template>registerTest(&quot;Legacy&quot;, &quot;Expose fixed properties to the plugin&quot;, mandatory, [this]() {
+    CPanel f;
+    f.properties(R&quot;(&lt;property name=&quot;mode&quot; type=&quot;string&quot; value=&quot;manual&quot;/&gt;)&quot;);
+    assertTrue(f.group(&quot;panel&quot;)-&gt;getParameterValueByName(&quot;mode&quot;) == &quot;manual&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Binding" data-line="930" data-description="Refresh a synchronized property" aria-labelledby="heading-Binding">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>23 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>Binding</div>
+          <h1 id="heading-Binding">Refresh a synchronized property</h1>
+          <p class="explain">Change a session value after the initial view. A stale page would retain the old caption.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The displayed property follows the session label.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The displayed property follows the session label.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">initial</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Change</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">updated</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Refresh a synchronized property</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(customModule(first)), &quot;title&quot;) == &quot;initial&quot; &amp;&amp; str(attrs(customModule(f.render())), &quot;title&quot;) == &quot;updated&quot;);</code>
+        <template>registerTest(&quot;Binding&quot;, &quot;Refresh a synchronized property&quot;, mandatory, [this]() {
+    CPanel f;
+    f.properties(R&quot;(&lt;property name=&quot;title&quot; type=&quot;string&quot; sync:value=&quot;session.label&quot;/&gt;)&quot;);
+    auto first = f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;updated&quot;);
+    assertTrue(str(attrs(customModule(first)), &quot;title&quot;) == &quot;initial&quot; &amp;&amp; str(attrs(customModule(f.render())), &quot;title&quot;) == &quot;updated&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Inactive" data-line="937" data-description="Skip modules on an inactive panel" aria-labelledby="heading-Inactive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>24 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>Inactive</div>
+          <h1 id="heading-Inactive">Skip modules on an inactive panel</h1>
+          <p class="explain">Limit the frontend response to the ordinary home page. The panel should keep its identity for navigation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The custom page has no module payload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — The custom page has no module payload.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Home only</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Filter</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Header only</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Skip modules on an inactive panel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(customPage(doc), &quot;name&quot;) == &quot;panel&quot; &amp;&amp; !customPage(doc).HasMember(&quot;modules&quot;));</code>
+        <template>registerTest(&quot;Inactive&quot;, &quot;Skip modules on an inactive panel&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom();
+    std::set&lt;std::string&gt; active{&quot;home&quot;};
+    auto doc = f.render(&amp;active);
+    assertTrue(str(customPage(doc), &quot;name&quot;) == &quot;panel&quot; &amp;&amp; !customPage(doc).HasMember(&quot;modules&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Active" data-line="944" data-description="Publish modules on the selected panel" aria-labelledby="heading-Active">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UICustomPages</b><span>25 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>Active</div>
+          <h1 id="heading-Active">Publish modules on the selected panel</h1>
+          <p class="explain">Select the custom page explicitly while requesting a scoped update.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the panel has module data.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Custom pages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Custom pages — Only the panel has module data.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-17 -13h34v26h-34z M-17 -5h34 M-7 -5v18 M-12 -9h1 M-2 1h12 M-2 7h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Panel only</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Filter</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Modules</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Publish modules on the selected panel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(customModule(doc).IsObject() &amp;&amp; !entry(doc, &quot;pages&quot;).HasMember(&quot;modules&quot;));</code>
+        <template>registerTest(&quot;Active&quot;, &quot;Publish modules on the selected panel&quot;, mandatory, [this]() {
+    CPanel f;
+    f.custom();
+    std::set&lt;std::string&gt; active{&quot;panel&quot;};
+    auto doc = f.render(&amp;active);
+    assertTrue(customModule(doc).IsObject() &amp;&amp; !entry(doc, &quot;pages&quot;).HasMember(&quot;modules&quot;));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 25</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UICustomPages · 25 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_uiintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_uiintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="b157dc49f5037451a83e21d84e7e64fe4eeadc6b · 3ab1362ba0adc7d470089b3942ca81b6d759afbb">Source b157dc49f503 · Git blob 3ab1362ba0ad</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

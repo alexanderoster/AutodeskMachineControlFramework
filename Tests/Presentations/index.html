@@ -204,6 +204,115 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="UIButtonGroup.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">17 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Button groups</h2>
+        <code>UIButtonGroup</code>
+        <p>How toolbar order, button appearance, visibility and action targets survive rendering.</p>
+      </a>
+      <ul>
+        <li><a href="UIButtonGroup.html#Default"><span>Align actions to the right by default</span><code>Default</code></a></li>
+        <li><a href="UIButtonGroup.html#Left"><span>Respect left alignment</span><code>Left</code></a></li>
+        <li><a href="UIButtonGroup.html#Centered"><span>Center a row of actions</span><code>Centered</code></a></li>
+        <li><a href="UIButtonGroup.html#Equal"><span>Share space equally</span><code>Equal</code></a></li>
+        <li><a href="UIButtonGroup.html#Toolbar"><span>Preserve toolbar distribution</span><code>Toolbar</code></a></li>
+        <li><a href="UIButtonGroup.html#InvalidLayout"><span>Reject unrecognized layouts</span><code>InvalidLayout</code></a></li>
+        <li><a href="UIButtonGroup.html#InvalidButton"><span>Require addressable button names</span><code>InvalidButton</code></a></li>
+        <li><a href="UIButtonGroup.html#LayoutCollision"><span>Protect names across layout elements</span><code>LayoutCollision</code></a></li>
+        <li><a href="UIButtonGroup.html#Order"><span>Keep toolbar layout elements in order</span><code>Order</code></a></li>
+        <li><a href="UIButtonGroup.html#GeneratedName"><span>Avoid collisions with generated names</span><code>GeneratedName</code></a></li>
+        <li><a href="UIButtonGroup.html#Visibility"><span>Keep disabled and hidden controls distinct</span><code>Visibility</code></a></li>
+        <li><a href="UIButtonGroup.html#SessionVisibility"><span>Bind a button to an operator preference</span><code>SessionVisibility</code></a></li>
+        <li><a href="UIButtonGroup.html#Hint"><span>Update a bound tooltip</span><code>Hint</code></a></li>
+        <li><a href="UIButtonGroup.html#LayoutMetadata"><span>Preserve style and width</span><code>LayoutMetadata</code></a></li>
+        <li><a href="UIButtonGroup.html#Icon"><span>Resolve a packaged button icon</span><code>Icon</code></a></li>
+        <li><a href="UIButtonGroup.html#MissingIcon"><span>Avoid publishing an unknown icon name</span><code>MissingIcon</code></a></li>
+        <li><a href="UIButtonGroup.html#Target"><span>Preserve a callback and its navigation target</span><code>Target</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UICustomEvents.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">25 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Custom events</h2>
+        <code>UICustomEvents</code>
+        <p>How parameter names, posted values and session defaults travel between a custom page and its plugin.</p>
+      </a>
+      <ul>
+        <li><a href="UICustomEvents.html#Bound"><span>Read a session default</span><code>Bound</code></a></li>
+        <li><a href="UICustomEvents.html#Duplicate"><span>Reject duplicate event parameters</span><code>Duplicate</code></a></li>
+        <li><a href="UICustomEvents.html#Dispatch"><span>Submit a custom value</span><code>Dispatch</code></a></li>
+        <li><a href="UICustomEvents.html#NoName"><span>Require an event name</span><code>NoName</code></a></li>
+        <li><a href="UICustomEvents.html#EmptyName"><span>Reject a blank event name</span><code>EmptyName</code></a></li>
+        <li><a href="UICustomEvents.html#InvalidName"><span>Keep event names addressable</span><code>InvalidName</code></a></li>
+        <li><a href="UICustomEvents.html#EventCollision"><span>Prevent duplicate event declarations</span><code>EventCollision</code></a></li>
+        <li><a href="UICustomEvents.html#UnnamedField"><span>Require a parameter name</span><code>UnnamedField</code></a></li>
+        <li><a href="UICustomEvents.html#ParameterPath"><span>Reject path syntax in field names</span><code>ParameterPath</code></a></li>
+        <li><a href="UICustomEvents.html#TwoDefaults"><span>Reject competing defaults</span><code>TwoDefaults</code></a></li>
+        <li><a href="UICustomEvents.html#EventName"><span>Expose an event to a custom client</span><code>EventName</code></a></li>
+        <li><a href="UICustomEvents.html#NoParameters"><span>Represent a parameterless event</span><code>NoParameters</code></a></li>
+        <li><a href="UICustomEvents.html#ParameterMetadata"><span>Describe a parameter and its default</span><code>ParameterMetadata</code></a></li>
+        <li><a href="UICustomEvents.html#DistinctIDs"><span>Distinguish a parameter from its event</span><code>DistinctIDs</code></a></li>
+        <li><a href="UICustomEvents.html#StableIDs"><span>Keep field identifiers across polls</span><code>StableIDs</code></a></li>
+        <li><a href="UICustomEvents.html#TwoFields"><span>Expose separate fields on one event</span><code>TwoFields</code></a></li>
+        <li><a href="UICustomEvents.html#TwoEvents"><span>Allow separate callbacks to use the same key</span><code>TwoEvents</code></a></li>
+        <li><a href="UICustomEvents.html#Sender"><span>Resolve a custom event path</span><code>Sender</code></a></li>
+        <li><a href="UICustomEvents.html#FieldSender"><span>Resolve a custom parameter path</span><code>FieldSender</code></a></li>
+        <li><a href="UICustomEvents.html#RetainPosted"><span>Show the submitted value on the next poll</span><code>RetainPosted</code></a></li>
+        <li><a href="UICustomEvents.html#QuotedText"><span>Round trip special characters through a callback</span><code>QuotedText</code></a></li>
+        <li><a href="UICustomEvents.html#EmptyValue"><span>Clear a previous event value</span><code>EmptyValue</code></a></li>
+        <li><a href="UICustomEvents.html#Isolation"><span>Keep event data private to a session</span><code>Isolation</code></a></li>
+        <li><a href="UICustomEvents.html#Refresh"><span>Use the current session default on every render</span><code>Refresh</code></a></li>
+        <li><a href="UICustomEvents.html#Malformed"><span>Preserve values after a malformed post</span><code>Malformed</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UICustomPages.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">25 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Custom pages</h2>
+        <code>UICustomPages</code>
+        <p>How the loader registers components, properties and nested modules and reports invalid declarations.</p>
+      </a>
+      <ul>
+        <li><a href="UICustomPages.html#Duplicate"><span>Reject conflicting property names</span><code>Duplicate</code></a></li>
+        <li><a href="UICustomPages.html#Property"><span>Publish a custom property</span><code>Property</code></a></li>
+        <li><a href="UICustomPages.html#NoPageName"><span>Require a custom page name</span><code>NoPageName</code></a></li>
+        <li><a href="UICustomPages.html#BadPageName"><span>Reject a malformed page name</span><code>BadPageName</code></a></li>
+        <li><a href="UICustomPages.html#NoComponent"><span>Require the component declaration</span><code>NoComponent</code></a></li>
+        <li><a href="UICustomPages.html#EmptyComponent"><span>Reject an empty component</span><code>EmptyComponent</code></a></li>
+        <li><a href="UICustomPages.html#PageCollision"><span>Protect standard page names</span><code>PageCollision</code></a></li>
+        <li><a href="UICustomPages.html#CustomCollision"><span>Reject duplicate custom pages</span><code>CustomCollision</code></a></li>
+        <li><a href="UICustomPages.html#NoPropertyName"><span>Require property names</span><code>NoPropertyName</code></a></li>
+        <li><a href="UICustomPages.html#NoPropertyType"><span>Require a property type</span><code>NoPropertyType</code></a></li>
+        <li><a href="UICustomPages.html#ConflictingValue"><span>Reject ambiguous property values</span><code>ConflictingValue</code></a></li>
+        <li><a href="UICustomPages.html#Identity"><span>Resolve a custom component</span><code>Identity</code></a></li>
+        <li><a href="UICustomPages.html#Visible"><span>Show a custom page by default</span><code>Visible</code></a></li>
+        <li><a href="UICustomPages.html#Hidden"><span>Respect an explicit hidden page</span><code>Hidden</code></a></li>
+        <li><a href="UICustomPages.html#Metadata"><span>Publish navigation metadata</span><code>Metadata</code></a></li>
+        <li><a href="UICustomPages.html#Icon"><span>Preserve the configured icon</span><code>Icon</code></a></li>
+        <li><a href="UICustomPages.html#Separate"><span>Separate normal and custom pages</span><code>Separate</code></a></li>
+        <li><a href="UICustomPages.html#ModuleType"><span>Publish the custom module wrapper</span><code>ModuleType</code></a></li>
+        <li><a href="UICustomPages.html#ChildModule"><span>Include additional modules on the panel</span><code>ChildModule</code></a></li>
+        <li><a href="UICustomPages.html#Properties"><span>Keep multiple property values distinct</span><code>Properties</code></a></li>
+        <li><a href="UICustomPages.html#Escaped"><span>Decode XML property text once</span><code>Escaped</code></a></li>
+        <li><a href="UICustomPages.html#Legacy"><span>Expose fixed properties to the plugin</span><code>Legacy</code></a></li>
+        <li><a href="UICustomPages.html#Binding"><span>Refresh a synchronized property</span><code>Binding</code></a></li>
+        <li><a href="UICustomPages.html#Inactive"><span>Skip modules on an inactive panel</span><code>Inactive</code></a></li>
+        <li><a href="UICustomPages.html#Active"><span>Publish modules on the selected panel</span><code>Active</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="EnumParameterSDK.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-EnumParameterSDK"/></svg>
@@ -421,6 +530,67 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="UIImage.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">18 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Images and themes</h2>
+        <code>UIImage</code>
+        <p>How the UI resolves light and dark resources, optional dimensions and per-session images.</p>
+      </a>
+      <ul>
+        <li><a href="UIImage.html#Packaged"><span>Resolve an image by package name</span><code>Packaged</code></a></li>
+        <li><a href="UIImage.html#Direct"><span>Normalize an explicit image ID</span><code>Direct</code></a></li>
+        <li><a href="UIImage.html#Unknown"><span>Render a missing resource safely</span><code>Unknown</code></a></li>
+        <li><a href="UIImage.html#NoDark"><span>Keep the optional dark image unset</span><code>NoDark</code></a></li>
+        <li><a href="UIImage.html#DarkPackage"><span>Resolve the dark resource independently</span><code>DarkPackage</code></a></li>
+        <li><a href="UIImage.html#Alternates"><span>Preserve distinct light and dark resources</span><code>Alternates</code></a></li>
+        <li><a href="UIImage.html#NaturalSize"><span>Omit unspecified dimensions</span><code>NaturalSize</code></a></li>
+        <li><a href="UIImage.html#Bounds"><span>Keep independent width and height limits</span><code>Bounds</code></a></li>
+        <li><a href="UIImage.html#Ratio"><span>Preserve a fractional aspect ratio</span><code>Ratio</code></a></li>
+        <li><a href="UIImage.html#EmptyWidth"><span>Treat an empty width as unspecified</span><code>EmptyWidth</code></a></li>
+        <li><a href="UIImage.html#Required"><span>Require a resource declaration</span><code>Required</code></a></li>
+        <li><a href="UIImage.html#Conflicting"><span>Reject competing image sources</span><code>Conflicting</code></a></li>
+        <li><a href="UIImage.html#SessionResource"><span>Resolve a session image</span><code>SessionResource</code></a></li>
+        <li><a href="UIImage.html#SessionDark"><span>Refresh only the dark variant</span><code>SessionDark</code></a></li>
+        <li><a href="UIImage.html#SessionBounds"><span>Recompute a session width</span><code>SessionBounds</code></a></li>
+        <li><a href="UIImage.html#ClearRatio"><span>Remove a cleared sizing hint</span><code>ClearRatio</code></a></li>
+        <li><a href="UIImage.html#Isolation"><span>Separate image caches by session</span><code>Isolation</code></a></li>
+        <li><a href="UIImage.html#Sender"><span>Resolve a picture as an event sender</span><code>Sender</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UILogs.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">15 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Log viewers</h2>
+        <code>UILogs</code>
+        <p>How a log panel exposes its initial window, retention limit, toolbar and export options.</p>
+      </a>
+      <ul>
+        <li><a href="UILogs.html#DefaultCount"><span>Start with the standard log window</span><code>DefaultCount</code></a></li>
+        <li><a href="UILogs.html#DefaultLimit"><span>Set the default client retention limit</span><code>DefaultLimit</code></a></li>
+        <li><a href="UILogs.html#DefaultToolbar"><span>Show the toolbar by default</span><code>DefaultToolbar</code></a></li>
+        <li><a href="UILogs.html#DownloadName"><span>Set a fallback download prefix</span><code>DownloadName</code></a></li>
+        <li><a href="UILogs.html#Caption"><span>Preserve escaped caption text</span><code>Caption</code></a></li>
+        <li><a href="UILogs.html#Window"><span>Separate initial and retained counts</span><code>Window</code></a></li>
+        <li><a href="UILogs.html#NoToolbar"><span>Honor a hidden toolbar</span><code>NoToolbar</code></a></li>
+        <li><a href="UILogs.html#CustomPrefix"><span>Use the configured export prefix</span><code>CustomPrefix</code></a></li>
+        <li><a href="UILogs.html#CountFallback"><span>Recover from a nonnumeric window</span><code>CountFallback</code></a></li>
+        <li><a href="UILogs.html#LimitFallback"><span>Recover from a nonnumeric limit</span><code>LimitFallback</code></a></li>
+        <li><a href="UILogs.html#ZeroWindow"><span>Respect a zero initial count</span><code>ZeroWindow</code></a></li>
+        <li><a href="UILogs.html#Identity"><span>Identify a log module in the frontend</span><code>Identity</code></a></li>
+        <li><a href="UILogs.html#TwoViewers"><span>Isolate settings between log panels</span><code>TwoViewers</code></a></li>
+        <li><a href="UILogs.html#Scope"><span>Hide log modules outside the active page</span><code>Scope</code></a></li>
+        <li><a href="UILogs.html#StableView"><span>Keep unchanged log settings stable</span><code>StableView</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="MeshEdgesAPI.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-MeshEdgesAPI"/></svg>
@@ -506,6 +676,40 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="UIPartList.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">20 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Part lists</h2>
+        <code>UIPartList</code>
+        <p>How build references, selection fields and per-session choices reach the operator.</p>
+      </a>
+      <ul>
+        <li><a href="UIPartList.html#BuildReset"><span>Reset the selection when the displayed build changes</span><code>BuildReset</code></a></li>
+        <li><a href="UIPartList.html#EmptyBuild"><span>Start without a build</span><code>EmptyBuild</code></a></li>
+        <li><a href="UIPartList.html#FixedBuild"><span>Preserve a configured build reference</span><code>FixedBuild</code></a></li>
+        <li><a href="UIPartList.html#MissingJob"><span>Handle a build absent from storage</span><code>MissingJob</code></a></li>
+        <li><a href="UIPartList.html#Loading"><span>Explain the pending state</span><code>Loading</code></a></li>
+        <li><a href="UIPartList.html#CustomText"><span>Use the configured loading hint</span><code>CustomText</code></a></li>
+        <li><a href="UIPartList.html#Details"><span>Show details by default</span><code>Details</code></a></li>
+        <li><a href="UIPartList.html#Compact"><span>Allow compact lists</span><code>Compact</code></a></li>
+        <li><a href="UIPartList.html#Passive"><span>Allow a read only list</span><code>Passive</code></a></li>
+        <li><a href="UIPartList.html#FieldIdentity"><span>Separate the selection field from the widget</span><code>FieldIdentity</code></a></li>
+        <li><a href="UIPartList.html#EventName"><span>Validate selection event syntax</span><code>EventName</code></a></li>
+        <li><a href="UIPartList.html#Select"><span>Store a selection posted through the UI</span><code>Select</code></a></li>
+        <li><a href="UIPartList.html#Normalize"><span>Normalize the selected UUID</span><code>Normalize</code></a></li>
+        <li><a href="UIPartList.html#Deselect"><span>Clear a selected part</span><code>Deselect</code></a></li>
+        <li><a href="UIPartList.html#Sender"><span>Resolve the selection sender</span><code>Sender</code></a></li>
+        <li><a href="UIPartList.html#FieldSender"><span>Resolve the selection field as a sender</span><code>FieldSender</code></a></li>
+        <li><a href="UIPartList.html#Unrelated"><span>Ignore an unrelated payload field</span><code>Unrelated</code></a></li>
+        <li><a href="UIPartList.html#InvalidSelection"><span>Keep a valid selection after bad input</span><code>InvalidSelection</code></a></li>
+        <li><a href="UIPartList.html#SameBuild"><span>Retain selection on repeated polls</span><code>SameBuild</code></a></li>
+        <li><a href="UIPartList.html#SessionDetails"><span>Refresh a session bound display setting</span><code>SessionDetails</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="ScalarFunctionSDK.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-ScalarFunctionSDK"/></svg>
@@ -576,6 +780,74 @@
         <li><a href="SignalTimeout.html#LongUptime"><span>A one hour deadline remains precise past 32-bit uptime</span><code>LongUptime</code></a></li>
         <li><a href="SignalTimeout.html#MissingTimeout"><span>A removed signal has no reaction timeout</span><code>MissingTimeout</code></a></li>
         <li><a href="SignalTimeout.html#TimeoutRecovery"><span>A new signal can fill and complete in a slot vacated by timeout</span><code>TimeoutRecovery</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UIStateMachineGraph.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">20 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>State machine graphs</h2>
+        <code>UIStateMachineGraph</code>
+        <p>How graph nodes, coordinates and live machine states reach full and incremental views.</p>
+      </a>
+      <ul>
+        <li><a href="UIStateMachineGraph.html#Machine"><span>Expose the graph target</span><code>Machine</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Inactive"><span>Show no state before startup</span><code>Inactive</code></a></li>
+        <li><a href="UIStateMachineGraph.html#AutoLayout"><span>Allow automatic layout</span><code>AutoLayout</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Position"><span>Serialize a fixed position</span><code>Position</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Multiple"><span>Preserve node order</span><code>Multiple</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Fraction"><span>Preserve fractional coordinates</span><code>Fraction</code></a></li>
+        <li><a href="UIStateMachineGraph.html#MissingX"><span>Leave the horizontal position open</span><code>MissingX</code></a></li>
+        <li><a href="UIStateMachineGraph.html#MissingY"><span>Leave the vertical position open</span><code>MissingY</code></a></li>
+        <li><a href="UIStateMachineGraph.html#InvalidPosition"><span>Fall back on unreadable coordinates</span><code>InvalidPosition</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Unnamed"><span>Skip a node without a state attribute</span><code>Unnamed</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Metadata"><span>Ignore unrelated graph children</span><code>Metadata</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Origin"><span>Keep the coordinate origin</span><code>Origin</code></a></li>
+        <li><a href="UIStateMachineGraph.html#RequiredMachine"><span>Require a machine attribute</span><code>RequiredMachine</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Startup"><span>Observe a machine registered after the graph</span><code>Startup</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Transition"><span>Update only the active state</span><code>Transition</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Stop"><span>Clear the state after shutdown</span><code>Stop</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Isolation"><span>Read only the configured machine</span><code>Isolation</code></a></li>
+        <li><a href="UIStateMachineGraph.html#StableState"><span>Avoid redundant graph updates</span><code>StableState</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Patch"><span>Limit a transition to one changed attribute</span><code>Patch</code></a></li>
+        <li><a href="UIStateMachineGraph.html#Sender"><span>Resolve a graph event sender</span><code>Sender</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UIComponentIntegration.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">20 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>UI component integration</h2>
+        <code>UIComponentIntegration</code>
+        <p>How operator selections trigger scripted callbacks and how clients replay frontend patches.</p>
+      </a>
+      <ul>
+        <li><a href="UIComponentIntegration.html#OperatorWorkflow"><span>Process a part from the operator view</span><code>OperatorWorkflow</code></a></li>
+        <li><a href="UIComponentIntegration.html#InitialState"><span>Show the initialized state</span><code>InitialState</code></a></li>
+        <li><a href="UIComponentIntegration.html#Dispatch"><span>Keep UI dispatch separate from execution</span><code>Dispatch</code></a></li>
+        <li><a href="UIComponentIntegration.html#Order"><span>Preserve queued part order</span><code>Order</code></a></li>
+        <li><a href="UIComponentIntegration.html#SelectionSnapshot"><span>Keep the queued selection after deselection</span><code>SelectionSnapshot</code></a></li>
+        <li><a href="UIComponentIntegration.html#SessionSelection"><span>Separate the current part across sessions</span><code>SessionSelection</code></a></li>
+        <li><a href="UIComponentIntegration.html#SharedState"><span>Share physical machine state across sessions</span><code>SharedState</code></a></li>
+        <li><a href="UIComponentIntegration.html#SessionBuild"><span>Resolve builds independently for each operator</span><code>SessionBuild</code></a></li>
+        <li><a href="UIComponentIntegration.html#ClearBuild"><span>Deselect when the current build is closed</span><code>ClearBuild</code></a></li>
+        <li><a href="UIComponentIntegration.html#Version"><span>Resolve the job to its storage stream</span><code>Version</code></a></li>
+        <li><a href="UIComponentIntegration.html#VersionIsolation"><span>Ignore activity on other streams</span><code>VersionIsolation</code></a></li>
+        <li><a href="UIComponentIntegration.html#EnableAll"><span>Publish a fresh version when parts are enabled</span><code>EnableAll</code></a></li>
+        <li><a href="UIComponentIntegration.html#CombinedPatch"><span>Serialize machine and part changes together</span><code>CombinedPatch</code></a></li>
+        <li><a href="UIComponentIntegration.html#MachineOnly"><span>Limit a machine transition to the graph</span><code>MachineOnly</code></a></li>
+        <li><a href="UIComponentIntegration.html#TwoOperators"><span>Keep command identities when operators alternate</span><code>TwoOperators</code></a></li>
+        <li><a href="UIComponentIntegration.html#CustomPatch"><span>Reconstruct a changed custom property</span><code>CustomPatch</code></a></li>
+        <li><a href="UIComponentIntegration.html#EventPatch"><span>Reconstruct a submitted custom parameter</span><code>EventPatch</code></a></li>
+        <li><a href="UIComponentIntegration.html#ImagePatch"><span>Remove an optional image constraint by patch</span><code>ImagePatch</code></a></li>
+        <li><a href="UIComponentIntegration.html#SharedBinding"><span>Update two widgets from one session variable</span><code>SharedBinding</code></a></li>
+        <li><a href="UIComponentIntegration.html#ScopeReturn"><span>Catch up after leaving a page</span><code>ScopeReturn</code></a></li>
       </ul>
     </section>
     <section>

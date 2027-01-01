@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UIButtonGroup">
+<meta name="amcf-group-title" content="Button groups">
+<meta name="amcf-group-summary" content="How toolbar order, button appearance, visibility and action targets survive rendering.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_uiintegrity.cpp">
+<meta name="amcf-source-commit" content="b157dc49f5037451a83e21d84e7e64fe4eeadc6b">
+<meta name="amcf-source-blob" content="3ab1362ba0adc7d470089b3942ca81b6d759afbb">
+<meta name="amcf-source-state" content="committed">
+<title>UIButtonGroup · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UIButtonGroup</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Default" data-line="1128" data-description="Align actions to the right by default" aria-labelledby="heading-Default">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Default</div>
+          <h1 id="heading-Default">Align actions to the right by default</h1>
+          <p class="explain">A group omits the optional distribution attribute. Check the layout chosen for existing configurations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend reports rightaligned.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The frontend reports rightaligned.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Default</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Layout</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="19">rightaligned</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Align actions to the right by default</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;rightaligned&quot;);</code>
+        <template>registerTest(&quot;Default&quot;, &quot;Align actions to the right by default&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(&quot;&lt;button/&gt;&lt;button/&gt;&quot;);
+    assertTrue(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;rightaligned&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Left" data-line="1133" data-description="Respect left alignment" aria-labelledby="heading-Left">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Left</div>
+          <h1 id="heading-Left">Respect left alignment</h1>
+          <p class="explain">A group starts at the left edge of the available space. Verify the layout token supplied to the client.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend reports leftaligned.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The frontend reports leftaligned.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">leftaligned</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Layout</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">leftaligned</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Respect left alignment</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;leftaligned&quot;);</code>
+        <template>registerTest(&quot;Left&quot;, &quot;Respect left alignment&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(&quot;&lt;button/&gt;&lt;button/&gt;&quot;, R&quot;(distribution=&quot;leftaligned&quot;)&quot;);
+    assertTrue(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;leftaligned&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Centered" data-line="1138" data-description="Center a row of actions" aria-labelledby="heading-Centered">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Centered</div>
+          <h1 id="heading-Centered">Center a row of actions</h1>
+          <p class="explain">The designer centers a pair of controls. Check the serialized layout before any button is pressed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend reports centered.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The frontend reports centered.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">centered</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Layout</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">centered</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Center a row of actions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;centered&quot;);</code>
+        <template>registerTest(&quot;Centered&quot;, &quot;Center a row of actions&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(&quot;&lt;button/&gt;&lt;button/&gt;&quot;, R&quot;(distribution=&quot;centered&quot;)&quot;);
+    assertTrue(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;centered&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Equal" data-line="1143" data-description="Share space equally" aria-labelledby="heading-Equal">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Equal</div>
+          <h1 id="heading-Equal">Share space equally</h1>
+          <p class="explain">The client needs the equal distribution setting to give each action the same space.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend reports equal.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The frontend reports equal.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">equal</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Layout</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">equal</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Share space equally</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;equal&quot;);</code>
+        <template>registerTest(&quot;Equal&quot;, &quot;Share space equally&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(&quot;&lt;button/&gt;&lt;button/&gt;&quot;, R&quot;(distribution=&quot;equal&quot;)&quot;);
+    assertTrue(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;equal&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Toolbar" data-line="1148" data-description="Preserve toolbar distribution" aria-labelledby="heading-Toolbar">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Toolbar</div>
+          <h1 id="heading-Toolbar">Preserve toolbar distribution</h1>
+          <p class="explain">A toolbar mixes actions with layout controls. Confirm the group advertises toolbar layout.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The frontend reports toolbar.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The frontend reports toolbar.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">toolbar</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Layout</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">toolbar</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve toolbar distribution</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;toolbar&quot;);</code>
+        <template>registerTest(&quot;Toolbar&quot;, &quot;Preserve toolbar distribution&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(&quot;&lt;button/&gt;&lt;button/&gt;&quot;, R&quot;(distribution=&quot;toolbar&quot;)&quot;);
+    assertTrue(str(attrs(widget(f.render())), &quot;buttondistribution&quot;) == &quot;toolbar&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidLayout" data-line="1153" data-description="Reject unrecognized layouts" aria-labelledby="heading-InvalidLayout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>InvalidLayout</div>
+          <h1 id="heading-InvalidLayout">Reject unrecognized layouts</h1>
+          <p class="explain">The configuration selects an unsupported distribution. The client cannot render a known layout for that value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Configuration reports an invalid distribution.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — Configuration reports an invalid distribution.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Unknown</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Parse</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_INVALIDBUTTONDISTRIBUTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDBUTTONDISTRIBUTION</span>, [&amp;]() {
+        f.buttons(&quot;&lt;button/&gt;&quot;, R&quot;(distribution=&quot;diagonal&quot;)&quot;);
+    });</code>
+        <template>registerTest(&quot;InvalidLayout&quot;, &quot;Reject unrecognized layouts&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_INVALIDBUTTONDISTRIBUTION, [&amp;]() {
+        f.buttons(&quot;&lt;button/&gt;&quot;, R&quot;(distribution=&quot;diagonal&quot;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidButton" data-line="1159" data-description="Require addressable button names" aria-labelledby="heading-InvalidButton">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>InvalidButton</div>
+          <h1 id="heading-InvalidButton">Require addressable button names</h1>
+          <p class="explain">The button identifier contains spaces. The sender path would be ambiguous.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The group rejects the button name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The group rejects the button name.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two words</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Load</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_INVALIDBUTTONNAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDBUTTONNAME</span>, [&amp;]() {
+        f.buttons(R&quot;(&lt;button name=&quot;bad name&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;InvalidButton&quot;, &quot;Require addressable button names&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_INVALIDBUTTONNAME, [&amp;]() {
+        f.buttons(R&quot;(&lt;button name=&quot;bad name&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LayoutCollision" data-line="1165" data-description="Protect names across layout elements" aria-labelledby="heading-LayoutCollision">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>LayoutCollision</div>
+          <h1 id="heading-LayoutCollision">Protect names across layout elements</h1>
+          <p class="explain">A named spacer collides with an existing button. All children share one lookup structure.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The group reports a duplicate name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The group reports a duplicate name.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Button</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Spacer</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#ffbb6e" stroke-width="1.7"/><path transform="translate(460 98)" d="M-10 -10l20 20 M-10 10l20 -20" fill="none" stroke="#ffbb6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#ffbb6e" font-size="20">Rejected</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#ffbb6e" font-size="19">LIBMC_ERROR_DUPLICATEBUTTONNAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_DUPLICATEBUTTONNAME</span>, [&amp;]() {
+        f.buttons(R&quot;(&lt;button name=&quot;save&quot;/&gt;&lt;spacer name=&quot;save&quot;/&gt;)&quot;);
+    });</code>
+        <template>registerTest(&quot;LayoutCollision&quot;, &quot;Protect names across layout elements&quot;, mandatory, [this]() {
+    CPanel f;
+    expectError(LIBMC_ERROR_DUPLICATEBUTTONNAME, [&amp;]() {
+        f.buttons(R&quot;(&lt;button name=&quot;save&quot;/&gt;&lt;spacer name=&quot;save&quot;/&gt;)&quot;);
+    });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Order" data-line="1171" data-description="Keep toolbar layout elements in order" aria-labelledby="heading-Order">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Order</div>
+          <h1 id="heading-Order">Keep toolbar layout elements in order</h1>
+          <p class="explain">A spacer and spring separate the actions. Reordering these elements changes the layout.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All four child kinds preserve their source order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — All four child kinds preserve their source order.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Button</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Spacer</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Spring</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep toolbar layout elements in order</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(child(strip, 2)), &quot;kind&quot;) == &quot;spring&quot; &amp;&amp; str(attrs(child(strip, 3)), &quot;kind&quot;) == &quot;button&quot;);</code>
+        <template>registerTest(&quot;Order&quot;, &quot;Keep toolbar layout elements in order&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button/&gt;&lt;spacer/&gt;&lt;spring/&gt;&lt;button/&gt;)&quot;, R&quot;(distribution=&quot;toolbar&quot;)&quot;);
+    auto doc = f.render();
+    auto&amp; strip = widget(doc);
+    assertTrue(str(attrs(child(strip)), &quot;kind&quot;) == &quot;button&quot; &amp;&amp; str(attrs(child(strip, 1)), &quot;kind&quot;) == &quot;spacer&quot;);
+    assertTrue(str(attrs(child(strip, 2)), &quot;kind&quot;) == &quot;spring&quot; &amp;&amp; str(attrs(child(strip, 3)), &quot;kind&quot;) == &quot;button&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="GeneratedName" data-line="1179" data-description="Avoid collisions with generated names" aria-labelledby="heading-GeneratedName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>GeneratedName</div>
+          <h1 id="heading-GeneratedName">Avoid collisions with generated names</h1>
+          <p class="explain">Name the first control button1 and leave its neighbor anonymous. Inspect the latter through the plugin.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The automatic name advances to button2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The automatic name advances to button2.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">button1</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Allocate</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">button2</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Avoid collisions with generated names</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(f.invoke(&quot;inspect&quot;, id), &quot;sender&quot;) == &quot;home.actions.button2&quot;);</code>
+        <template>registerTest(&quot;GeneratedName&quot;, &quot;Avoid collisions with generated names&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button name=&quot;button1&quot;/&gt;&lt;button/&gt;)&quot;);
+    auto id = str(child(widget(f.render()), 1), &quot;uuid&quot;);
+    assertTrue(str(f.invoke(&quot;inspect&quot;, id), &quot;sender&quot;) == &quot;home.actions.button2&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Visibility" data-line="1185" data-description="Keep disabled and hidden controls distinct" aria-labelledby="heading-Visibility">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>Visibility</div>
+          <h1 id="heading-Visibility">Keep disabled and hidden controls distinct</h1>
+          <p class="explain">The first button is disabled. The second is hidden. Each flag has its own effect on the client.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The disabled control stays visible and the hidden one does not.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The disabled control stays visible and the hidden one does not.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Two flags</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Render</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Distinct</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Keep disabled and hidden controls distinct</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(attrs(child(widget(doc), 1)), &quot;visible&quot;) == false);</code>
+        <template>registerTest(&quot;Visibility&quot;, &quot;Keep disabled and hidden controls distinct&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button disabled=&quot;1&quot;/&gt;&lt;button visible=&quot;0&quot;/&gt;)&quot;);
+    auto doc = f.render();
+    auto&amp; first = attrs(child(widget(doc)));
+    assertTrue(member(first, &quot;disabled&quot;) == true &amp;&amp; member(first, &quot;visible&quot;) == true);
+    assertTrue(member(attrs(child(widget(doc), 1)), &quot;visible&quot;) == false);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionVisibility" data-line="1193" data-description="Bind a button to an operator preference" aria-labelledby="heading-SessionVisibility">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>SessionVisibility</div>
+          <h1 id="heading-SessionVisibility">Bind a button to an operator preference</h1>
+          <p class="explain">Toggle the active session setting after loading the group.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The same button changes from visible to hidden.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The same button changes from visible to hidden.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Visible</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Toggle</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Hidden</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Bind a button to an operator preference</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(attrs(child(widget(first))), &quot;visible&quot;) == true &amp;&amp; member(attrs(child(widget(f.render()))), &quot;visible&quot;) == false);</code>
+        <template>registerTest(&quot;SessionVisibility&quot;, &quot;Bind a button to an operator preference&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button sync:visible=&quot;session.active&quot;/&gt;)&quot;);
+    auto first = f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariableAsBool(&quot;active&quot;, false);
+    assertTrue(member(attrs(child(widget(first))), &quot;visible&quot;) == true &amp;&amp; member(attrs(child(widget(f.render()))), &quot;visible&quot;) == false);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Hint" data-line="1200" data-description="Update a bound tooltip" aria-labelledby="heading-Hint">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Hint</div>
+          <h1 id="heading-Hint">Update a bound tooltip</h1>
+          <p class="explain">A synchronized hint explains the current job. Change the label and inspect the new text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The tooltip follows the session label.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The tooltip follows the session label.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Session</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Refresh</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Tooltip</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Update a bound tooltip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(child(widget(f.render()))), &quot;hint&quot;) == &quot;Run job&quot;);</code>
+        <template>registerTest(&quot;Hint&quot;, &quot;Update a bound tooltip&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button sync:hint=&quot;session.label&quot;/&gt;)&quot;);
+    f.render();
+    f.auth-&gt;getFrontendState()-&gt;setSessionVariable(&quot;label&quot;, &quot;Run job&quot;);
+    assertTrue(str(attrs(child(widget(f.render()))), &quot;hint&quot;) == &quot;Run job&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LayoutMetadata" data-line="1207" data-description="Preserve style and width" aria-labelledby="heading-LayoutMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>LayoutMetadata</div>
+          <h1 id="heading-LayoutMetadata">Preserve style and width</h1>
+          <p class="explain">Configure a fixed width and a named style variant on a toolbar control.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both hints reach the client unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — Both hints reach the client unchanged.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Style</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Width</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">88</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Preserve style and width</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;variant&quot;) == &quot;primary&quot; &amp;&amp; str(a, &quot;width&quot;) == &quot;88&quot;);</code>
+        <template>registerTest(&quot;LayoutMetadata&quot;, &quot;Preserve style and width&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button variant=&quot;primary&quot; width=&quot;88&quot;/&gt;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(child(widget(doc)));
+    assertTrue(str(a, &quot;variant&quot;) == &quot;primary&quot; &amp;&amp; str(a, &quot;width&quot;) == &quot;88&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Icon" data-line="1214" data-description="Resolve a packaged button icon" aria-labelledby="heading-Icon">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>Icon</div>
+          <h1 id="heading-Icon">Resolve a packaged button icon</h1>
+          <p class="explain">Use a packaged favicon as a toolbar resource. The image API expects its UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resource name resolves to the packaged identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The resource name resolves to the packaged identifier.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Icon name</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Lookup</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Resource ID</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Resolve a packaged button icon</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(child(widget(doc))), &quot;iconresource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());</code>
+        <template>registerTest(&quot;Icon&quot;, &quot;Resolve a packaged button icon&quot;, mandatory, [this]() {
+    CPanel f;
+    f.package();
+    f.buttons(R&quot;(&lt;button iconresource=&quot;favicon.png&quot;/&gt;)&quot;);
+    auto doc = f.render();
+    assertTrue(str(attrs(child(widget(doc))), &quot;iconresource&quot;) == f.resources-&gt;findEntryByName(&quot;favicon.png&quot;, true)-&gt;getUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingIcon" data-line="1221" data-description="Avoid publishing an unknown icon name" aria-labelledby="heading-MissingIcon">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>MissingIcon</div>
+          <h1 id="heading-MissingIcon">Avoid publishing an unknown icon name</h1>
+          <p class="explain">The configured icon is absent from the resource package. A raw string is not a usable resource ID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The icon reference remains empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The icon reference remains empty.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="19">Unknown name</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">Lookup</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">Empty</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="19">Avoid publishing an unknown icon name</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(attrs(child(widget(f.render()))), &quot;iconresource&quot;).empty());</code>
+        <template>registerTest(&quot;MissingIcon&quot;, &quot;Avoid publishing an unknown icon name&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button iconresource=&quot;missing&quot;/&gt;)&quot;);
+    assertTrue(str(attrs(child(widget(f.render()))), &quot;iconresource&quot;).empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Target" data-line="1226" data-description="Preserve a callback and its navigation target" aria-labelledby="heading-Target">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIButtonGroup</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>Target</div>
+          <h1 id="heading-Target">Preserve a callback and its navigation target</h1>
+          <p class="explain">A button identifies both a plugin event and a target page. The client needs both fields.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The event and destination survive together.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Button groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Button groups — The event and destination survive together.">
+            <g class="step" style="--i:0"><circle cx="100" cy="98" r="37" fill="#112d41" stroke="#80c6ff" stroke-width="1.7"/><path transform="translate(100 98)" d="M-16 -9h13v18h-13z M3 -9h13v18h-13z M-13 0h7 M6 0h7" fill="none" stroke="#80c6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" fill="#80c6ff" font-size="20">Button</text><text x="100" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path transform="translate(168 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="280" cy="98" r="37" fill="#112d41" stroke="#c6dcea" stroke-width="1.7"/><path transform="translate(280 98)" d="M-13 -9h26 M-13 0h26 M-13 9h26 M-5 -13v8 M7 -4v8 M-8 5v8" fill="none" stroke="#c6dcea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="174" text-anchor="middle" fill="#c6dcea" font-size="20">inspect</text><text x="280" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path transform="translate(348 98)" d="M-27 0h46l-7 -6m7 6l-7 6" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="460" cy="98" r="37" fill="#112d41" stroke="#62ead1" stroke-width="1.7"/><path transform="translate(460 98)" d="M-14 0l9 9 19 -20" fill="none" stroke="#62ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="460" y="174" text-anchor="middle" fill="#62ead1" font-size="20">home</text><text x="460" y="36" text-anchor="middle" fill="#a2bed2" font-size="14">03</text></g>
+            <g class="step" style="--i:3"><path transform="translate(32 208)" d="M0 0h496" fill="none" stroke="#385a71" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="254" text-anchor="middle" fill="#62ead1" font-size="18">Preserve a callback and its navigation target</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;event&quot;) == &quot;inspect&quot; &amp;&amp; str(a, &quot;targetpage&quot;) == &quot;home&quot;);</code>
+        <template>registerTest(&quot;Target&quot;, &quot;Preserve a callback and its navigation target&quot;, mandatory, [this]() {
+    CPanel f;
+    f.buttons(R&quot;(&lt;button name=&quot;go&quot; event=&quot;inspect&quot; targetpage=&quot;home&quot;/&gt;)&quot;);
+    auto doc = f.render();
+    auto&amp; a = attrs(child(widget(doc)));
+    assertTrue(str(a, &quot;event&quot;) == &quot;inspect&quot; &amp;&amp; str(a, &quot;targetpage&quot;) == &quot;home&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UIButtonGroup · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_uiintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_uiintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="b157dc49f5037451a83e21d84e7e64fe4eeadc6b · 3ab1362ba0adc7d470089b3942ca81b6d759afbb">Source b157dc49f503 · Git blob 3ab1362ba0ad</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>
