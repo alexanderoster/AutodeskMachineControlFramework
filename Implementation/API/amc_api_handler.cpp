@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "amc_api_handler.hpp"
 #include "libmc_interfaceexception.hpp"
+#include <charconv>
 
 namespace AMC {
 
@@ -106,8 +107,13 @@ namespace AMC {
 
 	uint64_t CAPIFormFields::getUint64Field(const std::string& sName)
 	{
-		auto sString = getStringField(sName);
-		return std::stoull(sString);
+		const auto sString = getStringField(sName);
+		uint64_t nValue = 0;
+		const auto pEnd = sString.data() + sString.size();
+		const auto result = std::from_chars(sString.data(), pEnd, nValue);
+		if ((result.ec != std::errc()) || (result.ptr != pEnd))
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDFIELDNAME);
+		return nValue;
 	}
 
 	void CAPIFormFields::addRequestParameter(const std::string& sName, const std::string& sValue)

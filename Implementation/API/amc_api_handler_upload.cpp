@@ -214,7 +214,7 @@ void CAPIHandler_Upload::handleInitUploadRequest(CJSONWriter& writer, const uint
 
 }
 
-void CAPIHandler_Upload::handleFinishUploadRequest(CJSONWriter& writer, const uint8_t* pBodyData, const size_t nBodyDataSize, PAPIAuth pAuth)
+void CAPIHandler_Upload::handleFinishUploadRequest(CJSONWriter& writer, const std::string& sUploadUUID, const uint8_t* pBodyData, const size_t nBodyDataSize, PAPIAuth pAuth)
 {
 	if (pBodyData == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -228,17 +228,23 @@ void CAPIHandler_Upload::handleFinishUploadRequest(CJSONWriter& writer, const ui
 
 	auto sUUID = jsonRequest.getUUID(AMC_API_KEY_UPLOAD_STREAMUUID, LIBMC_ERROR_INVALIDSTREAMUUID);
 
-	if (jsonRequest.hasValue(AMC_API_KEY_UPLOAD_SHA256)) {
-		auto sSHA256 = jsonRequest.getSHA256(AMC_API_KEY_UPLOAD_SHA256, LIBMC_ERROR_INVALIDSHA256SUM);
-		pStorage->FinishPartialStream(sUUID, sSHA256);
-	}
-	else if (jsonRequest.hasValue(AMC_API_KEY_UPLOAD_SHA256BLOCK64K)) {
-		auto sSHA256Block64k = jsonRequest.getSHA256(AMC_API_KEY_UPLOAD_SHA256BLOCK64K, LIBMC_ERROR_INVALIDSHA256SUM);
-		pStorage->FinishPartialStreamBlockwiseSHA256(sUUID, sSHA256Block64k);
-	}
-	else
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDSHA256SUM);
+	// The legacy /finish route only supplies a body UUID. A scoped route must agree with it.
+	if (!sUploadUUID.empty() && (sUploadUUID != sUUID))
+		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDSTREAMUUID);
 
+	const bool bWholeStream = jsonRequest.hasValue(AMC_API_KEY_UPLOAD_SHA256);
+	const auto sChecksum = jsonRequest.getSHA256(bWholeStream ? AMC_API_KEY_UPLOAD_SHA256 : AMC_API_KEY_UPLOAD_SHA256BLOCK64K,
+		LIBMC_ERROR_INVALIDSHA256SUM);
+
+	// Reject an invalid destination while the client can still retry or cancel the partial stream.
+	const auto sContext = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_CONTEXT, LIBMC_ERROR_MISSINGUPLOADCONTEXT);
+	if ((sContext != "build") && (sContext != "image") && (sContext != "file") && (sContext != "machineconfigurationasset"))
+		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDUPLOADCONTEXT);
+
+	if (bWholeStream)
+		pStorage->FinishPartialStream(sUUID, sChecksum);
+	else
+		pStorage->FinishPartialStreamBlockwiseSHA256(sUUID, sChecksum);
 
 	auto pStreamObject = pStorage->RetrieveStream (sUUID);
 	writer.addString(AMC_API_KEY_UPLOAD_UUID, pStreamObject->GetUUID());
@@ -247,8 +253,6 @@ void CAPIHandler_Upload::handleFinishUploadRequest(CJSONWriter& writer, const ui
 	writer.addString(AMC_API_KEY_UPLOAD_MIMETYPE, pStreamObject->GetMIMEType());
 	writer.addInteger(AMC_API_KEY_UPLOAD_SIZE, pStreamObject->GetSize());
 	writer.addString(AMC_API_KEY_UPLOAD_TIMESTAMP, pStreamObject->GetTimeStamp());
-
-	auto sContext = jsonRequest.getNameString(AMC_API_KEY_UPLOAD_CONTEXT, LIBMC_ERROR_MISSINGUPLOADCONTEXT);
 
 	if (sContext == "build") {
 		std::string sBuildUUID = createNewBuild(pStreamObject->GetName (), sUUID, pAuth);
@@ -290,11 +294,8 @@ void CAPIHandler_Upload::handleFinishUploadRequest(CJSONWriter& writer, const ui
 		if (sContext == "file")
 			m_pSystemState->logger()->logMessage("File upload finished: " + pStreamObject->GetName() + " (" + std::to_string(pStreamObject->GetSize()) + " bytes) stored as stream " + pStreamObject->GetUUID(), LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
 	}
-	else if (sContext == "machineconfigurationasset") {
-		importMachineConfigurationAsset(writer, jsonRequest, pStreamObject, pAuth);
-	}
 	else {
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDUPLOADCONTEXT);
+		importMachineConfigurationAsset(writer, jsonRequest, pStreamObject, pAuth);
 	}
 
 
@@ -450,7 +451,7 @@ PAPIResponse CAPIHandler_Upload::handleRequest(const std::string& sURI, const eA
 				break;
 
 			case APIHandler_UploadType::utFinishUpload:
-				handleFinishUploadRequest(writer, pBodyData, nBodyDataSize, pAuth);
+				handleFinishUploadRequest(writer, sUploadUUID, pBodyData, nBodyDataSize, pAuth);
 				break;
 
 			case APIHandler_UploadType::utStreamUpload:

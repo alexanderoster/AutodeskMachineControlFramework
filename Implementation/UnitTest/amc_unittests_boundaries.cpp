@@ -135,8 +135,7 @@ namespace AMCUnitTest {
 				auto stream = f.upload(data, "unknown");
 				auto bad = f.finish(stream, data, "unknown", 400);
 				assertTrue(numberField(bad, "errorcode") == LIBMC_ERROR_INVALIDUPLOADCONTEXT);
-				// The API finalizes storage before dispatching the context.
-				assertTrue(f.storage->StreamIsReady(stream));
+				assertFalse(f.storage->StreamIsReady(stream));
 				assertTrue(field(f.request(Request::rtGet, "api/build"), "buildjobs", rapidjson::kArrayType).Empty());
 			});
 			registerTest("BuildLifecycle", "Configure, upload, validate and retrieve a one-layer job", mandatory, [this]() {

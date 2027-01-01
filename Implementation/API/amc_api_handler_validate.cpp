@@ -42,7 +42,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace AMC;
 
-static const std::string VALIDATION_ERROR_PREFIX = "VALIDATIONERROR:";
+static const std::string VALIDATION_ERROR_PREFIX = AMC_API_UI_VALIDATION_ERROR_PREFIX;
 
 CAPIHandler_Validate::CAPIHandler_Validate(PSystemState pSystemState)
 	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)

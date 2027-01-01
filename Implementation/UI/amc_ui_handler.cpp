@@ -891,7 +891,10 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
     }
     catch (LibMCUI::ELibMCUIException& UIException) {
         nErrorCode = UIException.getErrorCode();
-        sErrorMessage = UIException.what();
+		// Keep the validation payload intact across the plugin boundary. what() adds a name and a numeric suffix.
+		const std::string sMessage = UIException.getErrorMessage();
+		sErrorMessage = (sMessage.compare(0, sizeof(AMC_API_UI_VALIDATION_ERROR_PREFIX) - 1, AMC_API_UI_VALIDATION_ERROR_PREFIX) == 0)
+			? sMessage : UIException.what();
     }
     catch (ELibMCInterfaceException& Exception) {
         nErrorCode = Exception.getErrorCode();

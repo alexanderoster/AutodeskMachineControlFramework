@@ -77,6 +77,12 @@ namespace AMCData {
 
 		std::lock_guard<std::mutex> lockGuard(m_WriteMutex);
 
+		// Check the declared bounds before seeking or padding the stream.
+		if ((nOffset > m_nSize) || (nChunkSize > m_nSize - nOffset))
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_UPLOADSIZEMISMATCH);
+		if (!m_pExportStream)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOCURRENTUPLOAD);
+
 		if (nChunkSize > 0) {
 			m_pExportStream->seekFromEnd(0, true);
 			auto nSize = m_pExportStream->getPosition();

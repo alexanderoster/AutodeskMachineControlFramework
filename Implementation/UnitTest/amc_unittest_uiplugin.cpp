@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcui_interfaceexception.hpp"
 #include "libmcui_eventhandler.hpp"
 #include "libmcui_event.hpp"
+#include <stdexcept>
 
 using namespace LibMCUI::Impl;
 
@@ -51,6 +52,38 @@ public:
 		auto sender = environment->RetrieveEventSender();
 		environment->SetStringResult("sender", sender);
 		environment->SetStringResult("senderid", environment->RetrieveEventSenderUUID());
+		if (m_Name == "reject")
+			throw std::runtime_error(R"(VALIDATIONERROR:{"title":"Required","count":"Positive"})");
+		if (m_Name == "plain")
+			throw std::runtime_error("VALIDATIONERROR:Required");
+		if (m_Name == "arrayerror")
+			throw std::runtime_error("VALIDATIONERROR:[]");
+		if (m_Name == "broken")
+			throw std::runtime_error("VALIDATIONERROR:{");
+		if (m_Name == "fail")
+			throw std::runtime_error("Dispatch failed");
+		if (m_Name == "echo")
+			environment->SetStringResult("message", environment->GetExternalEventParameter("message"));
+		if (m_Name == "nested") {
+			auto input = environment->GetExternalEventParameters();
+			environment->SetStringResult("job", input->GetObjectValue("job")->GetValue("name"));
+			environment->SetStringResult("first", input->GetArrayValue("items")->GetValue(0));
+		}
+		if (m_Name == "values") {
+			environment->SetIntegerResult("total", 5000000000LL);
+			environment->SetBoolResult("enabled", true);
+			environment->SetDoubleResult("speed", 0.125);
+			auto result = environment->GetExternalEventResults();
+			result->AddObjectValue("data")->AddValue("name", "ok");
+			auto items = result->AddArrayValue("items");
+			items->AddValue("first");
+			items->AddObjectValue()->AddValue("unit", "mm");
+		}
+		if (m_Name == "reserved") {
+			auto result = environment->GetExternalEventResults();
+			for (auto key : {"protocol", "version", "actions", "contentupdate"})
+				result->AddValue(key, "custom");
+		}
 		if (m_Name == "apply") {
 			auto value = environment->GetUIProperty(sender, "value");
 			environment->SetSessionVariable("label", value);
@@ -73,7 +106,9 @@ public:
 
 IEvent* CEventHandler::CreateEvent(const std::string& name, LibMCEnv::PUIEnvironment)
 {
-	if (name == "inspect" || name == "apply" || name == "open" || name == "close")
+	if (name == "inspect" || name == "apply" || name == "open" || name == "close" ||
+		name == "echo" || name == "values" || name == "reserved" || name == "reject" || name == "plain" ||
+		name == "arrayerror" || name == "broken" || name == "fail" || name == "nested")
 		return new CTestUIEvent(name);
 	throw ELibMCUIInterfaceException(LIBMCUI_ERROR_INVALIDEVENTNAME, name);
 }
