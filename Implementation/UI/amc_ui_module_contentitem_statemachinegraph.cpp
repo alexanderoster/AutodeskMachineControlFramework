@@ -41,9 +41,25 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_ui_module.hpp"
 #include "amc_statemachinedata.hpp"
 
+#include <cmath>
+#include <locale>
 #include <sstream>
 
 using namespace AMC;
+
+// An omitted or malformed coordinate leaves layout to the client. Zero is a valid position.
+static double graphCoordinate(const pugi::xml_attribute& attribute)
+{
+	if (attribute.empty())
+		return -1.0;
+	std::istringstream input(attribute.value());
+	input.imbue(std::locale::classic());
+	double value;
+	if (!(input >> value) || !std::isfinite(value))
+		return -1.0;
+	input >> std::ws;
+	return input.eof() ? value : -1.0;
+}
 
 PUIModule_ContentStateMachineGraph CUIModule_ContentStateMachineGraph::makeFromXML(const pugi::xml_node& xmlNode, const std::string& sItemName, const std::string& sModulePath, PUIModuleEnvironment pUIModuleEnvironment)
 {
@@ -66,8 +82,8 @@ PUIModule_ContentStateMachineGraph CUIModule_ContentStateMachineGraph::makeFromX
 
 		sStateMachineGraphNodePosition pos;
 		pos.sStateName = stateAttrib.as_string();
-		pos.dX = xAttrib.empty() ? -1.0 : xAttrib.as_double(-1.0);
-		pos.dY = yAttrib.empty() ? -1.0 : yAttrib.as_double(-1.0);
+		pos.dX = graphCoordinate(xAttrib);
+		pos.dY = graphCoordinate(yAttrib);
 		nodePositions.push_back(pos);
 	}
 
@@ -136,6 +152,7 @@ void CUIModule_ContentStateMachineGraph::registerFrontendAttributes()
 
 	if (!m_NodePositions.empty()) {
 		std::stringstream posStream;
+		posStream.imbue(std::locale::classic());
 		for (size_t i = 0; i < m_NodePositions.size(); i++) {
 			if (i > 0)
 				posStream << ";";

@@ -89,7 +89,8 @@ void CUIModuleCustomItem_Properties::populateClientVariables(CParameterHandler* 
 
 void CUIModuleCustomItem_Properties::registerProperty(const std::string& sName, const std::string& sTypeString, CUIExpression valueExpression)
 {
-	m_Properties.insert (std::make_pair (sName, valueExpression));
+	if (!m_Properties.emplace(sName, valueExpression).second)
+		throw ELibMCCustomException(LIBMC_ERROR_DUPLICATEFRONTENDATTRIBUTENAME, m_sItemPath + "." + sName);
 }
 
 const std::map<std::string, CUIExpression>& CUIModuleCustomItem_Properties::getProperties() const
@@ -184,11 +185,11 @@ void CUIModuleCustomItem_Event::writeParametersToJSON(CJSONWriter& writer, CJSON
 		std::string sValue;
 		if (pGroup.get() != nullptr) {
 			if (expression.needsSync())
-				pGroup->setParameterValueByName(sParameterName, expression.evaluateStringValue(pStateMachineData));
+				pGroup->setParameterValueByName(sParameterName, expression.evaluateStringValue(pStateMachineData, pFrontendState));
 			sValue = pGroup->getParameterValueByName(sParameterName);
 		}
 		else {
-			sValue = expression.evaluateStringValue(pStateMachineData);
+			sValue = expression.evaluateStringValue(pStateMachineData, pFrontendState);
 		}
 
 		CJSONWriterObject parameterObject(writer);
@@ -239,7 +240,8 @@ void CUIModuleCustomItem_Event::registerParameter(const std::string sParameterNa
 		throw ELibMCCustomException(LIBMC_ERROR_INVALIDEVENTPARAMETERNAME, m_sItemPath + "/" + sParameterName);
 
 	auto pParameter = std::make_shared<CUIModuleCustomItem_EventParameter> (sParameterName, expression);
-	m_EventParameterNameMap.insert(std::make_pair (sParameterName, pParameter));
+	if (!m_EventParameterNameMap.emplace(sParameterName, pParameter).second)
+		throw ELibMCCustomException(LIBMC_ERROR_DUPLICATEPARAMETERNAME, m_sItemPath + "." + sParameterName);
 	m_EventParameterUUIDMap.insert(std::make_pair(pParameter->getUUID (), pParameter));
 
 }

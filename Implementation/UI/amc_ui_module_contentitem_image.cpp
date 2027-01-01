@@ -119,18 +119,23 @@ std::string CUIModule_ContentImage::getItemType()
 	return "image";
 }
 
+static eUIFrontendDefinitionAttributeScope imageAttributeScope(CUIExpression& expression)
+{
+	return expression.hasSessionReferences() ? eUIFrontendDefinitionAttributeScope::asSession : eUIFrontendDefinitionAttributeScope::asGlobal;
+}
+
 void CUIModule_ContentImage::registerFrontendAttributes()
 {
 	// The resource is resolved from a resource name to its UUID.
-	registerItemProviderAttribute("resource", eUIFrontendDefinitionAttributeType::atUUID, eUIFrontendDefinitionAttributeScope::asGlobal,
+	registerItemProviderAttribute("resource", eUIFrontendDefinitionAttributeType::atUUID, imageAttributeScope(m_ImageResource),
 		[this](CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, CStateMachineData* pStateMachineData, CUIFrontendState* pFrontendState) {
-			object.addString(sName, resolveResourceToUUID(m_ImageResource.evaluateStringValue(pStateMachineData)));
+			object.addString(sName, resolveResourceToUUID(m_ImageResource.evaluateStringValue(pStateMachineData, pFrontendState)));
 		});
 
 	// Shown instead of the resource while the client is in dark mode.
-	registerItemProviderAttribute("dark_resource", eUIFrontendDefinitionAttributeType::atUUID, eUIFrontendDefinitionAttributeScope::asGlobal,
+	registerItemProviderAttribute("dark_resource", eUIFrontendDefinitionAttributeType::atUUID, imageAttributeScope(m_DarkImageResource),
 		[this](CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, CStateMachineData* pStateMachineData, CUIFrontendState* pFrontendState) {
-			object.addString(sName, resolveResourceToUUID(m_DarkImageResource.evaluateStringValue(pStateMachineData)));
+			object.addString(sName, resolveResourceToUUID(m_DarkImageResource.evaluateStringValue(pStateMachineData, pFrontendState)));
 		});
 
 	registerOptionalStringAttribute("aspectratio", m_AspectRatio);
@@ -140,10 +145,11 @@ void CUIModule_ContentImage::registerFrontendAttributes()
 
 void CUIModule_ContentImage::registerOptionalStringAttribute(const std::string& sName, const CUIExpression& expression)
 {
-	registerItemProviderAttribute(sName, eUIFrontendDefinitionAttributeType::atString, eUIFrontendDefinitionAttributeScope::asGlobal,
-		[optionalExpression = expression](CJSONWriter& writer, CJSONWriterObject& object, const std::string& sAttributeName, CStateMachineData* pStateMachineData, CUIFrontendState* pFrontendState) mutable {
-			if (!optionalExpression.isEmpty(pStateMachineData))
-				object.addString(sAttributeName, optionalExpression.evaluateStringValue(pStateMachineData));
+	auto optionalExpression = expression;
+	registerItemProviderAttribute(sName, eUIFrontendDefinitionAttributeType::atString, imageAttributeScope(optionalExpression),
+		[optionalExpression](CJSONWriter& writer, CJSONWriterObject& object, const std::string& sAttributeName, CStateMachineData* pStateMachineData, CUIFrontendState* pFrontendState) mutable {
+			if (!optionalExpression.isEmpty(pStateMachineData, pFrontendState))
+				object.addString(sAttributeName, optionalExpression.evaluateStringValue(pStateMachineData, pFrontendState));
 		});
 }
 

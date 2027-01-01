@@ -84,6 +84,15 @@ public:
 			for (auto key : {"protocol", "version", "actions", "contentupdate"})
 				result->AddValue(key, "custom");
 		}
+		if (m_Name == "processpart") {
+			auto part = environment->GetUIPropertyAsUUID(sender, "selecteduuid");
+			auto signal = environment->PrepareSignal("station", "process");
+			signal->SetUUID("part", part);
+			signal->Trigger();
+			environment->SetStringResult("part", part);
+		}
+		if (m_Name == "submit")
+			environment->SetStringResult("received", environment->GetUIProperty(sender, "value"));
 		if (m_Name == "apply") {
 			auto value = environment->GetUIProperty(sender, "value");
 			environment->SetSessionVariable("label", value);
@@ -108,7 +117,8 @@ IEvent* CEventHandler::CreateEvent(const std::string& name, LibMCEnv::PUIEnviron
 {
 	if (name == "inspect" || name == "apply" || name == "open" || name == "close" ||
 		name == "echo" || name == "values" || name == "reserved" || name == "reject" || name == "plain" ||
-		name == "arrayerror" || name == "broken" || name == "fail" || name == "nested")
+		name == "arrayerror" || name == "broken" || name == "fail" || name == "nested" ||
+		name == "processpart" || name == "submit")
 		return new CTestUIEvent(name);
 	throw ELibMCUIInterfaceException(LIBMCUI_ERROR_INVALIDEVENTNAME, name);
 }

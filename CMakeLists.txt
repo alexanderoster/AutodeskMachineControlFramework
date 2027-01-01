@@ -788,7 +788,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 	target_compile_options(amc_unittest_ui_plugin PRIVATE -fno-gnu-unique)
 endif()
 set_property(SOURCE Implementation/UnitTest/amc_unittests_ui.cpp Implementation/UnitTest/amc_unittests_advancedui.cpp
-	Implementation/UnitTest/amc_unittests_apireliability.cpp APPEND PROPERTY
+	Implementation/UnitTest/amc_unittests_apireliability.cpp Implementation/UnitTest/amc_unittests_uiintegrity.cpp APPEND PROPERTY
 	COMPILE_DEFINITIONS "AMC_TEST_UI_PLUGIN=\"$<TARGET_FILE:amc_unittest_ui_plugin>\"")
 
 set(UNITTEST_RUNNER_SRC
@@ -849,6 +849,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_signallifecycle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_parameterintegrity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_apireliability.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_uiintegrity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
@@ -891,7 +892,7 @@ add_custom_command(OUTPUT "${AMC_TEST_RECIPE_PACKAGE}"
 	VERBATIM)
 add_custom_target(amc_test_recipes DEPENDS "${AMC_TEST_RECIPE_PACKAGE}")
 add_dependencies(amc_unittest amc_test_recipes)
-set_property(SOURCE Implementation/UnitTest/amc_unittests_apireliability.cpp APPEND PROPERTY
+set_property(SOURCE Implementation/UnitTest/amc_unittests_apireliability.cpp Implementation/UnitTest/amc_unittests_uiintegrity.cpp APPEND PROPERTY
 	COMPILE_DEFINITIONS "AMC_TEST_APIDOCS_PACKAGE=\"${CMAKE_CURRENT_SOURCE_DIR}/Artifacts/apidocsdist/apidocspackage.zip\"")
 set_source_files_properties(Implementation/UnitTest/amc_unittests_operationsdk.cpp
 	Implementation/UnitTest/amc_unittests_configuration.cpp

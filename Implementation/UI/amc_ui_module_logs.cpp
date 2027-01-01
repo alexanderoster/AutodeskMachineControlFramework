@@ -47,7 +47,20 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "libmc_exceptiontypes.hpp"
 
+#include <charconv>
+
 using namespace AMC;
+
+static uint32_t logEntryCount(const pugi::xml_attribute& attribute, uint32_t fallback)
+{
+	if (attribute.empty())
+		return fallback;
+	const auto text = AMCCommon::CUtils::trimString(attribute.value());
+	const auto end = text.data() + text.size();
+	uint32_t count = 0;
+	const auto result = std::from_chars(text.data(), end, count);
+	return (result.ec == std::errc() && result.ptr == end) ? count : fallback;
+}
 
 
 
@@ -96,9 +109,9 @@ CUIModule_Logs::CUIModule_Logs(pugi::xml_node& xmlNode, const std::string& sPath
 	auto captionAttrib = xmlNode.attribute("caption");
 	m_sCaption = captionAttrib.as_string();
 
-	m_nDefaultCount = xmlNode.attribute("defaultcount").as_uint(200);
+	m_nDefaultCount = logEntryCount(xmlNode.attribute("defaultcount"), 200);
 	m_bShowToolbar = xmlNode.attribute("showtoolbar").as_bool(true);
-	m_nMaxClientEntries = xmlNode.attribute("maxcliententries").as_uint(2000);
+	m_nMaxClientEntries = logEntryCount(xmlNode.attribute("maxcliententries"), 2000);
 	m_sDownloadPrefix = xmlNode.attribute("downloadprefix").as_string("log");
 
 	CUIExpression defaultCountExpr;

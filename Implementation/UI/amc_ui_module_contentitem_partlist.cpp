@@ -98,6 +98,7 @@ void CUIModule_ContentPartList::populateClientVariables(CParameterHandler* pClie
 {
 	LibMCAssertNotNull(pClientVariableHandler);
 	auto pGroup = pClientVariableHandler->addGroup(getItemPath(), "part list UI element");
+	pGroup->addNewStringParameter("builduuid", "last displayed build UUID", "");
 	pGroup->addNewUUIDParameter("selecteduuid", "selected part UUID", AMCCommon::CUtils::createEmptyUUID());
 }
 
@@ -150,7 +151,20 @@ void CUIModule_ContentPartList::registerFrontendAttributes()
 	registerItemProviderAttribute(AMC_API_KEY_PARTSTATEVERSION, eUIFrontendDefinitionAttributeType::atInteger, eUIFrontendDefinitionAttributeScope::asSession,
 		[this](CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, CStateMachineData* pStateMachineData, CUIFrontendState* pFrontendState) {
 			uint64_t nPartStateVersion = 0;
-			std::string sBuildUUID = m_BuildUUIDExpression.evaluateStringValue(pStateMachineData, pFrontendState);
+			const auto sBuildUUID = m_BuildUUIDExpression.evaluateUUIDValue(pStateMachineData, pFrontendState);
+
+			// A selection belongs to the build displayed in this session. A different build starts unselected.
+			auto pVariables = pFrontendState ? pFrontendState->getLegacyParameterHandler() : nullptr;
+			auto pGroup = pVariables ? pVariables->findGroup(getItemPath(), false) : nullptr;
+			if (pGroup) {
+				const auto sPreviousBuild = pGroup->getParameterValueByName("builduuid");
+				if (sPreviousBuild != sBuildUUID) {
+					if (!sPreviousBuild.empty())
+						pGroup->setParameterValueByName("selecteduuid", AMCCommon::CUtils::createEmptyUUID());
+					pGroup->setParameterValueByName("builduuid", sBuildUUID);
+				}
+			}
+
 			if (AMCCommon::CUtils::stringIsNonEmptyUUIDString(sBuildUUID)) {
 				auto pBuildJobHandler = m_pUIModuleEnvironment->dataModel()->CreateBuildJobHandler();
 				if (pBuildJobHandler->JobExists(sBuildUUID)) {
