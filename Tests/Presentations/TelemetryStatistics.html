@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TelemetryStatistics">
+<meta name="amcf-group-title" content="Telemetry statistics">
+<meta name="amcf-group-summary" content="Check how time windows and channel filters affect marker counts, durations and averages.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_telemetrysdk.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3cb9a5320cec47e59233cffe912ef8e8e91498d5">
+<meta name="amcf-source-state" content="committed">
+<title>TelemetryStatistics · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TelemetryStatistics</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Counts" data-line="437" data-description="Count completed intervals and instant events separately" aria-labelledby="heading-Counts">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>01 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Counts</div>
+          <h1 id="heading-Counts">Count intervals and instants separately</h1>
+          <p class="explain">The main.cycle channel mixes start and finish pairs with standalone markers. A full history query checks whether each pair contributes just one interval.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result identifies main.cycle with three complete intervals and three instant markers.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — main.cycle → 3 intervals → 3 instants. The result identifies main.cycle with three complete intervals and three instant markers.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 13h32 M-12 8v-14h5v14z M-2 8v-22h5v22z M8 8v-8h5v8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">main.cycle</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 intervals</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 instants</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TelemetryStatistics · Counts</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetChannelIdentifier() == &quot;main.cycle&quot; &amp;&amp; stats-&gt;GetIntervalCount() == 3 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 3);</code>
+        <template>registerTest(&quot;Counts&quot;, &quot;Count completed intervals and instant events separately&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0));
+	assertTrue(stats-&gt;GetChannelIdentifier() == &quot;main.cycle&quot; &amp;&amp; stats-&gt;GetIntervalCount() == 3 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Durations" data-line="443" data-description="Aggregate across chunks with integer microsecond averaging" aria-labelledby="heading-Durations">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>02 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Durations</div>
+          <h1 id="heading-Durations">Average three unequal cycles</h1>
+          <p class="explain">The main cycles last 20, 60 and 21 µs. Their sum does not divide evenly by three, so the integer average reveals how fractional microseconds are handled.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Total duration is 101 µs and the average is 33 µs. The minimum is 20 µs and the maximum is 60 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — 20 · 60 · 21 → Total 101 µs → Mean 33 µs. Total duration is 101 µs and the average is 33 µs. The minimum is 20 µs and the maximum is 60 µs.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">50</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">100</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">150</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">200</text>
+            <g class="step" style="--i:0"><text x="59" y="80.66666666666666" text-anchor="middle" fill="#89ccff" font-size="17">20 µs</text><path d="M140.4 74.66666666666666L179.2 74.66666666666666" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M140.4 65.66666666666666L140.4 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="120.4" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">10</text><path d="M179.2 65.66666666666666L179.2 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="199.2" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">30</text></g>
+            <g class="step" style="--i:1"><text x="59" y="136.0" text-anchor="middle" fill="#61ead1" font-size="17">60 µs</text><path d="M218.0 130.0L334.4 130.0" stroke="#61ead1" stroke-width="7" stroke-linecap="round"/><path d="M218.0 121.0L218.0 139.0" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="198.0" y="135.0" text-anchor="middle" fill="#61ead1" font-size="14">50</text><path d="M334.4 121.0L334.4 139.0" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="354.4" y="135.0" text-anchor="middle" fill="#61ead1" font-size="14">110</text></g>
+            <g class="step" style="--i:2"><text x="59" y="191.33333333333334" text-anchor="middle" fill="#c8baff" font-size="17">21 µs</text><path d="M353.8 185.33333333333334L394.54 185.33333333333334" stroke="#c8baff" stroke-width="7" stroke-linecap="round"/><path d="M353.8 176.33333333333334L353.8 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="333.8" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">120</text><path d="M394.54 176.33333333333334L394.54 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="414.54" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">141</text></g>
+            <g class="step" style="--i:3"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">Mean 33 µs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetTotalDuration() == 101 &amp;&amp; stats-&gt;GetAverageDuration() == 33);</code>
+        <template>registerTest(&quot;Durations&quot;, &quot;Aggregate across chunks with integer microsecond averaging&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0));
+	assertTrue(stats-&gt;GetTotalDuration() == 101 &amp;&amp; stats-&gt;GetAverageDuration() == 33);
+	assertTrue(stats-&gt;GetMinDuration() == 20 &amp;&amp; stats-&gt;GetMaxDuration() == 60);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SecondChannel" data-line="450" data-description="Keep per-channel totals isolated and ignore unfinished intervals" aria-labelledby="heading-SecondChannel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>03 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>SecondChannel</div>
+          <h1 id="heading-SecondChannel">Keep drive statistics separate</h1>
+          <p class="explain">The drive channel has a complete interval from 20 to 80 µs, a single instant and a later unmatched start. Main cycles overlap the same period.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The drive summary counts one interval lasting 60 µs and one instant.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — drive.cycle → 20–80 µs → 60 µs. The drive summary counts one interval lasting 60 µs and one instant.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">50</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">100</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">150</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">200</text>
+            <g class="step" style="--i:0"><text x="59" y="136.0" text-anchor="middle" fill="#89ccff" font-size="17">drive · 2</text><path d="M159.8 130.0L276.2 130.0" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M159.8 121.0L159.8 139.0" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="139.8" y="135.0" text-anchor="middle" fill="#89ccff" font-size="14">20</text><path d="M276.2 121.0L276.2 139.0" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="296.2" y="135.0" text-anchor="middle" fill="#89ccff" font-size="14">80</text></g>
+            <g class="step" style="--i:1"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">60 µs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetTotalDuration() == 60 &amp;&amp; stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1);</code>
+        <template>registerTest(&quot;SecondChannel&quot;, &quot;Keep per-channel totals isolated and ignore unfinished intervals&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;drive.cycle&quot;, 0, 0));
+	assertTrue(stats-&gt;GetTotalDuration() == 60 &amp;&amp; stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClosedWindow" data-line="456" data-description="Count only fully enclosed pairs and in-range instants" aria-labelledby="heading-ClosedWindow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>04 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ClosedWindow</div>
+          <h1 id="heading-ClosedWindow">Count only fully enclosed cycles</h1>
+          <p class="explain">The 30–110 µs query starts on an instant and ends as a 60 µs cycle closes. The earlier cycle starts outside the window even though it ends at 30 µs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One instant and one complete interval are counted. The total is 60 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — Instant 30 → Pair 50–110 → 60 µs. One instant and one complete interval are counted. The total is 60 µs.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">37.5</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">75</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">112.5</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">150</text>
+            <g class="step" style="--i:0"><text x="59" y="98.5" text-anchor="middle" fill="#89ccff" font-size="17">Window</text><path d="M198.6 92.5L405.53 92.5" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M198.6 83.5L198.6 101.5" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="178.6" y="97.5" text-anchor="middle" fill="#89ccff" font-size="14">30</text><path d="M405.53 83.5L405.53 101.5" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="425.53" y="97.5" text-anchor="middle" fill="#89ccff" font-size="14">110</text></g>
+            <g class="step" style="--i:1"><text x="59" y="173.5" text-anchor="middle" fill="#61ead1" font-size="17">Marker 3</text><path d="M250.33 167.5L405.53 167.5" stroke="#61ead1" stroke-width="7" stroke-linecap="round"/><path d="M250.33 158.5L250.33 176.5" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="230.33" y="172.5" text-anchor="middle" fill="#61ead1" font-size="14">50</text><path d="M405.53 158.5L405.53 176.5" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="425.53" y="172.5" text-anchor="middle" fill="#61ead1" font-size="14">110</text></g>
+            <g class="step" style="--i:2"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">60 µs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1 &amp;&amp; stats-&gt;GetTotalDuration() == 60);</code>
+        <template>registerTest(&quot;ClosedWindow&quot;, &quot;Count only fully enclosed pairs and in-range instants&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 30, 110));
+	assertTrue(stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1 &amp;&amp; stats-&gt;GetTotalDuration() == 60);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ThroughEnd" data-line="462" data-description="Treat zero end as the end of the recording" aria-labelledby="heading-ThroughEnd">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>05 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ThroughEnd</div>
+          <h1 id="heading-ThroughEnd">Use zero as the end of history</h1>
+          <p class="explain">The query starts at 120 µs and supplies zero for the end. The final main cycle ends at 141 µs and an instant sits at the recording’s last tick.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result includes one 21 µs interval and one instant marker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — Start 120 → End set to 0 → Through 200. The result includes one 21 µs interval and one instant marker.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">50</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">100</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">150</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">200</text>
+            <g class="step" style="--i:0"><text x="59" y="98.5" text-anchor="middle" fill="#89ccff" font-size="17">Window</text><path d="M353.8 92.5L509.0 92.5" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M353.8 83.5L353.8 101.5" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="333.8" y="97.5" text-anchor="middle" fill="#89ccff" font-size="14">120</text><path d="M509.0 83.5L509.0 101.5" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="529.0" y="97.5" text-anchor="middle" fill="#89ccff" font-size="14">200</text></g>
+            <g class="step" style="--i:1"><text x="59" y="173.5" text-anchor="middle" fill="#61ead1" font-size="17">Marker 4</text><path d="M353.8 167.5L394.54 167.5" stroke="#61ead1" stroke-width="7" stroke-linecap="round"/><path d="M353.8 158.5L353.8 176.5" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="333.8" y="172.5" text-anchor="middle" fill="#61ead1" font-size="14">120</text><path d="M394.54 158.5L394.54 176.5" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="414.54" y="172.5" text-anchor="middle" fill="#61ead1" font-size="14">141</text></g>
+            <g class="step" style="--i:2"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">Through 200</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetTotalDuration() == 21 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1);</code>
+        <template>registerTest(&quot;ThroughEnd&quot;, &quot;Treat zero end as the end of the recording&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 120, 0));
+	assertTrue(stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetTotalDuration() == 21 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IdleChannel" data-line="468" data-description="Return zero durations and counts for a known idle channel" aria-labelledby="heading-IdleChannel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>06 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>IdleChannel</div>
+          <h1 id="heading-IdleChannel">An idle channel still has statistics</h1>
+          <p class="explain">The sample registers main.idle without adding markers. The caller requests a summary to check the empty collection and avoid a division by zero.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both counts are zero. Minimum, maximum, total and average durations are all zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — main.idle → 0 events → All zero. Both counts are zero. Minimum, maximum, total and average durations are all zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 13h32 M-12 8v-14h5v14z M-2 8v-22h5v22z M8 8v-8h5v8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">main.idle</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0 events</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">All zero</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TelemetryStatistics · IdleChannel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetMinDuration() == 0 &amp;&amp; stats-&gt;GetMaxDuration() == 0);</code>
+        <template>registerTest(&quot;IdleChannel&quot;, &quot;Return zero durations and counts for a known idle channel&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;main.idle&quot;, 0, 0));
+	assertTrue(stats-&gt;GetIntervalCount() == 0 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 0);
+	assertTrue(stats-&gt;GetAverageDuration() == 0 &amp;&amp; stats-&gt;GetTotalDuration() == 0);
+	assertTrue(stats-&gt;GetMinDuration() == 0 &amp;&amp; stats-&gt;GetMaxDuration() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InstantOnly" data-line="476" data-description="Avoid dividing by zero for an instant-only range" aria-labelledby="heading-InstantOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>07 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>InstantOnly</div>
+          <h1 id="heading-InstantOnly">One instant at one timestamp</h1>
+          <p class="explain">Both query boundaries equal 30 µs. The instant at that tick belongs to the window, while the interval ending there began earlier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One instant is counted. Interval count and average duration are both zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — 30 µs → 1 instant → 0 intervals. One instant is counted. Interval count and average duration are both zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 13h32 M-12 8v-14h5v14z M-2 8v-22h5v22z M8 8v-8h5v8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">30 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 instant</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 intervals</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TelemetryStatistics · InstantOnly</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetInstantMarkerCount() == 1 &amp;&amp; stats-&gt;GetIntervalCount() == 0 &amp;&amp; stats-&gt;GetAverageDuration() == 0);</code>
+        <template>registerTest(&quot;InstantOnly&quot;, &quot;Avoid dividing by zero for an instant-only range&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	auto stats = own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 30, 30));
+	assertTrue(stats-&gt;GetInstantMarkerCount() == 1 &amp;&amp; stats-&gt;GetIntervalCount() == 0 &amp;&amp; stats-&gt;GetAverageDuration() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingChannel" data-line="482" data-description="Reject a statistics query for an unknown channel" aria-labelledby="heading-MissingChannel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>08 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>MissingChannel</div>
+          <h1 id="heading-MissingChannel">An unknown channel is an error</h1>
+          <p class="explain">The fixture requests a full summary for absent, a name missing from the recorded schema. Returning zeros could make a configuration error look like inactivity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises TELEMETRYCHANNELNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — absent → Statistics → Rejected. The SDK raises TELEMETRYCHANNELNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 13h32 M-12 8v-14h5v14z M-2 8v-22h5v22z M8 8v-8h5v8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">absent</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Statistics</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND</span>, [&amp;]() { own(h-&gt;GetChannelStatistics(&quot;absent&quot;, 0, 0)); });</code>
+        <template>registerTest(&quot;MissingChannel&quot;, &quot;Reject a statistics query for an unknown channel&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	auto h = f.sample();
+	expectSDKError(LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND, [&amp;]() { own(h-&gt;GetChannelStatistics(&quot;absent&quot;, 0, 0)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LateStatistics" data-line="487" data-description="Include measurements recorded after a quiet initial period" aria-labelledby="heading-LateStatistics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>09 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>LateStatistics</div>
+          <h1 id="heading-LateStatistics">Measure a late first chunk</h1>
+          <p class="explain">The only chunk spans 500–600 µs. Its interval opens at 530 µs and closes at 570 µs. The test compares the full summary with a 70 µs lookback from the end.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Total duration is 40 µs. The trailing query contains one complete interval.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — Start 530 → End 570 → 40 µs. Total duration is 40 µs. The trailing query contains one complete interval.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">150</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">300</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">450</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">600</text>
+            <g class="step" style="--i:0"><text x="59" y="80.66666666666666" text-anchor="middle" fill="#89ccff" font-size="17">Chunk 5</text><path d="M444.33 74.66666666666666L509.0 74.66666666666666" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M444.33 65.66666666666666L444.33 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="424.33" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">500</text><path d="M509.0 65.66666666666666L509.0 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="529.0" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">600</text></g>
+            <g class="step" style="--i:1"><text x="59" y="136.0" text-anchor="middle" fill="#61ead1" font-size="17">Window</text><path d="M463.73 130.0L509.0 130.0" stroke="#61ead1" stroke-width="7" stroke-linecap="round"/><path d="M463.73 121.0L463.73 139.0" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="443.73" y="135.0" text-anchor="middle" fill="#61ead1" font-size="14">530</text><path d="M509.0 121.0L509.0 139.0" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="529.0" y="135.0" text-anchor="middle" fill="#61ead1" font-size="14">600</text></g>
+            <g class="step" style="--i:2"><text x="59" y="191.33333333333334" text-anchor="middle" fill="#c8baff" font-size="17">Interval</text><path d="M463.73 185.33333333333334L489.6 185.33333333333334" stroke="#c8baff" stroke-width="7" stroke-linecap="round"/><path d="M463.73 176.33333333333334L463.73 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="443.73" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">530</text><path d="M489.6 176.33333333333334L489.6 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="509.6" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">570</text></g>
+            <g class="step" style="--i:3"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">40 µs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == 40);</code>
+        <template>registerTest(&quot;LateStatistics&quot;, &quot;Include measurements recorded after a quiet initial period&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+	f.write(5, 500, 600, {{start, 1, 1, 530, 2}, {finish, 1, 1, 570, 0}});
+	auto h = f.history();
+	assertTrue(own(h-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == 40);
+	assertTrue(own(h-&gt;QueryIntervalsFromTimeDelta(&quot;&quot;, 70))-&gt;Count() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenStatistics" data-line="495" data-description="Keep aggregate values stable after closing and reopening the journal" aria-labelledby="heading-ReopenStatistics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStatistics</b><span>10 / 10</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ReopenStatistics</div>
+          <h1 id="heading-ReopenStatistics">Rebuild the totals after reopening</h1>
+          <p class="explain">The fixture writes its sample, releases the model and opens the database again. A new handler recomputes the summary from the persisted main channel.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The three intervals still total 101 µs and all three instant markers are counted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry statistics</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry statistics — Save → Reopen → 101 µs. The three intervals still total 101 µs and all three instant markers are counted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 13h32 M-12 8v-14h5v14z M-2 8v-22h5v22z M8 8v-8h5v8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Save</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">101 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TelemetryStatistics · ReopenStatistics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetTotalDuration() == 101 &amp;&amp; stats-&gt;GetIntervalCount() == 3 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 3);</code>
+        <template>registerTest(&quot;ReopenStatistics&quot;, &quot;Keep aggregate values stable after closing and reopening the journal&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	f.reopen();
+	auto stats = own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0));
+	assertTrue(stats-&gt;GetTotalDuration() == 101 &amp;&amp; stats-&gt;GetIntervalCount() == 3 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 3);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 10</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TelemetryStatistics · 10 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_telemetrysdk.cpp" data-file="Implementation/UnitTest/amc_unittests_telemetrysdk.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3cb9a5320cec47e59233cffe912ef8e8e91498d5">Source dba1acab87bd · Git blob 3cb9a5320cec</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Entry = LibMCData::sTelemetryChunkEntry;
+using EntryType = LibMCData::eTelemetryChunkEntryType;
+using Channel = LibMCEnv::Impl::CTelemetryChannel;
+using ChannelType = LibMCEnv::eTelemetryChannelType;
+using Handler = LibMCEnv::Impl::CTelemetryHandler;
+using Interval = LibMCEnv::Impl::ITelemetryInterval;
+using Iterator = LibMCEnv::Impl::ITelemetryIntervalIterator;
+constexpr auto start = EntryType::IntervalStartMarker;
+constexpr auto finish = EntryType::IntervalEndMarker;
+constexpr auto instant = EntryType::InstantMarker;
+constexpr uint64_t minute = 60000000;
+constexpr uint64_t context = 0xfedcba9876543210ULL;
+
+struct CTelemetryFixture {
+	CTemporaryDatabase database;
+	LibMCData::PDataModel model = database.open();
+	LibMCData::PTelemetrySession session = model-&gt;CreateTelemetrySession();
+	std::string id = session-&gt;GetSessionUUID();
+	std::shared_ptr&lt;CManualClock&gt; clock = std::make_shared&lt;CManualClock&gt;();
+
+	void channel(uint32_t index, const std::string&amp; name, const std::string&amp; description)
+	{
+		session-&gt;CreateChannelInDB(Utils::createUUID(), LibMCData::eTelemetryChannelType::CustomMarker,
+			index, name, description);
+	}
+
+	void write(uint64_t index, uint64_t from, uint64_t to, const std::vector&lt;Entry&gt;&amp; entries)
+	{
+		session-&gt;WriteTelemetryChunk(index, from, to, entries);
+	}
+
+	LibMCData::PTelemetryReader reader()
+	{
+		return model-&gt;CreateTelemetryReader(id);
+	}
+
+	auto history()
+	{
+		auto journal = std::make_shared&lt;AMC::CStateJournalReader&gt;(model-&gt;CreateJournalReader(id), 4096, nullptr);
+		LibMCEnv::Impl::CJournalHandler_Historic historic(journal, model, id, clock);
+		return own(historic.LoadTelemetryHandler());
+	}
+
+	auto sample()
+	{
+		// Neither the channel IDs nor the chunk IDs have to be contiguous.
+		channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+		channel(7, &quot;drive.cycle&quot;, &quot;Drive time&quot;);
+		channel(9, &quot;main.idle&quot;, &quot;Idle&quot;);
+		write(0, 0, 99, {
+			{instant, 1, 10, 0, 12}, {start, 1, 1, 10, context}, {start, 7, 2, 20, 42},
+			{finish, 1, 1, 30, 0}, {instant, 1, 11, 30, context}, {start, 1, 3, 50, 33},
+			{instant, 7, 12, 60, 44}, {finish, 7, 2, 80, 0}
+		});
+		write(2, 100, 200, {
+			{finish, 1, 3, 110, 0}, {start, 1, 4, 120, 45}, {finish, 1, 4, 141, 0},
+			{start, 7, 5, 151, 0}, {instant, 1, 13, 200, 55}
+		});
+		return history();
+	}
+
+	void reopen()
+	{
+		session.reset();
+		model.reset();
+		model = database.open();
+	}
+};
+
+auto nextInterval(Iterator&amp; iterator)
+{
+	if (!iterator.MoveNext())
+		throw std::runtime_error(&quot;Expected another completed telemetry interval&quot;);
+	return own(iterator.GetCurrentInterval());
+}
+
+std::vector&lt;uint64_t&gt; markerIDs(Iterator&amp; iterator)
+{
+	std::vector&lt;uint64_t&gt; ids;
+	while (iterator.MoveNext())
+		ids.push_back(own(iterator.GetCurrentInterval())-&gt;GetMarkerID());
+	return ids;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

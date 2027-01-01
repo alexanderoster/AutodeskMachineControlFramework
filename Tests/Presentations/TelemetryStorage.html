@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TelemetryStorage">
+<meta name="amcf-group-title" content="Telemetry storage">
+<meta name="amcf-group-summary" content="Inspect chunk boundaries, raw entries, time filters and the rules for sealing and archiving data.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_telemetrysdk.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3cb9a5320cec47e59233cffe912ef8e8e91498d5">
+<meta name="amcf-source-state" content="committed">
+<title>TelemetryStorage · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TelemetryStorage</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ChunkCount" data-line="837" data-description="Count only stored chunks when the ID sequence has gaps" aria-labelledby="heading-ChunkCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ChunkCount</div>
+          <h1 id="heading-ChunkCount">Count stored chunks across a gap</h1>
+          <p class="explain">The sample writes chunks 0 and 2, skipping index 1. Counting by the highest index would invent a third chunk.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader reports exactly two chunks.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Chunk 0 → Chunk 2 → Count 2. The reader reports exactly two chunks.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Chunk 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Chunk 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Storage  ·  Count stored chunks across a gap</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader-&gt;GetChunkCount() == 2);</code>
+        <template>registerTest(&quot;ChunkCount&quot;, &quot;Count only stored chunks when the ID sequence has gaps&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	assertTrue(reader-&gt;GetChunkCount() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChunkIndex" data-line="843" data-description="Read metadata and entries using the same sparse stored ID" aria-labelledby="heading-ChunkIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ChunkIndex</div>
+          <h1 id="heading-ChunkIndex">Read chunk 2 by its stored index</h1>
+          <p class="explain">The test reads chunk 2 through the metadata interface and then opens its data. It compares both descriptions to catch a mismatch between index and payload.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The index is 2. Both readings report 100–200 µs and five entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Index 2 → 100–200 µs → 5 entries. The index is 2. Both readings report 100–200 µs and five entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Index 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100–200 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Storage  ·  Read chunk 2 by its stored index</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(chunk-&gt;GetChunkIndex() == 2 &amp;&amp; from == 100 &amp;&amp; to == 200 &amp;&amp; count == 5);</code>
+        <template>registerTest(&quot;ChunkIndex&quot;, &quot;Read metadata and entries using the same sparse stored ID&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	uint64_t from = 0, to = 0, count = 0;
+	reader-&gt;GetChunkInformation(2, from, to, count);
+	auto chunk = reader-&gt;ReadChunkData(2);
+	assertTrue(chunk-&gt;GetChunkIndex() == 2 &amp;&amp; from == 100 &amp;&amp; to == 200 &amp;&amp; count == 5);
+	assertTrue(chunk-&gt;GetStartTimeStamp() == from &amp;&amp; chunk-&gt;GetEndTimeStamp() == to &amp;&amp; chunk-&gt;GetEntryCount() == count);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingBucket" data-line="853" data-description="Reject metadata and entry requests for a gap in stored IDs" aria-labelledby="heading-MissingBucket">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MissingBucket</div>
+          <h1 id="heading-MissingBucket">Report the missing middle chunk</h1>
+          <p class="explain">The recording contains chunks 0 and 2. The caller asks for metadata and contents at index 1 to verify the two lookup diagnostics.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Metadata raises INVALIDCHUNKINDEX. Reading the data raises JOURNALCHUNKNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Index 1 → 2 lookups → 2 errors. Metadata raises INVALIDCHUNKINDEX. Reading the data raises JOURNALCHUNKNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Index 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 lookups</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_INVALIDCHUNKINDEX</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_JOURNALCHUNKNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectDataError</span>(<span class="fn">LIBMCDATA_ERROR_INVALIDCHUNKINDEX</span>, [&amp;]() { reader-&gt;GetChunkInformation(1, from, to, count); });</code>
+        <template>registerTest(&quot;MissingBucket&quot;, &quot;Reject metadata and entry requests for a gap in stored IDs&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	uint64_t from = 0, to = 0, count = 0;
+	expectDataError(LIBMCDATA_ERROR_INVALIDCHUNKINDEX, [&amp;]() { reader-&gt;GetChunkInformation(1, from, to, count); });
+	expectDataError(LIBMCDATA_ERROR_JOURNALCHUNKNOTFOUND, [&amp;]() { reader-&gt;ReadChunkData(1); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DistantIndex" data-line="861" data-description="Find a sparse chunk without counting the intervening idle time as data" aria-labelledby="heading-DistantIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>DistantIndex</div>
+          <h1 id="heading-DistantIndex">Preserve a large sparse index</h1>
+          <p class="explain">The fixture writes just one chunk at index 6,000. A query at its opening timestamp checks whether storage renumbers the chunk or creates empty placeholders.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>There is one chunk and the query at 100 µs returns index 6,000.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Index 6,000 → 100 µs → 1 chunk. There is one chunk and the query at 100 µs returns index 6,000.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Index 6,000</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 chunk</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Storage  ·  Preserve a large sparse index</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader-&gt;GetChunkCount() == 1 &amp;&amp; chunks == std::vector&lt;uint32_t&gt;{6000});</code>
+        <template>registerTest(&quot;DistantIndex&quot;, &quot;Find a sparse chunk without counting the intervening idle time as data&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+	f.write(6000, 100, 200, {{instant, 1, 1, 100, 42}});
+	auto reader = f.reader();
+	std::vector&lt;uint32_t&gt; chunks;
+	reader-&gt;FindChunksInTimeRange(100, 100, chunks);
+	assertTrue(reader-&gt;GetChunkCount() == 1 &amp;&amp; chunks == std::vector&lt;uint32_t&gt;{6000});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RangeEdges" data-line="870" data-description="Include both adjacent chunks at their shared query boundary" aria-labelledby="heading-RangeEdges">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RangeEdges</div>
+          <h1 id="heading-RangeEdges">Include adjacent chunk endpoints</h1>
+          <p class="explain">Chunk 0 ends at 99 µs and chunk 2 begins at 100 µs. The test searches a window containing exactly those two ticks.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result lists chunk 0 and then chunk 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — 99 µs → 100 µs → Chunks 0 · 2. The result lists chunk 0 and then chunk 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">99 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Chunks 0 · 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Storage  ·  Include adjacent chunk endpoints</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(chunks == std::vector&lt;uint32_t&gt;({0, 2}));</code>
+        <template>registerTest(&quot;RangeEdges&quot;, &quot;Include both adjacent chunks at their shared query boundary&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	std::vector&lt;uint32_t&gt; chunks;
+	reader-&gt;FindChunksInTimeRange(99, 100, chunks);
+	assertTrue(chunks == std::vector&lt;uint32_t&gt;({0, 2}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OutsideRange" data-line="878" data-description="Return no chunk after the session end" aria-labelledby="heading-OutsideRange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>OutsideRange</div>
+          <h1 id="heading-OutsideRange">Stop at the end of recorded data</h1>
+          <p class="explain">The final sample chunk ends at 200 µs. A search from 201 to 202 µs checks whether the reader incorrectly extends that chunk past its endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The list of matching chunk indices is empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — End at 200 → 201–202 µs → 0 chunks. The list of matching chunk indices is empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">End at 200</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">201–202 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 chunks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Storage  ·  Stop at the end of recorded data</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(chunks.empty());</code>
+        <template>registerTest(&quot;OutsideRange&quot;, &quot;Return no chunk after the session end&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	std::vector&lt;uint32_t&gt; chunks;
+	reader-&gt;FindChunksInTimeRange(201, 202, chunks);
+	assertTrue(chunks.empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RawContext" data-line="886" data-description="Read back all entry fields through the generated data bindings" aria-labelledby="heading-RawContext">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RawContext</div>
+          <h1 id="heading-RawContext">Inspect a raw start marker</h1>
+          <p class="explain">The test reads the eight entries of chunk 0 without pairing intervals. It checks the second entry to ensure the storage layer preserves marker metadata.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Entry two starts marker 1 on channel 1 at 10 µs with context 0xfedcba9876543210.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Chunk 0 → Entry 2 → Marker 1. Entry two starts marker 1 on channel 1 at 10 µs with context 0xfedcba9876543210.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Chunk 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Entry 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Marker 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Storage  ·  Inspect a raw start marker</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entries[1].m_ContextData == context &amp;&amp; entries[1].m_TimeStamp == 10 &amp;&amp; entries[1].m_ChannelIndex == 1);</code>
+        <template>registerTest(&quot;RawContext&quot;, &quot;Read back all entry fields through the generated data bindings&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	std::vector&lt;Entry&gt; entries;
+	reader-&gt;ReadChunkData(0)-&gt;GetEntries(entries);
+	assertTrue(entries.size() == 8 &amp;&amp; entries[1].m_MarkerID == 1 &amp;&amp; entries[1].m_EntryType == start);
+	assertTrue(entries[1].m_ContextData == context &amp;&amp; entries[1].m_TimeStamp == 10 &amp;&amp; entries[1].m_ChannelIndex == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InstantFilter" data-line="895" data-description="Include both boundaries and exclude instant markers of other channels" aria-labelledby="heading-InstantFilter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>InstantFilter</div>
+          <h1 id="heading-InstantFilter">Filter instants by time and channel</h1>
+          <p class="explain">The reader queries channel 1 between 30 and 200 µs. This excludes earlier instants and those belonging to the drive channel while keeping both endpoints.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two entries remain. The first carries the fixture context and the last is stamped 200 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Channel 1 → 30–200 µs → 2 instants. Two entries remain. The first carries the fixture context and the last is stamped 200 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Channel 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">30–200 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 instants</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Storage  ·  Filter instants by time and channel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entries.size() == 2 &amp;&amp; entries[0].m_ContextData == context &amp;&amp; entries[1].m_TimeStamp == 200);</code>
+        <template>registerTest(&quot;InstantFilter&quot;, &quot;Include both boundaries and exclude instant markers of other channels&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	auto entries = instants(reader, 30, 200, 1);
+	assertTrue(entries.size() == 2 &amp;&amp; entries[0].m_ContextData == context &amp;&amp; entries[1].m_TimeStamp == 200);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InstantWildcard" data-line="902" data-description="Return all instant markers in chronological fixture order" aria-labelledby="heading-InstantWildcard">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>InstantWildcard</div>
+          <h1 id="heading-InstantWildcard">Read instants across channels</h1>
+          <p class="explain">The query supplies UINT32_MAX as a wildcard over the full recording. The reader must include the drive event as well as the main events.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four instants are returned. The third belongs to channel 7 and the last is marker 13.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — All channels → 0–200 µs → 4 instants. Four instants are returned. The third belongs to channel 7 and the last is marker 13.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">All channels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0–200 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 instants</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Storage  ·  Read instants across channels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entries.size() == 4 &amp;&amp; entries[2].m_ChannelIndex == 7 &amp;&amp; entries[3].m_MarkerID == 13);</code>
+        <template>registerTest(&quot;InstantWildcard&quot;, &quot;Return all instant markers in chronological fixture order&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	auto entries = instants(reader, 0, 200, UINT32_MAX);
+	assertTrue(entries.size() == 4 &amp;&amp; entries[2].m_ChannelIndex == 7 &amp;&amp; entries[3].m_MarkerID == 13);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownFilter" data-line="909" data-description="Return no matches for a missing numeric channel" aria-labelledby="heading-UnknownFilter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>UnknownFilter</div>
+          <h1 id="heading-UnknownFilter">Search for an unused channel index</h1>
+          <p class="explain">The fixture stores channels 1, 7 and 9. Both instant and interval queries filter on 88, an index with no matching data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both result collections are empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Channel 88 → 2 queries → 0 matches. Both result collections are empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Channel 88</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 queries</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 matches</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Storage  ·  Search for an unused channel index</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(intervals.empty());</code>
+        <template>registerTest(&quot;UnknownFilter&quot;, &quot;Return no matches for a missing numeric channel&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.sample();
+	auto reader = f.reader();
+	assertTrue(instants(reader, 0, 200, 88).empty());
+	std::vector&lt;LibMCData::sTelemetryIntervalData&gt; intervals;
+	reader-&gt;QueryIntervals(0, 200, 88, intervals);
+	assertTrue(intervals.empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReversedChunk" data-line="918" data-description="Reject reversed time bounds without publishing a chunk" aria-labelledby="heading-ReversedChunk">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReversedChunk</div>
+          <h1 id="heading-ReversedChunk">Reject reversed time bounds</h1>
+          <p class="explain">A chunk is submitted with start 30 µs and end 20 µs. The test checks the data-layer error and then opens a reader to look for a partial write.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The write raises INVALIDPARAM and the stored chunk count remains zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Start 30 → End 20 → Rejected. The write raises INVALIDPARAM and the stored chunk count remains zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start 30</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">End 20</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.reader()-&gt;GetChunkCount() == 0);</code>
+        <template>registerTest(&quot;ReversedChunk&quot;, &quot;Reject reversed time bounds without publishing a chunk&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+	expectDataError(LIBMCDATA_ERROR_INVALIDPARAM, [&amp;]() { f.write(0, 30, 20, {{instant, 1, 1, 21, 0}}); });
+	assertTrue(f.reader()-&gt;GetChunkCount() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyChunk" data-line="924" data-description="Skip zero-entry writes without creating index gaps in the result" aria-labelledby="heading-EmptyChunk">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>EmptyChunk</div>
+          <h1 id="heading-EmptyChunk">Skip a chunk without entries</h1>
+          <p class="explain">The first write contains no markers. The next chunk contains one instant at 110 µs. The test checks how many chunks the reader can see.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The two writes produce a single stored chunk.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — 0 entries → 1 entry → 1 chunk. The two writes produce a single stored chunk.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 entries</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 entry</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 chunk</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Storage  ·  Skip a chunk without entries</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.reader()-&gt;GetChunkCount() == 1);</code>
+        <template>registerTest(&quot;EmptyChunk&quot;, &quot;Skip zero-entry writes without creating index gaps in the result&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	f.channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+	f.write(0, 0, 99, {});
+	f.write(1, 100, 199, {{instant, 1, 1, 110, 0}});
+	assertTrue(f.reader()-&gt;GetChunkCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadOnlyBoundary" data-line="931" data-description="Keep two writable buckets and seal only the oldest on rollover" aria-labelledby="heading-ReadOnlyBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ReadOnlyBoundary</div>
+          <h1 id="heading-ReadOnlyBoundary">Keep the newest two chunks writable</h1>
+          <p class="explain">The writer visits one tick before a minute and then the minute boundary. It checks the first chunk again after opening a third at two minutes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first two IDs are 1 and 2. Chunk 1 becomes read-only at two minutes while chunk 2 stays writable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Chunk 1 → Chunk 2 → Seal 1 at 2 min. The first two IDs are 1 and 2. Chunk 1 becomes read-only at two minutes while chunk 2 stays writable.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Chunk 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Chunk 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">Seal 1 at 2 min</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Storage  ·  Keep the newest two chunks writable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(first-&gt;isReadOnly() &amp;&amp; !second-&gt;isReadOnly());</code>
+        <template>registerTest(&quot;ReadOnlyBoundary&quot;, &quot;Keep two writable buckets and seal only the oldest on rollover&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto first = f.writer-&gt;getOrCreateChunkByTimestamp(minute - 1);
+	auto second = f.writer-&gt;getOrCreateChunkByTimestamp(minute);
+	assertTrue(!first-&gt;isReadOnly() &amp;&amp; first-&gt;getChunkID() == 1 &amp;&amp; second-&gt;getChunkID() == 2);
+	f.writer-&gt;getOrCreateChunkByTimestamp(2 * minute);
+	assertTrue(first-&gt;isReadOnly() &amp;&amp; !second-&gt;isReadOnly());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SealedWrite" data-line="939" data-description="Reject writes to a sealed chunk without losing stored markers" aria-labelledby="heading-SealedWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>SealedWrite</div>
+          <h1 id="heading-SealedWrite">Protect a sealed chunk</h1>
+          <p class="explain">After an instant is written, the writer advances to a chunk two minutes away. The caller tries to append to the sealed first chunk before archiving it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The write raises TELEMETRYCHUNKISREADONLY. The first chunk archives with exactly one entry.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — 1 instant → Seal → Still 1 entry. The write raises TELEMETRYCHUNKISREADONLY. The first chunk archives with exactly one entry.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 instant</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Seal</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">Still 1 entry</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_TELEMETRYCHUNKISREADONLY</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(first-&gt;hasBeenArchived() &amp;&amp; f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 1);</code>
+        <template>registerTest(&quot;SealedWrite&quot;, &quot;Reject writes to a sealed chunk without losing stored markers&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.sdk-&gt;CreateInstantMarker(18);
+	auto first = f.writer-&gt;getOrCreateChunkByTimestamp(1);
+	f.writer-&gt;getOrCreateChunkByTimestamp(2 * minute);
+	expectError(LIBMC_ERROR_TELEMETRYCHUNKISREADONLY, [&amp;]() { first-&gt;writeEntry({instant, 1, 2, 1, 0}); });
+	f.handler-&gt;archiveOldChunksToDB();
+	assertTrue(first-&gt;hasBeenArchived() &amp;&amp; f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EarlyArchive" data-line="948" data-description="Refuse to archive a mutable bucket" aria-labelledby="heading-EarlyArchive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>EarlyArchive</div>
+          <h1 id="heading-EarlyArchive">Wait for a read-only chunk</h1>
+          <p class="explain">The writer opens its first chunk at 1 µs. The test asks that still-writable chunk to archive itself and inspects its status afterward.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The call raises TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY. The chunk stays unarchived.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Writable → Archive → Rejected. The call raises TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY. The chunk stays unarchived.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Writable</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Archive</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="14">LIBMC_ERROR_TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!chunk-&gt;hasBeenArchived());</code>
+        <template>registerTest(&quot;EarlyArchive&quot;, &quot;Refuse to archive a mutable bucket&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto chunk = f.writer-&gt;getOrCreateChunkByTimestamp(1);
+	expectError(LIBMC_ERROR_TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY, [&amp;]() { chunk-&gt;writeToArchive(f.session); });
+	assertTrue(!chunk-&gt;hasBeenArchived());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FutureGuard" data-line="954" data-description="Reject a timestamp more than an hour ahead of the clock" aria-labelledby="heading-FutureGuard">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>FutureGuard</div>
+          <h1 id="heading-FutureGuard">Recover from a distant timestamp</h1>
+          <p class="explain">The writer receives a timestamp 62 minutes ahead, then a request for the first microsecond. The second lookup checks whether the rejection disturbed the initial state.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first call raises TELEMETRYCHUNKINDEXOUTOFRANGE. The next returns chunk 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — 62 min → Retry 1 µs → Chunk 1. The first call raises TELEMETRYCHUNKINDEXOUTOFRANGE. The next returns chunk 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">62 min</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Retry 1 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Chunk 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_TELEMETRYCHUNKINDEXOUTOFRANGE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.writer-&gt;getOrCreateChunkByTimestamp(1)-&gt;getChunkID() == 1);</code>
+        <template>registerTest(&quot;FutureGuard&quot;, &quot;Reject a timestamp more than an hour ahead of the clock&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	expectError(LIBMC_ERROR_TELEMETRYCHUNKINDEXOUTOFRANGE, [&amp;]() { f.writer-&gt;getOrCreateChunkByTimestamp(62 * minute); });
+	assertTrue(f.writer-&gt;getOrCreateChunkByTimestamp(1)-&gt;getChunkID() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NullSession" data-line="959" data-description="Refuse to construct a writer without a storage session" aria-labelledby="heading-NullSession">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>NullSession</div>
+          <h1 id="heading-NullSession">Require a storage session</h1>
+          <p class="explain">The test creates an enabled telemetry writer with a valid clock and a null session. It checks the constructor before any data is written.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The constructor raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Clock ready → No session → Rejected. The constructor raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Clock ready</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No session</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDPARAM</span>, [&amp;]() { AMC::CTelemetryWriter(nullptr, f.clock, true); });</code>
+        <template>registerTest(&quot;NullSession&quot;, &quot;Refuse to construct a writer without a storage session&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CTelemetryWriter(nullptr, f.clock, true); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NullClock" data-line="963" data-description="Refuse to construct a writer without a time source" aria-labelledby="heading-NullClock">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryStorage</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>NullClock</div>
+          <h1 id="heading-NullClock">Require a recording clock</h1>
+          <p class="explain">The fixture supplies an active telemetry session but omits the clock. The writer needs a time source to assign entries to chunks.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The constructor raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry storage — Session ready → No clock → Rejected. The constructor raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -10a14 5 0 1 1 28 0a14 5 0 1 1 -28 0v20a14 5 0 0 0 28 0v-20 M-14 0a14 5 0 0 0 28 0" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Session ready</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No clock</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDPARAM</span>, [&amp;]() { AMC::CTelemetryWriter(f.session, nullptr, true); });</code>
+        <template>registerTest(&quot;NullClock&quot;, &quot;Refuse to construct a writer without a time source&quot;, mandatory, [this]() {
+	CTelemetryFixture f;
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CTelemetryWriter(f.session, nullptr, true); });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TelemetryStorage · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_telemetrysdk.cpp" data-file="Implementation/UnitTest/amc_unittests_telemetrysdk.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3cb9a5320cec47e59233cffe912ef8e8e91498d5">Source dba1acab87bd · Git blob 3cb9a5320cec</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>template&lt;class F&gt; void expectDataError(LibMCDataResult expected, F action)
+{
+	try {
+		action();
+	}
+	catch (const LibMCData::ELibMCDataException&amp; error) {
+		if (error.getErrorCode() == expected)
+			return;
+		throw;
+	}
+	throw std::runtime_error(&quot;Expected data model error &quot; + std::to_string(expected));
+}
+
+using Entry = LibMCData::sTelemetryChunkEntry;
+using EntryType = LibMCData::eTelemetryChunkEntryType;
+using Channel = LibMCEnv::Impl::CTelemetryChannel;
+using ChannelType = LibMCEnv::eTelemetryChannelType;
+using Handler = LibMCEnv::Impl::CTelemetryHandler;
+using Interval = LibMCEnv::Impl::ITelemetryInterval;
+using Iterator = LibMCEnv::Impl::ITelemetryIntervalIterator;
+constexpr auto start = EntryType::IntervalStartMarker;
+constexpr auto finish = EntryType::IntervalEndMarker;
+constexpr auto instant = EntryType::InstantMarker;
+constexpr uint64_t minute = 60000000;
+constexpr uint64_t context = 0xfedcba9876543210ULL;
+
+struct CTelemetryFixture {
+	CTemporaryDatabase database;
+	LibMCData::PDataModel model = database.open();
+	LibMCData::PTelemetrySession session = model-&gt;CreateTelemetrySession();
+	std::string id = session-&gt;GetSessionUUID();
+	std::shared_ptr&lt;CManualClock&gt; clock = std::make_shared&lt;CManualClock&gt;();
+
+	void channel(uint32_t index, const std::string&amp; name, const std::string&amp; description)
+	{
+		session-&gt;CreateChannelInDB(Utils::createUUID(), LibMCData::eTelemetryChannelType::CustomMarker,
+			index, name, description);
+	}
+
+	void write(uint64_t index, uint64_t from, uint64_t to, const std::vector&lt;Entry&gt;&amp; entries)
+	{
+		session-&gt;WriteTelemetryChunk(index, from, to, entries);
+	}
+
+	LibMCData::PTelemetryReader reader()
+	{
+		return model-&gt;CreateTelemetryReader(id);
+	}
+
+	auto history()
+	{
+		auto journal = std::make_shared&lt;AMC::CStateJournalReader&gt;(model-&gt;CreateJournalReader(id), 4096, nullptr);
+		LibMCEnv::Impl::CJournalHandler_Historic historic(journal, model, id, clock);
+		return own(historic.LoadTelemetryHandler());
+	}
+
+	auto sample()
+	{
+		// Neither the channel IDs nor the chunk IDs have to be contiguous.
+		channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+		channel(7, &quot;drive.cycle&quot;, &quot;Drive time&quot;);
+		channel(9, &quot;main.idle&quot;, &quot;Idle&quot;);
+		write(0, 0, 99, {
+			{instant, 1, 10, 0, 12}, {start, 1, 1, 10, context}, {start, 7, 2, 20, 42},
+			{finish, 1, 1, 30, 0}, {instant, 1, 11, 30, context}, {start, 1, 3, 50, 33},
+			{instant, 7, 12, 60, 44}, {finish, 7, 2, 80, 0}
+		});
+		write(2, 100, 200, {
+			{finish, 1, 3, 110, 0}, {start, 1, 4, 120, 45}, {finish, 1, 4, 141, 0},
+			{start, 7, 5, 151, 0}, {instant, 1, 13, 200, 55}
+		});
+		return history();
+	}
+
+	void reopen()
+	{
+		session.reset();
+		model.reset();
+		model = database.open();
+	}
+};
+
+struct CRecordingFixture : CTelemetryFixture {
+	AMC::PTelemetryWriter writer;
+	AMC::PTelemetryHandler handler;
+	AMC::PTelemetryChannel core;
+	std::unique_ptr&lt;Channel&gt; sdk;
+
+	explicit CRecordingFixture(bool enabled = true)
+	{
+		writer = std::make_shared&lt;AMC::CTelemetryWriter&gt;(session, clock, enabled);
+		handler = std::make_shared&lt;AMC::CTelemetryHandler&gt;(writer);
+		core = handler-&gt;registerChannel(&quot;main.cycle&quot;, &quot;Cycle time&quot;, LibMCData::eTelemetryChannelType::CustomMarker);
+		sdk = std::make_unique&lt;Channel&gt;(handler, &quot;main&quot;, &quot;cycle&quot;);
+	}
+
+	void close()
+	{
+		sdk.reset();
+		core.reset();
+		handler.reset();
+		writer.reset();
+	}
+
+	void record(uint64_t duration)
+	{
+		auto scope = own(sdk-&gt;StartMarkerScope(context));
+		clock-&gt;advanceMicroseconds(duration);
+	}
+};
+
+auto nextInterval(Iterator&amp; iterator)
+{
+	if (!iterator.MoveNext())
+		throw std::runtime_error(&quot;Expected another completed telemetry interval&quot;);
+	return own(iterator.GetCurrentInterval());
+}
+
+std::vector&lt;uint64_t&gt; markerIDs(Iterator&amp; iterator)
+{
+	std::vector&lt;uint64_t&gt; ids;
+	while (iterator.MoveNext())
+		ids.push_back(own(iterator.GetCurrentInterval())-&gt;GetMarkerID());
+	return ids;
+}
+
+std::vector&lt;Entry&gt; instants(LibMCData::PTelemetryReader reader, uint64_t from, uint64_t to, uint32_t channel)
+{
+	std::vector&lt;Entry&gt; entries;
+	reader-&gt;QueryInstantMarkers(from, to, channel, entries);
+	return entries;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

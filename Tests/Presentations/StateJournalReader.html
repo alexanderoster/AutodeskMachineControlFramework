@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="StateJournalReader">
+<meta name="amcf-group-title" content="Reading state journals">
+<meta name="amcf-group-summary" content="Recover recorded state across gaps, cache limits, database restarts and incomplete writes.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_journalreader.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="be441bee5ff42b4099f1d65e01ad7c70f482ae2f">
+<meta name="amcf-source-state" content="committed">
+<title>StateJournalReader · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">StateJournalReader</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="OverlappingChunks" data-line="76" data-description="Reject two inclusive intervals sharing an endpoint" aria-labelledby="heading-OverlappingChunks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>01 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>OverlappingChunks</div>
+          <h1 id="heading-OverlappingChunks">A shared endpoint counts twice</h1>
+          <p class="explain">The first chunk covers 100–179 µs and the next starts at 179 µs. Both ranges include their endpoints, so a sample at the boundary would have two owners.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Reader construction raises OVERLAPPINGJOURNALCHUNKTIMESTAMP.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — 100–179 µs → 179–258 µs → Overlap at 179. Reader construction raises OVERLAPPINGJOURNALCHUNKTIMESTAMP.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">75</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">150</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">225</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">300</text>
+            <g class="step" style="--i:0"><text x="59" y="98.5" text-anchor="middle" fill="#89ccff" font-size="17">Chunk 0</text><path d="M250.33 92.5L352.51 92.5" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M250.33 83.5L250.33 101.5" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="230.33" y="97.5" text-anchor="middle" fill="#89ccff" font-size="14">100</text><path d="M352.51 83.5L352.51 101.5" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="372.51" y="97.5" text-anchor="middle" fill="#89ccff" font-size="14">179</text></g>
+            <g class="step" style="--i:1"><text x="59" y="173.5" text-anchor="middle" fill="#61ead1" font-size="17">Chunk 1</text><path d="M352.51 167.5L454.68 167.5" stroke="#61ead1" stroke-width="7" stroke-linecap="round"/><path d="M352.51 158.5L352.51 176.5" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="332.51" y="172.5" text-anchor="middle" fill="#61ead1" font-size="14">179</text><path d="M454.68 158.5L454.68 176.5" stroke="#61ead1" stroke-width="2" stroke-linecap="round"/><text x="474.68" y="172.5" text-anchor="middle" fill="#61ead1" font-size="14">258</text></g>
+            <g class="step" style="--i:2"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">Overlap at 179</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_OVERLAPPINGJOURNALCHUNKTIMESTAMP</span>, [&amp;]() { Reader reader(source, 4096, nullptr); });</code>
+        <template>registerTest(&quot;OverlappingChunks&quot;, &quot;Reject two inclusive intervals sharing an endpoint&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto model = db.open();
+	auto session = model-&gt;CreateJournalSession();
+	writeChunk(session, 0, 100);
+	writeChunk(session, 1, 179);
+	auto source = model-&gt;CreateJournalReader(session-&gt;GetSessionUUID());
+	expectError(LIBMC_ERROR_OVERLAPPINGJOURNALCHUNKTIMESTAMP, [&amp;]() { Reader reader(source, 4096, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CacheQuota" data-line="85" data-description="Oversized chunks fail explicitly without invalidating the recording" aria-labelledby="heading-CacheQuota">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>02 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CacheQuota</div>
+          <h1 id="heading-CacheQuota">Retry with a larger cache</h1>
+          <p class="explain">A reader with a quota of one tries to load the first layer sample. A second reader uses the same recorded source with a quota of 4,096 to check that the data survived.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The small cache raises JOURNALCHUNKMEMORYEXCEEDSQUOTA. The second reader returns 10 at 100 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — Quota 1 → Quota 4,096 → Layer 10. The small cache raises JOURNALCHUNKMEMORYEXCEEDSQUOTA. The second reader returns 10 at 100 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -13h28v26h-28z M-7 -13v26 M-2 -5h11 M-2 2h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Quota 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Quota 4,096</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Layer 10</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_JOURNALCHUNKMEMORYEXCEEDSQUOTA</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader.computeIntegerSample(&quot;layer&quot;, 100) == 10);</code>
+        <template>registerTest(&quot;CacheQuota&quot;, &quot;Oversized chunks fail explicitly without invalidating the recording&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db);
+	auto model = db.open();
+	auto source = model-&gt;CreateJournalReader(id);
+	Reader limited(source, 1, nullptr);
+	expectError(LIBMC_ERROR_JOURNALCHUNKMEMORYEXCEEDSQUOTA, [&amp;]() { limited.computeIntegerSample(&quot;layer&quot;, 100); });
+	Reader reader(source, 4096, nullptr);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 100) == 10);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Reopen" data-line="95" data-description="Reopen SQLite history and recover variable names, types, units and aliases" aria-labelledby="heading-Reopen">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>03 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Reopen</div>
+          <h1 id="heading-Reopen">Recover units and aliases</h1>
+          <p class="explain">After reopening SQLite, the reader samples position through its alias axis on either side of 140 µs. The stored scale is 0.25. It also checks the schema, rounding and invalid lookups.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Three variables span 239 µs. Position jumps from −1.5 to 2.25, rounding to −2 and 2. Ready changes from 0 to 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — 139 µs · −1.5 → 140 µs · 2.25 → Ready 0 → 1. Three variables span 239 µs. Position jumps from −1.5 to 2.25, rounding to −2 and 2. Ready changes from 0 to 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -13h28v26h-28z M-7 -13v26 M-2 -5h11 M-2 2h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">139 µs · −1.5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">140 µs · 2.25</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Ready 0 → 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_JOURNALVARIABLENOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader.computeDoubleSample(&quot;axis&quot;, 139) == -1.5);</code>
+        <template>registerTest(&quot;Reopen&quot;, &quot;Reopen SQLite history and recover variable names, types, units and aliases&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db);
+	auto model = db.open();
+	Reader reader(model-&gt;CreateJournalReader(id), 4096, nullptr);
+	assertTrue(reader.getVariableCount() == 3 &amp;&amp; !reader.getStartTimeAsUTC().empty());
+	assertTrue(reader.getLifeTimeInMicroseconds() == 239);
+	Type type;
+	std::string name;
+	double units;
+	reader.getVariableInformation(1, name, type, units);
+	assertTrue(name == &quot;position&quot; &amp;&amp; type == Type::Double &amp;&amp; units == 0.25);
+	assertTrue(reader.computeDoubleSample(&quot;axis&quot;, 139) == -1.5);
+	assertTrue(reader.computeIntegerSample(&quot;position&quot;, 139) == -2);
+	assertTrue(reader.computeDoubleSample(&quot;position&quot;, 140) == 2.25);
+	assertTrue(reader.computeIntegerSample(&quot;axis&quot;, 140) == 2);
+	assertTrue(reader.computeIntegerSample(&quot;ready&quot;, 139) == 0 &amp;&amp; reader.computeDoubleSample(&quot;ready&quot;, 140) == 1);
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { reader.getVariableInformation(3, name, type, units); });
+	expectError(LIBMC_ERROR_JOURNALVARIABLENOTFOUND, [&amp;]() { reader.computeDoubleSample(&quot;missing&quot;, 140); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SparseChunks" data-line="115" data-description="Preserve chunk indices after a gap and reload evicted chunks" aria-labelledby="heading-SparseChunks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>04 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SparseChunks</div>
+          <h1 id="heading-SparseChunks">Read across a missing chunk</h1>
+          <p class="explain">A small cache reads chunks 0 and 2, samples the gap and then goes back to the first chunk. This checks how a missing index affects time lookup and reloading.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Layer runs from 10 to 20, reads zero in the gap, then runs from 12 to 22. Revisiting 139 µs returns 10.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — 10 → 20 → Gap · 0 → 12 → 22. Layer runs from 10 to 20, reads zero in the gap, then runs from 12 to 22. Revisiting 139 µs returns 10.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">90</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">180</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">270</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">360</text>
+            <g class="step" style="--i:0"><text x="59" y="80.66666666666666" text-anchor="middle" fill="#89ccff" font-size="17">Chunk 0</text><path d="M228.78 74.66666666666666L313.92 74.66666666666666" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M228.78 65.66666666666666L228.78 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="208.78" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">100</text><path d="M313.92 65.66666666666666L313.92 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="333.92" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">179</text></g>
+            <g class="step" style="--i:1"><text x="59" y="136.0" text-anchor="middle" fill="#ffc27e" font-size="17">Gap</text><path d="M315.0 130.0L400.14 130.0" stroke="#ffc27e" stroke-width="7" stroke-linecap="round"/><path d="M315.0 121.0L315.0 139.0" stroke="#ffc27e" stroke-width="2" stroke-linecap="round"/><text x="295.0" y="135.0" text-anchor="middle" fill="#ffc27e" font-size="14">180</text><path d="M400.14 121.0L400.14 139.0" stroke="#ffc27e" stroke-width="2" stroke-linecap="round"/><text x="420.14" y="135.0" text-anchor="middle" fill="#ffc27e" font-size="14">259</text></g>
+            <g class="step" style="--i:2"><text x="59" y="191.33333333333334" text-anchor="middle" fill="#c8baff" font-size="17">Chunk 2</text><path d="M401.22 185.33333333333334L486.37 185.33333333333334" stroke="#c8baff" stroke-width="7" stroke-linecap="round"/><path d="M401.22 176.33333333333334L401.22 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="381.22" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">260</text><path d="M486.37 176.33333333333334L486.37 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="506.37" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">339</text></g>
+            <g class="step" style="--i:3"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">12 → 22</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader.computeIntegerSample(&quot;layer&quot;, 180) == 0 &amp;&amp; reader.computeDoubleSample(&quot;layer&quot;, 259) == 0);</code>
+        <template>registerTest(&quot;SparseChunks&quot;, &quot;Preserve chunk indices after a gap and reload evicted chunks&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db);
+	auto model = db.open();
+	Reader reader(model-&gt;CreateJournalReader(id), 128, nullptr);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 100) == 10);
+	assertTrue(reader.computeDoubleSample(&quot;layer&quot;, 179) == 20);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 180) == 0 &amp;&amp; reader.computeDoubleSample(&quot;layer&quot;, 259) == 0);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 260) == 12 &amp;&amp; reader.computeIntegerSample(&quot;layer&quot;, 339) == 22);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 340) == 0);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 139) == 10);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BeforeFirstChunk" data-line="127" data-description="Sampling before the recording returns an empty value" aria-labelledby="heading-BeforeFirstChunk">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>05 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>BeforeFirstChunk</div>
+          <h1 id="heading-BeforeFirstChunk">Read before recording starts</h1>
+          <p class="explain">The first recorded timestamp is 100 µs. An integer read just before it and a floating-point read at time zero check for accidental use of the first future value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Layer at 99 µs and position at 0 µs both return zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — 0 µs → 99 µs → First at 100. Layer at 99 µs and position at 0 µs both return zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -13h28v26h-28z M-7 -13v26 M-2 -5h11 M-2 2h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">99 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">First at 100</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StateJournalReader · BeforeFirstChunk</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader.computeDoubleSample(&quot;position&quot;, 0) == 0);</code>
+        <template>registerTest(&quot;BeforeFirstChunk&quot;, &quot;Sampling before the recording returns an empty value&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db);
+	auto model = db.open();
+	Reader reader(model-&gt;CreateJournalReader(id), 4096, nullptr);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 99) == 0);
+	assertTrue(reader.computeDoubleSample(&quot;position&quot;, 0) == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Envelope" data-line="135" data-description="Time buckets include both sides of a step and the missing interval" aria-labelledby="heading-Envelope">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>06 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Envelope</div>
+          <h1 id="heading-Envelope">Summarize a step and a gap</h1>
+          <p class="explain">The reader splits 100–340 µs into three buckets. The first contains a step from 10 to 20 and the middle is empty. The test also rejects a zero span and zero buckets.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The averages are 15, 0 and 17. The first bucket ends at 20. Both invalid requests raise INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — Mean 15 → Mean 0 → Mean 17. The averages are 15, 0 and 17. The first bucket ends at 20. Both invalid requests raise INVALIDPARAM.">
+            <text x="280" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">Elapsed time in microseconds</text>
+            <path d="M121.0 48L121.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="121.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">0</text>
+            <path d="M218.0 48L218.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="218.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">90</text>
+            <path d="M315.0 48L315.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="315.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">180</text>
+            <path d="M412.0 48L412.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="412.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">270</text>
+            <path d="M509.0 48L509.0 208" stroke="#345368" stroke-width="1" stroke-linecap="round"/><text x="509.0" y="229" text-anchor="middle" fill="#c6dfeb" font-size="15">360</text>
+            <g class="step" style="--i:0"><text x="59" y="80.66666666666666" text-anchor="middle" fill="#89ccff" font-size="17">Mean 15</text><path d="M228.78 74.66666666666666L315.0 74.66666666666666" stroke="#89ccff" stroke-width="7" stroke-linecap="round"/><path d="M228.78 65.66666666666666L228.78 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="208.78" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">100</text><path d="M315.0 65.66666666666666L315.0 83.66666666666666" stroke="#89ccff" stroke-width="2" stroke-linecap="round"/><text x="335.0" y="79.66666666666666" text-anchor="middle" fill="#89ccff" font-size="14">180</text></g>
+            <g class="step" style="--i:1"><text x="59" y="136.0" text-anchor="middle" fill="#ffc27e" font-size="17">Mean 0</text><path d="M315.0 130.0L401.22 130.0" stroke="#ffc27e" stroke-width="7" stroke-linecap="round"/><path d="M315.0 121.0L315.0 139.0" stroke="#ffc27e" stroke-width="2" stroke-linecap="round"/><text x="295.0" y="135.0" text-anchor="middle" fill="#ffc27e" font-size="14">180</text><path d="M401.22 121.0L401.22 139.0" stroke="#ffc27e" stroke-width="2" stroke-linecap="round"/><text x="421.22" y="135.0" text-anchor="middle" fill="#ffc27e" font-size="14">260</text></g>
+            <g class="step" style="--i:2"><text x="59" y="191.33333333333334" text-anchor="middle" fill="#c8baff" font-size="17">Mean 17</text><path d="M401.22 185.33333333333334L487.44 185.33333333333334" stroke="#c8baff" stroke-width="7" stroke-linecap="round"/><path d="M401.22 176.33333333333334L401.22 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="381.22" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">260</text><path d="M487.44 176.33333333333334L487.44 194.33333333333334" stroke="#c8baff" stroke-width="2" stroke-linecap="round"/><text x="507.44" y="190.33333333333334" text-anchor="middle" fill="#c8baff" font-size="14">340</text></g>
+            <g class="step" style="--i:3"><text x="280" y="275" text-anchor="middle" fill="#61ead1" font-size="20">Mean 17</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(samples[1].m_dAverageValue == 0 &amp;&amp; samples[2].m_dAverageValue == 17);</code>
+        <template>registerTest(&quot;Envelope&quot;, &quot;Time buckets include both sides of a step and the missing interval&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db);
+	auto model = db.open();
+	Reader reader(model-&gt;CreateJournalReader(id), 4096, nullptr);
+	std::vector&lt;AMC::sJournalEnvelopeSample&gt; samples;
+	reader.sampleVariableEnvelope(&quot;layer&quot;, 100, 340, 3, samples);
+	assertTrue(samples.size() == 3 &amp;&amp; samples[0].m_nTimeStampInMicroSeconds == 100);
+	assertTrue(samples[0].m_dMinValue == 10 &amp;&amp; samples[0].m_dMaxValue == 20);
+	assertTrue(samples[0].m_dAverageValue == 15 &amp;&amp; samples[0].m_dLastValue == 20);
+	assertTrue(samples[1].m_dAverageValue == 0 &amp;&amp; samples[2].m_dAverageValue == 17);
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { reader.sampleVariableEnvelope(&quot;layer&quot;, 1, 1, 1, samples); });
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { reader.sampleVariableEnvelope(&quot;layer&quot;, 1, 2, 0, samples); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptySession" data-line="149" data-description="A session interrupted before its first commit retains its schema" aria-labelledby="heading-EmptySession">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>07 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>EmptySession</div>
+          <h1 id="heading-EmptySession">Recover a schema without samples</h1>
+          <p class="explain">The fixture saves three variable definitions and closes before writing a chunk. A new reader checks the alias and layer, then the test tries construction with a null source.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Three variables remain with zero lifetime. Both samples return zero. The null source raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — 3 variables → 0 chunks → 0 µs. Three variables remain with zero lifetime. Both samples return zero. The null source raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -13h28v26h-28z M-7 -13v26 M-2 -5h11 M-2 2h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 variables</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0 chunks</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDPARAM</span>, []() { Reader invalid(nullptr, 4096, nullptr); });</code>
+        <template>registerTest(&quot;EmptySession&quot;, &quot;A session interrupted before its first commit retains its schema&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db, true);
+	auto model = db.open();
+	Reader reader(model-&gt;CreateJournalReader(id), 4096, nullptr);
+	assertTrue(reader.getVariableCount() == 3 &amp;&amp; reader.getLifeTimeInMicroseconds() == 0);
+	assertTrue(reader.computeDoubleSample(&quot;axis&quot;, 0) == 0 &amp;&amp; reader.computeIntegerSample(&quot;layer&quot;, 100) == 0);
+	expectError(LIBMC_ERROR_INVALIDPARAM, []() { Reader invalid(nullptr, 4096, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InterruptedWrite" data-line="158" data-description="Ignore a partial chunk written before its SQLite index commit" aria-labelledby="heading-InterruptedWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StateJournalReader</b><span>08 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>InterruptedWrite</div>
+          <h1 id="heading-InterruptedWrite">Ignore an uncommitted tail</h1>
+          <p class="explain">The test appends seven bytes to the journal data file without inserting a SQLite index row. Reopening simulates a writer stopping between those two operations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Lifetime stays 239 µs. Layer is 10 at 100 µs and 22 at 339 µs, then zero at 340 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading state journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading state journals — 2 chunks → +7 bytes → 239 µs. Lifetime stays 239 µs. Layer is 10 at 100 µs and 22 at 339 µs, then zero at 340 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -13h28v26h-28z M-7 -13v26 M-2 -5h11 M-2 2h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 chunks</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+7 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">239 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StateJournalReader · InterruptedWrite</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader.computeIntegerSample(&quot;layer&quot;, 340) == 0);</code>
+        <template>registerTest(&quot;InterruptedWrite&quot;, &quot;Ignore a partial chunk written before its SQLite index commit&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	auto id = record(db);
+	// The writer flushes chunk bytes before inserting the index row.
+	size_t files = 0;
+	for (const auto&amp; file : std::filesystem::recursive_directory_iterator(db.path())) {
+		if (file.path().extension() == &quot;.data&quot; &amp;&amp; file.file_size() &gt; 0) {
+			std::ofstream out(file.path(), std::ios::binary | std::ios::app);
+			out.write(&quot;partial&quot;, 7);
+			out.close();
+			assertTrue(out.good());
+			++files;
+		}
+	}
+	assertTrue(files == 1, &quot;Expected one populated journal chunk file&quot;);
+	auto model = db.open();
+	Reader reader(model-&gt;CreateJournalReader(id), 4096, nullptr);
+	assertTrue(reader.getLifeTimeInMicroseconds() == 239);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 100) == 10 &amp;&amp; reader.computeIntegerSample(&quot;layer&quot;, 339) == 22);
+	assertTrue(reader.computeIntegerSample(&quot;layer&quot;, 340) == 0);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 8</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">StateJournalReader · 8 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_journalreader.cpp" data-file="Implementation/UnitTest/amc_unittests_journalreader.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · be441bee5ff42b4099f1d65e01ad7c70f482ae2f">Source dba1acab87bd · Git blob be441bee5ff4</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Type = LibMCData::eParameterDataType;
+using Reader = AMC::CStateJournalReader;
+
+static void writeChunk(LibMCData::PJournalSession session, uint32_t index, uint64_t start)
+{
+	AMC::CStateJournalStreamChunk_Dynamic chunk(index, start, start + 79, 3, nullptr);
+	chunk.writeEntry(0, start, 10 + index);
+	chunk.writeEntry(1, start, -6);
+	chunk.writeEntry(2, start, 0);
+	chunk.writeEntry(0, start + 40, 20 + index);
+	chunk.writeEntry(1, start + 40, 9);
+	chunk.writeEntry(2, start + 40, 1);
+	AMC::CStateJournalStreamChunk_InMemory(&amp;chunk, nullptr).writeToJournal(session);
+}
+
+// Release the writer and its database before opening a fresh model.
+static std::string record(CTemporaryDatabase&amp; db, bool empty = false)
+{
+	auto model = db.open();
+	auto session = model-&gt;CreateJournalSession();
+	session-&gt;CreateVariableInJournalDB(&quot;layer&quot;, 11, 0, Type::Integer, 1);
+	session-&gt;CreateVariableInJournalDB(&quot;position&quot;, 12, 1, Type::Double, 0.25);
+	session-&gt;CreateVariableInJournalDB(&quot;ready&quot;, 13, 2, Type::Bool, 1);
+	session-&gt;CreateVariableAliasInJournalDB(&quot;axis&quot;, &quot;position&quot;);
+	if (!empty) {
+		writeChunk(session, 0, 100);
+		writeChunk(session, 2, 260);
+	}
+	return session-&gt;GetSessionUUID();
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

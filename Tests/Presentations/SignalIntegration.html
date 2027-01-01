@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="SignalIntegration">
+<meta name="amcf-group-title" content="Signals between machines">
+<meta name="amcf-group-summary" content="Follow scripted callbacks as the controller and motor exchange, store and cancel work.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
+<meta name="amcf-source-state" content="committed">
+<title>SignalIntegration · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalIntegration</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="RoundTrip" data-line="1109" data-description="Exchange a command and result across two scripted machine instances" aria-labelledby="heading-RoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>01 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>RoundTrip</div>
+          <h1 id="heading-RoundTrip">From 42 steps to 43</h1>
+          <p class="explain">The controller callback sends the default 42 steps. In the next scripted callback the motor claims the request, adds one and finishes it. Both run in order on one thread.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An immediate poll succeeds and the controller reads 43 steps.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Controller 42 → Motor +1 → Reply 43. An immediate poll succeeds and the controller reads 43 steps.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Controller 42</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Motor +1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Reply 43</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · RoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;WaitForHandling(0) &amp;&amp; trigger-&gt;GetIntegerResult(&quot;steps&quot;) == 43);</code>
+        <template>registerTest(&quot;RoundTrip&quot;, &quot;Exchange a command and result across two scripted machine instances&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto trigger = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		auto request = own(env.ClaimSignalFromQueue(&quot;move&quot;));
+		request-&gt;SetIntegerResult(&quot;steps&quot;, request-&gt;GetInteger(&quot;steps&quot;) + 1);
+		request-&gt;SignalHandled();
+	});
+	assertTrue(trigger-&gt;WaitForHandling(0) &amp;&amp; trigger-&gt;GetIntegerResult(&quot;steps&quot;) == 43);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ForeignID" data-line="1119" data-description="A sender cannot retrieve a signal queued on another machine" aria-labelledby="heading-ForeignID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>02 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ForeignID</div>
+          <h1 id="heading-ForeignID">A sender cannot claim foreign work</h1>
+          <p class="explain">The controller sends a move to the motor. In its next callback the controller looks up that UUID in its own unhandled signals using optional lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup yields no handler and the move stays InQueue.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Controller → Motor ID → Still queued. The lookup yields no handler and the move stays InQueue.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Controller</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Motor ID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Still queued</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · ForeignID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetSignalPhase() == SDKPhase::InQueue);</code>
+        <template>registerTest(&quot;ForeignID&quot;, &quot;A sender cannot retrieve a signal queued on another machine&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto trigger = f.dispatch();
+	f.step(f.sender, [&amp;](auto&amp; env) {
+		std::unique_ptr&lt;LibMCEnv::Impl::ISignalHandler&gt; request(env.GetUnhandledSignalByUUID(trigger-&gt;GetSignalUUID(), false));
+		assertTrue(!request);
+	});
+	assertTrue(trigger-&gt;GetSignalPhase() == SDKPhase::InQueue);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="AbsentID" data-line="1128" data-description="Optional lookup of an unknown UUID returns no signal" aria-labelledby="heading-AbsentID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>03 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>AbsentID</div>
+          <h1 id="heading-AbsentID">Optional lookup can miss</h1>
+          <p class="explain">The scripted motor callback looks up a newly generated UUID with the required flag disabled. This models checking for work that may never have arrived.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The callback receives a null handler and completes its step.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Motor → New UUID → No handler. The callback receives a null handler and completes its step.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Motor</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">New UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No handler</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · AbsentID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!request);</code>
+        <template>registerTest(&quot;AbsentID&quot;, &quot;Optional lookup of an unknown UUID returns no signal&quot;, mandatory, [this]() {
+	CMachinePair f;
+	f.step(f.station, [&amp;](auto&amp; env) {
+		std::unique_ptr&lt;LibMCEnv::Impl::ISignalHandler&gt; request(env.GetUnhandledSignalByUUID(Utils::createUUID(), false));
+		assertTrue(!request);
+	});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TwoWay" data-line="1135" data-description="The station can send a separate acknowledgement back to its controller" aria-labelledby="heading-TwoWay">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>04 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>TwoWay</div>
+          <h1 id="heading-TwoWay">Return a separate acknowledgement</h1>
+          <p class="explain">The motor handles the controller’s move, then sends a new ack back to the controller. A later controller callback checks the original trigger and consumes the acknowledgement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The move reports completion and the controller can claim and handle ack.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Move to motor → Motor replies → Ack claimed. The move reports completion and the controller can claim and handle ack.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Move to motor</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Motor replies</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Ack claimed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · TwoWay</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled());</code>
+        <template>registerTest(&quot;TwoWay&quot;, &quot;The station can send a separate acknowledgement back to its controller&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto t = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		own(env.ClaimSignalFromQueue(&quot;move&quot;))-&gt;SignalHandled();
+		own(env.PrepareSignal(&quot;controller&quot;, &quot;ack&quot;))-&gt;Trigger();
+	});
+	f.step(f.sender, [&amp;](auto&amp; env) {
+		assertTrue(t-&gt;HasBeenHandled());
+		own(env.ClaimSignalFromQueue(&quot;ack&quot;))-&gt;SignalHandled();
+	});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Failure" data-line="1147" data-description="Report a rejected movement and its partial progress to the sender" aria-labelledby="heading-Failure">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>05 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Failure</div>
+          <h1 id="heading-Failure">Report partial progress on a stall</h1>
+          <p class="explain">The motor claims a move and records five steps before reporting “stalled”. The controller inspects the terminal phase and the partial result together.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request is complete with phase Failed and five steps returned.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Move → Stall at 5 → Failed · 5. The request is complete with phase Failed and five steps returned.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Stall at 5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Failed · 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · Failure</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetSignalPhase() == SDKPhase::Failed &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 5);</code>
+        <template>registerTest(&quot;Failure&quot;, &quot;Report a rejected movement and its partial progress to the sender&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto t = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		auto request = own(env.ClaimSignalFromQueue(&quot;move&quot;));
+		request-&gt;SetIntegerResult(&quot;steps&quot;, 5);
+		request-&gt;SignalFailed(&quot;stalled&quot;);
+	});
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetSignalPhase() == SDKPhase::Failed &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 5);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StoredWork" data-line="1157" data-description="Resume a stored command on a later state callback after its reaction deadline" aria-labelledby="heading-StoredWork">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>06 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>StoredWork</div>
+          <h1 id="heading-StoredWork">Resume a claim in a later step</h1>
+          <p class="explain">The motor stores a claimed handler as pending. After 150 ms and a timeout scan, another callback retrieves it, finishes the work and clears the stored value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved UUID matches the original request and the trigger ends in Handled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Claim · store → 150 ms → Resume. The retrieved UUID matches the original request and the trigger ends in Handled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Claim · store</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">150 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Resume</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · StoredWork</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;GetSignalPhase() == SDKPhase::Handled);</code>
+        <template>registerTest(&quot;StoredWork&quot;, &quot;Resume a stored command on a later state callback after its reaction deadline&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto t = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		auto request = own(env.ClaimSignalFromQueue(&quot;move&quot;));
+		env.StoreSignal(&quot;pending&quot;, request.get());
+	});
+	f.advance(150000);
+	f.expire();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		auto request = own(env.RetrieveSignal(&quot;pending&quot;));
+		assertTrue(request-&gt;GetSignalUUID() == t-&gt;GetSignalUUID());
+		request-&gt;SignalHandled();
+		env.ClearStoredValue(&quot;pending&quot;);
+	});
+	assertTrue(t-&gt;GetSignalPhase() == SDKPhase::Handled);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Replacement" data-line="1174" data-description="Storing a second request replaces the saved UUID without completing the first" aria-labelledby="heading-Replacement">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>07 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Replacement</div>
+          <h1 id="heading-Replacement">Replace one stored reference</h1>
+          <p class="explain">Two moves are claimed in sequence. Both handlers are stored under pending. The motor retrieves that key once and completes the returned request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A stays InProcess and B becomes Handled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Store A → Replace with B → Finish B. A stays InProcess and B becomes Handled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Store A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Replace with B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Finish B</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · Replacement</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a-&gt;GetSignalPhase() == SDKPhase::InProcess &amp;&amp; b-&gt;GetSignalPhase() == SDKPhase::Handled);</code>
+        <template>registerTest(&quot;Replacement&quot;, &quot;Storing a second request replaces the saved UUID without completing the first&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto a = f.dispatch();
+	auto b = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		for (int i = 0; i &lt; 2; ++i) {
+			auto request = own(env.ClaimSignalFromQueue(&quot;move&quot;));
+			env.StoreSignal(&quot;pending&quot;, request.get());
+		}
+		own(env.RetrieveSignal(&quot;pending&quot;))-&gt;SignalHandled();
+	});
+	assertTrue(a-&gt;GetSignalPhase() == SDKPhase::InProcess &amp;&amp; b-&gt;GetSignalPhase() == SDKPhase::Handled);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SelectiveReply" data-line="1187" data-description="Reply by UUID to a later command without changing the queue head" aria-labelledby="heading-SelectiveReply">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>08 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>SelectiveReply</div>
+          <h1 id="heading-SelectiveReply">Reply to the second move first</h1>
+          <p class="explain">The controller sends one step and then two. The motor handles the second UUID directly and inspects the first waiting move by signal name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The pending request contains one step. A stays InQueue and B reports completion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — 1 · 2 → Reply to 2 → 1 waits. The pending request contains one step. A stays InQueue and B reports completion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 · 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reply to 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 waits</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · SelectiveReply</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a-&gt;GetSignalPhase() == SDKPhase::InQueue &amp;&amp; b-&gt;HasBeenHandled());</code>
+        <template>registerTest(&quot;SelectiveReply&quot;, &quot;Reply by UUID to a later command without changing the queue head&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto a = f.dispatch(1);
+	auto b = f.dispatch(2);
+	f.step(f.station, [&amp;](auto&amp; env) {
+		own(env.GetUnhandledSignalByUUID(b-&gt;GetSignalUUID(), true))-&gt;SignalHandled();
+		assertTrue(own(env.GetUnhandledSignal(&quot;move&quot;))-&gt;GetInteger(&quot;steps&quot;) == 1);
+	});
+	assertTrue(a-&gt;GetSignalPhase() == SDKPhase::InQueue &amp;&amp; b-&gt;HasBeenHandled());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExpiredLookup" data-line="1197" data-description="UUID lookups enforce reaction timeouts before the background scan" aria-labelledby="heading-ExpiredLookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>09 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ExpiredLookup</div>
+          <h1 id="heading-ExpiredLookup">Skip expired work by ID</h1>
+          <p class="explain">After dispatch, the clock advances 100 ms before the motor’s next scripted step. The callback requests the expired UUID using optional lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The receiver gets no handler and the sender sees TimedOut.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Move → Deadline → No handler. The receiver gets no handler and the sender sees TimedOut.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Deadline</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No handler</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · ExpiredLookup</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;GetSignalPhase() == SDKPhase::TimedOut);</code>
+        <template>registerTest(&quot;ExpiredLookup&quot;, &quot;UUID lookups enforce reaction timeouts before the background scan&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto t = f.dispatch();
+	f.advance(100000);
+	f.step(f.station, [&amp;](auto&amp; env) {
+		std::unique_ptr&lt;LibMCEnv::Impl::ISignalHandler&gt; request(env.GetUnhandledSignalByUUID(t-&gt;GetSignalUUID(), false));
+		assertTrue(!request);
+	});
+	assertTrue(t-&gt;GetSignalPhase() == SDKPhase::TimedOut);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WaitAndClaim" data-line="1207" data-description="Waiting peeks and explicit processing removes the signal from the queue" aria-labelledby="heading-WaitAndClaim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>10 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>WaitAndClaim</div>
+          <h1 id="heading-WaitAndClaim">Waiting and claiming are separate</h1>
+          <p class="explain">The motor waits with a zero timeout and checks the queue. It then marks the returned handler in process, checks again and completes the work.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The wait succeeds with work still queued. Starting it empties the queue and the sender sees completion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Wait → Start → Queue empty. The wait succeeds with work still queued. Starting it empties the queue and the sender sees completion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Wait</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Start</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Queue empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · WaitAndClaim</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled());</code>
+        <template>registerTest(&quot;WaitAndClaim&quot;, &quot;Waiting peeks and explicit processing removes the signal from the queue&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto t = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		LibMCEnv::Impl::ISignalHandler* raw = nullptr;
+		assertTrue(env.WaitForSignal(&quot;move&quot;, 0, raw));
+		auto request = own(raw);
+		assertTrue(env.QueueHasSignal(&quot;move&quot;));
+		request-&gt;SignalInProcess();
+		assertTrue(env.SignalQueueIsEmpty(&quot;move&quot;));
+		request-&gt;SignalHandled();
+	});
+	assertTrue(t-&gt;HasBeenHandled());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CancelPending" data-line="1221" data-description="Clear pending commands without disrupting an active movement" aria-labelledby="heading-CancelPending">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>11 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>CancelPending</div>
+          <h1 id="heading-CancelPending">Clear only unclaimed moves</h1>
+          <p class="explain">Two commands arrive. The motor claims A, clears all unhandled signals and then completes A. The triggers reveal which work the clear affected.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A reports Handled and B reports Cleared.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — A · B → Claim A → Clear B. A reports Handled and B reports Cleared.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">A · B</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Claim A</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Clear B</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · CancelPending</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a-&gt;GetSignalPhase() == SDKPhase::Handled &amp;&amp; b-&gt;GetSignalPhase() == SDKPhase::Cleared);</code>
+        <template>registerTest(&quot;CancelPending&quot;, &quot;Clear pending commands without disrupting an active movement&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto a = f.dispatch();
+	auto b = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		auto active = own(env.ClaimSignalFromQueue(&quot;move&quot;));
+		env.ClearAllUnhandledSignals();
+		active-&gt;SignalHandled();
+	});
+	assertTrue(a-&gt;GetSignalPhase() == SDKPhase::Handled &amp;&amp; b-&gt;GetSignalPhase() == SDKPhase::Cleared);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RecoverTimeout" data-line="1232" data-description="Process the next movement after skipping a stale command" aria-labelledby="heading-RecoverTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>12 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>RecoverTimeout</div>
+          <h1 id="heading-RecoverTimeout">Skip a stale queue head</h1>
+          <p class="explain">After sending one step, the fixture advances 100,001 µs and sends two steps. The motor claims the next available move and handles it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The motor receives two steps. The first trigger is TimedOut and the second is Handled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — 1 expires → 2 arrives → 2 handled. The motor receives two steps. The first trigger is TimedOut and the second is Handled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 expires</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 arrives</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 handled</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalIntegration · RecoverTimeout</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a-&gt;GetSignalPhase() == SDKPhase::TimedOut &amp;&amp; b-&gt;GetSignalPhase() == SDKPhase::Handled);</code>
+        <template>registerTest(&quot;RecoverTimeout&quot;, &quot;Process the next movement after skipping a stale command&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto a = f.dispatch(1);
+	f.advance(100001);
+	auto b = f.dispatch(2);
+	f.step(f.station, [&amp;](auto&amp; env) {
+		auto request = own(env.ClaimSignalFromQueue(&quot;move&quot;));
+		assertTrue(request-&gt;GetInteger(&quot;steps&quot;) == 2);
+		request-&gt;SignalHandled();
+	});
+	assertTrue(a-&gt;GetSignalPhase() == SDKPhase::TimedOut &amp;&amp; b-&gt;GetSignalPhase() == SDKPhase::Handled);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ArchiveLookup" data-line="1244" data-description="An archived command cannot be retrieved by the station" aria-labelledby="heading-ArchiveLookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalIntegration</b><span>13 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ArchiveLookup</div>
+          <h1 id="heading-ArchiveLookup">Require a live signal UUID</h1>
+          <p class="explain">The motor handles a move. After a 50 ms delay the fixture archives it and a later callback requests the old UUID with required lookup enabled.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises SIGNALUUIDNOTACTIVE for the retired request.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signals between machines</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signals between machines — Handled → Archive → Inactive ID. The SDK raises SIGNALUUIDNOTACTIVE for the retired request.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Handled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-15 -6h28l-6 -6 M14 6h-28l6 6" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Archive</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Inactive ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE</span>, [&amp;]() { own(env.GetUnhandledSignalByUUID(t-&gt;GetSignalUUID(), true)); });</code>
+        <template>registerTest(&quot;ArchiveLookup&quot;, &quot;An archived command cannot be retrieved by the station&quot;, mandatory, [this]() {
+	CMachinePair f;
+	auto t = f.dispatch();
+	f.step(f.station, [&amp;](auto&amp; env) { own(env.ClaimSignalFromQueue(&quot;move&quot;))-&gt;SignalHandled(); });
+	f.advance(50000);
+	f.archive();
+	f.step(f.station, [&amp;](auto&amp; env) {
+		expectSDKError(LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE, [&amp;]() { own(env.GetUnhandledSignalByUUID(t-&gt;GetSignalUUID(), true)); });
+	});
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 13</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">SignalIntegration · 13 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_signallifecycle.cpp" data-file="Implementation/UnitTest/amc_unittests_signallifecycle.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · fae0ee8e1007d707df097f870be89660ca9fcba4">Source dba1acab87bd · Git blob fae0ee8e1007</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Phase = AMC::eAMCSignalPhase;
+using SDKPhase = LibMCEnv::eSignalPhase;
+using Trigger = LibMCEnv::Impl::CSignalTrigger;
+using Handler = LibMCEnv::Impl::CSignalHandler;
+
+struct CSignalFixture : CSystemFixture {
+	std::shared_ptr&lt;CManualClock&gt; timer;
+	AMC::PStateSignalHandler registry = system-&gt;getStateSignalHandlerInstance();
+	AMC::PStateSignalInstance motor = registry-&gt;registerInstance(&quot;motor&quot;);
+	AMC::PParameterGroup stats = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;stats&quot;, &quot;Signal statistics&quot;, clock);
+	AMC::PStateSignalSlot slot;
+
+	explicit CSignalFixture(std::shared_ptr&lt;CManualClock&gt; source = std::make_shared&lt;CManualClock&gt;())
+		: CSystemFixture(source), timer(source)
+	{
+		const std::vector&lt;AMC::CStateSignalParameter&gt; fields = {
+			{&quot;label&quot;, &quot;string&quot;, false}, {&quot;distance&quot;, &quot;double&quot;, false}, {&quot;steps&quot;, &quot;int&quot;, false},
+			{&quot;ready&quot;, &quot;bool&quot;, false}, {&quot;job&quot;, &quot;uuid&quot;, false}
+		};
+		slot = motor-&gt;addSignalDefinition(&quot;move&quot;, fields, fields, 100, 50, 3, stats);
+		motor-&gt;addSignalDefinition(&quot;stop&quot;, {}, {}, 100, 50, 1, nullptr);
+	}
+
+	uint64_t now() { return timer-&gt;getElapsedMicroseconds(); }
+	void advance(uint64_t us) { timer-&gt;advanceMicroseconds(us); }
+	void expire() { registry-&gt;checkForReactionTimeouts(now()); }
+	void archive() { registry-&gt;autoArchiveMessages(now()); }
+
+	int64_t count(const std::string&amp; name)
+	{
+		return stats-&gt;getIntParameterValueByName(name + &quot;_move&quot;);
+	}
+
+	AMC::PStateSignalMessage add(uint32_t timeout = 100, const std::string&amp; data = &quot;{}&quot;)
+	{
+		auto msg = slot-&gt;addNewInQueueSignalInternal(Utils::createUUID(), data, timeout, now());
+		if (!msg)
+			throw std::runtime_error(&quot;Signal queue unexpectedly full&quot;);
+		return msg;
+	}
+
+	auto claim(bool consume = true)
+	{
+		return slot-&gt;claimMessageFromQueueInternal(true, now(), now(), consume);
+	}
+
+	void finish(const AMC::PStateSignalMessage&amp; msg, const std::string&amp; result = &quot;{}&quot;)
+	{
+		registry-&gt;changeSignalPhaseToHandled(msg-&gt;getUUID(), result, now());
+	}
+
+	void fail(const AMC::PStateSignalMessage&amp; msg)
+	{
+		registry-&gt;changeSignalPhaseToFailed(msg-&gt;getUUID(), &quot;{}&quot;, &quot;jammed&quot;, now());
+	}
+
+	bool live(const AMC::PStateSignalMessage&amp; msg)
+	{
+		return registry-&gt;findSignalSlotOfMessage(msg-&gt;getUUID()) == slot;
+	}
+
+	auto prepare(const std::string&amp; name = &quot;move&quot;)
+	{
+		return std::make_unique&lt;Trigger&gt;(registry, &quot;motor&quot;, name, clock);
+	}
+
+	auto send()
+	{
+		auto trigger = prepare();
+		trigger-&gt;Trigger();
+		return trigger;
+	}
+
+	auto receiver(Trigger&amp; trigger)
+	{
+		auto id = trigger.GetSignalUUID();
+		return std::make_unique&lt;Handler&gt;(registry, id, clock);
+	}
+};
+
+struct CArchive : AMC::CStateSignalArchiveWriter {
+	struct Entry {
+		std::string machine, signal, uuid, input, result, error;
+		Phase phase;
+	};
+	std::vector&lt;Entry&gt; entries;
+
+	void writeSignalMessageToArchive(const std::string&amp; machine, const std::string&amp; signal,
+		const AMC::CStateSignalMessage* msg) override
+	{
+		entries.push_back({machine, signal, msg-&gt;getUUID(), msg-&gt;getParameterDataJSON(),
+			msg-&gt;getResultDataJSON(), msg-&gt;getErrorMessage(), msg-&gt;getPhase()});
+	}
+};
+
+// Run both real plugin callbacks on the same thread, in a controlled order.
+struct CMachinePair : CSignalFixture {
+	CStateMachineFixture sender{*this, &quot;controller&quot;};
+	CStateMachineFixture station{*this, &quot;motor&quot;};
+
+	CMachinePair()
+	{
+		registry-&gt;registerInstance(&quot;controller&quot;)-&gt;addSignalDefinition(&quot;ack&quot;, {}, {}, 100, 50, 1, nullptr);
+		sender.initialize();
+		station.initialize();
+	}
+
+	template&lt;class F&gt;
+	void step(CStateMachineFixture&amp; target, F action)
+	{
+		// Each scripted state has a one millisecond repeat delay.
+		advance(1000);
+		target.step([&amp;](auto&amp; env) {
+			action(env);
+			env.SetNextState(&quot;run&quot;);
+		});
+		if (!logger-&gt;critical.empty())
+			throw std::runtime_error(logger-&gt;critical.front());
+		if (target.machine.getCurrentStateName() != &quot;run&quot;)
+			throw std::runtime_error(&quot;Signal callback failed&quot;);
+	}
+
+	auto dispatch(int64_t steps = 42)
+	{
+		std::unique_ptr&lt;LibMCEnv::Impl::ISignalTrigger&gt; trigger;
+		step(sender, [&amp;](auto&amp; env) {
+			trigger = own(env.PrepareSignal(&quot;motor&quot;, &quot;move&quot;));
+			trigger-&gt;SetInteger(&quot;steps&quot;, steps);
+			trigger-&gt;Trigger();
+		});
+		return trigger;
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

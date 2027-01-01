@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="SignalQueue">
+<meta name="amcf-group-title" content="Signal queues">
+<meta name="amcf-group-summary" content="See how claims, capacity limits, cancellation and ownership affect waiting commands.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
+<meta name="amcf-source-state" content="committed">
+<title>SignalQueue · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalQueue</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="WrongSlotErase" data-line="334" data-description="A failed erase must not unregister another queue&#x27;s message" aria-labelledby="heading-WrongSlotErase">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>01 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>WrongSlotErase</div>
+          <h1 id="heading-WrongSlotErase">Only the owner can erase</h1>
+          <p class="explain">A move is waiting when the stop slot tries to erase its UUID. Both slots belong to the same motor, so the lookup must respect the queue boundary.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Erase returns false and the move still belongs to its original slot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — move UUID → Erase in stop → Still live. Erase returns false and the move still belongs to its original slot.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">move UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Erase in stop</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Still live</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · WrongSlotErase</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.motor-&gt;getSignalSlot(&quot;stop&quot;)-&gt;eraseMessage(msg-&gt;getUUID()));</code>
+        <template>registerTest(&quot;WrongSlotErase&quot;, &quot;A failed erase must not unregister another queue&#x27;s message&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	assertFalse(f.motor-&gt;getSignalSlot(&quot;stop&quot;)-&gt;eraseMessage(msg-&gt;getUUID()));
+	assertTrue(f.live(msg));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Order" data-line="340" data-description="Repeated peeks preserve FIFO order and capacity" aria-labelledby="heading-Order">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>02 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Order</div>
+          <h1 id="heading-Order">Peek twice, consume once</h1>
+          <p class="explain">Two moves occupy a three-entry queue. Two non-consuming claims inspect the head before ordinary claims drain it, testing both ordering and capacity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both peeks return A with one free slot. Consumption returns A, B and then nothing.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — A · B → Peek A twice → Claim A · B. Both peeks return A with one free slot. Consumption returns A, B and then nothing.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">A · B</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-9 -3a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M-7 5l-8 9" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Peek A twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Claim A · B</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · Order</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim() == first &amp;&amp; f.claim() == second &amp;&amp; !f.claim());</code>
+        <template>registerTest(&quot;Order&quot;, &quot;Repeated peeks preserve FIFO order and capacity&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto first = f.add();
+	auto second = f.add();
+	assertTrue(f.claim(false) == first &amp;&amp; f.claim(false) == first);
+	assertTrue(f.motor-&gt;getAvailableSignalQueueEntryCount(&quot;move&quot;) == 1);
+	assertTrue(f.claim() == first &amp;&amp; f.claim() == second &amp;&amp; !f.claim());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MiddleErase" data-line="348" data-description="Finalizing the middle of a queue preserves both neighbors" aria-labelledby="heading-MiddleErase">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>03 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MiddleErase</div>
+          <h1 id="heading-MiddleErase">Remove the middle request</h1>
+          <p class="explain">Three moves enter in sequence. Finalizing the middle UUID tests whether removing an interior entry disturbs the order of its neighbors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>B leaves the registry. The next claims return A and C in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — A · B · C → Finalize B → A · C. B leaves the registry. The next claims return A and C in order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">A · B · C</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finalize B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">A · C</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · MiddleErase</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.live(middle) &amp;&amp; f.claim() == first &amp;&amp; f.claim() == last);</code>
+        <template>registerTest(&quot;MiddleErase&quot;, &quot;Finalizing the middle of a queue preserves both neighbors&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto first = f.add();
+	auto middle = f.add();
+	auto last = f.add();
+	assertTrue(f.registry-&gt;finalizeSignal(middle-&gt;getUUID()));
+	assertTrue(!f.live(middle) &amp;&amp; f.claim() == first &amp;&amp; f.claim() == last);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CompleteByID" data-line="356" data-description="Direct completion removes only the addressed queued message" aria-labelledby="heading-CompleteByID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>04 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>CompleteByID</div>
+          <h1 id="heading-CompleteByID">Complete a move out of order</h1>
+          <p class="explain">Three moves wait when B finishes directly by UUID. The consumer drains the queue to check that completed work cannot be claimed again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Claims return A, then C, then nothing.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — A · B · C → Finish B → A · C. Claims return A, then C, then nothing.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">A · B · C</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">A · C</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · CompleteByID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim() == a &amp;&amp; f.claim() == c &amp;&amp; !f.claim());</code>
+        <template>registerTest(&quot;CompleteByID&quot;, &quot;Direct completion removes only the addressed queued message&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto a = f.add();
+	auto b = f.add();
+	auto c = f.add();
+	f.finish(b);
+	assertTrue(f.claim() == a &amp;&amp; f.claim() == c &amp;&amp; !f.claim());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailByID" data-line="364" data-description="Direct failure in a full queue immediately permits a replacement" aria-labelledby="heading-FailByID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>05 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>FailByID</div>
+          <h1 id="heading-FailByID">Reuse space after a fault</h1>
+          <p class="explain">The first of three waiting moves fails before being claimed. The fixture immediately inserts a replacement and checks where it lands.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>B and C are claimed before the replacement D.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — A · B · C → Fail A · add D → B · C · D. B and C are claimed before the replacement D.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">A · B · C</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Fail A · add D</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">B · C · D</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · FailByID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim() == b &amp;&amp; f.claim() == c &amp;&amp; f.claim() == replacement);</code>
+        <template>registerTest(&quot;FailByID&quot;, &quot;Direct failure in a full queue immediately permits a replacement&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto a = f.add();
+	auto b = f.add();
+	auto c = f.add();
+	f.fail(a);
+	auto replacement = f.add();
+	assertTrue(f.claim() == b &amp;&amp; f.claim() == c &amp;&amp; f.claim() == replacement);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OverflowPreservesOwner" data-line="373" data-description="A full queue must not register the rejected UUID or inflate statistics" aria-labelledby="heading-OverflowPreservesOwner">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>06 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>OverflowPreservesOwner</div>
+          <h1 id="heading-OverflowPreservesOwner">A full queue leaves no stray ID</h1>
+          <p class="explain">Three moves fill the queue. The motor tries to enqueue a fourth with a new UUID and then checks ownership and trigger statistics.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The insert returns false. The fourth ID has no slot and the trigger count stays three.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — 3 of 3 → Add fourth → 3 triggers. The insert returns false. The fourth ID has no slot and the trigger count stays three.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 of 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add fourth</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 triggers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · OverflowPreservesOwner</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.registry-&gt;findSignalSlotOfMessage(id) &amp;&amp; f.count(&quot;triggered&quot;) == 3);</code>
+        <template>registerTest(&quot;OverflowPreservesOwner&quot;, &quot;A full queue must not register the rejected UUID or inflate statistics&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	f.add();
+	f.add();
+	f.add();
+	auto id = Utils::createUUID();
+	assertFalse(f.motor-&gt;addNewInQueueSignal(&quot;move&quot;, id, &quot;{}&quot;, 100, f.now()));
+	assertTrue(!f.registry-&gt;findSignalSlotOfMessage(id) &amp;&amp; f.count(&quot;triggered&quot;) == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReleasedOnClaim" data-line="382" data-description="Processing does not consume queue capacity" aria-labelledby="heading-ReleasedOnClaim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>07 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ReleasedOnClaim</div>
+          <h1 id="heading-ReleasedOnClaim">Claiming frees a place</h1>
+          <p class="explain">A full queue blocks another trigger. The consumer claims A and immediately adds a fourth move while A is still running.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Triggering becomes possible on claim. After insertion the queue is full again and A is InProcess.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — 3 waiting → Claim A → Refill to 3. Triggering becomes possible on claim. After insertion the queue is full again and A is InProcess.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 waiting</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-9 -3a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M-7 5l-8 9" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Claim A</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Refill to 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · ReleasedOnClaim</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.slot-&gt;queueIsFull() &amp;&amp; a-&gt;getPhase() == Phase::InProcess);</code>
+        <template>registerTest(&quot;ReleasedOnClaim&quot;, &quot;Processing does not consume queue capacity&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto a = f.add();
+	f.add();
+	f.add();
+	assertFalse(f.motor-&gt;canTrigger(&quot;move&quot;));
+	assertTrue(f.claim() == a &amp;&amp; f.motor-&gt;canTrigger(&quot;move&quot;));
+	f.add();
+	assertTrue(f.slot-&gt;queueIsFull() &amp;&amp; a-&gt;getPhase() == Phase::InProcess);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicatePending" data-line="392" data-description="Refuse to replace an existing message or its arguments" aria-labelledby="heading-DuplicatePending">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>08 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>DuplicatePending</div>
+          <h1 id="heading-DuplicatePending">A retry cannot replace the payload</h1>
+          <p class="explain">A waiting message contains “left”. A second insert uses the same ID with “right” and a different timeout, testing duplicate handling inside one slot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The insert fails. The original message delivers “left” and only one trigger is counted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Left → Retry right → Left. The insert fails. The original message delivers “left” and only one trigger is counted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Left</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Retry right</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Left</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · DuplicatePending</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim() == msg &amp;&amp; msg-&gt;getParameterDataJSON() == &quot;left&quot; &amp;&amp; f.count(&quot;triggered&quot;) == 1);</code>
+        <template>registerTest(&quot;DuplicatePending&quot;, &quot;Refuse to replace an existing message or its arguments&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add(50, &quot;left&quot;);
+	assertTrue(!f.slot-&gt;addNewInQueueSignalInternal(msg-&gt;getUUID(), &quot;right&quot;, 5, f.now()));
+	assertTrue(f.claim() == msg &amp;&amp; msg-&gt;getParameterDataJSON() == &quot;left&quot; &amp;&amp; f.count(&quot;triggered&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CrossSlotUUID" data-line="398" data-description="A registry collision cannot enqueue into a second slot" aria-labelledby="heading-CrossSlotUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>09 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>CrossSlotUUID</div>
+          <h1 id="heading-CrossSlotUUID">Two queues share one ID registry</h1>
+          <p class="explain">The motor submits a stop request with the UUID of an existing move. Reusing the ID across queues could send a reply to the wrong caller.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>SIGNALALREADYTRIGGERED is raised. Move keeps the ID and stop stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Move owns ID → Submit stop → Move owns ID. SIGNALALREADYTRIGGERED is raised. Move keeps the ID and stop stays empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move owns ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Submit stop</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Move owns ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SIGNALALREADYTRIGGERED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.live(msg) &amp;&amp; f.motor-&gt;queueIsEmpty(&quot;stop&quot;));</code>
+        <template>registerTest(&quot;CrossSlotUUID&quot;, &quot;A registry collision cannot enqueue into a second slot&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	expectError(LIBMC_ERROR_SIGNALALREADYTRIGGERED, [&amp;]() {
+		f.motor-&gt;addNewInQueueSignal(&quot;stop&quot;, msg-&gt;getUUID(), &quot;{}&quot;, 100, f.now());
+	});
+	assertTrue(f.live(msg) &amp;&amp; f.motor-&gt;queueIsEmpty(&quot;stop&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RegistrationConflict" data-line="406" data-description="A conflicting registration inside the slot preserves the first owner" aria-labelledby="heading-RegistrationConflict">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>10 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>RegistrationConflict</div>
+          <h1 id="heading-RegistrationConflict">Undo a failed slot insert</h1>
+          <p class="explain">The test bypasses the motor wrapper and tries to insert an active move ID directly into stop. It checks both queues after the registry detects the conflict.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>SIGNALALREADYTRIGGERED leaves stop empty. The original move is live and claimable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Move owns ID → Direct insert → Stop empty. SIGNALALREADYTRIGGERED leaves stop empty. The original move is live and claimable.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move owns ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Direct insert</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Stop empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SIGNALALREADYTRIGGERED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.live(msg) &amp;&amp; other-&gt;queueIsEmpty() &amp;&amp; f.claim() == msg);</code>
+        <template>registerTest(&quot;RegistrationConflict&quot;, &quot;A conflicting registration inside the slot preserves the first owner&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	auto other = f.motor-&gt;getSignalSlot(&quot;stop&quot;);
+	expectError(LIBMC_ERROR_SIGNALALREADYTRIGGERED, [&amp;]() {
+		other-&gt;addNewInQueueSignalInternal(msg-&gt;getUUID(), &quot;{}&quot;, 100, f.now());
+	});
+	assertTrue(f.live(msg) &amp;&amp; other-&gt;queueIsEmpty() &amp;&amp; f.claim() == msg);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReuseAfterFinalization" data-line="415" data-description="An explicitly finalized ID may be registered again" aria-labelledby="heading-ReuseAfterFinalization">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>11 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReuseAfterFinalization</div>
+          <h1 id="heading-ReuseAfterFinalization">Reuse a retired UUID</h1>
+          <p class="explain">The registry finalizes a move. A stop request then reuses that UUID to check that the former owner no longer blocks registration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Insertion succeeds and the UUID now resolves to the stop slot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Move owns ID → Finalize → Stop owns ID. Insertion succeeds and the UUID now resolves to the stop slot.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move owns ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finalize</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Stop owns ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · ReuseAfterFinalization</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;findSignalSlotOfMessage(id) == f.motor-&gt;getSignalSlot(&quot;stop&quot;));</code>
+        <template>registerTest(&quot;ReuseAfterFinalization&quot;, &quot;An explicitly finalized ID may be registered again&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	auto id = msg-&gt;getUUID();
+	f.registry-&gt;finalizeSignal(id);
+	assertTrue(f.motor-&gt;addNewInQueueSignal(&quot;stop&quot;, id, &quot;{}&quot;, 100, f.now()));
+	assertTrue(f.registry-&gt;findSignalSlotOfMessage(id) == f.motor-&gt;getSignalSlot(&quot;stop&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearPendingOnly" data-line="423" data-description="Clearing a queue leaves accepted work in process" aria-labelledby="heading-ClearPendingOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>12 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ClearPendingOnly</div>
+          <h1 id="heading-ClearPendingOnly">Leave claimed work alone</h1>
+          <p class="explain">One move is already being processed and another waits. Clearing the queue twice separates pending work from the active request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The clears remove one entry and then zero. The first move is InProcess and the second is Cleared.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Busy · waiting → Clear twice → 1 then 0. The clears remove one entry and then zero. The first move is InProcess and the second is Cleared.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Busy · waiting</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 then 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · ClearPendingOnly</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(busy-&gt;getPhase() == Phase::InProcess &amp;&amp; pending-&gt;getPhase() == Phase::Cleared);</code>
+        <template>registerTest(&quot;ClearPendingOnly&quot;, &quot;Clearing a queue leaves accepted work in process&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto busy = f.add();
+	f.claim();
+	auto pending = f.add();
+	assertTrue(f.slot-&gt;clearQueueInternal() == 1 &amp;&amp; !f.slot-&gt;clearQueueInternal());
+	assertTrue(busy-&gt;getPhase() == Phase::InProcess &amp;&amp; pending-&gt;getPhase() == Phase::Cleared);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearByType" data-line="431" data-description="Draining one signal type preserves other pending work" aria-labelledby="heading-ClearByType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>13 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ClearByType</div>
+          <h1 id="heading-ClearByType">Clear moves and keep stops</h1>
+          <p class="explain">The motor queues a move and a stop. A type-specific clear targets move, testing whether a separate command survives the operation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The move queue is empty and the stop trigger still reports InQueue.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Move · stop → Clear move → Stop waits. The move queue is empty and the stop trigger still reports InQueue.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move · stop</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear move</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Stop waits</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · ClearByType</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.slot-&gt;queueIsEmpty() &amp;&amp; stop-&gt;GetSignalPhase() == SDKPhase::InQueue);</code>
+        <template>registerTest(&quot;ClearByType&quot;, &quot;Draining one signal type preserves other pending work&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	f.add();
+	auto stop = f.prepare(&quot;stop&quot;);
+	stop-&gt;Trigger();
+	f.motor-&gt;clearUnhandledSignalsOfType(&quot;move&quot;, f.now());
+	assertTrue(f.slot-&gt;queueIsEmpty() &amp;&amp; stop-&gt;GetSignalPhase() == SDKPhase::InQueue);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearMachine" data-line="439" data-description="Clear multiple queues without touching the same name on another instance" aria-labelledby="heading-ClearMachine">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>14 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ClearMachine</div>
+          <h1 id="heading-ClearMachine">Clear one motor in isolation</h1>
+          <p class="explain">Motor and peer each have a waiting move. Motor also has a stop request. A machine-wide clear targets only motor.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Motor’s move is Cleared and its stop reports completion. The peer still has a pending move.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Motor · peer → Clear motor → Peer waits. Motor’s move is Cleared and its stop reports completion. The peer still has a pending move.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Motor · peer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear motor</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Peer waits</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · ClearMachine</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!peer-&gt;queueIsEmpty(&quot;move&quot;) &amp;&amp; msg-&gt;getPhase() == Phase::Cleared &amp;&amp; stop-&gt;HasBeenHandled());</code>
+        <template>registerTest(&quot;ClearMachine&quot;, &quot;Clear multiple queues without touching the same name on another instance&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto peer = f.registry-&gt;registerInstance(&quot;peer&quot;);
+	peer-&gt;addSignalDefinition(&quot;move&quot;, {}, {}, 100, 50, 1, nullptr);
+	auto msg = f.add();
+	auto stop = f.prepare(&quot;stop&quot;);
+	stop-&gt;Trigger();
+	peer-&gt;addNewInQueueSignal(&quot;move&quot;, Utils::createUUID(), &quot;{}&quot;, 100, f.now());
+	f.motor-&gt;clearUnhandledSignals(f.now());
+	assertTrue(!peer-&gt;queueIsEmpty(&quot;move&quot;) &amp;&amp; msg-&gt;getPhase() == Phase::Cleared &amp;&amp; stop-&gt;HasBeenHandled());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClaimPayload" data-line="450" data-description="Return the UUID and the matching parameter snapshot together" aria-labelledby="heading-ClaimPayload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>15 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>ClaimPayload</div>
+          <h1 id="heading-ClaimPayload">Return the ID and data together</h1>
+          <p class="explain">A request carries the string “payload”. The motor claims it through the public queue interface, which must return matching data and mark ownership in one operation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The call succeeds with the original UUID and “payload”. The phase is InProcess.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Payload → Claim → ID + payload. The call succeeds with the original UUID and “payload”. The phase is InProcess.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Payload</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-9 -3a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M-7 5l-8 9" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Claim</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ID + payload</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · ClaimPayload</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getUUID() == id &amp;&amp; data == &quot;payload&quot; &amp;&amp; msg-&gt;getPhase() == Phase::InProcess);</code>
+        <template>registerTest(&quot;ClaimPayload&quot;, &quot;Return the UUID and the matching parameter snapshot together&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add(100, &quot;payload&quot;);
+	std::string id, data;
+	assertTrue(f.motor-&gt;claimSignalMessage(&quot;move&quot;, true, f.now(), f.now(), id, data, true));
+	assertTrue(msg-&gt;getUUID() == id &amp;&amp; data == &quot;payload&quot; &amp;&amp; msg-&gt;getPhase() == Phase::InProcess);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IndependentLimits" data-line="457" data-description="Each queue has its own capacity and trigger eligibility" aria-labelledby="heading-IndependentLimits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalQueue</b><span>16 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>IndependentLimits</div>
+          <h1 id="heading-IndependentLimits">Each queue has its own limit</h1>
+          <p class="explain">The stop queue has room for one entry. After sending a stop, the test asks both stop and move whether they can accept work.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Stop is full at one. Move still has three places and can trigger.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal queues</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal queues — Stop 1 of 1 → Check move → 3 places free. Stop is full at one. Move still has three places and can trigger.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Stop 1 of 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Check move</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">3 places free</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalQueue · IndependentLimits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.motor-&gt;getAvailableSignalQueueEntryCount(&quot;move&quot;) == 3 &amp;&amp; f.motor-&gt;canTrigger(&quot;move&quot;));</code>
+        <template>registerTest(&quot;IndependentLimits&quot;, &quot;Each queue has its own capacity and trigger eligibility&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto stop = f.prepare(&quot;stop&quot;);
+	stop-&gt;Trigger();
+	assertTrue(f.motor-&gt;getTotalSignalQueueSize(&quot;stop&quot;) == 1 &amp;&amp; !f.motor-&gt;canTrigger(&quot;stop&quot;));
+	assertTrue(f.motor-&gt;getAvailableSignalQueueEntryCount(&quot;move&quot;) == 3 &amp;&amp; f.motor-&gt;canTrigger(&quot;move&quot;));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 16</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">SignalQueue · 16 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_signallifecycle.cpp" data-file="Implementation/UnitTest/amc_unittests_signallifecycle.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · fae0ee8e1007d707df097f870be89660ca9fcba4">Source dba1acab87bd · Git blob fae0ee8e1007</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Phase = AMC::eAMCSignalPhase;
+using SDKPhase = LibMCEnv::eSignalPhase;
+using Trigger = LibMCEnv::Impl::CSignalTrigger;
+using Handler = LibMCEnv::Impl::CSignalHandler;
+
+struct CSignalFixture : CSystemFixture {
+	std::shared_ptr&lt;CManualClock&gt; timer;
+	AMC::PStateSignalHandler registry = system-&gt;getStateSignalHandlerInstance();
+	AMC::PStateSignalInstance motor = registry-&gt;registerInstance(&quot;motor&quot;);
+	AMC::PParameterGroup stats = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;stats&quot;, &quot;Signal statistics&quot;, clock);
+	AMC::PStateSignalSlot slot;
+
+	explicit CSignalFixture(std::shared_ptr&lt;CManualClock&gt; source = std::make_shared&lt;CManualClock&gt;())
+		: CSystemFixture(source), timer(source)
+	{
+		const std::vector&lt;AMC::CStateSignalParameter&gt; fields = {
+			{&quot;label&quot;, &quot;string&quot;, false}, {&quot;distance&quot;, &quot;double&quot;, false}, {&quot;steps&quot;, &quot;int&quot;, false},
+			{&quot;ready&quot;, &quot;bool&quot;, false}, {&quot;job&quot;, &quot;uuid&quot;, false}
+		};
+		slot = motor-&gt;addSignalDefinition(&quot;move&quot;, fields, fields, 100, 50, 3, stats);
+		motor-&gt;addSignalDefinition(&quot;stop&quot;, {}, {}, 100, 50, 1, nullptr);
+	}
+
+	uint64_t now() { return timer-&gt;getElapsedMicroseconds(); }
+	void advance(uint64_t us) { timer-&gt;advanceMicroseconds(us); }
+	void expire() { registry-&gt;checkForReactionTimeouts(now()); }
+	void archive() { registry-&gt;autoArchiveMessages(now()); }
+
+	int64_t count(const std::string&amp; name)
+	{
+		return stats-&gt;getIntParameterValueByName(name + &quot;_move&quot;);
+	}
+
+	AMC::PStateSignalMessage add(uint32_t timeout = 100, const std::string&amp; data = &quot;{}&quot;)
+	{
+		auto msg = slot-&gt;addNewInQueueSignalInternal(Utils::createUUID(), data, timeout, now());
+		if (!msg)
+			throw std::runtime_error(&quot;Signal queue unexpectedly full&quot;);
+		return msg;
+	}
+
+	auto claim(bool consume = true)
+	{
+		return slot-&gt;claimMessageFromQueueInternal(true, now(), now(), consume);
+	}
+
+	void finish(const AMC::PStateSignalMessage&amp; msg, const std::string&amp; result = &quot;{}&quot;)
+	{
+		registry-&gt;changeSignalPhaseToHandled(msg-&gt;getUUID(), result, now());
+	}
+
+	void fail(const AMC::PStateSignalMessage&amp; msg)
+	{
+		registry-&gt;changeSignalPhaseToFailed(msg-&gt;getUUID(), &quot;{}&quot;, &quot;jammed&quot;, now());
+	}
+
+	bool live(const AMC::PStateSignalMessage&amp; msg)
+	{
+		return registry-&gt;findSignalSlotOfMessage(msg-&gt;getUUID()) == slot;
+	}
+
+	auto prepare(const std::string&amp; name = &quot;move&quot;)
+	{
+		return std::make_unique&lt;Trigger&gt;(registry, &quot;motor&quot;, name, clock);
+	}
+
+	auto send()
+	{
+		auto trigger = prepare();
+		trigger-&gt;Trigger();
+		return trigger;
+	}
+
+	auto receiver(Trigger&amp; trigger)
+	{
+		auto id = trigger.GetSignalUUID();
+		return std::make_unique&lt;Handler&gt;(registry, id, clock);
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

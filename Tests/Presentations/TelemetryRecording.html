@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TelemetryRecording">
+<meta name="amcf-group-title" content="Telemetry recording">
+<meta name="amcf-group-summary" content="Follow live markers into storage across concurrent writes, scope changes, shutdown and retries.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_telemetrysdk.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3cb9a5320cec47e59233cffe912ef8e8e91498d5">
+<meta name="amcf-source-state" content="committed">
+<title>TelemetryRecording · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TelemetryRecording</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ArchiveRetry" data-line="605" data-description="Keep the queued chunk available after a failed archive write" aria-labelledby="heading-ArchiveRetry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>01 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ArchiveRetry</div>
+          <h1 id="heading-ArchiveRetry">Retry a failed archive write</h1>
+          <p class="explain">The fixture occupies chunk ID 1 in SQLite before the writer tries to save it. A later marker goes into a separate chunk. The test retries the conflicting write twice before closing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both attempts fail and leave the first chunk unarchived. The stored contexts are 123 and 789.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — ID 1 occupied → 2 retries → 123 · 789. Both attempts fail and leave the first chunk unarchived. The stored contexts are 123 and 789.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">ID 1 occupied</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 retries</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">123 · 789</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Retry a failed archive write</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(failed &amp;&amp; !first-&gt;hasBeenArchived());</code>
+        <template>registerTest(&quot;ArchiveRetry&quot;, &quot;Keep the queued chunk available after a failed archive write&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	// Occupy ID 1 to force a deterministic SQLite unique constraint failure.
+	f.write(1, 0, 20, {{instant, 1, 1, 10, 123}});
+	f.sdk-&gt;CreateInstantMarker(456);
+	auto first = f.writer-&gt;getOrCreateChunkByTimestamp(1);
+	f.clock-&gt;advanceMicroseconds(2 * minute);
+	f.sdk-&gt;CreateInstantMarker(789);
+	for (int attempt = 0; attempt &lt; 2; ++attempt) {
+		bool failed = false;
+		try {
+			f.handler-&gt;archiveOldChunksToDB();
+		}
+		catch (const LibMCData::ELibMCDataException&amp;) {
+			failed = true;
+		}
+		assertTrue(failed &amp;&amp; !first-&gt;hasBeenArchived());
+	}
+	f.close();
+	auto entries = instants(f.reader(), 0, 3 * minute, 1);
+	assertTrue(entries.size() == 2 &amp;&amp; entries[0].m_ContextData == 123 &amp;&amp; entries[1].m_ContextData == 789);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ConcurrentWriters" data-line="627" data-description="Keep instant IDs unique and all contexts intact across concurrent producers" aria-labelledby="heading-ConcurrentWriters">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>02 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ConcurrentWriters</div>
+          <h1 id="heading-ConcurrentWriters">Record four workers at once</h1>
+          <p class="explain">Four asynchronous workers each create 32 instant markers with disjoint context values. After joining them, the test closes the writer and reads the stored entries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The live count and stored count are 128. All IDs are unique and the 128 contexts span 0 through 127.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — 4 workers → 32 each → 128 unique IDs. The live count and stored count are 128. All IDs are unique and the 128 contexts span 0 through 127.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 workers</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">32 each</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">128 unique IDs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Record four workers at once</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entries.size() == 128 &amp;&amp; ids.size() == 128 &amp;&amp; contexts.size() == 128);</code>
+        <template>registerTest(&quot;ConcurrentWriters&quot;, &quot;Keep instant IDs unique and all contexts intact across concurrent producers&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	std::vector&lt;std::future&lt;void&gt;&gt; tasks;
+	for (uint64_t worker = 0; worker &lt; 4; ++worker) {
+		tasks.emplace_back(std::async(std::launch::async, [&amp;, worker]() {
+			for (uint64_t i = 0; i &lt; 32; ++i)
+				f.core-&gt;createInstantMarker(worker * 32 + i);
+		}));
+	}
+	for (auto&amp; task : tasks)
+		task.get();
+	assertTrue(f.core-&gt;getTotalMarkersCreated() == 128);
+	f.close();
+	auto entries = instants(f.reader(), 0, 1, 1);
+	std::set&lt;uint64_t&gt; ids, contexts;
+	for (const auto&amp; entry : entries) {
+		ids.insert(entry.m_MarkerID);
+		contexts.insert(entry.m_ContextData);
+	}
+	assertTrue(entries.size() == 128 &amp;&amp; ids.size() == 128 &amp;&amp; contexts.size() == 128);
+	assertTrue(*contexts.begin() == 0 &amp;&amp; *contexts.rbegin() == 127);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ScopeUnwind" data-line="649" data-description="Close a scoped marker while unwinding an exception" aria-labelledby="heading-ScopeUnwind">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>03 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ScopeUnwind</div>
+          <h1 id="heading-ScopeUnwind">Close a scope on an exception</h1>
+          <p class="explain">The fixture opens a scope, advances its clock by 17 µs and throws an exception. After catching it and closing the writer, the test queries recorded history.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One complete interval survives with a duration of 17 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Open → Throw at +17 → 17 µs saved. One complete interval survives with a duration of 17 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Throw at +17</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">17 µs saved</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Close a scope on an exception</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(it-&gt;Count() == 1 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 17);</code>
+        <template>registerTest(&quot;ScopeUnwind&quot;, &quot;Close a scoped marker while unwinding an exception&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	struct Abort {};
+	try {
+		auto scope = own(f.sdk-&gt;StartMarkerScope(3));
+		f.clock-&gt;advanceMicroseconds(17);
+		throw Abort{};
+	}
+	catch (const Abort&amp;) {}
+	f.close();
+	auto it = own(f.history()-&gt;QueryIntervalsFromTimeRange(&quot;&quot;, 0, 200));
+	assertTrue(it-&gt;Count() == 1 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 17);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ArchivedSnapshot" data-line="662" data-description="Keep an older reader stable across the final flush" aria-labelledby="heading-ArchivedSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>04 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ArchivedSnapshot</div>
+          <h1 id="heading-ArchivedSnapshot">Compare readers across a flush</h1>
+          <p class="explain">The fixture records 7 µs of activity. It creates one reader before closing the writer and another after the close has flushed the recording.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The earlier reader reports zero chunks. The new reader reports one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Reader A · 0 → Close → Reader B · 1. The earlier reader reports zero chunks. The new reader reports one.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reader A · 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Reader B · 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Recording  ·  Compare readers across a flush</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(before-&gt;GetChunkCount() == 0 &amp;&amp; f.reader()-&gt;GetChunkCount() == 1);</code>
+        <template>registerTest(&quot;ArchivedSnapshot&quot;, &quot;Keep an older reader stable across the final flush&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(7);
+	auto before = f.reader();
+	f.close();
+	assertTrue(before-&gt;GetChunkCount() == 0 &amp;&amp; f.reader()-&gt;GetChunkCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="QuietStart" data-line="669" data-description="Preserve timestamps after multiple empty buckets at session start" aria-labelledby="heading-QuietStart">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>05 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>QuietStart</div>
+          <h1 id="heading-QuietStart">Count the quiet first three minutes</h1>
+          <p class="explain">The manual clock advances three minutes before a 42 µs interval begins. A trailing query checks whether the full recording clock includes that initial silence.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Lifetime is three minutes plus 43 µs. The sole interval starts at three minutes plus 1 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — 3 min idle → 42 µs scope → 1 interval. Lifetime is three minutes plus 43 µs. The sole interval starts at three minutes plus 1 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 min idle</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">42 µs scope</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 interval</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">Recording  ·  Count the quiet first three minutes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(it-&gt;Count() == 1 &amp;&amp; nextInterval(*it)-&gt;GetStartTimestamp() == 3 * minute + 1);</code>
+        <template>registerTest(&quot;QuietStart&quot;, &quot;Preserve timestamps after multiple empty buckets at session start&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.clock-&gt;advanceMicroseconds(3 * minute);
+	f.record(42);
+	f.close();
+	auto h = f.history();
+	auto it = own(h-&gt;QueryIntervalsFromTimeDelta(&quot;main.cycle&quot;, 42));
+	assertTrue(h-&gt;GetLifeTimeInMicroseconds() == 3 * minute + 43);
+	assertTrue(it-&gt;Count() == 1 &amp;&amp; nextInterval(*it)-&gt;GetStartTimestamp() == 3 * minute + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ScopeAfterChannelRelease" data-line="679" data-description="Finish a scope after its SDK channel handle is released" aria-labelledby="heading-ScopeAfterChannelRelease">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>06 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ScopeAfterChannelRelease</div>
+          <h1 id="heading-ScopeAfterChannelRelease">Finish after releasing the handle</h1>
+          <p class="explain">The fixture starts a scope and drops its SDK channel handle. It waits 13 µs before releasing the scope and checks whether the finish was recorded.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The query finds one completed interval lasting 13 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Open scope → Drop handle → 13 µs saved. The query finds one completed interval lasting 13 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open scope</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Drop handle</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">13 µs saved</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Recording  ·  Finish after releasing the handle</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(it-&gt;Count() == 1 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 13);</code>
+        <template>registerTest(&quot;ScopeAfterChannelRelease&quot;, &quot;Finish a scope after its SDK channel handle is released&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto scope = own(f.sdk-&gt;StartMarkerScope(context));
+	f.sdk.reset();
+	f.clock-&gt;advanceMicroseconds(13);
+	scope.reset();
+	f.close();
+	auto it = own(f.history()-&gt;QueryIntervalsFromTimeRange(&quot;&quot;, 0, 200));
+	assertTrue(it-&gt;Count() == 1 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 13);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LiveDuration" data-line="689" data-description="Update the longest duration only when the SDK scope is released" aria-labelledby="heading-LiveDuration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>07 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>LiveDuration</div>
+          <h1 id="heading-LiveDuration">Update the maximum on completion</h1>
+          <p class="explain">The clock advances 75 µs while a scope remains open. The fixture reads the live maximum immediately before and after releasing the scope.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The maximum stays zero while open and becomes 75 µs on completion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Open 75 µs → Close → Max 75 µs. The maximum stays zero while open and becomes 75 µs on completion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open 75 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Max 75 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Recording  ·  Update the maximum on completion</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.core-&gt;getMaxDurationInMicroseconds() == 75);</code>
+        <template>registerTest(&quot;LiveDuration&quot;, &quot;Update the longest duration only when the SDK scope is released&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto scope = own(f.sdk-&gt;StartMarkerScope(context));
+	f.clock-&gt;advanceMicroseconds(75);
+	assertTrue(f.core-&gt;getMaxDurationInMicroseconds() == 0);
+	scope.reset();
+	assertTrue(f.core-&gt;getMaxDurationInMicroseconds() == 75);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MixedMarkers" data-line="697" data-description="Keep instant events from reducing the maximum interval duration" aria-labelledby="heading-MixedMarkers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>08 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>MixedMarkers</div>
+          <h1 id="heading-MixedMarkers">Count instants alongside intervals</h1>
+          <p class="explain">The fixture records a 27 µs interval, an instant and an 8 µs interval. The summary distinguishes the number of events from the longest measured duration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The live total is three markers and the maximum is 27 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — 27 µs → Instant → 8 µs. The live total is three markers and the maximum is 27 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">27 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Instant</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">8 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Recording  ·  Count instants alongside intervals</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(total == 3 &amp;&amp; longest == 27);</code>
+        <template>registerTest(&quot;MixedMarkers&quot;, &quot;Keep instant events from reducing the maximum interval duration&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(27);
+	f.sdk-&gt;CreateInstantMarker(9);
+	f.record(8);
+	uint64_t total = 0, longest = 0;
+	f.core-&gt;getStatistics(total, longest);
+	assertTrue(total == 3 &amp;&amp; longest == 27);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortSession" data-line="706" data-description="Persist a completed interval before the first chunk rollover" aria-labelledby="heading-ShortSession">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>09 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ShortSession</div>
+          <h1 id="heading-ShortSession">Save a short recording at shutdown</h1>
+          <p class="explain">A single 42 µs scope ends before a full recording chunk accumulates. The fixture closes the writer and reads the first interval from history.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The recovered interval lasts 42 µs and carries the original 64-bit context.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Open → 42 µs → Context saved. The recovered interval lasts 42 µs and carries the original 64-bit context.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">42 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Context saved</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Recording  ·  Save a short recording at shutdown</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(item-&gt;GetDuration() == 42 &amp;&amp; item-&gt;GetContextData() == context);</code>
+        <template>registerTest(&quot;ShortSession&quot;, &quot;Persist a completed interval before the first chunk rollover&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(42);
+	f.close();
+	auto h = f.history();
+	auto it = own(h-&gt;QueryIntervalsFromTimeRange(&quot;main.cycle&quot;, 0, 100));
+	auto item = nextInterval(*it);
+	assertTrue(item-&gt;GetDuration() == 42 &amp;&amp; item-&gt;GetContextData() == context);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FinalTimestamp" data-line="715" data-description="Stop a partial chunk at shutdown instead of the next minute" aria-labelledby="heading-FinalTimestamp">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>10 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>FinalTimestamp</div>
+          <h1 id="heading-FinalTimestamp">Include the last microsecond</h1>
+          <p class="explain">The fixture opens at timestamp 1 µs and records 42 µs. After shutdown it queries exactly the last 42 µs to check the stored endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Lifetime is 43 µs. The trailing query includes one interval.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Start 1 → End 43 → 42 µs window. Lifetime is 43 µs. The trailing query includes one interval.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">End 43</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">42 µs window</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Include the last microsecond</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(h-&gt;GetLifeTimeInMicroseconds() == 43 &amp;&amp; own(h-&gt;QueryIntervalsFromTimeDelta(&quot;&quot;, 42))-&gt;Count() == 1);</code>
+        <template>registerTest(&quot;FinalTimestamp&quot;, &quot;Stop a partial chunk at shutdown instead of the next minute&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(42);
+	f.close();
+	auto h = f.history();
+	assertTrue(h-&gt;GetLifeTimeInMicroseconds() == 43 &amp;&amp; own(h-&gt;QueryIntervalsFromTimeDelta(&quot;&quot;, 42))-&gt;Count() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InstantAtShutdown" data-line="722" data-description="Keep the final instant marker and its 64-bit user context" aria-labelledby="heading-InstantAtShutdown">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>11 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>InstantAtShutdown</div>
+          <h1 id="heading-InstantAtShutdown">Flush the final instant</h1>
+          <p class="explain">The channel writes one instant and closes immediately. The reader inspects the first microsecond to see whether shutdown preserved the event.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One entry retains both the returned marker ID and its 64-bit context.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Instant → Close → 1 entry. One entry retains both the returned marker ID and its 64-bit context.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Instant</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 entry</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Flush the final instant</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entries.size() == 1 &amp;&amp; entries[0].m_MarkerID == id &amp;&amp; entries[0].m_ContextData == context);</code>
+        <template>registerTest(&quot;InstantAtShutdown&quot;, &quot;Keep the final instant marker and its 64-bit user context&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto id = f.sdk-&gt;CreateInstantMarker(context);
+	f.close();
+	auto entries = instants(f.reader(), 0, 1, 1);
+	assertTrue(entries.size() == 1 &amp;&amp; entries[0].m_MarkerID == id &amp;&amp; entries[0].m_ContextData == context);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TwoOpenChunks" data-line="729" data-description="Flush both writable chunks when a session closes" aria-labelledby="heading-TwoOpenChunks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>12 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>TwoOpenChunks</div>
+          <h1 id="heading-TwoOpenChunks">Flush both sides of a minute</h1>
+          <p class="explain">A single interval lasts one minute plus 2 µs. Its start and finish land in separate chunks that are still open when recording stops.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two chunks are stored and the total duration is 60,000,002 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Start chunk → End chunk → 60,000,002 µs. Two chunks are stored and the total duration is 60,000,002 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start chunk</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">End chunk</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">60,000,002 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Flush both sides of a minute</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == minute + 2);</code>
+        <template>registerTest(&quot;TwoOpenChunks&quot;, &quot;Flush both writable chunks when a session closes&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(minute + 2);
+	f.close();
+	assertTrue(f.reader()-&gt;GetChunkCount() == 2);
+	assertTrue(own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == minute + 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IdleBuckets" data-line="736" data-description="Skip empty buckets while retaining a long cross-chunk interval" aria-labelledby="heading-IdleBuckets">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>13 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>IdleBuckets</div>
+          <h1 id="heading-IdleBuckets">Skip empty minutes between markers</h1>
+          <p class="explain">An interval lasts three minutes without intermediate events. The fixture asks which chunks were stored and checks whether the gap changes the reported duration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only chunks 1 and 4 exist. Together they preserve a three-minute interval.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Chunk 1 → Idle minutes → Chunk 4. Only chunks 1 and 4 exist. Together they preserve a three-minute interval.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Chunk 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Idle minutes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Chunk 4</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Recording  ·  Skip empty minutes between markers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == 3 * minute);</code>
+        <template>registerTest(&quot;IdleBuckets&quot;, &quot;Skip empty buckets while retaining a long cross-chunk interval&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(3 * minute);
+	f.close();
+	std::vector&lt;uint32_t&gt; chunks;
+	f.reader()-&gt;FindChunksInTimeRange(0, 4 * minute, chunks);
+	assertTrue(chunks == std::vector&lt;uint32_t&gt;({1, 4}) &amp;&amp; f.reader()-&gt;GetChunkCount() == 2);
+	assertTrue(own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == 3 * minute);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ArchiveThenClose" data-line="745" data-description="Join an archived opening marker to an end marker in the final chunk" aria-labelledby="heading-ArchiveThenClose">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>14 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ArchiveThenClose</div>
+          <h1 id="heading-ArchiveThenClose">Finish a partially archived recording</h1>
+          <p class="explain">A scope spans two minutes. The fixture archives older chunks first, then closes the writer to flush what remains. The two markers must still pair up.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One chunk is visible after archiving and two after closing. The total duration is two minutes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Archive 1 → Close → 2 chunks. One chunk is visible after archiving and two after closing. The total duration is two minutes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Archive 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 chunks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">Recording  ·  Finish a partially archived recording</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == 2 * minute);</code>
+        <template>registerTest(&quot;ArchiveThenClose&quot;, &quot;Join an archived opening marker to an end marker in the final chunk&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto scope = own(f.sdk-&gt;StartMarkerScope(context));
+	f.clock-&gt;advanceMicroseconds(2 * minute);
+	scope.reset();
+	f.handler-&gt;archiveOldChunksToDB();
+	assertTrue(f.reader()-&gt;GetChunkCount() == 1);
+	f.close();
+	assertTrue(f.reader()-&gt;GetChunkCount() == 2);
+	assertTrue(own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0))-&gt;GetTotalDuration() == 2 * minute);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ArchiveTwice" data-line="756" data-description="Do not archive a sealed chunk twice" aria-labelledby="heading-ArchiveTwice">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>15 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>ArchiveTwice</div>
+          <h1 id="heading-ArchiveTwice">Archive an old interval once</h1>
+          <p class="explain">A 20 µs interval ages for two minutes before the next instant arrives. The fixture asks the writer to archive old chunks twice, before closing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only one chunk is stored and it contains exactly the two interval entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — 20 µs interval → 2 passes → 1 chunk. Only one chunk is stored and it contains exactly the two interval entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">20 µs interval</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 passes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 chunk</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Archive an old interval once</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.reader()-&gt;GetChunkCount() == 1 &amp;&amp; f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 2);</code>
+        <template>registerTest(&quot;ArchiveTwice&quot;, &quot;Do not archive a sealed chunk twice&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(20);
+	f.clock-&gt;advanceMicroseconds(2 * minute);
+	f.sdk-&gt;CreateInstantMarker(7);
+	f.handler-&gt;archiveOldChunksToDB();
+	f.handler-&gt;archiveOldChunksToDB();
+	assertTrue(f.reader()-&gt;GetChunkCount() == 1 &amp;&amp; f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoEvents" data-line="765" data-description="Closing a registered but unused channel creates no chunks" aria-labelledby="heading-NoEvents">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>16 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>NoEvents</div>
+          <h1 id="heading-NoEvents">Close a channel without data</h1>
+          <p class="explain">The fixture registers main.cycle and shuts down without writing markers. It checks which parts of an empty recording remain discoverable.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader counts zero chunks and history still lists main.cycle.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Register → Close → 0 chunks. The reader counts zero chunks and history still lists main.cycle.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 chunks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Close a channel without data</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.reader()-&gt;GetChunkCount() == 0 &amp;&amp; f.history()-&gt;HasChannel(&quot;main.cycle&quot;));</code>
+        <template>registerTest(&quot;NoEvents&quot;, &quot;Closing a registered but unused channel creates no chunks&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.close();
+	assertTrue(f.reader()-&gt;GetChunkCount() == 0 &amp;&amp; f.history()-&gt;HasChannel(&quot;main.cycle&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Disabled" data-line="770" data-description="Keep live counts while suppressing all archived entries" aria-labelledby="heading-Disabled">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>17 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>Disabled</div>
+          <h1 id="heading-Disabled">Keep live counts with storage off</h1>
+          <p class="explain">The recording fixture disables persistence, then creates a 50 µs interval and an instant. The test compares live counters with the database after closing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Live totals are two markers and a 50 µs maximum. Storage has one channel and zero chunks.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Storage off → 2 markers → 0 chunks. Live totals are two markers and a 50 µs maximum. Storage has one channel and zero chunks.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Storage off</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 markers</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 chunks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Recording  ·  Keep live counts with storage off</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.core-&gt;getTotalMarkersCreated() == 2 &amp;&amp; f.core-&gt;getMaxDurationInMicroseconds() == 50);</code>
+        <template>registerTest(&quot;Disabled&quot;, &quot;Keep live counts while suppressing all archived entries&quot;, mandatory, [this]() {
+	CRecordingFixture f(false);
+	f.record(50);
+	f.sdk-&gt;CreateInstantMarker(context);
+	assertTrue(f.core-&gt;getTotalMarkersCreated() == 2 &amp;&amp; f.core-&gt;getMaxDurationInMicroseconds() == 50);
+	f.close();
+	assertTrue(f.reader()-&gt;GetChunkCount() == 0 &amp;&amp; f.history()-&gt;GetChannelCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedScopes" data-line="778" data-description="Complete two overlapping intervals in reverse creation order" aria-labelledby="heading-NestedScopes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>18 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>NestedScopes</div>
+          <h1 id="heading-NestedScopes">Finish the inner interval first</h1>
+          <p class="explain">An outer scope runs for 4 µs before an inner scope starts. The inner scope runs for 8 µs and closes just before the outer one. The reader inspects completion order.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first interval lasts 8 µs. The second includes both spans and lasts 12 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Outer +4 µs → Inner 8 µs → Outer 12 µs. The first interval lasts 8 µs. The second includes both spans and lasts 12 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Outer +4 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inner 8 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Outer 12 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Recording  ·  Finish the inner interval first</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nextInterval(*it)-&gt;GetDuration() == 8 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 12);</code>
+        <template>registerTest(&quot;NestedScopes&quot;, &quot;Complete two overlapping intervals in reverse creation order&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto scope = own(f.sdk-&gt;StartMarkerScope(context));
+	f.clock-&gt;advanceMicroseconds(4);
+	f.record(8);
+	scope.reset();
+	f.close();
+	auto it = own(f.history()-&gt;QueryIntervalsFromTimeRange(&quot;&quot;, 0, 200));
+	assertTrue(nextInterval(*it)-&gt;GetDuration() == 8 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 12);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MoveAssignment" data-line="788" data-description="Close the displaced scope exactly once before adopting the new one" aria-labelledby="heading-MoveAssignment">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>19 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>MoveAssignment</div>
+          <h1 id="heading-MoveAssignment">Close the displaced scope</h1>
+          <p class="explain">After 10 µs a second scope is moved into the first scope’s variable. The fixture reads the maximum immediately, then lets the replacement run for 3 µs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The maximum becomes 10 µs at assignment. History contains exactly two intervals of 10 and 3 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — 10 µs → Move scope → 3 µs. The maximum becomes 10 µs at assignment. History contains exactly two intervals of 10 and 3 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">10 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Move scope</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Close the displaced scope</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(it-&gt;Count() == 2 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 10 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 3);</code>
+        <template>registerTest(&quot;MoveAssignment&quot;, &quot;Close the displaced scope exactly once before adopting the new one&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	{
+		auto oldScope = f.core-&gt;startIntervalScope(1);
+		f.clock-&gt;advanceMicroseconds(10);
+		auto newScope = f.core-&gt;startIntervalScope(2);
+		oldScope = std::move(newScope);
+		assertTrue(f.core-&gt;getMaxDurationInMicroseconds() == 10);
+		f.clock-&gt;advanceMicroseconds(3);
+	}
+	f.close();
+	auto it = own(f.history()-&gt;QueryIntervalsFromTimeRange(&quot;&quot;, 0, 200));
+	assertTrue(it-&gt;Count() == 2 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 10 &amp;&amp; nextInterval(*it)-&gt;GetDuration() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenRecording" data-line="802" data-description="Read recorded markers using a newly opened data model" aria-labelledby="heading-ReopenRecording">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>20 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ReopenRecording</div>
+          <h1 id="heading-ReopenRecording">Recover live events from disk</h1>
+          <p class="explain">The fixture creates a 74 µs interval and an instant, closes the writer and reopens the database. A new history handler recomputes the statistics.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The recording contains one 74 µs interval and one instant.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — 74 µs + instant → Reopen → Both retained. The recording contains one 74 µs interval and one instant.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="16">74 µs + instant</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Both retained</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Recover live events from disk</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetTotalDuration() == 74 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1);</code>
+        <template>registerTest(&quot;ReopenRecording&quot;, &quot;Read recorded markers using a newly opened data model&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	f.record(74);
+	f.sdk-&gt;CreateInstantMarker(8);
+	f.close();
+	f.reopen();
+	auto stats = own(f.history()-&gt;GetChannelStatistics(&quot;main.cycle&quot;, 0, 0));
+	assertTrue(stats-&gt;GetIntervalCount() == 1 &amp;&amp; stats-&gt;GetTotalDuration() == 74 &amp;&amp; stats-&gt;GetInstantMarkerCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedDoubleFinish" data-line="811" data-description="A rejected second finish does not persist a duplicate end" aria-labelledby="heading-FailedDoubleFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>21 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>FailedDoubleFinish</div>
+          <h1 id="heading-FailedDoubleFinish">Block a duplicate finish marker</h1>
+          <p class="explain">An interval ends after 8 µs. The caller tries to finish it again before closing the writer, then counts the entries persisted for that interval.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second call raises TELEMETRYMARKERHASALREADYBEENFINISHED. Only two entries are stored.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Start → Finish twice → 2 entries. The second call raises TELEMETRYMARKERHASALREADYBEENFINISHED. Only two entries are stored.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMC_ERROR_TELEMETRYMARKERHASALREADYBEENFINISHED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 2);</code>
+        <template>registerTest(&quot;FailedDoubleFinish&quot;, &quot;A rejected second finish does not persist a duplicate end&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto marker = f.core-&gt;startIntervalMarker(1);
+	f.clock-&gt;advanceMicroseconds(8);
+	marker-&gt;finishMarker();
+	expectError(LIBMC_ERROR_TELEMETRYMARKERHASALREADYBEENFINISHED, [&amp;]() { marker-&gt;finishMarker(); });
+	f.close();
+	assertTrue(f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OpenAtClose" data-line="820" data-description="Ignore a recorded start that never received a matching end" aria-labelledby="heading-OpenAtClose">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TelemetryRecording</b><span>22 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>OpenAtClose</div>
+          <h1 id="heading-OpenAtClose">Preserve an unfinished marker</h1>
+          <p class="explain">The fixture starts an interval but closes the writer while the marker is still open. It compares raw storage with the query for completed intervals.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The chunk contains one start entry. The trailing query reports zero completed intervals.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry recording</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry recording — Start → Close → 0 pairs. The chunk contains one start entry. The trailing query reports zero completed intervals.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 pairs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Recording  ·  Preserve an unfinished marker</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.history()-&gt;QueryIntervalsFromTimeDelta(&quot;&quot;, 10))-&gt;Count() == 0);</code>
+        <template>registerTest(&quot;OpenAtClose&quot;, &quot;Ignore a recorded start that never received a matching end&quot;, mandatory, [this]() {
+	CRecordingFixture f;
+	auto marker = f.core-&gt;startIntervalMarker(1);
+	f.close();
+	assertTrue(f.reader()-&gt;ReadChunkData(1)-&gt;GetEntryCount() == 1);
+	assertTrue(own(f.history()-&gt;QueryIntervalsFromTimeDelta(&quot;&quot;, 10))-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 22</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TelemetryRecording · 22 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_telemetrysdk.cpp" data-file="Implementation/UnitTest/amc_unittests_telemetrysdk.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3cb9a5320cec47e59233cffe912ef8e8e91498d5">Source dba1acab87bd · Git blob 3cb9a5320cec</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>template&lt;class F&gt; void expectDataError(LibMCDataResult expected, F action)
+{
+	try {
+		action();
+	}
+	catch (const LibMCData::ELibMCDataException&amp; error) {
+		if (error.getErrorCode() == expected)
+			return;
+		throw;
+	}
+	throw std::runtime_error(&quot;Expected data model error &quot; + std::to_string(expected));
+}
+
+using Entry = LibMCData::sTelemetryChunkEntry;
+using EntryType = LibMCData::eTelemetryChunkEntryType;
+using Channel = LibMCEnv::Impl::CTelemetryChannel;
+using ChannelType = LibMCEnv::eTelemetryChannelType;
+using Handler = LibMCEnv::Impl::CTelemetryHandler;
+using Interval = LibMCEnv::Impl::ITelemetryInterval;
+using Iterator = LibMCEnv::Impl::ITelemetryIntervalIterator;
+constexpr auto start = EntryType::IntervalStartMarker;
+constexpr auto finish = EntryType::IntervalEndMarker;
+constexpr auto instant = EntryType::InstantMarker;
+constexpr uint64_t minute = 60000000;
+constexpr uint64_t context = 0xfedcba9876543210ULL;
+
+struct CTelemetryFixture {
+	CTemporaryDatabase database;
+	LibMCData::PDataModel model = database.open();
+	LibMCData::PTelemetrySession session = model-&gt;CreateTelemetrySession();
+	std::string id = session-&gt;GetSessionUUID();
+	std::shared_ptr&lt;CManualClock&gt; clock = std::make_shared&lt;CManualClock&gt;();
+
+	void channel(uint32_t index, const std::string&amp; name, const std::string&amp; description)
+	{
+		session-&gt;CreateChannelInDB(Utils::createUUID(), LibMCData::eTelemetryChannelType::CustomMarker,
+			index, name, description);
+	}
+
+	void write(uint64_t index, uint64_t from, uint64_t to, const std::vector&lt;Entry&gt;&amp; entries)
+	{
+		session-&gt;WriteTelemetryChunk(index, from, to, entries);
+	}
+
+	LibMCData::PTelemetryReader reader()
+	{
+		return model-&gt;CreateTelemetryReader(id);
+	}
+
+	auto history()
+	{
+		auto journal = std::make_shared&lt;AMC::CStateJournalReader&gt;(model-&gt;CreateJournalReader(id), 4096, nullptr);
+		LibMCEnv::Impl::CJournalHandler_Historic historic(journal, model, id, clock);
+		return own(historic.LoadTelemetryHandler());
+	}
+
+	auto sample()
+	{
+		// Neither the channel IDs nor the chunk IDs have to be contiguous.
+		channel(1, &quot;main.cycle&quot;, &quot;Cycle time&quot;);
+		channel(7, &quot;drive.cycle&quot;, &quot;Drive time&quot;);
+		channel(9, &quot;main.idle&quot;, &quot;Idle&quot;);
+		write(0, 0, 99, {
+			{instant, 1, 10, 0, 12}, {start, 1, 1, 10, context}, {start, 7, 2, 20, 42},
+			{finish, 1, 1, 30, 0}, {instant, 1, 11, 30, context}, {start, 1, 3, 50, 33},
+			{instant, 7, 12, 60, 44}, {finish, 7, 2, 80, 0}
+		});
+		write(2, 100, 200, {
+			{finish, 1, 3, 110, 0}, {start, 1, 4, 120, 45}, {finish, 1, 4, 141, 0},
+			{start, 7, 5, 151, 0}, {instant, 1, 13, 200, 55}
+		});
+		return history();
+	}
+
+	void reopen()
+	{
+		session.reset();
+		model.reset();
+		model = database.open();
+	}
+};
+
+struct CRecordingFixture : CTelemetryFixture {
+	AMC::PTelemetryWriter writer;
+	AMC::PTelemetryHandler handler;
+	AMC::PTelemetryChannel core;
+	std::unique_ptr&lt;Channel&gt; sdk;
+
+	explicit CRecordingFixture(bool enabled = true)
+	{
+		writer = std::make_shared&lt;AMC::CTelemetryWriter&gt;(session, clock, enabled);
+		handler = std::make_shared&lt;AMC::CTelemetryHandler&gt;(writer);
+		core = handler-&gt;registerChannel(&quot;main.cycle&quot;, &quot;Cycle time&quot;, LibMCData::eTelemetryChannelType::CustomMarker);
+		sdk = std::make_unique&lt;Channel&gt;(handler, &quot;main&quot;, &quot;cycle&quot;);
+	}
+
+	void close()
+	{
+		sdk.reset();
+		core.reset();
+		handler.reset();
+		writer.reset();
+	}
+
+	void record(uint64_t duration)
+	{
+		auto scope = own(sdk-&gt;StartMarkerScope(context));
+		clock-&gt;advanceMicroseconds(duration);
+	}
+};
+
+auto nextInterval(Iterator&amp; iterator)
+{
+	if (!iterator.MoveNext())
+		throw std::runtime_error(&quot;Expected another completed telemetry interval&quot;);
+	return own(iterator.GetCurrentInterval());
+}
+
+std::vector&lt;uint64_t&gt; markerIDs(Iterator&amp; iterator)
+{
+	std::vector&lt;uint64_t&gt; ids;
+	while (iterator.MoveNext())
+		ids.push_back(own(iterator.GetCurrentInterval())-&gt;GetMarkerID());
+	return ids;
+}
+
+std::vector&lt;Entry&gt; instants(LibMCData::PTelemetryReader reader, uint64_t from, uint64_t to, uint32_t channel)
+{
+	std::vector&lt;Entry&gt; entries;
+	reader-&gt;QueryInstantMarkers(from, to, channel, entries);
+	return entries;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

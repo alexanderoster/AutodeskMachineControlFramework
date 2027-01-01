@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="DataSeriesAPI">
+<meta name="amcf-group-title" content="Data series">
+<meta name="amcf-group-summary" content="Follow samples from integer microseconds to binary pairs of seconds and measured values.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_visualization.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3517e2b655e27225f83d1820b0161a33dce0f9c4">
+<meta name="amcf-source-state" content="committed">
+<title>DataSeriesAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">DataSeriesAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="EmptySeries" data-line="904" data-description="Return an empty binary payload before the first sample" aria-labelledby="heading-EmptySeries">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>EmptySeries</div>
+          <h1 id="heading-EmptySeries">Request a series before its first sample</h1>
+          <p class="explain">The fixture creates a temperature series without adding any readings. The test checks both the decoded array and the raw data pointer for an empty response.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request succeeds with zero floats and a null pointer.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 0 samples → GET → Null buffer. The request succeeds with zero floats and a null pointer.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 samples</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">GET</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Null buffer</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(result).empty() &amp;&amp; result-&gt;getStreamData() == nullptr);</code>
+        <template>registerTest(&quot;EmptySeries&quot;, &quot;Return an empty binary payload before the first sample&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = own(f.state.CreateDataSeries(&quot;temperature&quot;));
+	auto result = f.get(&quot;dataseries/&quot; + series-&gt;GetUUID());
+	assertTrue(floats(result).empty() &amp;&amp; result-&gt;getStreamData() == nullptr);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ResponseSize" data-line="910" data-description="Use two single precision values per time sample without a header" aria-labelledby="heading-ResponseSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ResponseSize</div>
+          <h1 id="heading-ResponseSize">Budget eight bytes per sample</h1>
+          <p class="explain">The temperature fixture supplies three time and value pairs. The response should contain six four-byte floats and no download filename.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The payload is 24 bytes of application/binary with an empty disposition name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 3 samples → 6 floats → 24 bytes. The payload is 24 bytes of application/binary with an empty disposition name.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 samples</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">6 floats</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">24 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;getStreamSize() == 24 &amp;&amp; result-&gt;getContentType() == &quot;application/binary&quot;);</code>
+        <template>registerTest(&quot;ResponseSize&quot;, &quot;Use two single precision values per time sample without a header&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	auto result = f.get(path);
+	assertTrue(result-&gt;getStreamSize() == 24 &amp;&amp; result-&gt;getContentType() == &quot;application/binary&quot;);
+	assertTrue(result-&gt;getContentDispositionName().empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ZeroTime" data-line="919" data-description="Keep a sample at the time origin" aria-labelledby="heading-ZeroTime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ZeroTime</div>
+          <h1 id="heading-ZeroTime">Keep a sample at the origin</h1>
+          <p class="explain">The series is replaced with a single negative reading at timestamp zero. Treating zero as missing would lose a legitimate first measurement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned pair is 0 seconds and −0.5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 0 µs → −0.5 → 1 pair. The returned pair is 0 seconds and −0.5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">−0.5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 pair</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)) == Floats({0,-0.5f}));</code>
+        <template>registerTest(&quot;ZeroTime&quot;, &quot;Keep a sample at the time origin&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	LibMCEnv::sTimeStreamEntry value{0, -0.5};
+	series-&gt;SetAllEntries(1, &amp;value);
+	assertTrue(floats(f.get(path)) == Floats({0,-0.5f}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MicrosecondPrecision" data-line="928" data-description="Convert a single microsecond to fractional seconds" aria-labelledby="heading-MicrosecondPrecision">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>MicrosecondPrecision</div>
+          <h1 id="heading-MicrosecondPrecision">Convert a single microsecond</h1>
+          <p class="explain">A sample with value 0.125 arrives one microsecond after the origin. Integer division before conversion to seconds would round this time down to zero.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The pair contains 0.000001 seconds and 0.125.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 1 µs → Convert → 0.000001 s. The pair contains 0.000001 seconds and 0.125.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Convert</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0.000001 s</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)) == Floats({1.0e-6f,0.125f}));</code>
+        <template>registerTest(&quot;MicrosecondPrecision&quot;, &quot;Convert a single microsecond to fractional seconds&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	LibMCEnv::sTimeStreamEntry value{1, 0.125};
+	series-&gt;SetAllEntries(1, &amp;value);
+	assertTrue(floats(f.get(path)) == Floats({1.0e-6f,0.125f}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LongSession" data-line="937" data-description="Preserve timestamps beyond the 32-bit microsecond range" aria-labelledby="heading-LongSession">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>LongSession</div>
+          <h1 id="heading-LongSession">Avoid a 32-bit timestamp wrap</h1>
+          <p class="explain">The reading 2.5 arrives at 5,000,000,000 µs, beyond the range of an unsigned 32-bit counter. The test inspects the converted time and value together.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response contains 5,000 seconds and 2.5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 5 billion µs → Convert → 5,000 s. The response contains 5,000 seconds and 2.5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 billion µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Convert</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5,000 s</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)) == Floats({5000,2.5f}));</code>
+        <template>registerTest(&quot;LongSession&quot;, &quot;Preserve timestamps beyond the 32-bit microsecond range&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	LibMCEnv::sTimeStreamEntry value{5000000000ULL, 2.5};
+	series-&gt;SetAllEntries(1, &amp;value);
+	assertTrue(floats(f.get(path)) == Floats({5000,2.5f}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ManySamples" data-line="946" data-description="Return every pair across a large response boundary" aria-labelledby="heading-ManySamples">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ManySamples</div>
+          <h1 id="heading-ManySamples">Read through sample 4,097</h1>
+          <p class="explain">The fixture generates one reading per second from index 0 through 4,096. Each value is the negative index, so a dropped or reordered element changes the expected pair.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response has 8,194 floats. Every pair equals its index in seconds and the negative index.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 4,097 rows → Check each → 8,194 floats. The response has 8,194 floats. Every pair equals its index in seconds and the negative index.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4,097 rows</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Check each</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">8,194 floats</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data[2*i] == static_cast&lt;float&gt;(i) &amp;&amp; data[2*i+1] == -static_cast&lt;float&gt;(i));</code>
+        <template>registerTest(&quot;ManySamples&quot;, &quot;Return every pair across a large response boundary&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	std::vector&lt;LibMCEnv::sTimeStreamEntry&gt; values(4097);
+	for (size_t i = 0; i &lt; values.size(); ++i)
+		values[i] = {i * 1000000ULL, -static_cast&lt;double&gt;(i)};
+	series-&gt;SetAllEntries(values.size(), values.data());
+	auto data = floats(f.get(path));
+	assertTrue(data.size() == values.size() * 2);
+	for (size_t i = 0; i &lt; values.size(); ++i)
+		assertTrue(data[2*i] == static_cast&lt;float&gt;(i) &amp;&amp; data[2*i+1] == -static_cast&lt;float&gt;(i));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Replace" data-line="960" data-description="Replace a series with a shorter payload without trailing values" aria-labelledby="heading-Replace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Replace</div>
+          <h1 id="heading-Replace">Replace all readings at once</h1>
+          <p class="explain">A client holds the original three-sample response while the fixture replaces the series with one reading at two seconds. The client then fetches the series again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new response is (2, 7). The earlier response still has six floats.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 3 samples → Replace → 1 sample. The new response is (2, 7). The earlier response still has six floats.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 samples</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Replace</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 sample</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)) == Floats({2,7}) &amp;&amp; floats(first).size() == 6);</code>
+        <template>registerTest(&quot;Replace&quot;, &quot;Replace a series with a shorter payload without trailing values&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	auto first = f.get(path);
+	LibMCEnv::sTimeStreamEntry sample{2000000, 7};
+	series-&gt;SetAllEntries(1, &amp;sample);
+	assertTrue(floats(f.get(path)) == Floats({2,7}) &amp;&amp; floats(first).size() == 6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Clear" data-line="970" data-description="Return no stale samples after clearing a data series" aria-labelledby="heading-Clear">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Clear</div>
+          <h1 id="heading-Clear">Read a cleared series</h1>
+          <p class="explain">After filling the temperature series, the fixture calls Clear and requests the same UUID. The client must be able to read an empty result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The GET succeeds and the float array is empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 3 samples → Clear → 0 samples. The GET succeeds and the float array is empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 samples</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 samples</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)).empty());</code>
+        <template>registerTest(&quot;Clear&quot;, &quot;Return no stale samples after clearing a data series&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	series-&gt;Clear();
+	assertTrue(floats(f.get(path)).empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectedUpdate" data-line="978" data-description="Preserve all published bytes when timestamps fail validation" aria-labelledby="heading-RejectedUpdate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>RejectedUpdate</div>
+          <h1 id="heading-RejectedUpdate">Reject a backward timestamp</h1>
+          <p class="explain">The fixture saves the original response, then tries to replace the series with readings at 20 and 19 µs. A failed update must leave the published data intact.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises DATASERIESTIMESTAMPSNOTINCREMENTING. The response bytes stay identical.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 20 µs → 19 µs → Old data stays. The SDK raises DATASERIESTIMESTAMPSNOTINCREMENTING. The response bytes stay identical.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">20 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">19 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">Old data stays</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMCENV_ERROR_DATASERIESTIMESTAMPSNOTINCREMENTING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes(f.get(path)) == first);</code>
+        <template>registerTest(&quot;RejectedUpdate&quot;, &quot;Preserve all published bytes when timestamps fail validation&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	auto first = bytes(f.get(path));
+	LibMCEnv::sTimeStreamEntry bad[] = {{20,1}, {19,2}};
+	expectSDKError(LIBMCENV_ERROR_DATASERIESTIMESTAMPSNOTINCREMENTING, [&amp;]() { series-&gt;SetAllEntries(2, bad); });
+	assertTrue(bytes(f.get(path)) == first);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Isolation" data-line="988" data-description="Keep a second series independent of mutations to the first" aria-labelledby="heading-Isolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>Isolation</div>
+          <h1 id="heading-Isolation">Separate power from temperature</h1>
+          <p class="explain">A populated temperature series and a new power series coexist. The client reads both by ID to check that adding a series cannot expose another series’ samples.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Power has zero floats. Temperature still has six.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Temperature → Add power → 6 vs 0 floats. Power has zero floats. Temperature still has six.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Temperature</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add power</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">6 vs 0 floats</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(other)).empty() &amp;&amp; floats(f.get(path)).size() == 6);</code>
+        <template>registerTest(&quot;Isolation&quot;, &quot;Keep a second series independent of mutations to the first&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	auto second = own(f.state.CreateDataSeries(&quot;power&quot;));
+	auto other = &quot;dataseries/&quot; + second-&gt;GetUUID();
+	assertTrue(floats(f.get(other)).empty() &amp;&amp; floats(f.get(path)).size() == 6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Release" data-line="997" data-description="Stop serving a released series while preserving prior snapshots" aria-labelledby="heading-Release">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>Release</div>
+          <h1 id="heading-Release">Retire the ID and keep the response</h1>
+          <p class="explain">The client obtains a response before the state environment releases the temperature series. The test compares the old handle with a fresh lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A new GET returns HTTP 404 with URLNOTFOUND. The old response retains six floats.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Fetch → Release → 6 floats stay. A new GET returns HTTP 404 with URLNOTFOUND. The old response retains six floats.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Fetch</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Release</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">6 floats stay</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_URLNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path, 404) == <span class="fn">LIBMC_ERROR_URLNOTFOUND</span> &amp;&amp; floats(first).size() == 6);</code>
+        <template>registerTest(&quot;Release&quot;, &quot;Stop serving a released series while preserving prior snapshots&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	auto first = f.get(path);
+	f.state.ReleaseDataSeries(id);
+	assertTrue(f.error(path, 404) == LIBMC_ERROR_URLNOTFOUND &amp;&amp; floats(first).size() == 6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Missing" data-line="1006" data-description="Distinguish a missing series from an existing empty series" aria-labelledby="heading-Missing">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Missing</div>
+          <h1 id="heading-Missing">Look up an unregistered series</h1>
+          <p class="explain">The caller sends a newly generated UUID to the data series endpoint. A valid but unregistered ID must report a missing resource.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 404 with URLNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — New ID → Lookup → HTTP 404. HTTP 404 with URLNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 404</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_URLNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(&quot;dataseries/&quot; + Utils::createUUID(), 404) == <span class="fn">LIBMC_ERROR_URLNOTFOUND</span>);</code>
+        <template>registerTest(&quot;Missing&quot;, &quot;Distinguish a missing series from an existing empty series&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	assertTrue(f.error(&quot;dataseries/&quot; + Utils::createUUID(), 404) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NormalizedID" data-line="1010" data-description="Normalize uppercase series IDs" aria-labelledby="heading-NormalizedID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>NormalizedID</div>
+          <h1 id="heading-NormalizedID">Resolve the series in either case</h1>
+          <p class="explain">The client changes only the hexadecimal letter case in the series UUID. Comparing both byte streams checks that the same readings are returned.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The two responses match byte for byte.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Series UUID → Uppercase → Same bytes. The two responses match byte for byte.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Series UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Uppercase</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes(f.get(path)) == bytes(f.get(&quot;dataseries/&quot; + upperID(id))));</code>
+        <template>registerTest(&quot;NormalizedID&quot;, &quot;Normalize uppercase series IDs&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	assertTrue(bytes(f.get(path)) == bytes(f.get(&quot;dataseries/&quot; + upperID(id))));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnsupportedSuffix" data-line="1017" data-description="Reject additional path components for a binary time series" aria-labelledby="heading-UnsupportedSuffix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>UnsupportedSuffix</div>
+          <h1 id="heading-UnsupportedSuffix">Reject CSV on a binary series</h1>
+          <p class="explain">The request adds a csv segment after a valid series ID. This endpoint provides a binary representation and must reject that extra format selector.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Series ID → Add csv → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Series ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add csv</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;/csv&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;UnsupportedSuffix&quot;, &quot;Reject additional path components for a binary time series&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	assertTrue(f.error(path + &quot;/csv&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortID" data-line="1024" data-description="Reject a truncated data series UUID" aria-labelledby="heading-ShortID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>ShortID</div>
+          <h1 id="heading-ShortID">Reject a truncated series ID</h1>
+          <p class="explain">The test removes just the last character from an otherwise valid path. This catches a parser that would treat a partial ID as sufficient.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Valid path → Trim 1 → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Valid path</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Trim 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path.substr(0, path.size() - 1)) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;ShortID&quot;, &quot;Reject a truncated data series UUID&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	assertTrue(f.error(path.substr(0, path.size() - 1)) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WrongMethod" data-line="1031" data-description="Reject non-GET operations on a data series" aria-labelledby="heading-WrongMethod">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>WrongMethod</div>
+          <h1 id="heading-WrongMethod">Reject a write to the read route</h1>
+          <p class="explain">The fixture submits POST to the URL of an existing series. This isolates the method check from parsing and lookup failures.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Series ID → POST → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Series ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">POST</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path, 400, Request::rtPost) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;WrongMethod&quot;, &quot;Reject non-GET operations on a data series&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	assertTrue(f.error(path, 400, Request::rtPost) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionRequired" data-line="1038" data-description="Authorize requests before returning chart data" aria-labelledby="heading-SessionRequired">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>SessionRequired</div>
+          <h1 id="heading-SessionRequired">Check authorization before reading</h1>
+          <p class="explain">The request uses the correct series address and method with authorization disabled. The endpoint must withhold the measurement data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 403 with SESSIONNOTAUTHORIZED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — Series ID → Unauthorized → HTTP 403. HTTP 403 with SESSIONNOTAUTHORIZED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Series ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Unauthorized</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 403</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SESSIONNOTAUTHORIZED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path, 403, Request::rtGet, false) == <span class="fn">LIBMC_ERROR_SESSIONNOTAUTHORIZED</span>);</code>
+        <template>registerTest(&quot;SessionRequired&quot;, &quot;Authorize requests before returning chart data&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	assertTrue(f.error(path, 403, Request::rtGet, false) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SampleOrder" data-line="1045" data-description="Interleave seconds and signed sample values in chronological order" aria-labelledby="heading-SampleOrder">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataSeriesAPI</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>SampleOrder</div>
+          <h1 id="heading-SampleOrder">Pair each reading with seconds</h1>
+          <p class="explain">The source records 125,000, 1,500,000 and 3,000,000 µs. The client expects seconds interleaved with readings, so the test checks all six positions.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned pairs are (0.125, 1.5), (1.5, −2) and (3, 0), in that order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data series</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data series — 3 timestamps → Convert to s → 3 pairs. The returned pairs are (0.125, 1.5), (1.5, −2) and (3, 0), in that order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 timestamps</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Convert to s</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 pairs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/dataseries/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)) == Floats({0.125f,1.5f, 1.5f,-2, 3,0}));</code>
+        <template>registerTest(&quot;SampleOrder&quot;, &quot;Interleave seconds and signed sample values in chronological order&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	assertTrue(floats(f.get(path)) == Floats({0.125f,1.5f, 1.5f,-2, 3,0}));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">DataSeriesAPI · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_visualization.cpp" data-file="Implementation/UnitTest/amc_unittests_visualization.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3517e2b655e27225f83d1820b0161a33dce0f9c4">Source dba1acab87bd · Git blob 3517e2b655e2</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Floats = std::vector&lt;float&gt;;
+using Point = std::array&lt;float, 3&gt;;
+using Segment = std::pair&lt;Point, Point&gt;;
+using Segments = std::set&lt;Segment&gt;;
+constexpr auto rgb = LibMCEnv::eImagePixelFormat::RGB24bit;
+const Point a = {-2, 0, 0}, b = {2, 0, 0}, c = {2, 3, 0}, d = {-2, 3, 0};
+
+Bytes bytes(const AMC::PAPIResponse&amp; response)
+{
+	if (!response-&gt;getStreamSize())
+		return {};
+	return Bytes(response-&gt;getStreamData(), response-&gt;getStreamData() + response-&gt;getStreamSize());
+}
+
+Floats floats(const AMC::PAPIResponse&amp; response)
+{
+	if (response-&gt;getContentType() != &quot;application/binary&quot; || response-&gt;getStreamSize() % sizeof(float))
+		throw std::runtime_error(&quot;Expected a binary float array&quot;);
+	Floats values(response-&gt;getStreamSize() / sizeof(float));
+	if (!values.empty())
+		std::memcpy(values.data(), response-&gt;getStreamData(), response-&gt;getStreamSize());
+	return values;
+}
+
+std::string textBody(const AMC::PAPIResponse&amp; response)
+{
+	auto data = bytes(response);
+	return std::string(data.begin(), data.end());
+}
+
+std::string upperID(std::string id)
+{
+	for (auto&amp; ch : id)
+		if (ch &gt;= &#x27;a&#x27; &amp;&amp; ch &lt;= &#x27;f&#x27;)
+			ch -= &#x27;a&#x27; - &#x27;A&#x27;;
+	return id;
+}
+
+// Compare undirected edges without relying on the mesh&#x27;s internal traversal order.
+Segment segment(Point first, Point second)
+{
+	return first &lt; second ? Segment(first, second) : Segment(second, first);
+}
+
+Segments segments(const AMC::PAPIResponse&amp; response)
+{
+	auto values = floats(response);
+	if (values.size() % 6)
+		throw std::runtime_error(&quot;Incomplete edge in mesh response&quot;);
+	Segments result;
+	for (size_t i = 0; i &lt; values.size(); i += 6) {
+		auto edge = segment({values[i], values[i + 1], values[i + 2]},
+			{values[i + 3], values[i + 4], values[i + 5]});
+		if (edge.first == edge.second || !result.insert(edge).second)
+			throw std::runtime_error(&quot;Degenerate or duplicate edge in mesh response&quot;);
+	}
+	return result;
+}
+
+std::vector&lt;double&gt; column(const rapidjson::Value&amp; doc, const char* name)
+{
+	const auto&amp; values = field(doc, name, rapidjson::kArrayType);
+	std::vector&lt;double&gt; result;
+	for (const auto&amp; value : values.GetArray()) {
+		if (!value.IsNumber())
+			throw std::runtime_error(&quot;Expected a numeric channel entry&quot;);
+		result.push_back(value.GetDouble());
+	}
+	return result;
+}
+
+struct CVisualFixture : CEnvironmentFixture {
+	AMC::PAPIAuth authentication(bool authorized)
+	{
+		return std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;a&#x27;), user, authorized, nullptr);
+	}
+
+	auto open(const std::string&amp; path)
+	{
+		return std::make_unique&lt;LibMC::Impl::CAPIRequestHandler&gt;(api(), &quot;/api/&quot; + path, Request::rtGet,
+			authentication(true), system()-&gt;getLoggerInstance());
+	}
+
+	AMC::PAPIResponse get(const std::string&amp; path, bool authorized = true)
+	{
+		auto auth = authentication(authorized);
+		AMC::CAPIFormFields fields;
+		auto response = api()-&gt;handleRequest(&quot;api/&quot; + path, Request::rtGet, nullptr, 0, fields, auth, nullptr);
+		if (!response || response-&gt;getHTTPCode() != 200)
+			throw std::runtime_error(path + &quot; failed &quot; + (response ? textBody(response) : &quot;without a response&quot;));
+		return response;
+	}
+
+	uint32_t error(const std::string&amp; path, uint32_t status = 400, Request method = Request::rtGet, bool authorized = true)
+	{
+		return numberField(request(method, &quot;api/&quot; + path, &quot;&quot;, status, authorized), &quot;errorcode&quot;);
+	}
+
+	std::string mesh(const std::vector&lt;Lib3MF::sPosition&gt;&amp; vertices, const std::vector&lt;Lib3MF::sTriangle&gt;&amp; triangles)
+	{
+		auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;sample&quot;);
+		if (!triangles.empty()) {
+			auto model3MF = system()-&gt;toolpathHandler()-&gt;getLib3MFWrapper()-&gt;CreateModel();
+			auto source = model3MF-&gt;AddMeshObject();
+			source-&gt;SetGeometry(vertices, triangles);
+			entity-&gt;loadFrom3MF(source.get());
+		}
+		LibMCEnv::Impl::CMeshObject object(system()-&gt;getMeshHandlerInstance(), entity);
+		return own(object.MakePersistent(false))-&gt;GetUUID();
+	}
+
+	std::string panel()
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{2,3,0}}, {{-2,3,0}}}, {{{0,1,2}}, {{0,2,3}}});
+	}
+
+	std::string solid()
+	{
+		return mesh({{{0,0,0}}, {{2,0,0}}, {{0,3,0}}, {{0,0,4}}},
+			{{{0,2,1}}, {{0,1,3}}, {{0,3,2}}, {{1,2,3}}});
+	}
+
+	std::string folded(float height)
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{0,1,0}}, {{0,-1,height}}}, {{{0,1,2}}, {{1,0,3}}});
+	}
+
+	auto plot(bool withChannels = true, bool transform = false)
+	{
+		auto table = own(state.CreateDataTable());
+		table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+		table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+		const double x[] = {1.5, -2, 4};
+		const int32_t y[] = {3, 8, -1};
+		table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+		table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+		auto axes = own(table-&gt;CreateScatterPlotOptions());
+		axes-&gt;SetXAxisColumn(&quot;x&quot;, transform ? -2 : 1, transform ? 1 : 0);
+		axes-&gt;SetYAxisColumn(&quot;y&quot;, transform ? 0.5 : 1, transform ? -1 : 0);
+		if (withChannels) {
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+			axes-&gt;AddDataChannel(&quot;extra&quot;, &quot;y&quot;, 1, 0, 0);
+		}
+		return own(table-&gt;CalculateScatterPlot(axes.get()));
+	}
+
+	auto series()
+	{
+		auto data = own(state.CreateDataSeries(&quot;temperature&quot;));
+		const LibMCEnv::sTimeStreamEntry entries[] = {{125000, 1.5}, {1500000, -2}, {3000000, 0}};
+		data-&gt;SetAllEntries(3, entries);
+		return data;
+	}
+
+	std::string image(bool jpeg = false)
+	{
+		auto source = own(state.CreateEmptyImage(3, 2, 96, 96, rgb));
+		auto writer = own(state.CreateTemporaryStream(jpeg ? &quot;test.jpg&quot; : &quot;test.png&quot;, jpeg ? &quot;image/jpeg&quot; : &quot;image/png&quot;));
+		if (jpeg)
+			own(source-&gt;CreateJPEGImage(nullptr))-&gt;WriteToStream(writer.get());
+		else
+			own(source-&gt;CreatePNGImage(nullptr))-&gt;WriteToStream(writer.get());
+		writer-&gt;Finish();
+		return writer-&gt;GetUUID();
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

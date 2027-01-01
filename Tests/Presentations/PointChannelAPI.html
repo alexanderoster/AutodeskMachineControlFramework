@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="PointChannelAPI">
+<meta name="amcf-group-title" content="Point channels">
+<meta name="amcf-group-summary" content="Check transformed values, channel names and how JSON handles missing or invalid columns.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_visualization.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3517e2b655e27225f83d1820b0161a33dce0f9c4">
+<meta name="amcf-source-state" content="committed">
+<title>PointChannelAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">PointChannelAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="InfiniteColumn" data-line="620" data-description="Omit an infinite value without shifting indices or losing the other column" aria-labelledby="heading-InfiniteColumn">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>InfiniteColumn</div>
+          <h1 id="heading-InfiniteColumn">Drop the column containing infinity</h1>
+          <p class="explain">The fixture changes the final y reading to negative infinity. The JSON endpoint must keep the valid x readings available even if it cannot represent all y values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The x array contains 1, 8, −4. The response omits y entirely.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — y ends at −∞ → Encode JSON → Keep x. The x array contains 1, 8, −4. The response omits y entirely.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">y ends at −∞</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode JSON</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Keep x</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(column(doc, &quot;x&quot;) == std::vector&lt;double&gt;({1,8,-4}) &amp;&amp; !doc.HasMember(&quot;y&quot;));</code>
+        <template>registerTest(&quot;InfiniteColumn&quot;, &quot;Omit an infinite value without shifting indices or losing the other column&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto stored = f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(id, true);
+	stored-&gt;getChannelEntries()[&quot;signal&quot;][&quot;y&quot;].back() = -std::numeric_limits&lt;double&gt;::infinity();
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(column(doc, &quot;x&quot;) == std::vector&lt;double&gt;({1,8,-4}) &amp;&amp; !doc.HasMember(&quot;y&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReservedKeys" data-line="630" data-description="Protect protocol metadata from colliding column names" aria-labelledby="heading-ReservedKeys">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ReservedKeys</div>
+          <h1 id="heading-ReservedKeys">Protect the protocol fields</h1>
+          <p class="explain">The plot stores numeric columns named version and protocol alongside x and y. The test checks whether user data can replace the API’s own metadata.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>There are four members. Version remains 2.0.0 and protocol remains com.autodesk.machinecontrol.status.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — 2 collisions → Build JSON → 4 members. There are four members. Version remains 2.0.0 and protocol remains com.autodesk.machinecontrol.status.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 collisions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Build JSON</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 members</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.MemberCount() == 4 &amp;&amp; textField(doc, &quot;version&quot;) == &quot;2.0.0&quot;);</code>
+        <template>registerTest(&quot;ReservedKeys&quot;, &quot;Protect protocol metadata from colliding column names&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto stored = f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(id, true);
+	for (auto key : {&quot;version&quot;, &quot;protocol&quot;})
+		stored-&gt;getChannelEntries()[&quot;signal&quot;][key] = {1,2,3};
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(doc.MemberCount() == 4 &amp;&amp; textField(doc, &quot;version&quot;) == &quot;2.0.0&quot;);
+	assertTrue(textField(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.status&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JSONHeader" data-line="642" data-description="Return the status protocol and version in JSON" aria-labelledby="heading-JSONHeader">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>JSONHeader</div>
+          <h1 id="heading-JSONHeader">Identify the response protocol</h1>
+          <p class="explain">A client requests the signal channel. It checks the HTTP content type and reads the protocol identifiers from the JSON body to select the right decoder.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The type is application/json. The protocol is com.autodesk.machinecontrol.status at version 2.0.0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — GET signal → JSON → Version 2.0.0. The type is application/json. The protocol is com.autodesk.machinecontrol.status at version 2.0.0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">GET signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">JSON</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Version 2.0.0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textField(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.status&quot; &amp;&amp; textField(doc, &quot;version&quot;) == &quot;2.0.0&quot;);</code>
+        <template>registerTest(&quot;JSONHeader&quot;, &quot;Return the status protocol and version in JSON&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(f.get(path + &quot;signal&quot;)-&gt;getContentType() == &quot;application/json&quot;);
+	assertTrue(textField(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.status&quot; &amp;&amp; textField(doc, &quot;version&quot;) == &quot;2.0.0&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelIsolation" data-line="651" data-description="Select only the requested channel and its columns" aria-labelledby="heading-ChannelIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ChannelIsolation</div>
+          <h1 id="heading-ChannelIsolation">Read only the extra channel</h1>
+          <p class="explain">The plot has signal and extra channels. Requesting extra should return its own original y readings without borrowing x from signal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The y array is 3, 8, −1 and x is absent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — 2 channels → Read extra → y only. The y array is 3, 8, −1 and x is absent.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 channels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read extra</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">y only</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!doc.HasMember(&quot;x&quot;) &amp;&amp; column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({3,8,-1}));</code>
+        <template>registerTest(&quot;ChannelIsolation&quot;, &quot;Select only the requested channel and its columns&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;extra&quot;);
+	assertTrue(!doc.HasMember(&quot;x&quot;) &amp;&amp; column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({3,8,-1}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ColumnLengths" data-line="659" data-description="Align each channel column with the SDK point count" aria-labelledby="heading-ColumnLengths">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ColumnLengths</div>
+          <h1 id="heading-ColumnLengths">Align each array with the plot</h1>
+          <p class="explain">The signal channel supplies two arrays for a three-point plot. Matching their lengths to the point count ensures every row has a corresponding value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both x and y have exactly as many entries as the plot has points.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — 3 points → Check x and y → 3 each. Both x and y have exactly as many entries as the plot has points.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 points</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Check x and y</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 each</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(column(doc, &quot;x&quot;).size() == plot-&gt;GetPointCount() &amp;&amp; column(doc, &quot;y&quot;).size() == plot-&gt;GetPointCount());</code>
+        <template>registerTest(&quot;ColumnLengths&quot;, &quot;Align each channel column with the SDK point count&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(column(doc, &quot;x&quot;).size() == plot-&gt;GetPointCount() &amp;&amp; column(doc, &quot;y&quot;).size() == plot-&gt;GetPointCount());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExactChannelName" data-line="667" data-description="Keep channel names case sensitive" aria-labelledby="heading-ExactChannelName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ExactChannelName</div>
+          <h1 id="heading-ExactChannelName">Respect channel name case</h1>
+          <p class="explain">The registered channel is lowercase signal. The client asks for uppercase SIGNAL to check whether the endpoint merges names that differ in case.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response contains two members and no x array.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — signal → Ask for SIGNAL → 2 members. The response contains two members and no x array.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Ask for SIGNAL</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 members</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.MemberCount() == 2 &amp;&amp; !doc.HasMember(&quot;x&quot;));</code>
+        <template>registerTest(&quot;ExactChannelName&quot;, &quot;Keep channel names case sensitive&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;SIGNAL&quot;);
+	assertTrue(doc.MemberCount() == 2 &amp;&amp; !doc.HasMember(&quot;x&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownChannel" data-line="675" data-description="Return protocol metadata only when a plot lacks the requested channel" aria-labelledby="heading-UnknownChannel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>UnknownChannel</div>
+          <h1 id="heading-UnknownChannel">An absent channel on a known plot</h1>
+          <p class="explain">A valid plot UUID is followed by the unregistered channel name absent. The caller should still receive enough metadata to recognize the response format.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The JSON object contains only version and protocol.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — Known plot → Absent channel → Metadata only. The JSON object contains only version and protocol.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Known plot</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Absent channel</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Metadata only</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.MemberCount() == 2 &amp;&amp; doc.HasMember(&quot;version&quot;) &amp;&amp; doc.HasMember(&quot;protocol&quot;));</code>
+        <template>registerTest(&quot;UnknownChannel&quot;, &quot;Return protocol metadata only when a plot lacks the requested channel&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;absent&quot;);
+	assertTrue(doc.MemberCount() == 2 &amp;&amp; doc.HasMember(&quot;version&quot;) &amp;&amp; doc.HasMember(&quot;protocol&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownCloud" data-line="683" data-description="Distinguish a missing plot from an absent column" aria-labelledby="heading-UnknownCloud">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>UnknownCloud</div>
+          <h1 id="heading-UnknownCloud">Look up a channel on an unknown plot</h1>
+          <p class="explain">The channel name is valid for the fixture’s usual plot, but the client supplies a fresh plot UUID. The parent resource must exist before channel lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 404 with URLNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — Fresh UUID → Read signal → HTTP 404. HTTP 404 with URLNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Fresh UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read signal</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 404</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_URLNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(&quot;pointchanneldata/&quot; + Utils::createUUID() + &quot;/signal&quot;, 404) == <span class="fn">LIBMC_ERROR_URLNOTFOUND</span>);</code>
+        <template>registerTest(&quot;UnknownCloud&quot;, &quot;Distinguish a missing plot from an absent column&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	assertTrue(f.error(&quot;pointchanneldata/&quot; + Utils::createUUID() + &quot;/signal&quot;, 404) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoChannel" data-line="687" data-description="Require a channel name after the plot UUID" aria-labelledby="heading-NoChannel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>NoChannel</div>
+          <h1 id="heading-NoChannel">Require a channel after the ID</h1>
+          <p class="explain">The test requests just the plot UUID and then the ID with a trailing slash. Neither address supplies the channel name required by this route.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls return HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — ID alone → Trailing slash → 2 × HTTP 400. Both calls return HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ID alone</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Trailing slash</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 × HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(&quot;pointchanneldata/&quot; + id + &quot;/&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;NoChannel&quot;, &quot;Require a channel name after the plot UUID&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	assertTrue(f.error(&quot;pointchanneldata/&quot; + id) == LIBMC_ERROR_INVALIDPARAM);
+	assertTrue(f.error(&quot;pointchanneldata/&quot; + id + &quot;/&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SingleSegment" data-line="694" data-description="Reject a path suffix hidden inside a channel name" aria-labelledby="heading-SingleSegment">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>SingleSegment</div>
+          <h1 id="heading-SingleSegment">Reject a nested channel name</h1>
+          <p class="explain">The client appends other after a valid signal channel. A parser that accepted the first segment alone would lose part of the requested path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — signal → Add other → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add other</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;signal/other&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;SingleSegment&quot;, &quot;Reject a path suffix hidden inside a channel name&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	assertTrue(f.error(path + &quot;signal/other&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BadSeparator" data-line="701" data-description="Reject a channel appended without its separator" aria-labelledby="heading-BadSeparator">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>BadSeparator</div>
+          <h1 id="heading-BadSeparator">Use a slash before the channel</h1>
+          <p class="explain">The plot ID and signal name are joined with an underscore. The test checks the route separator independently of the UUID and channel values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — Plot UUID → Underscore → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Plot UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Underscore</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(&quot;pointchanneldata/&quot; + id + &quot;_signal&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;BadSeparator&quot;, &quot;Reject a channel appended without its separator&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	assertTrue(f.error(&quot;pointchanneldata/&quot; + id + &quot;_signal&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UppercaseUUID" data-line="707" data-description="Normalize the plot UUID without changing the channel key" aria-labelledby="heading-UppercaseUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>UppercaseUUID</div>
+          <h1 id="heading-UppercaseUUID">Match the plot ID in uppercase</h1>
+          <p class="explain">Only the UUID letters are capitalized. The signal name keeps its original case, isolating how the endpoint resolves the plot identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned y values are 7, 17 and −1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — Uppercase ID → Read signal → 7 · 17 · −1. The returned y values are 7, 17 and −1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Uppercase ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read signal</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">7 · 17 · −1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}));</code>
+        <template>registerTest(&quot;UppercaseUUID&quot;, &quot;Normalize the plot UUID without changing the channel key&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto doc = f.request(Request::rtGet, &quot;api/pointchanneldata/&quot; + upperID(id) + &quot;/signal&quot;);
+	assertTrue(column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReleasedPlot" data-line="714" data-description="Drop stale columns when the SDK releases a scatterplot" aria-labelledby="heading-ReleasedPlot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ReleasedPlot</div>
+          <h1 id="heading-ReleasedPlot">Read channel metadata after release</h1>
+          <p class="explain">The client remembers a plot UUID and releases the plot before requesting signal. The response should no longer expose the previous numeric columns.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two members remain. Neither x nor y is present.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — Release → Read signal → No x or y. Two members remain. Neither x nor y is present.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Release</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read signal</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No x or y</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.MemberCount() == 2 &amp;&amp; !doc.HasMember(&quot;x&quot;) &amp;&amp; !doc.HasMember(&quot;y&quot;));</code>
+        <template>registerTest(&quot;ReleasedPlot&quot;, &quot;Drop stale columns when the SDK releases a scatterplot&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	plot-&gt;Release();
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(doc.MemberCount() == 2 &amp;&amp; !doc.HasMember(&quot;x&quot;) &amp;&amp; !doc.HasMember(&quot;y&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DoublePrecision" data-line="723" data-description="Preserve values that cannot be represented by float32" aria-labelledby="heading-DoublePrecision">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>DoublePrecision</div>
+          <h1 id="heading-DoublePrecision">Keep an integer beyond float precision</h1>
+          <p class="explain">An added z column contains 16,777,217, one above the exact consecutive integer range of float32. Narrowing the values before encoding would alter the first entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three doubles survive as 16,777,217, −0.125 and 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — 16,777,217 → JSON → 16,777,217. All three doubles survive as 16,777,217, −0.125 and 0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">16,777,217</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">JSON</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">16,777,217</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(column(doc, &quot;z&quot;) == std::vector&lt;double&gt;({16777217, -0.125, 0}));</code>
+        <template>registerTest(&quot;DoublePrecision&quot;, &quot;Preserve values that cannot be represented by float32&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto stored = f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(id, true);
+	stored-&gt;getChannelEntries()[&quot;signal&quot;][&quot;z&quot;] = {16777217, -0.125, 0};
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(column(doc, &quot;z&quot;) == std::vector&lt;double&gt;({16777217, -0.125, 0}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NonFinite" data-line="733" data-description="Keep valid columns readable if one series contains non-finite values" aria-labelledby="heading-NonFinite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>NonFinite</div>
+          <h1 id="heading-NonFinite">Omit the entire array containing NaN</h1>
+          <p class="explain">A NaN is inserted between two finite x values. Removing only the bad element could shift the remaining point indices, so the test inspects the whole column.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response omits x and preserves y as 7, 17, −1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — NaN inside x → Encode JSON → Keep y. The response omits x and preserves y as 7, 17, −1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">NaN inside x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode JSON</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Keep y</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointchanneldata/{uuid}/{channel}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}) &amp;&amp; !doc.HasMember(&quot;x&quot;));</code>
+        <template>registerTest(&quot;NonFinite&quot;, &quot;Keep valid columns readable if one series contains non-finite values&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto stored = f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(id, true);
+	stored-&gt;getChannelEntries()[&quot;signal&quot;][&quot;x&quot;] = {1, std::numeric_limits&lt;double&gt;::quiet_NaN(), 2};
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}) &amp;&amp; !doc.HasMember(&quot;x&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoWrite" data-line="743" data-description="Reject attempts to post point channel data" aria-labelledby="heading-NoWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>NoWrite</div>
+          <h1 id="heading-NoWrite">Reject writes to a point channel</h1>
+          <p class="explain">The client issues POST against a valid signal channel. This tests the method check without changing the address or channel name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — signal → POST → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">POST</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;signal&quot;, 400, Request::rtPost) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;NoWrite&quot;, &quot;Reject attempts to post point channel data&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	assertTrue(f.error(path + &quot;signal&quot;, 400, Request::rtPost) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionRequired" data-line="750" data-description="Require a session before returning a channel" aria-labelledby="heading-SessionRequired">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>SessionRequired</div>
+          <h1 id="heading-SessionRequired">Authorize channel reads</h1>
+          <p class="explain">A GET targets a real plot and channel while the fixture marks the session unauthorized. The handler must enforce access before returning numeric data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 403 with SESSIONNOTAUTHORIZED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — signal → Unauthorized → HTTP 403. HTTP 403 with SESSIONNOTAUTHORIZED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -12h28v24h-28z M-5 -12v24 M5 -12v24 M-14 -4h28 M-14 4h28" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Unauthorized</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 403</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SESSIONNOTAUTHORIZED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;signal&quot;, 403, Request::rtGet, false) == <span class="fn">LIBMC_ERROR_SESSIONNOTAUTHORIZED</span>);</code>
+        <template>registerTest(&quot;SessionRequired&quot;, &quot;Require a session before returning a channel&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	assertTrue(f.error(path + &quot;signal&quot;, 403, Request::rtGet, false) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelValues" data-line="757" data-description="Serialize both transformed columns in point order" aria-labelledby="heading-ChannelValues">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointChannelAPI</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ChannelValues</div>
+          <h1 id="heading-ChannelValues">Check both channel transforms</h1>
+          <p class="explain">The signal channel computes 4 − 2x and 2y + 1 from the three table rows. Comparing both output arrays detects an omitted transform or swapped source column.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The x values are 1, 8, −4. The y values are 7, 17, −1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point channels</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point channels — 3 source rows → 2 transforms → 2 arrays. The x values are 1, 8, −4. The y values are 7, 17, −1.">
+            <text x="128" y="38" text-anchor="middle" fill="#89ccff" font-size="17">Table row</text><text x="430" y="38" text-anchor="middle" fill="#61ead1" font-size="17">Output pair</text><g class="step" style="--i:0"><text x="128" y="93" text-anchor="middle" fill="#c6dfeb" font-size="20">(1.5, 3)</text><path transform="translate(280 86)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="93" text-anchor="middle" fill="#89ccff" font-size="21">(1, 7)</text></g><g class="step" style="--i:1"><text x="128" y="152" text-anchor="middle" fill="#c6dfeb" font-size="20">(−2, 8)</text><path transform="translate(280 145)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="152" text-anchor="middle" fill="#61ead1" font-size="21">(8, 17)</text></g><g class="step" style="--i:2"><text x="128" y="211" text-anchor="middle" fill="#c6dfeb" font-size="20">(4, −1)</text><path transform="translate(280 204)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="211" text-anchor="middle" fill="#ffc27e" font-size="21">(−4, −1)</text></g><g class="step" style="--i:3"><text x="280" y="273" text-anchor="middle" fill="#61ead1" font-size="20">(4 − 2x, 2y + 1)</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}));</code>
+        <template>registerTest(&quot;ChannelValues&quot;, &quot;Serialize both transformed columns in point order&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	assertTrue(column(doc, &quot;x&quot;) == std::vector&lt;double&gt;({1,8,-4}));
+	assertTrue(column(doc, &quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">PointChannelAPI · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_visualization.cpp" data-file="Implementation/UnitTest/amc_unittests_visualization.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3517e2b655e27225f83d1820b0161a33dce0f9c4">Source dba1acab87bd · Git blob 3517e2b655e2</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Floats = std::vector&lt;float&gt;;
+using Point = std::array&lt;float, 3&gt;;
+using Segment = std::pair&lt;Point, Point&gt;;
+using Segments = std::set&lt;Segment&gt;;
+constexpr auto rgb = LibMCEnv::eImagePixelFormat::RGB24bit;
+const Point a = {-2, 0, 0}, b = {2, 0, 0}, c = {2, 3, 0}, d = {-2, 3, 0};
+
+Bytes bytes(const AMC::PAPIResponse&amp; response)
+{
+	if (!response-&gt;getStreamSize())
+		return {};
+	return Bytes(response-&gt;getStreamData(), response-&gt;getStreamData() + response-&gt;getStreamSize());
+}
+
+Floats floats(const AMC::PAPIResponse&amp; response)
+{
+	if (response-&gt;getContentType() != &quot;application/binary&quot; || response-&gt;getStreamSize() % sizeof(float))
+		throw std::runtime_error(&quot;Expected a binary float array&quot;);
+	Floats values(response-&gt;getStreamSize() / sizeof(float));
+	if (!values.empty())
+		std::memcpy(values.data(), response-&gt;getStreamData(), response-&gt;getStreamSize());
+	return values;
+}
+
+std::string textBody(const AMC::PAPIResponse&amp; response)
+{
+	auto data = bytes(response);
+	return std::string(data.begin(), data.end());
+}
+
+std::string upperID(std::string id)
+{
+	for (auto&amp; ch : id)
+		if (ch &gt;= &#x27;a&#x27; &amp;&amp; ch &lt;= &#x27;f&#x27;)
+			ch -= &#x27;a&#x27; - &#x27;A&#x27;;
+	return id;
+}
+
+// Compare undirected edges without relying on the mesh&#x27;s internal traversal order.
+Segment segment(Point first, Point second)
+{
+	return first &lt; second ? Segment(first, second) : Segment(second, first);
+}
+
+Segments segments(const AMC::PAPIResponse&amp; response)
+{
+	auto values = floats(response);
+	if (values.size() % 6)
+		throw std::runtime_error(&quot;Incomplete edge in mesh response&quot;);
+	Segments result;
+	for (size_t i = 0; i &lt; values.size(); i += 6) {
+		auto edge = segment({values[i], values[i + 1], values[i + 2]},
+			{values[i + 3], values[i + 4], values[i + 5]});
+		if (edge.first == edge.second || !result.insert(edge).second)
+			throw std::runtime_error(&quot;Degenerate or duplicate edge in mesh response&quot;);
+	}
+	return result;
+}
+
+std::vector&lt;double&gt; column(const rapidjson::Value&amp; doc, const char* name)
+{
+	const auto&amp; values = field(doc, name, rapidjson::kArrayType);
+	std::vector&lt;double&gt; result;
+	for (const auto&amp; value : values.GetArray()) {
+		if (!value.IsNumber())
+			throw std::runtime_error(&quot;Expected a numeric channel entry&quot;);
+		result.push_back(value.GetDouble());
+	}
+	return result;
+}
+
+struct CVisualFixture : CEnvironmentFixture {
+	AMC::PAPIAuth authentication(bool authorized)
+	{
+		return std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;a&#x27;), user, authorized, nullptr);
+	}
+
+	auto open(const std::string&amp; path)
+	{
+		return std::make_unique&lt;LibMC::Impl::CAPIRequestHandler&gt;(api(), &quot;/api/&quot; + path, Request::rtGet,
+			authentication(true), system()-&gt;getLoggerInstance());
+	}
+
+	AMC::PAPIResponse get(const std::string&amp; path, bool authorized = true)
+	{
+		auto auth = authentication(authorized);
+		AMC::CAPIFormFields fields;
+		auto response = api()-&gt;handleRequest(&quot;api/&quot; + path, Request::rtGet, nullptr, 0, fields, auth, nullptr);
+		if (!response || response-&gt;getHTTPCode() != 200)
+			throw std::runtime_error(path + &quot; failed &quot; + (response ? textBody(response) : &quot;without a response&quot;));
+		return response;
+	}
+
+	uint32_t error(const std::string&amp; path, uint32_t status = 400, Request method = Request::rtGet, bool authorized = true)
+	{
+		return numberField(request(method, &quot;api/&quot; + path, &quot;&quot;, status, authorized), &quot;errorcode&quot;);
+	}
+
+	std::string mesh(const std::vector&lt;Lib3MF::sPosition&gt;&amp; vertices, const std::vector&lt;Lib3MF::sTriangle&gt;&amp; triangles)
+	{
+		auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;sample&quot;);
+		if (!triangles.empty()) {
+			auto model3MF = system()-&gt;toolpathHandler()-&gt;getLib3MFWrapper()-&gt;CreateModel();
+			auto source = model3MF-&gt;AddMeshObject();
+			source-&gt;SetGeometry(vertices, triangles);
+			entity-&gt;loadFrom3MF(source.get());
+		}
+		LibMCEnv::Impl::CMeshObject object(system()-&gt;getMeshHandlerInstance(), entity);
+		return own(object.MakePersistent(false))-&gt;GetUUID();
+	}
+
+	std::string panel()
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{2,3,0}}, {{-2,3,0}}}, {{{0,1,2}}, {{0,2,3}}});
+	}
+
+	std::string solid()
+	{
+		return mesh({{{0,0,0}}, {{2,0,0}}, {{0,3,0}}, {{0,0,4}}},
+			{{{0,2,1}}, {{0,1,3}}, {{0,3,2}}, {{1,2,3}}});
+	}
+
+	std::string folded(float height)
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{0,1,0}}, {{0,-1,height}}}, {{{0,1,2}}, {{1,0,3}}});
+	}
+
+	auto plot(bool withChannels = true, bool transform = false)
+	{
+		auto table = own(state.CreateDataTable());
+		table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+		table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+		const double x[] = {1.5, -2, 4};
+		const int32_t y[] = {3, 8, -1};
+		table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+		table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+		auto axes = own(table-&gt;CreateScatterPlotOptions());
+		axes-&gt;SetXAxisColumn(&quot;x&quot;, transform ? -2 : 1, transform ? 1 : 0);
+		axes-&gt;SetYAxisColumn(&quot;y&quot;, transform ? 0.5 : 1, transform ? -1 : 0);
+		if (withChannels) {
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+			axes-&gt;AddDataChannel(&quot;extra&quot;, &quot;y&quot;, 1, 0, 0);
+		}
+		return own(table-&gt;CalculateScatterPlot(axes.get()));
+	}
+
+	auto series()
+	{
+		auto data = own(state.CreateDataSeries(&quot;temperature&quot;));
+		const LibMCEnv::sTimeStreamEntry entries[] = {{125000, 1.5}, {1500000, -2}, {3000000, 0}};
+		data-&gt;SetAllEntries(3, entries);
+		return data;
+	}
+
+	std::string image(bool jpeg = false)
+	{
+		auto source = own(state.CreateEmptyImage(3, 2, 96, 96, rgb));
+		auto writer = own(state.CreateTemporaryStream(jpeg ? &quot;test.jpg&quot; : &quot;test.png&quot;, jpeg ? &quot;image/jpeg&quot; : &quot;image/png&quot;));
+		if (jpeg)
+			own(source-&gt;CreateJPEGImage(nullptr))-&gt;WriteToStream(writer.get());
+		else
+			own(source-&gt;CreatePNGImage(nullptr))-&gt;WriteToStream(writer.get());
+		writer-&gt;Finish();
+		return writer-&gt;GetUUID();
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

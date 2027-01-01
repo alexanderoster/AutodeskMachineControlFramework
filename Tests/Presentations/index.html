@@ -313,6 +313,38 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="DataSeriesAPI.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">18 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Data series</h2>
+        <code>DataSeriesAPI</code>
+        <p>Follow samples from integer microseconds to binary pairs of seconds and measured values.</p>
+      </a>
+      <ul>
+        <li><a href="DataSeriesAPI.html#EmptySeries"><span>Return an empty binary payload before the first sample</span><code>EmptySeries</code></a></li>
+        <li><a href="DataSeriesAPI.html#ResponseSize"><span>Use two single precision values per time sample without a header</span><code>ResponseSize</code></a></li>
+        <li><a href="DataSeriesAPI.html#ZeroTime"><span>Keep a sample at the time origin</span><code>ZeroTime</code></a></li>
+        <li><a href="DataSeriesAPI.html#MicrosecondPrecision"><span>Convert a single microsecond to fractional seconds</span><code>MicrosecondPrecision</code></a></li>
+        <li><a href="DataSeriesAPI.html#LongSession"><span>Preserve timestamps beyond the 32-bit microsecond range</span><code>LongSession</code></a></li>
+        <li><a href="DataSeriesAPI.html#ManySamples"><span>Return every pair across a large response boundary</span><code>ManySamples</code></a></li>
+        <li><a href="DataSeriesAPI.html#Replace"><span>Replace a series with a shorter payload without trailing values</span><code>Replace</code></a></li>
+        <li><a href="DataSeriesAPI.html#Clear"><span>Return no stale samples after clearing a data series</span><code>Clear</code></a></li>
+        <li><a href="DataSeriesAPI.html#RejectedUpdate"><span>Preserve all published bytes when timestamps fail validation</span><code>RejectedUpdate</code></a></li>
+        <li><a href="DataSeriesAPI.html#Isolation"><span>Keep a second series independent of mutations to the first</span><code>Isolation</code></a></li>
+        <li><a href="DataSeriesAPI.html#Release"><span>Stop serving a released series while preserving prior snapshots</span><code>Release</code></a></li>
+        <li><a href="DataSeriesAPI.html#Missing"><span>Distinguish a missing series from an existing empty series</span><code>Missing</code></a></li>
+        <li><a href="DataSeriesAPI.html#NormalizedID"><span>Normalize uppercase series IDs</span><code>NormalizedID</code></a></li>
+        <li><a href="DataSeriesAPI.html#UnsupportedSuffix"><span>Reject additional path components for a binary time series</span><code>UnsupportedSuffix</code></a></li>
+        <li><a href="DataSeriesAPI.html#ShortID"><span>Reject a truncated data series UUID</span><code>ShortID</code></a></li>
+        <li><a href="DataSeriesAPI.html#WrongMethod"><span>Reject non-GET operations on a data series</span><code>WrongMethod</code></a></li>
+        <li><a href="DataSeriesAPI.html#SessionRequired"><span>Authorize requests before returning chart data</span><code>SessionRequired</code></a></li>
+        <li><a href="DataSeriesAPI.html#SampleOrder"><span>Interleave seconds and signed sample values in chronological order</span><code>SampleOrder</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="EnumParameterSDK.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-EnumParameterSDK"/></svg>
@@ -530,6 +562,95 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="SignalHandlerSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">17 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Handling signals</h2>
+        <code>SignalHandlerSDK</code>
+        <p>Follow typed payloads, result snapshots and competing replies across the SDK.</p>
+      </a>
+      <ul>
+        <li><a href="SignalHandlerSDK.html#TypedResponse"><span>Send and return independent text values</span><code>TypedResponse</code></a></li>
+        <li><a href="SignalHandlerSDK.html#ReceiverIdentity"><span>Mirror the signal identity at the receiver</span><code>ReceiverIdentity</code></a></li>
+        <li><a href="SignalHandlerSDK.html#EscapedText"><span>Preserve quotes, newlines and backslashes during serialization</span><code>EscapedText</code></a></li>
+        <li><a href="SignalHandlerSDK.html#DoubleValues"><span>Exchange signed fractional inputs and outputs</span><code>DoubleValues</code></a></li>
+        <li><a href="SignalHandlerSDK.html#WideIntegers"><span>Keep signed values beyond the 32-bit range</span><code>WideIntegers</code></a></li>
+        <li><a href="SignalHandlerSDK.html#Booleans"><span>Send false and acknowledge true</span><code>Booleans</code></a></li>
+        <li><a href="SignalHandlerSDK.html#NormalizedJob"><span>Normalize UUIDs separately in each direction</span><code>NormalizedJob</code></a></li>
+        <li><a href="SignalHandlerSDK.html#Snapshot"><span>A sender change cannot mutate an already queued payload</span><code>Snapshot</code></a></li>
+        <li><a href="SignalHandlerSDK.html#Phases"><span>Both peers observe queue, processing and success in order</span><code>Phases</code></a></li>
+        <li><a href="SignalHandlerSDK.html#FailureResult"><span>A failed response carries typed diagnostic values</span><code>FailureResult</code></a></li>
+        <li><a href="SignalHandlerSDK.html#ClearedHandler"><span>A peeked handler observes a clear and cannot acknowledge it</span><code>ClearedHandler</code></a></li>
+        <li><a href="SignalHandlerSDK.html#ExpiredHandler"><span>A receiver sees timeout even if it retained the pre-timeout handle</span><code>ExpiredHandler</code></a></li>
+        <li><a href="SignalHandlerSDK.html#ResultSnapshot"><span>Later edits to a handler cannot change published results</span><code>ResultSnapshot</code></a></li>
+        <li><a href="SignalHandlerSDK.html#TwoHandlers"><span>A second handler cannot overwrite the first response</span><code>TwoHandlers</code></a></li>
+        <li><a href="SignalHandlerSDK.html#UnknownReceiver"><span>Reject a handler without a matching UUID</span><code>UnknownReceiver</code></a></li>
+        <li><a href="SignalHandlerSDK.html#MissingDependencies"><span>Require the registry and clock for UUID resolution</span><code>MissingDependencies</code></a></li>
+        <li><a href="SignalHandlerSDK.html#RepeatedWait"><span>Repeated reads of the same completed response are stable</span><code>RepeatedWait</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="ImageData.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">13 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Image data</h2>
+        <code>ImageData</code>
+        <p>Explore pixel formats, packed rows, color conversion, PNG round trips and rejected buffers.</p>
+      </a>
+      <ul>
+        <li><a href="ImageData.html#RawInputSize"><span>Reject truncated RGB and RGBA data before conversion</span><code>RawInputSize</code></a></li>
+        <li><a href="ImageData.html#InclusiveRange"><span>Legacy rectangle coordinates include the final row and column</span><code>InclusiveRange</code></a></li>
+        <li><a href="ImageData.html#PixelOrder"><span>Red occupies the low byte, with rows stored top to bottom</span><code>PixelOrder</code></a></li>
+        <li><a href="ImageData.html#AlphaChannel"><span>RGBA import preserves transparency and RGB import supplies opaque alpha</span><code>AlphaChannel</code></a></li>
+        <li><a href="ImageData.html#GreyConversion"><span>RGB and RGBA imports agree with grayscale export</span><code>GreyConversion</code></a></li>
+        <li><a href="ImageData.html#PaddedRows"><span>Subregion transfers preserve row padding and surrounding pixels</span><code>PaddedRows</code></a></li>
+        <li><a href="ImageData.html#PNGColor"><span>Round trip color and alpha and decode to alternative formats</span><code>PNGColor</code></a></li>
+        <li><a href="ImageData.html#PNGDepths"><span>Preserve alternating black and white rows across PNG bit depths</span><code>PNGDepths</code></a></li>
+        <li><a href="ImageData.html#PackedLevels"><span>Two and four bit grayscale preserve intermediate levels across rows</span><code>PackedLevels</code></a></li>
+        <li><a href="ImageData.html#RowConversion"><span>Convert a cropped RGBA column to grayscale and packed RGB</span><code>RowConversion</code></a></li>
+        <li><a href="ImageData.html#YUY2"><span>Neutral chroma produces black and white in alternating order</span><code>YUY2</code></a></li>
+        <li><a href="ImageData.html#MalformedPNG"><span>Reject empty, corrupt and truncated streams</span><code>MalformedPNG</code></a></li>
+        <li><a href="ImageData.html#InvalidRegion"><span>Reject invalid coordinates and short buffers before modifying pixels</span><code>InvalidRegion</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="ImageAPI.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">17 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Image requests</h2>
+        <code>ImageAPI</code>
+        <p>Compare stored PNG and JPEG files with public image responses and check incomplete or deleted streams.</p>
+      </a>
+      <ul>
+        <li><a href="ImageAPI.html#PNGType"><span>Preserve the PNG media type without an attachment filename</span><code>PNGType</code></a></li>
+        <li><a href="ImageAPI.html#StoredJPEG"><span>Deliver exactly the JPEG bytes produced by the SDK</span><code>StoredJPEG</code></a></li>
+        <li><a href="ImageAPI.html#DecodePNG"><span>Decode the retrieved PNG and verify pixel dimensions</span><code>DecodePNG</code></a></li>
+        <li><a href="ImageAPI.html#DecodeJPEG"><span>Decode the returned JPEG as a three-channel image</span><code>DecodeJPEG</code></a></li>
+        <li><a href="ImageAPI.html#PublicRead"><span>Render images without an authorized user session</span><code>PublicRead</code></a></li>
+        <li><a href="ImageAPI.html#PublicPolicy"><span>Do not create a session to serve an image</span><code>PublicPolicy</code></a></li>
+        <li><a href="ImageAPI.html#NormalizedID"><span>Resolve uppercase stored image identifiers</span><code>NormalizedID</code></a></li>
+        <li><a href="ImageAPI.html#InvalidStreamType"><span>Do not serve arbitrary stored streams through the image route</span><code>InvalidStreamType</code></a></li>
+        <li><a href="ImageAPI.html#IncompleteImage"><span>Do not serve data before a partial upload is validated</span><code>IncompleteImage</code></a></li>
+        <li><a href="ImageAPI.html#DeletedImage"><span>Invalidate future reads without changing the last response</span><code>DeletedImage</code></a></li>
+        <li><a href="ImageAPI.html#MissingID"><span>Reject an empty image resource path</span><code>MissingID</code></a></li>
+        <li><a href="ImageAPI.html#MalformedID"><span>Reject invalid characters in a full length image identifier</span><code>MalformedID</code></a></li>
+        <li><a href="ImageAPI.html#ExtraPath"><span>Reject an image UUID with a trailing path segment</span><code>ExtraPath</code></a></li>
+        <li><a href="ImageAPI.html#GetOnly"><span>Reject writes to the public image endpoint</span><code>GetOnly</code></a></li>
+        <li><a href="ImageAPI.html#IndependentStreams"><span>Keep PNG and JPEG data and content types separate</span><code>IndependentStreams</code></a></li>
+        <li><a href="ImageAPI.html#StoredPNG"><span>Serve a PNG from the SDK stream registry byte for byte</span><code>StoredPNG</code></a></li>
+        <li><a href="ImageAPI.html#UnknownImage"><span>Return a missing resource response for an unknown image</span><code>UnknownImage</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="UIImage.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
@@ -622,6 +743,40 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="MeshGeometryAPI.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">20 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Mesh geometry</h2>
+        <code>MeshGeometryAPI</code>
+        <p>Trace triangle order, coordinate layout and response lifetime from a mesh UUID to binary vertex data.</p>
+      </a>
+      <ul>
+        <li><a href="MeshGeometryAPI.html#TriangleLayout"><span>Return three XYZ vertices for a single face</span><code>TriangleLayout</code></a></li>
+        <li><a href="MeshGeometryAPI.html#FaceWinding"><span>Keep reversed face winding intact</span><code>FaceWinding</code></a></li>
+        <li><a href="MeshGeometryAPI.html#SignedCoordinates"><span>Retain negative and fractional coordinates in each dimension</span><code>SignedCoordinates</code></a></li>
+        <li><a href="MeshGeometryAPI.html#UnusedVertex"><span>Exclude vertices unreferenced by any face</span><code>UnusedVertex</code></a></li>
+        <li><a href="MeshGeometryAPI.html#ClosedSolid"><span>Emit four triangles and preserve out-of-plane coordinates</span><code>ClosedSolid</code></a></li>
+        <li><a href="MeshGeometryAPI.html#EmptyMesh"><span>Return an empty binary body for a published mesh without faces</span><code>EmptyMesh</code></a></li>
+        <li><a href="MeshGeometryAPI.html#Disconnected"><span>Keep disconnected triangles in one response</span><code>Disconnected</code></a></li>
+        <li><a href="MeshGeometryAPI.html#BufferLayout"><span>Return unframed 32-bit coordinates without a download filename</span><code>BufferLayout</code></a></li>
+        <li><a href="MeshGeometryAPI.html#NormalizeID"><span>Resolve uppercase UUIDs to the registered mesh</span><code>NormalizeID</code></a></li>
+        <li><a href="MeshGeometryAPI.html#IndependentMeshes"><span>Resolve each mesh by its own ID</span><code>IndependentMeshes</code></a></li>
+        <li><a href="MeshGeometryAPI.html#Unloaded"><span>Stop serving a mesh after the SDK unloads it</span><code>Unloaded</code></a></li>
+        <li><a href="MeshGeometryAPI.html#ShortID"><span>Reject incomplete identifiers</span><code>ShortID</code></a></li>
+        <li><a href="MeshGeometryAPI.html#MalformedID"><span>Require canonical UUID separator positions</span><code>MalformedID</code></a></li>
+        <li><a href="MeshGeometryAPI.html#TrailingBytes"><span>Reject additional characters appended to a valid UUID</span><code>TrailingBytes</code></a></li>
+        <li><a href="MeshGeometryAPI.html#GetOnly"><span>Reject writes to an existing geometry resource</span><code>GetOnly</code></a></li>
+        <li><a href="MeshGeometryAPI.html#SessionRequired"><span>Require an authorized request for triangle data</span><code>SessionRequired</code></a></li>
+        <li><a href="MeshGeometryAPI.html#ResponseLifetime"><span>Keep serialized bytes accessible after mesh removal</span><code>ResponseLifetime</code></a></li>
+        <li><a href="MeshGeometryAPI.html#PanelOrder"><span>Serialize both triangles in face and vertex order</span><code>PanelOrder</code></a></li>
+        <li><a href="MeshGeometryAPI.html#MissingMesh"><span>Report a missing mesh as a missing resource</span><code>MissingMesh</code></a></li>
+        <li><a href="MeshGeometryAPI.html#ExtraPath"><span>Reject additional path segments after the mesh ID</span><code>ExtraPath</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="APIDocumentation.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
@@ -710,6 +865,93 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="PointChannelAPI.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">18 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Point channels</h2>
+        <code>PointChannelAPI</code>
+        <p>Check transformed values, channel names and how JSON handles missing or invalid columns.</p>
+      </a>
+      <ul>
+        <li><a href="PointChannelAPI.html#InfiniteColumn"><span>Omit an infinite value without shifting indices or losing the other column</span><code>InfiniteColumn</code></a></li>
+        <li><a href="PointChannelAPI.html#ReservedKeys"><span>Protect protocol metadata from colliding column names</span><code>ReservedKeys</code></a></li>
+        <li><a href="PointChannelAPI.html#JSONHeader"><span>Return the status protocol and version in JSON</span><code>JSONHeader</code></a></li>
+        <li><a href="PointChannelAPI.html#ChannelIsolation"><span>Select only the requested channel and its columns</span><code>ChannelIsolation</code></a></li>
+        <li><a href="PointChannelAPI.html#ColumnLengths"><span>Align each channel column with the SDK point count</span><code>ColumnLengths</code></a></li>
+        <li><a href="PointChannelAPI.html#ExactChannelName"><span>Keep channel names case sensitive</span><code>ExactChannelName</code></a></li>
+        <li><a href="PointChannelAPI.html#UnknownChannel"><span>Return protocol metadata only when a plot lacks the requested channel</span><code>UnknownChannel</code></a></li>
+        <li><a href="PointChannelAPI.html#UnknownCloud"><span>Distinguish a missing plot from an absent column</span><code>UnknownCloud</code></a></li>
+        <li><a href="PointChannelAPI.html#NoChannel"><span>Require a channel name after the plot UUID</span><code>NoChannel</code></a></li>
+        <li><a href="PointChannelAPI.html#SingleSegment"><span>Reject a path suffix hidden inside a channel name</span><code>SingleSegment</code></a></li>
+        <li><a href="PointChannelAPI.html#BadSeparator"><span>Reject a channel appended without its separator</span><code>BadSeparator</code></a></li>
+        <li><a href="PointChannelAPI.html#UppercaseUUID"><span>Normalize the plot UUID without changing the channel key</span><code>UppercaseUUID</code></a></li>
+        <li><a href="PointChannelAPI.html#ReleasedPlot"><span>Drop stale columns when the SDK releases a scatterplot</span><code>ReleasedPlot</code></a></li>
+        <li><a href="PointChannelAPI.html#DoublePrecision"><span>Preserve values that cannot be represented by float32</span><code>DoublePrecision</code></a></li>
+        <li><a href="PointChannelAPI.html#NonFinite"><span>Keep valid columns readable if one series contains non-finite values</span><code>NonFinite</code></a></li>
+        <li><a href="PointChannelAPI.html#NoWrite"><span>Reject attempts to post point channel data</span><code>NoWrite</code></a></li>
+        <li><a href="PointChannelAPI.html#SessionRequired"><span>Require a session before returning a channel</span><code>SessionRequired</code></a></li>
+        <li><a href="PointChannelAPI.html#ChannelValues"><span>Serialize both transformed columns in point order</span><code>ChannelValues</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="PointCloudAPI.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">19 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Point clouds</h2>
+        <code>PointCloudAPI</code>
+        <p>Read scatter plots as coordinate pairs, CSV rows and Parquet downloads.</p>
+      </a>
+      <ul>
+        <li><a href="PointCloudAPI.html#FloatPairCount"><span>Publish exactly two binary floats per SDK point</span><code>FloatPairCount</code></a></li>
+        <li><a href="PointCloudAPI.html#TransformedAxes"><span>Apply scales and offsets once before binary serialization</span><code>TransformedAxes</code></a></li>
+        <li><a href="PointCloudAPI.html#CSVMetadata"><span>Use a normalized download filename for mixed-case requests</span><code>CSVMetadata</code></a></li>
+        <li><a href="PointCloudAPI.html#NoChannelCSV"><span>Omit channel columns when the source has none</span><code>NoChannelCSV</code></a></li>
+        <li><a href="PointCloudAPI.html#SparseCSV"><span>Preserve row alignment when a column has fewer values than the cloud</span><code>SparseCSV</code></a></li>
+        <li><a href="PointCloudAPI.html#QuotedCSV"><span>Escape commas and quotes in a CSV column heading</span><code>QuotedCSV</code></a></li>
+        <li><a href="PointCloudAPI.html#ParquetMetadata"><span>Set the Parquet media type and download name</span><code>ParquetMetadata</code></a></li>
+        <li><a href="PointCloudAPI.html#ParquetPayload"><span>Check Parquet framing, channel schema and plot identity</span><code>ParquetPayload</code></a></li>
+        <li><a href="PointCloudAPI.html#ReleasedBinary"><span>Reflect the cleared SDK plot with an empty binary payload</span><code>ReleasedBinary</code></a></li>
+        <li><a href="PointCloudAPI.html#ReleasedCSV"><span>Keep only coordinate headings after releasing point data</span><code>ReleasedCSV</code></a></li>
+        <li><a href="PointCloudAPI.html#MissingPlot"><span>Return 404 for an unknown plot in all supported formats</span><code>MissingPlot</code></a></li>
+        <li><a href="PointCloudAPI.html#UnknownExport"><span>Reject an unsupported point export type</span><code>UnknownExport</code></a></li>
+        <li><a href="PointCloudAPI.html#MalformedExport"><span>Reject empty and nested export segments</span><code>MalformedExport</code></a></li>
+        <li><a href="PointCloudAPI.html#MissingSeparator"><span>Require a slash between the UUID and the export format</span><code>MissingSeparator</code></a></li>
+        <li><a href="PointCloudAPI.html#WrongMethod"><span>Reject non-GET exports</span><code>WrongMethod</code></a></li>
+        <li><a href="PointCloudAPI.html#SessionRequired"><span>Authorize raw and exported plots consistently</span><code>SessionRequired</code></a></li>
+        <li><a href="PointCloudAPI.html#Snapshot"><span>Keep a completed response independent of a later release</span><code>Snapshot</code></a></li>
+        <li><a href="PointCloudAPI.html#Coordinates"><span>Return ordered pairs of single precision coordinates</span><code>Coordinates</code></a></li>
+        <li><a href="PointCloudAPI.html#ChannelCSV"><span>Export all named columns with their scaled values</span><code>ChannelCSV</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="StateJournalReader.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">8 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Reading state journals</h2>
+        <code>StateJournalReader</code>
+        <p>Recover recorded state across gaps, cache limits, database restarts and incomplete writes.</p>
+      </a>
+      <ul>
+        <li><a href="StateJournalReader.html#OverlappingChunks"><span>Reject two inclusive intervals sharing an endpoint</span><code>OverlappingChunks</code></a></li>
+        <li><a href="StateJournalReader.html#CacheQuota"><span>Oversized chunks fail explicitly without invalidating the recording</span><code>CacheQuota</code></a></li>
+        <li><a href="StateJournalReader.html#Reopen"><span>Reopen SQLite history and recover variable names, types, units and aliases</span><code>Reopen</code></a></li>
+        <li><a href="StateJournalReader.html#SparseChunks"><span>Preserve chunk indices after a gap and reload evicted chunks</span><code>SparseChunks</code></a></li>
+        <li><a href="StateJournalReader.html#BeforeFirstChunk"><span>Sampling before the recording returns an empty value</span><code>BeforeFirstChunk</code></a></li>
+        <li><a href="StateJournalReader.html#Envelope"><span>Time buckets include both sides of a step and the missing interval</span><code>Envelope</code></a></li>
+        <li><a href="StateJournalReader.html#EmptySession"><span>A session interrupted before its first commit retains its schema</span><code>EmptySession</code></a></li>
+        <li><a href="StateJournalReader.html#InterruptedWrite"><span>Ignore a partial chunk written before its SQLite index commit</span><code>InterruptedWrite</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="ScalarFunctionSDK.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-ScalarFunctionSDK"/></svg>
@@ -753,6 +995,137 @@
       </ul>
     </section>
     <section>
+      <a class="cover" href="SignalTriggerSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">22 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Sending signals</h2>
+        <code>SignalTriggerSDK</code>
+        <p>Check SDK trigger deadlines, retry behavior, available queue space and completion polling.</p>
+      </a>
+      <ul>
+        <li><a href="SignalTriggerSDK.html#RepeatTry"><span>Trying a submitted trigger returns false without another enqueue</span><code>RepeatTry</code></a></li>
+        <li><a href="SignalTriggerSDK.html#RepeatTimedTry"><span>An already submitted trigger cannot change its deadline on retry</span><code>RepeatTimedTry</code></a></li>
+        <li><a href="SignalTriggerSDK.html#Identity"><span>Expose the signal and receiving machine before submission</span><code>Identity</code></a></li>
+        <li><a href="SignalTriggerSDK.html#Preparation"><span>Preparation reserves no capacity and creates no registry entry</span><code>Preparation</code></a></li>
+        <li><a href="SignalTriggerSDK.html#DefaultTimeout"><span>Carry the declared reaction timeout into the registry</span><code>DefaultTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#MinimumTimeout"><span>Allow the one millisecond minimum</span><code>MinimumTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#MaximumTimeout"><span>Allow the one hour maximum</span><code>MaximumTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#ZeroTimeout"><span>Reject zero without modifying the prepared command</span><code>ZeroTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#ExcessTimeout"><span>Reject a timeout above one hour without enqueueing</span><code>ExcessTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#FrozenTimeout"><span>A submitted message cannot be retimed</span><code>FrozenTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#StrictRetrigger"><span>The throwing API rejects a repeated submission with the SDK error</span><code>StrictRetrigger</code></a></li>
+        <li><a href="SignalTriggerSDK.html#RetryFull"><span>Retry the same prepared command after capacity becomes available</span><code>RetryFull</code></a></li>
+        <li><a href="SignalTriggerSDK.html#StrictFull"><span>A rejected strict trigger remains available to retry</span><code>StrictFull</code></a></li>
+        <li><a href="SignalTriggerSDK.html#QueueMetrics"><span>Expose live free slots independently of total capacity</span><code>QueueMetrics</code></a></li>
+        <li><a href="SignalTriggerSDK.html#PollBeforeSend"><span>An untriggered command cannot wait for a result</span><code>PollBeforeSend</code></a></li>
+        <li><a href="SignalTriggerSDK.html#PollPending"><span>A zero wait preserves a queued message and its deadline</span><code>PollPending</code></a></li>
+        <li><a href="SignalTriggerSDK.html#PollProcessing"><span>Being claimed is distinct from being handled</span><code>PollProcessing</code></a></li>
+        <li><a href="SignalTriggerSDK.html#PollCleared"><span>A cleared command completes the wait with Cleared status</span><code>PollCleared</code></a></li>
+        <li><a href="SignalTriggerSDK.html#PollTimeout"><span>Reaction timeout is a terminal outcome for a waiting sender</span><code>PollTimeout</code></a></li>
+        <li><a href="SignalTriggerSDK.html#ArchiveRetry"><span>A stale SDK handle cannot enqueue its UUID again after archive cleanup</span><code>ArchiveRetry</code></a></li>
+        <li><a href="SignalTriggerSDK.html#IndependentHandles"><span>Two separately prepared commands keep their own timeout and ID</span><code>IndependentHandles</code></a></li>
+        <li><a href="SignalTriggerSDK.html#MissingDependencies"><span>Require the registry and global clock when preparing a trigger</span><code>MissingDependencies</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="SignalArchive.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">16 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Signal archiving</h2>
+        <code>SignalArchive</code>
+        <p>Trace retention deadlines and follow retired messages through the archive writer.</p>
+      </a>
+      <ul>
+        <li><a href="SignalArchive.html#CountOnce"><span>Count an automatically archived signal exactly once</span><code>CountOnce</code></a></li>
+        <li><a href="SignalArchive.html#NotBeforeRetention"><span>A handled signal remains readable until its retention interval ends</span><code>NotBeforeRetention</code></a></li>
+        <li><a href="SignalArchive.html#ClearRetention"><span>Retention for a cleared message starts at clear time</span><code>ClearRetention</code></a></li>
+        <li><a href="SignalArchive.html#TimeoutRetention"><span>A timeout stays observable for a full retention window</span><code>TimeoutRetention</code></a></li>
+        <li><a href="SignalArchive.html#DirectRetention"><span>Direct completion starts retention at reply time</span><code>DirectRetention</code></a></li>
+        <li><a href="SignalArchive.html#FailureRetention"><span>Preserve a failed signal until its own deadline</span><code>FailureRetention</code></a></li>
+        <li><a href="SignalArchive.html#KeepActive"><span>Never archive pending or in-process commands</span><code>KeepActive</code></a></li>
+        <li><a href="SignalArchive.html#ManualEligibility"><span>Reject explicit archival until the message reaches a terminal phase</span><code>ManualEligibility</code></a></li>
+        <li><a href="SignalArchive.html#ManualOnce"><span>An explicit archive detaches the UUID and cannot be repeated</span><code>ManualOnce</code></a></li>
+        <li><a href="SignalArchive.html#RequiredMissing"><span>Report a missing message for strict manual archival</span><code>RequiredMissing</code></a></li>
+        <li><a href="SignalArchive.html#Staggered"><span>Only messages whose retention window has closed are archived</span><code>Staggered</code></a></li>
+        <li><a href="SignalArchive.html#WriterPayload"><span>Forward the original parameters and completed result with routing metadata</span><code>WriterPayload</code></a></li>
+        <li><a href="SignalArchive.html#WriterError"><span>Retain the failure message in the writer callback</span><code>WriterError</code></a></li>
+        <li><a href="SignalArchive.html#DrainOnce"><span>Multiple sweeps and writer calls deliver every terminal signal once</span><code>DrainOnce</code></a></li>
+        <li><a href="SignalArchive.html#NullWriter"><span>A null writer explicitly discards pending archive entries</span><code>NullWriter</code></a></li>
+        <li><a href="SignalArchive.html#ReleaseOwnership"><span>Release the last owned message after the archive queue drains</span><code>ReleaseOwnership</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="SignalLifecycle.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">21 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Signal lifecycle</h2>
+        <code>SignalLifecycle</code>
+        <p>Follow a move from creation to completion and see when late replies or unknown IDs are rejected.</p>
+      </a>
+      <ul>
+        <li><a href="SignalLifecycle.html#DirectTimestamp"><span>Record the completion time even when a queued message is handled without a claim</span><code>DirectTimestamp</code></a></li>
+        <li><a href="SignalLifecycle.html#Creation"><span>Use the global elapsed clock for creation and start without a terminal timestamp</span><code>Creation</code></a></li>
+        <li><a href="SignalLifecycle.html#Lookup"><span>Resolve the receiving instance, signal name and original parameters</span><code>Lookup</code></a></li>
+        <li><a href="SignalLifecycle.html#UnknownProperties"><span>A missing message has no parameter binding</span><code>UnknownProperties</code></a></li>
+        <li><a href="SignalLifecycle.html#Definitions"><span>Resolve definitions on the correct machine and tolerate an optional missing slot</span><code>Definitions</code></a></li>
+        <li><a href="SignalLifecycle.html#DuplicateDefinition"><span>Reject redefinition without replacing an active slot</span><code>DuplicateDefinition</code></a></li>
+        <li><a href="SignalLifecycle.html#EmptyDefinition"><span>Reject an unnamed signal</span><code>EmptyDefinition</code></a></li>
+        <li><a href="SignalLifecycle.html#DuplicateMachine"><span>Reject duplicate machine registration without losing its signals</span><code>DuplicateMachine</code></a></li>
+        <li><a href="SignalLifecycle.html#UnknownMachine"><span>Lookups cannot create machines</span><code>UnknownMachine</code></a></li>
+        <li><a href="SignalLifecycle.html#UnknownSlot"><span>Require a declared queue for triggering</span><code>UnknownSlot</code></a></li>
+        <li><a href="SignalLifecycle.html#InProcess"><span>Mark a selected message busy by ID and leave its neighbors queued</span><code>InProcess</code></a></li>
+        <li><a href="SignalLifecycle.html#DoubleClaim"><span>Do not claim an in-process message twice</span><code>DoubleClaim</code></a></li>
+        <li><a href="SignalLifecycle.html#HandledImmutable"><span>Preserve the first successful result and completion time</span><code>HandledImmutable</code></a></li>
+        <li><a href="SignalLifecycle.html#FailedImmutable"><span>A late success cannot replace an error</span><code>FailedImmutable</code></a></li>
+        <li><a href="SignalLifecycle.html#ClearedImmutable"><span>Clearing prevents later processing or acknowledgement</span><code>ClearedImmutable</code></a></li>
+        <li><a href="SignalLifecycle.html#DirectFailure"><span>Record failure details and release the pending slot</span><code>DirectFailure</code></a></li>
+        <li><a href="SignalLifecycle.html#FinalizeActive"><span>Remove a claimed signal without producing an archive record</span><code>FinalizeActive</code></a></li>
+        <li><a href="SignalLifecycle.html#FinalizeTerminal"><span>Finalization removes completed results from UUID lookup</span><code>FinalizeTerminal</code></a></li>
+        <li><a href="SignalLifecycle.html#UnknownTransitions"><span>Reject all transitions for a missing UUID</span><code>UnknownTransitions</code></a></li>
+        <li><a href="SignalLifecycle.html#UnknownPhase"><span>A missing UUID has no live phase</span><code>UnknownPhase</code></a></li>
+        <li><a href="SignalLifecycle.html#TelemetryIntervals"><span>Publish separate maxima for queue, processing and acknowledgement</span><code>TelemetryIntervals</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="SignalQueue.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">16 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Signal queues</h2>
+        <code>SignalQueue</code>
+        <p>See how claims, capacity limits, cancellation and ownership affect waiting commands.</p>
+      </a>
+      <ul>
+        <li><a href="SignalQueue.html#WrongSlotErase"><span>A failed erase must not unregister another queue&#x27;s message</span><code>WrongSlotErase</code></a></li>
+        <li><a href="SignalQueue.html#Order"><span>Repeated peeks preserve FIFO order and capacity</span><code>Order</code></a></li>
+        <li><a href="SignalQueue.html#MiddleErase"><span>Finalizing the middle of a queue preserves both neighbors</span><code>MiddleErase</code></a></li>
+        <li><a href="SignalQueue.html#CompleteByID"><span>Direct completion removes only the addressed queued message</span><code>CompleteByID</code></a></li>
+        <li><a href="SignalQueue.html#FailByID"><span>Direct failure in a full queue immediately permits a replacement</span><code>FailByID</code></a></li>
+        <li><a href="SignalQueue.html#OverflowPreservesOwner"><span>A full queue must not register the rejected UUID or inflate statistics</span><code>OverflowPreservesOwner</code></a></li>
+        <li><a href="SignalQueue.html#ReleasedOnClaim"><span>Processing does not consume queue capacity</span><code>ReleasedOnClaim</code></a></li>
+        <li><a href="SignalQueue.html#DuplicatePending"><span>Refuse to replace an existing message or its arguments</span><code>DuplicatePending</code></a></li>
+        <li><a href="SignalQueue.html#CrossSlotUUID"><span>A registry collision cannot enqueue into a second slot</span><code>CrossSlotUUID</code></a></li>
+        <li><a href="SignalQueue.html#RegistrationConflict"><span>A conflicting registration inside the slot preserves the first owner</span><code>RegistrationConflict</code></a></li>
+        <li><a href="SignalQueue.html#ReuseAfterFinalization"><span>An explicitly finalized ID may be registered again</span><code>ReuseAfterFinalization</code></a></li>
+        <li><a href="SignalQueue.html#ClearPendingOnly"><span>Clearing a queue leaves accepted work in process</span><code>ClearPendingOnly</code></a></li>
+        <li><a href="SignalQueue.html#ClearByType"><span>Draining one signal type preserves other pending work</span><code>ClearByType</code></a></li>
+        <li><a href="SignalQueue.html#ClearMachine"><span>Clear multiple queues without touching the same name on another instance</span><code>ClearMachine</code></a></li>
+        <li><a href="SignalQueue.html#ClaimPayload"><span>Return the UUID and the matching parameter snapshot together</span><code>ClaimPayload</code></a></li>
+        <li><a href="SignalQueue.html#IndependentLimits"><span>Each queue has its own capacity and trigger eligibility</span><code>IndependentLimits</code></a></li>
+      </ul>
+    </section>
+    <section>
       <a class="cover" href="SignalTimeout.html">
         <div class="top">
           <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-SignalTimeout"/></svg>
@@ -780,6 +1153,33 @@
         <li><a href="SignalTimeout.html#LongUptime"><span>A one hour deadline remains precise past 32-bit uptime</span><code>LongUptime</code></a></li>
         <li><a href="SignalTimeout.html#MissingTimeout"><span>A removed signal has no reaction timeout</span><code>MissingTimeout</code></a></li>
         <li><a href="SignalTimeout.html#TimeoutRecovery"><span>A new signal can fill and complete in a slot vacated by timeout</span><code>TimeoutRecovery</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="SignalIntegration.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">13 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Signals between machines</h2>
+        <code>SignalIntegration</code>
+        <p>Follow scripted callbacks as the controller and motor exchange, store and cancel work.</p>
+      </a>
+      <ul>
+        <li><a href="SignalIntegration.html#RoundTrip"><span>Exchange a command and result across two scripted machine instances</span><code>RoundTrip</code></a></li>
+        <li><a href="SignalIntegration.html#ForeignID"><span>A sender cannot retrieve a signal queued on another machine</span><code>ForeignID</code></a></li>
+        <li><a href="SignalIntegration.html#AbsentID"><span>Optional lookup of an unknown UUID returns no signal</span><code>AbsentID</code></a></li>
+        <li><a href="SignalIntegration.html#TwoWay"><span>The station can send a separate acknowledgement back to its controller</span><code>TwoWay</code></a></li>
+        <li><a href="SignalIntegration.html#Failure"><span>Report a rejected movement and its partial progress to the sender</span><code>Failure</code></a></li>
+        <li><a href="SignalIntegration.html#StoredWork"><span>Resume a stored command on a later state callback after its reaction deadline</span><code>StoredWork</code></a></li>
+        <li><a href="SignalIntegration.html#Replacement"><span>Storing a second request replaces the saved UUID without completing the first</span><code>Replacement</code></a></li>
+        <li><a href="SignalIntegration.html#SelectiveReply"><span>Reply by UUID to a later command without changing the queue head</span><code>SelectiveReply</code></a></li>
+        <li><a href="SignalIntegration.html#ExpiredLookup"><span>UUID lookups enforce reaction timeouts before the background scan</span><code>ExpiredLookup</code></a></li>
+        <li><a href="SignalIntegration.html#WaitAndClaim"><span>Waiting peeks and explicit processing removes the signal from the queue</span><code>WaitAndClaim</code></a></li>
+        <li><a href="SignalIntegration.html#CancelPending"><span>Clear pending commands without disrupting an active movement</span><code>CancelPending</code></a></li>
+        <li><a href="SignalIntegration.html#RecoverTimeout"><span>Process the next movement after skipping a stale command</span><code>RecoverTimeout</code></a></li>
+        <li><a href="SignalIntegration.html#ArchiveLookup"><span>An archived command cannot be retrieved by the station</span><code>ArchiveLookup</code></a></li>
       </ul>
     </section>
     <section>
@@ -814,6 +1214,190 @@
         <li><a href="UIStateMachineGraph.html#StableState"><span>Avoid redundant graph updates</span><code>StableState</code></a></li>
         <li><a href="UIStateMachineGraph.html#Patch"><span>Limit a transition to one changed attribute</span><code>Patch</code></a></li>
         <li><a href="UIStateMachineGraph.html#Sender"><span>Resolve a graph event sender</span><code>Sender</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="TelemetryChannels.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">14 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Telemetry channels</h2>
+        <code>TelemetryChannels</code>
+        <p>Connect channel names, marker identities and registration across driver and state environments.</p>
+      </a>
+      <ul>
+        <li><a href="TelemetryChannels.html#ChannelIdentity"><span>Bind parent and local name to the registered core channel</span><code>ChannelIdentity</code></a></li>
+        <li><a href="TelemetryChannels.html#ScopeIdentity"><span>Return qualified channel identity on a live SDK scope</span><code>ScopeIdentity</code></a></li>
+        <li><a href="TelemetryChannels.html#ScopeStart"><span>Keep the opening timestamp fixed as the clock advances</span><code>ScopeStart</code></a></li>
+        <li><a href="TelemetryChannels.html#SharedIDs"><span>Assign distinct marker IDs across channels and marker types</span><code>SharedIDs</code></a></li>
+        <li><a href="TelemetryChannels.html#TypeRoundTrip"><span>Preserve all seven channel types across SDK, database and string conversions</span><code>TypeRoundTrip</code></a></li>
+        <li><a href="TelemetryChannels.html#InvalidType"><span>Reject unrecognized SDK and stored channel types</span><code>InvalidType</code></a></li>
+        <li><a href="TelemetryChannels.html#InvalidTypeString"><span>Reject an unknown channel type string</span><code>InvalidTypeString</code></a></li>
+        <li><a href="TelemetryChannels.html#NullHandler"><span>Require a telemetry handler for a channel</span><code>NullHandler</code></a></li>
+        <li><a href="TelemetryChannels.html#MissingScopeChannel"><span>Fail before opening a scope on an unregistered channel</span><code>MissingScopeChannel</code></a></li>
+        <li><a href="TelemetryChannels.html#MissingInstantChannel"><span>Fail before recording an instant on an unregistered channel</span><code>MissingInstantChannel</code></a></li>
+        <li><a href="TelemetryChannels.html#DuplicateRecovery"><span>Preserve the original channel and allow the next registration</span><code>DuplicateRecovery</code></a></li>
+        <li><a href="TelemetryChannels.html#StateChannel"><span>Register and record through the state environment</span><code>StateChannel</code></a></li>
+        <li><a href="TelemetryChannels.html#DriverChannel"><span>Keep driver and state recordings independent</span><code>DriverChannel</code></a></li>
+        <li><a href="TelemetryChannels.html#SharedLookup"><span>Find an existing channel and write through both SDK handles</span><code>SharedLookup</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="TelemetryHistory.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">14 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Telemetry history</h2>
+        <code>TelemetryHistory</code>
+        <p>Explore recording times, session identity and channel metadata in a saved telemetry session.</p>
+      </a>
+      <ul>
+        <li><a href="TelemetryHistory.html#EmptySession"><span>Open an empty historic session through the journal SDK</span><code>EmptySession</code></a></li>
+        <li><a href="TelemetryHistory.html#SessionClock"><span>Return UTC start and end times separated by the archived lifetime</span><code>SessionClock</code></a></li>
+        <li><a href="TelemetryHistory.html#EmptyClock"><span>Keep start and end equal before the first sample</span><code>EmptyClock</code></a></li>
+        <li><a href="TelemetryHistory.html#LateRecording"><span>Include the quiet period before the first recorded chunk</span><code>LateRecording</code></a></li>
+        <li><a href="TelemetryHistory.html#Enumeration"><span>Enumerate channels by position in stored ID order</span><code>Enumeration</code></a></li>
+        <li><a href="TelemetryHistory.html#FirstDescription"><span>Resolve the first channel without an off-by-one error</span><code>FirstDescription</code></a></li>
+        <li><a href="TelemetryHistory.html#SparseDescription"><span>Resolve stored IDs that exceed the number of channels</span><code>SparseDescription</code></a></li>
+        <li><a href="TelemetryHistory.html#MissingDescription"><span>Report an unknown channel through the SDK</span><code>MissingDescription</code></a></li>
+        <li><a href="TelemetryHistory.html#ExactName"><span>Keep qualified lookups case sensitive and namespace specific</span><code>ExactName</code></a></li>
+        <li><a href="TelemetryHistory.html#ChannelBounds"><span>Reject an out-of-range enumeration position</span><code>ChannelBounds</code></a></li>
+        <li><a href="TelemetryHistory.html#NullReader"><span>Reject an empty telemetry reader</span><code>NullReader</code></a></li>
+        <li><a href="TelemetryHistory.html#NullClock"><span>Require a clock when constructing the SDK handler</span><code>NullClock</code></a></li>
+        <li><a href="TelemetryHistory.html#Snapshot"><span>A new reader sees channel registrations after an earlier snapshot</span><code>Snapshot</code></a></li>
+        <li><a href="TelemetryHistory.html#ReopenHistory"><span>Preserve session identity and channel metadata across database reopen</span><code>ReopenHistory</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="TelemetryIntervals.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">22 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Telemetry intervals</h2>
+        <code>TelemetryIntervals</code>
+        <p>Pair start and end markers across channels and time windows, then navigate the resulting intervals.</p>
+      </a>
+      <ul>
+        <li><a href="TelemetryIntervals.html#CompletionOrder"><span>Return completed intervals in end-marker order across chunks</span><code>CompletionOrder</code></a></li>
+        <li><a href="TelemetryIntervals.html#FilterChannel"><span>Filter by qualified channel across the full session</span><code>FilterChannel</code></a></li>
+        <li><a href="TelemetryIntervals.html#SparseChannel"><span>Return the actual channel identifier for a sparse stored ID</span><code>SparseChannel</code></a></li>
+        <li><a href="TelemetryIntervals.html#Payload"><span>Preserve timestamps and the full context of the opening marker</span><code>Payload</code></a></li>
+        <li><a href="TelemetryIntervals.html#InclusiveEndpoints"><span>Include an interval exactly on both query endpoints</span><code>InclusiveEndpoints</code></a></li>
+        <li><a href="TelemetryIntervals.html#PartialPairs"><span>Exclude an interval if either endpoint falls outside the query</span><code>PartialPairs</code></a></li>
+        <li><a href="TelemetryIntervals.html#CrossChunk"><span>Join a pair whose ends occupy different stored chunks</span><code>CrossChunk</code></a></li>
+        <li><a href="TelemetryIntervals.html#Incomplete"><span>Ignore an unclosed interval at the end of the session</span><code>Incomplete</code></a></li>
+        <li><a href="TelemetryIntervals.html#TrailingWindow"><span>Compute a relative interval window from the stored end</span><code>TrailingWindow</code></a></li>
+        <li><a href="TelemetryIntervals.html#LongWindow"><span>Clamp a delta larger than the lifetime at session start</span><code>LongWindow</code></a></li>
+        <li><a href="TelemetryIntervals.html#ZeroWindow"><span>A zero delta only queries the last timestamp</span><code>ZeroWindow</code></a></li>
+        <li><a href="TelemetryIntervals.html#UnknownChannel"><span>Reject unknown filters for absolute and relative queries</span><code>UnknownChannel</code></a></li>
+        <li><a href="TelemetryIntervals.html#ReusedMarkerIDs"><span>Keep the same marker ID independent across channels</span><code>ReusedMarkerIDs</code></a></li>
+        <li><a href="TelemetryIntervals.html#WrongChannelEnd"><span>Never pair markers from unrelated channels</span><code>WrongChannelEnd</code></a></li>
+        <li><a href="TelemetryIntervals.html#DuplicateEnd"><span>Consume a start marker only once</span><code>DuplicateEnd</code></a></li>
+        <li><a href="TelemetryIntervals.html#BackwardTimestamp"><span>Ignore a backwards timestamp and allow the correct end to follow</span><code>BackwardTimestamp</code></a></li>
+        <li><a href="TelemetryIntervals.html#SameTick"><span>Keep a completed zero-duration interval distinct from an instant marker</span><code>SameTick</code></a></li>
+        <li><a href="TelemetryIntervals.html#BeforeFirst"><span>Reject current access before moving the iterator</span><code>BeforeFirst</code></a></li>
+        <li><a href="TelemetryIntervals.html#IteratorClone"><span>Clone an interval snapshot and traverse it independently</span><code>IteratorClone</code></a></li>
+        <li><a href="TelemetryIntervals.html#ReverseTraversal"><span>Move back to the first result and preserve it at the boundary</span><code>ReverseTraversal</code></a></li>
+        <li><a href="TelemetryIntervals.html#DetachedValue"><span>Keep interval values alive after releasing their iterator and handler</span><code>DetachedValue</code></a></li>
+        <li><a href="TelemetryIntervals.html#NullInterval"><span>Reject a null interval without changing the iterator</span><code>NullInterval</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="TelemetryRecording.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">22 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Telemetry recording</h2>
+        <code>TelemetryRecording</code>
+        <p>Follow live markers into storage across concurrent writes, scope changes, shutdown and retries.</p>
+      </a>
+      <ul>
+        <li><a href="TelemetryRecording.html#ArchiveRetry"><span>Keep the queued chunk available after a failed archive write</span><code>ArchiveRetry</code></a></li>
+        <li><a href="TelemetryRecording.html#ConcurrentWriters"><span>Keep instant IDs unique and all contexts intact across concurrent producers</span><code>ConcurrentWriters</code></a></li>
+        <li><a href="TelemetryRecording.html#ScopeUnwind"><span>Close a scoped marker while unwinding an exception</span><code>ScopeUnwind</code></a></li>
+        <li><a href="TelemetryRecording.html#ArchivedSnapshot"><span>Keep an older reader stable across the final flush</span><code>ArchivedSnapshot</code></a></li>
+        <li><a href="TelemetryRecording.html#QuietStart"><span>Preserve timestamps after multiple empty buckets at session start</span><code>QuietStart</code></a></li>
+        <li><a href="TelemetryRecording.html#ScopeAfterChannelRelease"><span>Finish a scope after its SDK channel handle is released</span><code>ScopeAfterChannelRelease</code></a></li>
+        <li><a href="TelemetryRecording.html#LiveDuration"><span>Update the longest duration only when the SDK scope is released</span><code>LiveDuration</code></a></li>
+        <li><a href="TelemetryRecording.html#MixedMarkers"><span>Keep instant events from reducing the maximum interval duration</span><code>MixedMarkers</code></a></li>
+        <li><a href="TelemetryRecording.html#ShortSession"><span>Persist a completed interval before the first chunk rollover</span><code>ShortSession</code></a></li>
+        <li><a href="TelemetryRecording.html#FinalTimestamp"><span>Stop a partial chunk at shutdown instead of the next minute</span><code>FinalTimestamp</code></a></li>
+        <li><a href="TelemetryRecording.html#InstantAtShutdown"><span>Keep the final instant marker and its 64-bit user context</span><code>InstantAtShutdown</code></a></li>
+        <li><a href="TelemetryRecording.html#TwoOpenChunks"><span>Flush both writable chunks when a session closes</span><code>TwoOpenChunks</code></a></li>
+        <li><a href="TelemetryRecording.html#IdleBuckets"><span>Skip empty buckets while retaining a long cross-chunk interval</span><code>IdleBuckets</code></a></li>
+        <li><a href="TelemetryRecording.html#ArchiveThenClose"><span>Join an archived opening marker to an end marker in the final chunk</span><code>ArchiveThenClose</code></a></li>
+        <li><a href="TelemetryRecording.html#ArchiveTwice"><span>Do not archive a sealed chunk twice</span><code>ArchiveTwice</code></a></li>
+        <li><a href="TelemetryRecording.html#NoEvents"><span>Closing a registered but unused channel creates no chunks</span><code>NoEvents</code></a></li>
+        <li><a href="TelemetryRecording.html#Disabled"><span>Keep live counts while suppressing all archived entries</span><code>Disabled</code></a></li>
+        <li><a href="TelemetryRecording.html#NestedScopes"><span>Complete two overlapping intervals in reverse creation order</span><code>NestedScopes</code></a></li>
+        <li><a href="TelemetryRecording.html#MoveAssignment"><span>Close the displaced scope exactly once before adopting the new one</span><code>MoveAssignment</code></a></li>
+        <li><a href="TelemetryRecording.html#ReopenRecording"><span>Read recorded markers using a newly opened data model</span><code>ReopenRecording</code></a></li>
+        <li><a href="TelemetryRecording.html#FailedDoubleFinish"><span>A rejected second finish does not persist a duplicate end</span><code>FailedDoubleFinish</code></a></li>
+        <li><a href="TelemetryRecording.html#OpenAtClose"><span>Ignore a recorded start that never received a matching end</span><code>OpenAtClose</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="TelemetryStatistics.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">10 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Telemetry statistics</h2>
+        <code>TelemetryStatistics</code>
+        <p>Check how time windows and channel filters affect marker counts, durations and averages.</p>
+      </a>
+      <ul>
+        <li><a href="TelemetryStatistics.html#Counts"><span>Count completed intervals and instant events separately</span><code>Counts</code></a></li>
+        <li><a href="TelemetryStatistics.html#Durations"><span>Aggregate across chunks with integer microsecond averaging</span><code>Durations</code></a></li>
+        <li><a href="TelemetryStatistics.html#SecondChannel"><span>Keep per-channel totals isolated and ignore unfinished intervals</span><code>SecondChannel</code></a></li>
+        <li><a href="TelemetryStatistics.html#ClosedWindow"><span>Count only fully enclosed pairs and in-range instants</span><code>ClosedWindow</code></a></li>
+        <li><a href="TelemetryStatistics.html#ThroughEnd"><span>Treat zero end as the end of the recording</span><code>ThroughEnd</code></a></li>
+        <li><a href="TelemetryStatistics.html#IdleChannel"><span>Return zero durations and counts for a known idle channel</span><code>IdleChannel</code></a></li>
+        <li><a href="TelemetryStatistics.html#InstantOnly"><span>Avoid dividing by zero for an instant-only range</span><code>InstantOnly</code></a></li>
+        <li><a href="TelemetryStatistics.html#MissingChannel"><span>Reject a statistics query for an unknown channel</span><code>MissingChannel</code></a></li>
+        <li><a href="TelemetryStatistics.html#LateStatistics"><span>Include measurements recorded after a quiet initial period</span><code>LateStatistics</code></a></li>
+        <li><a href="TelemetryStatistics.html#ReopenStatistics"><span>Keep aggregate values stable after closing and reopening the journal</span><code>ReopenStatistics</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="TelemetryStorage.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">18 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Telemetry storage</h2>
+        <code>TelemetryStorage</code>
+        <p>Inspect chunk boundaries, raw entries, time filters and the rules for sealing and archiving data.</p>
+      </a>
+      <ul>
+        <li><a href="TelemetryStorage.html#ChunkCount"><span>Count only stored chunks when the ID sequence has gaps</span><code>ChunkCount</code></a></li>
+        <li><a href="TelemetryStorage.html#ChunkIndex"><span>Read metadata and entries using the same sparse stored ID</span><code>ChunkIndex</code></a></li>
+        <li><a href="TelemetryStorage.html#MissingBucket"><span>Reject metadata and entry requests for a gap in stored IDs</span><code>MissingBucket</code></a></li>
+        <li><a href="TelemetryStorage.html#DistantIndex"><span>Find a sparse chunk without counting the intervening idle time as data</span><code>DistantIndex</code></a></li>
+        <li><a href="TelemetryStorage.html#RangeEdges"><span>Include both adjacent chunks at their shared query boundary</span><code>RangeEdges</code></a></li>
+        <li><a href="TelemetryStorage.html#OutsideRange"><span>Return no chunk after the session end</span><code>OutsideRange</code></a></li>
+        <li><a href="TelemetryStorage.html#RawContext"><span>Read back all entry fields through the generated data bindings</span><code>RawContext</code></a></li>
+        <li><a href="TelemetryStorage.html#InstantFilter"><span>Include both boundaries and exclude instant markers of other channels</span><code>InstantFilter</code></a></li>
+        <li><a href="TelemetryStorage.html#InstantWildcard"><span>Return all instant markers in chronological fixture order</span><code>InstantWildcard</code></a></li>
+        <li><a href="TelemetryStorage.html#UnknownFilter"><span>Return no matches for a missing numeric channel</span><code>UnknownFilter</code></a></li>
+        <li><a href="TelemetryStorage.html#ReversedChunk"><span>Reject reversed time bounds without publishing a chunk</span><code>ReversedChunk</code></a></li>
+        <li><a href="TelemetryStorage.html#EmptyChunk"><span>Skip zero-entry writes without creating index gaps in the result</span><code>EmptyChunk</code></a></li>
+        <li><a href="TelemetryStorage.html#ReadOnlyBoundary"><span>Keep two writable buckets and seal only the oldest on rollover</span><code>ReadOnlyBoundary</code></a></li>
+        <li><a href="TelemetryStorage.html#SealedWrite"><span>Reject writes to a sealed chunk without losing stored markers</span><code>SealedWrite</code></a></li>
+        <li><a href="TelemetryStorage.html#EarlyArchive"><span>Refuse to archive a mutable bucket</span><code>EarlyArchive</code></a></li>
+        <li><a href="TelemetryStorage.html#FutureGuard"><span>Reject a timestamp more than an hour ahead of the clock</span><code>FutureGuard</code></a></li>
+        <li><a href="TelemetryStorage.html#NullSession"><span>Refuse to construct a writer without a storage session</span><code>NullSession</code></a></li>
+        <li><a href="TelemetryStorage.html#NullClock"><span>Refuse to construct a writer without a time source</span><code>NullClock</code></a></li>
       </ul>
     </section>
     <section>
@@ -952,6 +1536,34 @@
         <li><a href="UUIDListParameterSDK.html#NullWrite"><span>Reject an absent list handle</span><code>NullWrite</code></a></li>
         <li><a href="UUIDListParameterSDK.html#WrongType"><span>Require a UUID list declaration</span><code>WrongType</code></a></li>
         <li><a href="UUIDListParameterSDK.html#NullList"><span>Reject a missing core list</span><code>NullList</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="VisualizationIntegration.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-default"/></svg>
+          <span class="count">14 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Visualization integration</h2>
+        <code>VisualizationIntegration</code>
+        <p>Compare SDK buffers, downloads and access rules across six visualization routes.</p>
+      </a>
+      <ul>
+        <li><a href="VisualizationIntegration.html#ImageThroughContext"><span>Read a public image through the LibMC request interface in two calls</span><code>ImageThroughContext</code></a></li>
+        <li><a href="VisualizationIntegration.html#ProtectedRoutes"><span>Require context authorization for every protected visualization endpoint</span><code>ProtectedRoutes</code></a></li>
+        <li><a href="VisualizationIntegration.html#SDKMeshResponse"><span>Read serialized triangles through the LibMC buffer API</span><code>SDKMeshResponse</code></a></li>
+        <li><a href="VisualizationIntegration.html#ShortBuffer"><span>Report required edge bytes and leave a short destination unchanged</span><code>ShortBuffer</code></a></li>
+        <li><a href="VisualizationIntegration.html#ChartSnapshot"><span>A completed chart request survives clearing the source series</span><code>ChartSnapshot</code></a></li>
+        <li><a href="VisualizationIntegration.html#CSVDownload"><span>Propagate CSV download metadata through the request wrapper</span><code>CSVDownload</code></a></li>
+        <li><a href="VisualizationIntegration.html#ParquetDownload"><span>Read the full Parquet response through the LibMC request interface</span><code>ParquetDownload</code></a></li>
+        <li><a href="VisualizationIntegration.html#PointAlignment"><span>Keep channel samples aligned to the corresponding binary point</span><code>PointAlignment</code></a></li>
+        <li><a href="VisualizationIntegration.html#ResourceIsolation"><span>Reject IDs used with an unrelated resource type</span><code>ResourceIsolation</code></a></li>
+        <li><a href="VisualizationIntegration.html#ExportIsolation"><span>Exporting a plot leaves the binary representation unchanged</span><code>ExportIsolation</code></a></li>
+        <li><a href="VisualizationIntegration.html#RequestLifecycle"><span>Enforce request ordering and preserve a completed response</span><code>RequestLifecycle</code></a></li>
+        <li><a href="VisualizationIntegration.html#NoRequestBody"><span>Visualization reads require neither a form nor a body</span><code>NoRequestBody</code></a></li>
+        <li><a href="VisualizationIntegration.html#MissingSystemState"><span>Reject null system state before looking up the client hash</span><code>MissingSystemState</code></a></li>
+        <li><a href="VisualizationIntegration.html#PackageResource"><span>Match core resource bytes and declared media type</span><code>PackageResource</code></a></li>
       </ul>
     </section>
     <!-- End generated groups -->

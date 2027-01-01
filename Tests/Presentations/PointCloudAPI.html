@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="PointCloudAPI">
+<meta name="amcf-group-title" content="Point clouds">
+<meta name="amcf-group-summary" content="Read scatter plots as coordinate pairs, CSV rows and Parquet downloads.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_visualization.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3517e2b655e27225f83d1820b0161a33dce0f9c4">
+<meta name="amcf-source-state" content="committed">
+<title>PointCloudAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">PointCloudAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="FloatPairCount" data-line="463" data-description="Publish exactly two binary floats per SDK point" aria-labelledby="heading-FloatPairCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>01 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>FloatPairCount</div>
+          <h1 id="heading-FloatPairCount">Two floats per plotted point</h1>
+          <p class="explain">The fixture builds a three-row scatter plot with extra channels. The binary endpoint should send just the coordinate pairs, with no attachment filename.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The content type is application/binary. The size is two floats per point, or 24 bytes for three points.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — 3 points → 2 floats each → 24 bytes. The content type is application/binary. The size is two floats per point, or 24 bytes for three points.">
+            <text x="128" y="38" text-anchor="middle" fill="#89ccff" font-size="17">Table row</text><text x="430" y="38" text-anchor="middle" fill="#61ead1" font-size="17">Output pair</text><g class="step" style="--i:0"><text x="128" y="93" text-anchor="middle" fill="#c6dfeb" font-size="20">(1.5, 3)</text><path transform="translate(280 86)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="93" text-anchor="middle" fill="#89ccff" font-size="21">(1.5, 3)</text></g><g class="step" style="--i:1"><text x="128" y="152" text-anchor="middle" fill="#c6dfeb" font-size="20">(−2, 8)</text><path transform="translate(280 145)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="152" text-anchor="middle" fill="#61ead1" font-size="21">(−2, 8)</text></g><g class="step" style="--i:2"><text x="128" y="211" text-anchor="middle" fill="#c6dfeb" font-size="20">(4, −1)</text><path transform="translate(280 204)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="211" text-anchor="middle" fill="#ffc27e" font-size="21">(4, −1)</text></g><g class="step" style="--i:3"><text x="280" y="273" text-anchor="middle" fill="#61ead1" font-size="20">x₁, y₁, x₂, y₂, x₃, y₃</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;getStreamSize() == plot-&gt;GetPointCount() * 2 * sizeof(float));</code>
+        <template>registerTest(&quot;FloatPairCount&quot;, &quot;Publish exactly two binary floats per SDK point&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto result = f.get(path);
+	assertTrue(result-&gt;getContentType() == &quot;application/binary&quot; &amp;&amp; result-&gt;getContentDispositionName().empty());
+	assertTrue(result-&gt;getStreamSize() == plot-&gt;GetPointCount() * 2 * sizeof(float));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TransformedAxes" data-line="472" data-description="Apply scales and offsets once before binary serialization" aria-labelledby="heading-TransformedAxes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>02 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>TransformedAxes</div>
+          <h1 id="heading-TransformedAxes">Apply each axis transform once</h1>
+          <p class="explain">The plot maps x to 1 − 2x and y to 0.5y − 1. Reading all three pairs reveals a swapped axis, reversed sign or repeated transform.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The pairs are (−2, 0.5), (5, 3) and (−7, −1.5), in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — 3 rows → Scale + offset → 3 new pairs. The pairs are (−2, 0.5), (5, 3) and (−7, −1.5), in order.">
+            <text x="128" y="38" text-anchor="middle" fill="#89ccff" font-size="17">Table row</text><text x="430" y="38" text-anchor="middle" fill="#61ead1" font-size="17">Output pair</text><g class="step" style="--i:0"><text x="128" y="93" text-anchor="middle" fill="#c6dfeb" font-size="20">(1.5, 3)</text><path transform="translate(280 86)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="93" text-anchor="middle" fill="#89ccff" font-size="21">(−2, 0.5)</text></g><g class="step" style="--i:1"><text x="128" y="152" text-anchor="middle" fill="#c6dfeb" font-size="20">(−2, 8)</text><path transform="translate(280 145)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="152" text-anchor="middle" fill="#61ead1" font-size="21">(5, 3)</text></g><g class="step" style="--i:2"><text x="128" y="211" text-anchor="middle" fill="#c6dfeb" font-size="20">(4, −1)</text><path transform="translate(280 204)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="211" text-anchor="middle" fill="#ffc27e" font-size="21">(−7, −1.5)</text></g><g class="step" style="--i:3"><text x="280" y="273" text-anchor="middle" fill="#61ead1" font-size="20">(1 − 2x, 0.5y − 1)</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(&quot;pointcloud/&quot; + plot-&gt;GetUUID())) == Floats({-2,0.5f, 5,3, -7,-1.5f}));</code>
+        <template>registerTest(&quot;TransformedAxes&quot;, &quot;Apply scales and offsets once before binary serialization&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot(false, true);
+	assertTrue(floats(f.get(&quot;pointcloud/&quot; + plot-&gt;GetUUID())) == Floats({-2,0.5f, 5,3, -7,-1.5f}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CSVMetadata" data-line="477" data-description="Use a normalized download filename for mixed-case requests" aria-labelledby="heading-CSVMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>03 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>CSVMetadata</div>
+          <h1 id="heading-CSVMetadata">Name a CSV download consistently</h1>
+          <p class="explain">The request combines an uppercase plot UUID with the mixed-case suffix CsV. The download name should still use the original canonical ID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The type is text/csv and the name is pointcloud_ followed by the original UUID and .csv.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Uppercase ID → CsV → Canonical name. The type is text/csv and the name is pointcloud_ followed by the original UUID and .csv.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Uppercase ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">CsV</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Canonical name</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;getContentType() == &quot;text/csv&quot; &amp;&amp; result-&gt;getContentDispositionName() == &quot;pointcloud_&quot; + id + &quot;.csv&quot;);</code>
+        <template>registerTest(&quot;CSVMetadata&quot;, &quot;Use a normalized download filename for mixed-case requests&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto result = f.get(&quot;pointcloud/&quot; + upperID(id) + &quot;/CsV&quot;);
+	assertTrue(result-&gt;getContentType() == &quot;text/csv&quot; &amp;&amp; result-&gt;getContentDispositionName() == &quot;pointcloud_&quot; + id + &quot;.csv&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoChannelCSV" data-line="485" data-description="Omit channel columns when the source has none" aria-labelledby="heading-NoChannelCSV">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>04 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>NoChannelCSV</div>
+          <h1 id="heading-NoChannelCSV">Export just the two axes</h1>
+          <p class="explain">The fixture creates a plot without data channels. The test compares the complete CSV, including row order, signs and the final newline.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The x,y header precedes three rows containing (1.5, 3), (−2, 8) and (4, −1).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — No channels → x,y → 3 rows. The x,y header precedes three rows containing (1.5, 3), (−2, 8) and (4, −1).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No channels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">x,y</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 rows</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textBody(f.get(&quot;pointcloud/&quot; + plot-&gt;GetUUID() + &quot;/csv&quot;)) == &quot;x,y\n1.5,3\n-2,8\n4,-1\n&quot;);</code>
+        <template>registerTest(&quot;NoChannelCSV&quot;, &quot;Omit channel columns when the source has none&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot(false);
+	assertTrue(textBody(f.get(&quot;pointcloud/&quot; + plot-&gt;GetUUID() + &quot;/csv&quot;)) == &quot;x,y\n1.5,3\n-2,8\n4,-1\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SparseCSV" data-line="490" data-description="Preserve row alignment when a column has fewer values than the cloud" aria-labelledby="heading-SparseCSV">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>05 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SparseCSV</div>
+          <h1 id="heading-SparseCSV">Leave missing CSV cells empty</h1>
+          <p class="explain">The auxiliary column contains only one value for three points. The export must preserve row alignment even when the channel ends early.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Column aux_v starts with 12. Both later rows end with a comma and an empty cell.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — 12 → Empty → Empty. Column aux_v starts with 12. Both later rows end with a comma and an empty cell.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">12</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Empty</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textBody(f.get(path + &quot;/csv&quot;)) == &quot;x,y,aux_v\n1.5,3,12\n-2,8,\n4,-1,\n&quot;);</code>
+        <template>registerTest(&quot;SparseCSV&quot;, &quot;Preserve row alignment when a column has fewer values than the cloud&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto stored = f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(id, true);
+	stored-&gt;getChannelEntries().clear();
+	stored-&gt;getChannelEntries()[&quot;aux&quot;][&quot;v&quot;] = {12};
+	assertTrue(textBody(f.get(path + &quot;/csv&quot;)) == &quot;x,y,aux_v\n1.5,3,12\n-2,8,\n4,-1,\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="QuotedCSV" data-line="500" data-description="Escape commas and quotes in a CSV column heading" aria-labelledby="heading-QuotedCSV">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>06 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>QuotedCSV</div>
+          <h1 id="heading-QuotedCSV">Protect punctuation in a column name</h1>
+          <p class="explain">The additional field name contains a comma and quotation marks. CSV readers would split the header incorrectly without quoting and escaping.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The CSV contains the quoted aux_v header with doubled quotation marks around x.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Comma + quotes → Escape → Quoted header. The CSV contains the quoted aux_v header with doubled quotation marks around x.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Comma + quotes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Escape</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Quoted header</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textBody(f.get(path + &quot;/csv&quot;)).find(&quot;\&quot;aux_v,\&quot;\&quot;x\&quot;\&quot;\&quot;&quot;) != std::string::npos);</code>
+        <template>registerTest(&quot;QuotedCSV&quot;, &quot;Escape commas and quotes in a CSV column heading&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto stored = f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(id, true);
+	stored-&gt;getChannelEntries()[&quot;aux&quot;][&quot;v,\&quot;x\&quot;&quot;] = {1,2,3};
+	assertTrue(textBody(f.get(path + &quot;/csv&quot;)).find(&quot;\&quot;aux_v,\&quot;\&quot;x\&quot;\&quot;\&quot;&quot;) != std::string::npos);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ParquetMetadata" data-line="509" data-description="Set the Parquet media type and download name" aria-labelledby="heading-ParquetMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>07 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ParquetMetadata</div>
+          <h1 id="heading-ParquetMetadata">Recognize uppercase PARQUET</h1>
+          <p class="explain">A client requests the plot using an uppercase export suffix. The test inspects the response metadata that tells a download client how to save it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The MIME type is application/vnd.apache.parquet and the name is pointcloud_ plus the UUID and .parquet.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — PARQUET → Metadata → .parquet. The MIME type is application/vnd.apache.parquet and the name is pointcloud_ plus the UUID and .parquet.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">PARQUET</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Metadata</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">.parquet</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;getContentDispositionName() == &quot;pointcloud_&quot; + id + &quot;.parquet&quot;);</code>
+        <template>registerTest(&quot;ParquetMetadata&quot;, &quot;Set the Parquet media type and download name&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto result = f.get(path + &quot;/PARQUET&quot;);
+	assertTrue(result-&gt;getContentType() == &quot;application/vnd.apache.parquet&quot;);
+	assertTrue(result-&gt;getContentDispositionName() == &quot;pointcloud_&quot; + id + &quot;.parquet&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ParquetPayload" data-line="518" data-description="Check Parquet framing, channel schema and plot identity" aria-labelledby="heading-ParquetPayload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>08 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ParquetPayload</div>
+          <h1 id="heading-ParquetPayload">Find the plot ID inside Parquet</h1>
+          <p class="explain">The test inspects the start, end and embedded text of the export. These checks cover file markers and metadata without decoding every row.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The file exceeds 12 bytes, begins and ends with PAR1 and contains signal_x, extra_y, amcf.scatterplot.uuid and the ID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — PAR1 → Columns + ID → PAR1. The file exceeds 12 bytes, begins and ends with PAR1 and contains signal_x, extra_y, amcf.scatterplot.uuid and the ID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">PAR1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Columns + ID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">PAR1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.size() &gt; 12 &amp;&amp; data.substr(0, 4) == &quot;PAR1&quot; &amp;&amp; data.substr(data.size() - 4) == &quot;PAR1&quot;);</code>
+        <template>registerTest(&quot;ParquetPayload&quot;, &quot;Check Parquet framing, channel schema and plot identity&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto data = textBody(f.get(path + &quot;/parquet&quot;));
+	assertTrue(data.size() &gt; 12 &amp;&amp; data.substr(0, 4) == &quot;PAR1&quot; &amp;&amp; data.substr(data.size() - 4) == &quot;PAR1&quot;);
+	assertTrue(data.find(&quot;signal_x&quot;) != std::string::npos &amp;&amp; data.find(&quot;extra_y&quot;) != std::string::npos);
+	assertTrue(data.find(&quot;amcf.scatterplot.uuid&quot;) != std::string::npos &amp;&amp; data.find(id) != std::string::npos);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReleasedBinary" data-line="528" data-description="Reflect the cleared SDK plot with an empty binary payload" aria-labelledby="heading-ReleasedBinary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>09 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ReleasedBinary</div>
+          <h1 id="heading-ReleasedBinary">Read a released plot as binary</h1>
+          <p class="explain">The fixture keeps the plot UUID and releases the scatter plot before making a new request. The test checks the binary representation of the cleared data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The GET succeeds with an empty float array.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Release → Binary GET → 0 floats. The GET succeeds with an empty float array.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Release</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Binary GET</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 floats</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)).empty());</code>
+        <template>registerTest(&quot;ReleasedBinary&quot;, &quot;Reflect the cleared SDK plot with an empty binary payload&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	plot-&gt;Release();
+	assertTrue(floats(f.get(path)).empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReleasedCSV" data-line="536" data-description="Keep only coordinate headings after releasing point data" aria-labelledby="heading-ReleasedCSV">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>10 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ReleasedCSV</div>
+          <h1 id="heading-ReleasedCSV">Keep the CSV header after release</h1>
+          <p class="explain">The client requests CSV after the plot has been released. This checks what remains of the tabular structure once its points are gone.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The entire response is x,y followed by one newline.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Release → CSV GET → Header only. The entire response is x,y followed by one newline.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Release</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">CSV GET</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Header only</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textBody(f.get(path + &quot;/csv&quot;)) == &quot;x,y\n&quot;);</code>
+        <template>registerTest(&quot;ReleasedCSV&quot;, &quot;Keep only coordinate headings after releasing point data&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	plot-&gt;Release();
+	assertTrue(textBody(f.get(path + &quot;/csv&quot;)) == &quot;x,y\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingPlot" data-line="544" data-description="Return 404 for an unknown plot in all supported formats" aria-labelledby="heading-MissingPlot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>11 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>MissingPlot</div>
+          <h1 id="heading-MissingPlot">Check every format for a missing plot</h1>
+          <p class="explain">A new UUID has never identified a plot. The test requests coordinates, CSV and Parquet to compare how the three routes report the missing data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three requests return HTTP 404 with URLNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — New ID → 3 formats → 3 × HTTP 404. All three requests return HTTP 404 with URLNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 formats</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">3 × HTTP 404</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_URLNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + suffix, 404) == <span class="fn">LIBMC_ERROR_URLNOTFOUND</span>);</code>
+        <template>registerTest(&quot;MissingPlot&quot;, &quot;Return 404 for an unknown plot in all supported formats&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto path = &quot;pointcloud/&quot; + Utils::createUUID();
+	for (auto suffix : {&quot;&quot;, &quot;/csv&quot;, &quot;/parquet&quot;})
+		assertTrue(f.error(path + suffix, 404) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownExport" data-line="550" data-description="Reject an unsupported point export type" aria-labelledby="heading-UnknownExport">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>12 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>UnknownExport</div>
+          <h1 id="heading-UnknownExport">Reject an unsupported spreadsheet format</h1>
+          <p class="explain">The request asks for xlsx on a valid scatter plot. A silent fallback could give the caller a binary payload with the wrong format.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Valid plot → xlsx → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Valid plot</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">xlsx</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;/xlsx&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;UnknownExport&quot;, &quot;Reject an unsupported point export type&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	assertTrue(f.error(path + &quot;/xlsx&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MalformedExport" data-line="557" data-description="Reject empty and nested export segments" aria-labelledby="heading-MalformedExport">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>13 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MalformedExport</div>
+          <h1 id="heading-MalformedExport">Require one complete export suffix</h1>
+          <p class="explain">The test tries a trailing slash with no format and then adds an extra segment after csv. Both paths use the same valid plot UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both requests return HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Empty suffix → Extra segment → 2 × HTTP 400. Both requests return HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty suffix</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Extra segment</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 × HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;/csv/extra&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;MalformedExport&quot;, &quot;Reject empty and nested export segments&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	assertTrue(f.error(path + &quot;/&quot;) == LIBMC_ERROR_INVALIDPARAM);
+	assertTrue(f.error(path + &quot;/csv/extra&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingSeparator" data-line="565" data-description="Require a slash between the UUID and the export format" aria-labelledby="heading-MissingSeparator">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>14 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>MissingSeparator</div>
+          <h1 id="heading-MissingSeparator">Separate the UUID from the format</h1>
+          <p class="explain">The string csv is appended directly to the plot UUID. The parser must distinguish a complete export path from a longer invalid identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Plot UUID → Append csv → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Plot UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Append csv</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;csv&quot;) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;MissingSeparator&quot;, &quot;Require a slash between the UUID and the export format&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	assertTrue(f.error(path + &quot;csv&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WrongMethod" data-line="572" data-description="Reject non-GET exports" aria-labelledby="heading-WrongMethod">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>15 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>WrongMethod</div>
+          <h1 id="heading-WrongMethod">Reject POST on CSV export</h1>
+          <p class="explain">A client sends POST to the valid CSV download path. This isolates the method restriction while keeping the plot and format valid.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — CSV path → POST → HTTP 400. HTTP 400 with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">CSV path</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">POST</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">HTTP 400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + &quot;/csv&quot;, 400, Request::rtPost) == <span class="fn">LIBMC_ERROR_INVALIDPARAM</span>);</code>
+        <template>registerTest(&quot;WrongMethod&quot;, &quot;Reject non-GET exports&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	assertTrue(f.error(path + &quot;/csv&quot;, 400, Request::rtPost) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionRequired" data-line="579" data-description="Authorize raw and exported plots consistently" aria-labelledby="heading-SessionRequired">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>16 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>SessionRequired</div>
+          <h1 id="heading-SessionRequired">Protect every plot format</h1>
+          <p class="explain">The same unauthorized session requests binary coordinates, CSV and Parquet. An alternate format must enforce the same access check.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three requests return HTTP 403 with SESSIONNOTAUTHORIZED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Unauthorized → 3 formats → 3 × HTTP 403. All three requests return HTTP 403 with SESSIONNOTAUTHORIZED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unauthorized</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 formats</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">3 × HTTP 403</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SESSIONNOTAUTHORIZED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + suffix, 403, Request::rtGet, false) == <span class="fn">LIBMC_ERROR_SESSIONNOTAUTHORIZED</span>);</code>
+        <template>registerTest(&quot;SessionRequired&quot;, &quot;Authorize raw and exported plots consistently&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	for (auto suffix : {&quot;&quot;, &quot;/csv&quot;, &quot;/parquet&quot;})
+		assertTrue(f.error(path + suffix, 403, Request::rtGet, false) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Snapshot" data-line="587" data-description="Keep a completed response independent of a later release" aria-labelledby="heading-Snapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>17 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>Snapshot</div>
+          <h1 id="heading-Snapshot">Keep an earlier response readable</h1>
+          <p class="explain">A client fetches the coordinates and then releases the plot. Decoding the earlier response checks whether the returned bytes still represent the original points.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retained response contains (1.5, 3), (−2, 8) and (4, −1).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — Fetch → Release → 3 pairs. The retained response contains (1.5, 3), (−2, 8) and (4, −1).">
+            <text x="128" y="38" text-anchor="middle" fill="#89ccff" font-size="17">Table row</text><text x="430" y="38" text-anchor="middle" fill="#61ead1" font-size="17">Output pair</text><g class="step" style="--i:0"><text x="128" y="93" text-anchor="middle" fill="#c6dfeb" font-size="20">(1.5, 3)</text><path transform="translate(280 86)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="93" text-anchor="middle" fill="#89ccff" font-size="21">(1.5, 3)</text></g><g class="step" style="--i:1"><text x="128" y="152" text-anchor="middle" fill="#c6dfeb" font-size="20">(−2, 8)</text><path transform="translate(280 145)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="152" text-anchor="middle" fill="#61ead1" font-size="21">(−2, 8)</text></g><g class="step" style="--i:2"><text x="128" y="211" text-anchor="middle" fill="#c6dfeb" font-size="20">(4, −1)</text><path transform="translate(280 204)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="211" text-anchor="middle" fill="#ffc27e" font-size="21">(4, −1)</text></g><g class="step" style="--i:3"><text x="280" y="273" text-anchor="middle" fill="#61ead1" font-size="20">x₁, y₁, x₂, y₂, x₃, y₃</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(first) == Floats({1.5f,3, -2,8, 4,-1}));</code>
+        <template>registerTest(&quot;Snapshot&quot;, &quot;Keep a completed response independent of a later release&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto first = f.get(path);
+	plot-&gt;Release();
+	assertTrue(floats(first) == Floats({1.5f,3, -2,8, 4,-1}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Coordinates" data-line="596" data-description="Return ordered pairs of single precision coordinates" aria-labelledby="heading-Coordinates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>18 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>Coordinates</div>
+          <h1 id="heading-Coordinates">Interleave x and y values</h1>
+          <p class="explain">The source table stores x and y separately. A plot client reads consecutive pairs, so the test compares every float in the returned sequence.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The float order is 1.5, 3, −2, 8, 4, −1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — X and Y → Interleave → 3 pairs. The float order is 1.5, 3, −2, 8, 4, −1.">
+            <text x="128" y="38" text-anchor="middle" fill="#89ccff" font-size="17">Table row</text><text x="430" y="38" text-anchor="middle" fill="#61ead1" font-size="17">Output pair</text><g class="step" style="--i:0"><text x="128" y="93" text-anchor="middle" fill="#c6dfeb" font-size="20">(1.5, 3)</text><path transform="translate(280 86)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="93" text-anchor="middle" fill="#89ccff" font-size="21">(1.5, 3)</text></g><g class="step" style="--i:1"><text x="128" y="152" text-anchor="middle" fill="#c6dfeb" font-size="20">(−2, 8)</text><path transform="translate(280 145)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="152" text-anchor="middle" fill="#61ead1" font-size="21">(−2, 8)</text></g><g class="step" style="--i:2"><text x="128" y="211" text-anchor="middle" fill="#c6dfeb" font-size="20">(4, −1)</text><path transform="translate(280 204)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="211" text-anchor="middle" fill="#ffc27e" font-size="21">(4, −1)</text></g><g class="step" style="--i:3"><text x="280" y="273" text-anchor="middle" fill="#61ead1" font-size="20">x₁, y₁, x₂, y₂, x₃, y₃</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)) == Floats({1.5f,3, -2,8, 4,-1}));</code>
+        <template>registerTest(&quot;Coordinates&quot;, &quot;Return ordered pairs of single precision coordinates&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	assertTrue(floats(f.get(path)) == Floats({1.5f,3, -2,8, 4,-1}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelCSV" data-line="603" data-description="Export all named columns with their scaled values" aria-labelledby="heading-ChannelCSV">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; PointCloudAPI</b><span>19 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ChannelCSV</div>
+          <h1 id="heading-ChannelCSV">Align channel columns with points</h1>
+          <p class="explain">The test compares every CSV field after the plot adds extra_y, signal_x and signal_y. Different transforms on the signal columns make ordering errors visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The five headers are x, y, extra_y, signal_x, signal_y. The first row is 1.5, 3, 3, 1, 7 and all three rows match.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Point clouds</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Point clouds — 2 axes → 3 channels → 5 columns. The five headers are x, y, extra_y, signal_x, signal_y. The first row is 1.5, 3, 3, 1, 7 and all three rows match.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 3h2v2h-2z M2 -12h2v2h-2z M11 7h2v2h-2z M-5 -4h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 axes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 channels</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 columns</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">/api/pointcloud/{uuid}</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textBody(f.get(path + &quot;/csv&quot;)) == &quot;x,y,extra_y,signal_x,signal_y\n1.5,3,3,1,7\n-2,8,8,8,17\n4,-1,-1,-4,-1\n&quot;);</code>
+        <template>registerTest(&quot;ChannelCSV&quot;, &quot;Export all named columns with their scaled values&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	assertTrue(textBody(f.get(path + &quot;/csv&quot;)) == &quot;x,y,extra_y,signal_x,signal_y\n1.5,3,3,1,7\n-2,8,8,8,17\n4,-1,-1,-4,-1\n&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 19</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">PointCloudAPI · 19 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_visualization.cpp" data-file="Implementation/UnitTest/amc_unittests_visualization.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3517e2b655e27225f83d1820b0161a33dce0f9c4">Source dba1acab87bd · Git blob 3517e2b655e2</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Floats = std::vector&lt;float&gt;;
+using Point = std::array&lt;float, 3&gt;;
+using Segment = std::pair&lt;Point, Point&gt;;
+using Segments = std::set&lt;Segment&gt;;
+constexpr auto rgb = LibMCEnv::eImagePixelFormat::RGB24bit;
+const Point a = {-2, 0, 0}, b = {2, 0, 0}, c = {2, 3, 0}, d = {-2, 3, 0};
+
+Bytes bytes(const AMC::PAPIResponse&amp; response)
+{
+	if (!response-&gt;getStreamSize())
+		return {};
+	return Bytes(response-&gt;getStreamData(), response-&gt;getStreamData() + response-&gt;getStreamSize());
+}
+
+Floats floats(const AMC::PAPIResponse&amp; response)
+{
+	if (response-&gt;getContentType() != &quot;application/binary&quot; || response-&gt;getStreamSize() % sizeof(float))
+		throw std::runtime_error(&quot;Expected a binary float array&quot;);
+	Floats values(response-&gt;getStreamSize() / sizeof(float));
+	if (!values.empty())
+		std::memcpy(values.data(), response-&gt;getStreamData(), response-&gt;getStreamSize());
+	return values;
+}
+
+std::string textBody(const AMC::PAPIResponse&amp; response)
+{
+	auto data = bytes(response);
+	return std::string(data.begin(), data.end());
+}
+
+std::string upperID(std::string id)
+{
+	for (auto&amp; ch : id)
+		if (ch &gt;= &#x27;a&#x27; &amp;&amp; ch &lt;= &#x27;f&#x27;)
+			ch -= &#x27;a&#x27; - &#x27;A&#x27;;
+	return id;
+}
+
+// Compare undirected edges without relying on the mesh&#x27;s internal traversal order.
+Segment segment(Point first, Point second)
+{
+	return first &lt; second ? Segment(first, second) : Segment(second, first);
+}
+
+Segments segments(const AMC::PAPIResponse&amp; response)
+{
+	auto values = floats(response);
+	if (values.size() % 6)
+		throw std::runtime_error(&quot;Incomplete edge in mesh response&quot;);
+	Segments result;
+	for (size_t i = 0; i &lt; values.size(); i += 6) {
+		auto edge = segment({values[i], values[i + 1], values[i + 2]},
+			{values[i + 3], values[i + 4], values[i + 5]});
+		if (edge.first == edge.second || !result.insert(edge).second)
+			throw std::runtime_error(&quot;Degenerate or duplicate edge in mesh response&quot;);
+	}
+	return result;
+}
+
+std::vector&lt;double&gt; column(const rapidjson::Value&amp; doc, const char* name)
+{
+	const auto&amp; values = field(doc, name, rapidjson::kArrayType);
+	std::vector&lt;double&gt; result;
+	for (const auto&amp; value : values.GetArray()) {
+		if (!value.IsNumber())
+			throw std::runtime_error(&quot;Expected a numeric channel entry&quot;);
+		result.push_back(value.GetDouble());
+	}
+	return result;
+}
+
+struct CVisualFixture : CEnvironmentFixture {
+	AMC::PAPIAuth authentication(bool authorized)
+	{
+		return std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;a&#x27;), user, authorized, nullptr);
+	}
+
+	auto open(const std::string&amp; path)
+	{
+		return std::make_unique&lt;LibMC::Impl::CAPIRequestHandler&gt;(api(), &quot;/api/&quot; + path, Request::rtGet,
+			authentication(true), system()-&gt;getLoggerInstance());
+	}
+
+	AMC::PAPIResponse get(const std::string&amp; path, bool authorized = true)
+	{
+		auto auth = authentication(authorized);
+		AMC::CAPIFormFields fields;
+		auto response = api()-&gt;handleRequest(&quot;api/&quot; + path, Request::rtGet, nullptr, 0, fields, auth, nullptr);
+		if (!response || response-&gt;getHTTPCode() != 200)
+			throw std::runtime_error(path + &quot; failed &quot; + (response ? textBody(response) : &quot;without a response&quot;));
+		return response;
+	}
+
+	uint32_t error(const std::string&amp; path, uint32_t status = 400, Request method = Request::rtGet, bool authorized = true)
+	{
+		return numberField(request(method, &quot;api/&quot; + path, &quot;&quot;, status, authorized), &quot;errorcode&quot;);
+	}
+
+	std::string mesh(const std::vector&lt;Lib3MF::sPosition&gt;&amp; vertices, const std::vector&lt;Lib3MF::sTriangle&gt;&amp; triangles)
+	{
+		auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;sample&quot;);
+		if (!triangles.empty()) {
+			auto model3MF = system()-&gt;toolpathHandler()-&gt;getLib3MFWrapper()-&gt;CreateModel();
+			auto source = model3MF-&gt;AddMeshObject();
+			source-&gt;SetGeometry(vertices, triangles);
+			entity-&gt;loadFrom3MF(source.get());
+		}
+		LibMCEnv::Impl::CMeshObject object(system()-&gt;getMeshHandlerInstance(), entity);
+		return own(object.MakePersistent(false))-&gt;GetUUID();
+	}
+
+	std::string panel()
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{2,3,0}}, {{-2,3,0}}}, {{{0,1,2}}, {{0,2,3}}});
+	}
+
+	std::string solid()
+	{
+		return mesh({{{0,0,0}}, {{2,0,0}}, {{0,3,0}}, {{0,0,4}}},
+			{{{0,2,1}}, {{0,1,3}}, {{0,3,2}}, {{1,2,3}}});
+	}
+
+	std::string folded(float height)
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{0,1,0}}, {{0,-1,height}}}, {{{0,1,2}}, {{1,0,3}}});
+	}
+
+	auto plot(bool withChannels = true, bool transform = false)
+	{
+		auto table = own(state.CreateDataTable());
+		table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+		table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+		const double x[] = {1.5, -2, 4};
+		const int32_t y[] = {3, 8, -1};
+		table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+		table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+		auto axes = own(table-&gt;CreateScatterPlotOptions());
+		axes-&gt;SetXAxisColumn(&quot;x&quot;, transform ? -2 : 1, transform ? 1 : 0);
+		axes-&gt;SetYAxisColumn(&quot;y&quot;, transform ? 0.5 : 1, transform ? -1 : 0);
+		if (withChannels) {
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+			axes-&gt;AddDataChannel(&quot;extra&quot;, &quot;y&quot;, 1, 0, 0);
+		}
+		return own(table-&gt;CalculateScatterPlot(axes.get()));
+	}
+
+	auto series()
+	{
+		auto data = own(state.CreateDataSeries(&quot;temperature&quot;));
+		const LibMCEnv::sTimeStreamEntry entries[] = {{125000, 1.5}, {1500000, -2}, {3000000, 0}};
+		data-&gt;SetAllEntries(3, entries);
+		return data;
+	}
+
+	std::string image(bool jpeg = false)
+	{
+		auto source = own(state.CreateEmptyImage(3, 2, 96, 96, rgb));
+		auto writer = own(state.CreateTemporaryStream(jpeg ? &quot;test.jpg&quot; : &quot;test.png&quot;, jpeg ? &quot;image/jpeg&quot; : &quot;image/png&quot;));
+		if (jpeg)
+			own(source-&gt;CreateJPEGImage(nullptr))-&gt;WriteToStream(writer.get());
+		else
+			own(source-&gt;CreatePNGImage(nullptr))-&gt;WriteToStream(writer.get());
+		writer-&gt;Finish();
+		return writer-&gt;GetUUID();
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="SignalTriggerSDK">
+<meta name="amcf-group-title" content="Sending signals">
+<meta name="amcf-group-summary" content="Check SDK trigger deadlines, retry behavior, available queue space and completion polling.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
+<meta name="amcf-source-state" content="committed">
+<title>SignalTriggerSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalTriggerSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="RepeatTry" data-line="795" data-description="Trying a submitted trigger returns false without another enqueue" aria-labelledby="heading-RepeatTry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>01 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>RepeatTry</div>
+          <h1 id="heading-RepeatTry">One send per trigger</h1>
+          <p class="explain">A move has already been sent. The same handle calls TryTrigger again while the queue still has spare capacity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retry returns false. Only one trigger is counted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Sent → Try again → 1 trigger. The retry returns false. Only one trigger is counted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Sent</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Try again</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 trigger</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · RepeatTry</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(trigger-&gt;TryTrigger());</code>
+        <template>registerTest(&quot;RepeatTry&quot;, &quot;Trying a submitted trigger returns false without another enqueue&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	assertFalse(trigger-&gt;TryTrigger());
+	assertTrue(f.count(&quot;triggered&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RepeatTimedTry" data-line="801" data-description="An already submitted trigger cannot change its deadline on retry" aria-labelledby="heading-RepeatTimedTry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>02 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>RepeatTimedTry</div>
+          <h1 id="heading-RepeatTimedTry">A retry cannot retime a move</h1>
+          <p class="explain">The first send uses the 100 ms default. A second attempt on that handle supplies a 200 ms deadline to test whether it can edit an existing request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The attempt returns false and the timeout stays at 100 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 100 ms → Try 200 ms → 100 ms. The attempt returns false and the timeout stays at 100 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">100 ms</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Try 200 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">100 ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · RepeatTimedTry</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetReactionTimeOut() == 100);</code>
+        <template>registerTest(&quot;RepeatTimedTry&quot;, &quot;An already submitted trigger cannot change its deadline on retry&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	assertFalse(trigger-&gt;TryTriggerWithTimeout(200));
+	assertTrue(trigger-&gt;GetReactionTimeOut() == 100);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Identity" data-line="807" data-description="Expose the signal and receiving machine before submission" aria-labelledby="heading-Identity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>03 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Identity</div>
+          <h1 id="heading-Identity">Identify a prepared move</h1>
+          <p class="explain">Before dispatch the fixture reads the destination, signal name and UUID. These let a sender identify the request before it reaches the queue.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The machine is motor, the name is move and the ID has valid UUID syntax.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Prepare → motor · move → Valid UUID. The machine is motor, the name is move and the ID has valid UUID syntax.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Prepare</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">motor · move</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Valid UUID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · Identity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(Utils::stringIsUUIDString(trigger-&gt;GetSignalUUID()));</code>
+        <template>registerTest(&quot;Identity&quot;, &quot;Expose the signal and receiving machine before submission&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	assertTrue(trigger-&gt;GetName() == &quot;move&quot; &amp;&amp; trigger-&gt;GetStateMachine() == &quot;motor&quot;);
+	assertTrue(Utils::stringIsUUIDString(trigger-&gt;GetSignalUUID()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Preparation" data-line="813" data-description="Preparation reserves no capacity and creates no registry entry" aria-labelledby="heading-Preparation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>04 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Preparation</div>
+          <h1 id="heading-Preparation">Preparation reserves no space</h1>
+          <p class="explain">The test creates a handle and looks up its UUID before sending. This checks whether preparing a command consumes any of the three queue entries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handle is InPreparation and can trigger. It has no slot owner and all three places are free.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Prepare → Check owner → 3 free. The handle is InPreparation and can trigger. It has no slot owner and all three places are free.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Prepare</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Check owner</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 free</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · Preparation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.registry-&gt;findSignalSlotOfMessage(trigger-&gt;GetSignalUUID()) &amp;&amp; trigger-&gt;GetAvailableSignalQueueSlots() == 3);</code>
+        <template>registerTest(&quot;Preparation&quot;, &quot;Preparation reserves no capacity and creates no registry entry&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	assertTrue(trigger-&gt;GetSignalPhase() == SDKPhase::InPreparation &amp;&amp; trigger-&gt;CanTrigger());
+	assertTrue(!f.registry-&gt;findSignalSlotOfMessage(trigger-&gt;GetSignalUUID()) &amp;&amp; trigger-&gt;GetAvailableSignalQueueSlots() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DefaultTimeout" data-line="819" data-description="Carry the declared reaction timeout into the registry" aria-labelledby="heading-DefaultTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>05 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>DefaultTimeout</div>
+          <h1 id="heading-DefaultTimeout">Carry the default into the queue</h1>
+          <p class="explain">The fixture reads the reaction timeout before sending a move, then asks the registry for the timeout attached to that UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both the handle and the registered request report 100 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 100 ms → Trigger → 100 ms. Both the handle and the registered request report 100 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">100 ms</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Trigger</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">100 ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · DefaultTimeout</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getReactionTimeout(trigger-&gt;GetSignalUUID()) == 100);</code>
+        <template>registerTest(&quot;DefaultTimeout&quot;, &quot;Carry the declared reaction timeout into the registry&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	assertTrue(trigger-&gt;GetReactionTimeOut() == 100);
+	trigger-&gt;Trigger();
+	assertTrue(f.registry-&gt;getReactionTimeout(trigger-&gt;GetSignalUUID()) == 100);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MinimumTimeout" data-line="826" data-description="Allow the one millisecond minimum" aria-labelledby="heading-MinimumTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>06 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>MinimumTimeout</div>
+          <h1 id="heading-MinimumTimeout">Accept one millisecond</h1>
+          <p class="explain">A prepared move uses the timed send operation at the lower limit. This distinguishes the smallest usable delay from a disabled timer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The send succeeds and the handle reports 1 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Prepare → Try 1 ms → Accepted. The send succeeds and the handle reports 1 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Prepare</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Try 1 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Accepted</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · MinimumTimeout</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;TryTriggerWithTimeout(1) &amp;&amp; trigger-&gt;GetReactionTimeOut() == 1);</code>
+        <template>registerTest(&quot;MinimumTimeout&quot;, &quot;Allow the one millisecond minimum&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	assertTrue(trigger-&gt;TryTriggerWithTimeout(1) &amp;&amp; trigger-&gt;GetReactionTimeOut() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MaximumTimeout" data-line="831" data-description="Allow the one hour maximum" aria-labelledby="heading-MaximumTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>07 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>MaximumTimeout</div>
+          <h1 id="heading-MaximumTimeout">Accept exactly one hour</h1>
+          <p class="explain">The sender sets the reaction timeout to 3,600,000 ms and triggers the request. This exercises the inclusive upper boundary.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The send completes and the handle retains 3,600,000 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Set 1 hour → Trigger → 3,600,000 ms. The send completes and the handle retains 3,600,000 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Set 1 hour</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Trigger</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3,600,000 ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · MaximumTimeout</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetReactionTimeOut() == 3600000);</code>
+        <template>registerTest(&quot;MaximumTimeout&quot;, &quot;Allow the one hour maximum&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	trigger-&gt;SetReactionTimeOut(3600000);
+	trigger-&gt;Trigger();
+	assertTrue(trigger-&gt;GetReactionTimeOut() == 3600000);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ZeroTimeout" data-line="838" data-description="Reject zero without modifying the prepared command" aria-labelledby="heading-ZeroTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>08 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ZeroTimeout</div>
+          <h1 id="heading-ZeroTimeout">Reject zero without losing the handle</h1>
+          <p class="explain">The sender sets a zero reaction timeout before dispatch. The test checks that validation leaves the prepared command usable.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>INVALIDREACTIONTIMEOUT is raised. The default stays 100 ms and the handle can trigger.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 100 ms → Set 0 ms → Still ready. INVALIDREACTIONTIMEOUT is raised. The default stays 100 ms and the handle can trigger.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">100 ms</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set 0 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Still ready</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT</span>, [&amp;]() { trigger-&gt;SetReactionTimeOut(0); });</code>
+        <template>registerTest(&quot;ZeroTimeout&quot;, &quot;Reject zero without modifying the prepared command&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	expectSDKError(LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT, [&amp;]() { trigger-&gt;SetReactionTimeOut(0); });
+	assertTrue(trigger-&gt;GetReactionTimeOut() == 100 &amp;&amp; trigger-&gt;CanTrigger());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExcessTimeout" data-line="844" data-description="Reject a timeout above one hour without enqueueing" aria-labelledby="heading-ExcessTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>09 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ExcessTimeout</div>
+          <h1 id="heading-ExcessTimeout">One millisecond beyond the limit</h1>
+          <p class="explain">A timed send supplies 3,600,001 ms. The queue and trigger phase reveal whether validation happened before dispatch.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>INVALIDREACTIONTIMEOUT is raised. The queue is empty and the handle stays InPreparation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 3,600,001 ms → Try send → Empty queue. INVALIDREACTIONTIMEOUT is raised. The queue is empty and the handle stays InPreparation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3,600,001 ms</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Try send</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Empty queue</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT</span>, [&amp;]() { trigger-&gt;TryTriggerWithTimeout(3600001); });</code>
+        <template>registerTest(&quot;ExcessTimeout&quot;, &quot;Reject a timeout above one hour without enqueueing&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	expectSDKError(LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT, [&amp;]() { trigger-&gt;TryTriggerWithTimeout(3600001); });
+	assertTrue(f.slot-&gt;queueIsEmpty() &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::InPreparation);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FrozenTimeout" data-line="850" data-description="A submitted message cannot be retimed" aria-labelledby="heading-FrozenTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>10 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>FrozenTimeout</div>
+          <h1 id="heading-FrozenTimeout">Freeze the deadline at dispatch</h1>
+          <p class="explain">After sending a move with its default deadline, the caller tries to shorten it to 1 ms. The registered command should keep its original timing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>COULDNOTSETREACTIONTIMEOUT is raised and the handle still reports 100 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Sent → Set 1 ms → 100 ms. COULDNOTSETREACTIONTIMEOUT is raised and the handle still reports 100 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Sent</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set 1 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">100 ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COULDNOTSETREACTIONTIMEOUT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetReactionTimeOut() == 100);</code>
+        <template>registerTest(&quot;FrozenTimeout&quot;, &quot;A submitted message cannot be retimed&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	expectSDKError(LIBMCENV_ERROR_COULDNOTSETREACTIONTIMEOUT, [&amp;]() { trigger-&gt;SetReactionTimeOut(1); });
+	assertTrue(trigger-&gt;GetReactionTimeOut() == 100);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StrictRetrigger" data-line="856" data-description="The throwing API rejects a repeated submission with the SDK error" aria-labelledby="heading-StrictRetrigger">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>11 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>StrictRetrigger</div>
+          <h1 id="heading-StrictRetrigger">A second strict send reports an error</h1>
+          <p class="explain">A used handle calls Trigger a second time. This exercises the throwing form of the operation and checks whether the handle is still eligible to send.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>COULDNOTTRIGGERSIGNAL is raised and CanTrigger returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Sent → Trigger again → Rejected. COULDNOTTRIGGERSIGNAL is raised and CanTrigger returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Sent</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Trigger again</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COULDNOTTRIGGERSIGNAL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_COULDNOTTRIGGERSIGNAL</span>, [&amp;]() { trigger-&gt;Trigger(); });</code>
+        <template>registerTest(&quot;StrictRetrigger&quot;, &quot;The throwing API rejects a repeated submission with the SDK error&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	expectSDKError(LIBMCENV_ERROR_COULDNOTTRIGGERSIGNAL, [&amp;]() { trigger-&gt;Trigger(); });
+	assertFalse(trigger-&gt;CanTrigger());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RetryFull" data-line="862" data-description="Retry the same prepared command after capacity becomes available" aria-labelledby="heading-RetryFull">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>12 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>RetryFull</div>
+          <h1 id="heading-RetryFull">Retry when the stop queue clears</h1>
+          <p class="explain">The first stop occupies the only place. A second handle tries to send, waits for the first receiver to finish and then retries with that same handle.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first try leaves it InPreparation. After release it can send and enters InQueue.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Stop full → Finish first → Retry queued. The first try leaves it InPreparation. After release it can send and enters InQueue.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Stop full</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish first</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Retry queued</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · RetryFull</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(next-&gt;CanTrigger() &amp;&amp; next-&gt;TryTrigger() &amp;&amp; next-&gt;GetSignalPhase() == SDKPhase::InQueue);</code>
+        <template>registerTest(&quot;RetryFull&quot;, &quot;Retry the same prepared command after capacity becomes available&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare(&quot;stop&quot;);
+	auto next = f.prepare(&quot;stop&quot;);
+	trigger-&gt;Trigger();
+	assertTrue(!next-&gt;CanTrigger() &amp;&amp; !next-&gt;TryTrigger() &amp;&amp; next-&gt;GetSignalPhase() == SDKPhase::InPreparation);
+	f.receiver(*trigger)-&gt;SignalHandled();
+	assertTrue(next-&gt;CanTrigger() &amp;&amp; next-&gt;TryTrigger() &amp;&amp; next-&gt;GetSignalPhase() == SDKPhase::InQueue);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StrictFull" data-line="871" data-description="A rejected strict trigger remains available to retry" aria-labelledby="heading-StrictFull">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>13 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>StrictFull</div>
+          <h1 id="heading-StrictFull">A rejected send stays prepared</h1>
+          <p class="explain">The only stop entry is occupied when a fresh handle calls the strict Trigger method. Its phase reveals whether a failed attempt consumed the handle.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The send raises COULDNOTTRIGGERSIGNAL. The second handle remains InPreparation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 1 of 1 → Strict send → Still prepared. The send raises COULDNOTTRIGGERSIGNAL. The second handle remains InPreparation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 of 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Strict send</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">Still prepared</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COULDNOTTRIGGERSIGNAL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(retry-&gt;GetSignalPhase() == SDKPhase::InPreparation);</code>
+        <template>registerTest(&quot;StrictFull&quot;, &quot;A rejected strict trigger remains available to retry&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto first = f.prepare(&quot;stop&quot;);
+	first-&gt;Trigger();
+	auto retry = f.prepare(&quot;stop&quot;);
+	expectSDKError(LIBMCENV_ERROR_COULDNOTTRIGGERSIGNAL, [&amp;]() { retry-&gt;Trigger(); });
+	assertTrue(retry-&gt;GetSignalPhase() == SDKPhase::InPreparation);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="QueueMetrics" data-line="879" data-description="Expose live free slots independently of total capacity" aria-labelledby="heading-QueueMetrics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>14 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>QueueMetrics</div>
+          <h1 id="heading-QueueMetrics">See capacity change on claim</h1>
+          <p class="explain">Two sends occupy a three-entry queue. The original trigger reads capacity before and after the fixture claims a move, testing whether those readings stay current.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>There are three total slots. Free space increases from one to two on claim.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 1 free → Claim → 2 free. There are three total slots. Free space increases from one to two on claim.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 free</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Claim</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 free</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · QueueMetrics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetAvailableSignalQueueSlots() == 2);</code>
+        <template>registerTest(&quot;QueueMetrics&quot;, &quot;Expose live free slots independently of total capacity&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	f.send();
+	assertTrue(trigger-&gt;GetTotalSignalQueueSlots() == 3 &amp;&amp; trigger-&gt;GetAvailableSignalQueueSlots() == 1);
+	f.claim();
+	assertTrue(trigger-&gt;GetAvailableSignalQueueSlots() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PollBeforeSend" data-line="887" data-description="An untriggered command cannot wait for a result" aria-labelledby="heading-PollBeforeSend">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>15 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>PollBeforeSend</div>
+          <h1 id="heading-PollBeforeSend">Poll only dispatched requests</h1>
+          <p class="explain">The fixture asks a prepared handle whether its message has been handled. No send has registered that ID yet.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HasBeenHandled raises SIGNALHASNOTBEENTRIGGERED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Prepared → Poll → Rejected. HasBeenHandled raises SIGNALHASNOTBEENTRIGGERED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Prepared</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Poll</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SIGNALHASNOTBEENTRIGGERED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SIGNALHASNOTBEENTRIGGERED</span>, [&amp;]() { trigger-&gt;HasBeenHandled(); });</code>
+        <template>registerTest(&quot;PollBeforeSend&quot;, &quot;An untriggered command cannot wait for a result&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	expectSDKError(LIBMCENV_ERROR_SIGNALHASNOTBEENTRIGGERED, [&amp;]() { trigger-&gt;HasBeenHandled(); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PollPending" data-line="892" data-description="A zero wait preserves a queued message and its deadline" aria-labelledby="heading-PollPending">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>16 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>PollPending</div>
+          <h1 id="heading-PollPending">A zero wait leaves the move queued</h1>
+          <p class="explain">The caller sends a move and polls immediately with a zero wait. The test distinguishes the caller’s wait interval from the motor’s reaction timeout.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The poll returns false. The phase stays InQueue and the reaction timeout stays 100 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Queued → Wait 0 ms → Still queued. The poll returns false. The phase stays InQueue and the reaction timeout stays 100 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Queued</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Wait 0 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Still queued</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · PollPending</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetSignalPhase() == SDKPhase::InQueue &amp;&amp; trigger-&gt;GetReactionTimeOut() == 100);</code>
+        <template>registerTest(&quot;PollPending&quot;, &quot;A zero wait preserves a queued message and its deadline&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	assertFalse(trigger-&gt;WaitForHandling(0));
+	assertTrue(trigger-&gt;GetSignalPhase() == SDKPhase::InQueue &amp;&amp; trigger-&gt;GetReactionTimeOut() == 100);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PollProcessing" data-line="898" data-description="Being claimed is distinct from being handled" aria-labelledby="heading-PollProcessing">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>17 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>PollProcessing</div>
+          <h1 id="heading-PollProcessing">A claim starts processing</h1>
+          <p class="explain">After dispatch the fixture claims the message and checks the trigger from the sender’s side. A caller must be able to tell that processing is still underway.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The trigger reports InProcess and HasBeenHandled returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Sent → Claimed → Still busy. The trigger reports InProcess and HasBeenHandled returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Sent</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Claimed</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Still busy</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · PollProcessing</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;GetSignalPhase() == SDKPhase::InProcess &amp;&amp; !trigger-&gt;HasBeenHandled());</code>
+        <template>registerTest(&quot;PollProcessing&quot;, &quot;Being claimed is distinct from being handled&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	f.claim();
+	assertTrue(trigger-&gt;GetSignalPhase() == SDKPhase::InProcess &amp;&amp; !trigger-&gt;HasBeenHandled());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PollCleared" data-line="904" data-description="A cleared command completes the wait with Cleared status" aria-labelledby="heading-PollCleared">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>18 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>PollCleared</div>
+          <h1 id="heading-PollCleared">A clear ends the wait</h1>
+          <p class="explain">A pending move is cleared before a receiver starts it. The caller polls with zero wait and checks the phase to learn why the wait ended.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The poll returns true and the phase is Cleared.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Queued → Clear → Wait ends. The poll returns true and the phase is Cleared.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Queued</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Wait ends</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · PollCleared</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;WaitForHandling(0) &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::Cleared);</code>
+        <template>registerTest(&quot;PollCleared&quot;, &quot;A cleared command completes the wait with Cleared status&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	f.slot-&gt;clearQueueInternal();
+	assertTrue(trigger-&gt;WaitForHandling(0) &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::Cleared);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PollTimeout" data-line="910" data-description="Reaction timeout is a terminal outcome for a waiting sender" aria-labelledby="heading-PollTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>19 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>PollTimeout</div>
+          <h1 id="heading-PollTimeout">A timeout ends the wait</h1>
+          <p class="explain">The clock advances 100 ms and the registry checks reaction deadlines. The sender reads both completion and the specific reason.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HasBeenHandled returns true and the phase is TimedOut.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — 100 ms → Check deadline → Timed out. HasBeenHandled returns true and the phase is TimedOut.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">100 ms</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Check deadline</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Timed out</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · PollTimeout</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;HasBeenHandled() &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::TimedOut);</code>
+        <template>registerTest(&quot;PollTimeout&quot;, &quot;Reaction timeout is a terminal outcome for a waiting sender&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	f.advance(100000);
+	f.expire();
+	assertTrue(trigger-&gt;HasBeenHandled() &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::TimedOut);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ArchiveRetry" data-line="917" data-description="A stale SDK handle cannot enqueue its UUID again after archive cleanup" aria-labelledby="heading-ArchiveRetry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>20 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ArchiveRetry</div>
+          <h1 id="heading-ArchiveRetry">Archiving cannot rearm a trigger</h1>
+          <p class="explain">The receiver handles a move. After the 50 ms archive window, the original sender tries to reuse the handle even though the live message has been retired.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retry returns false. The queue stays empty and the trigger count stays one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Handled → Archived → Retry refused. The retry returns false. The queue stays empty and the trigger count stays one.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Handled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Archived</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">Retry refused</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · ArchiveRetry</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!trigger-&gt;TryTrigger() &amp;&amp; f.slot-&gt;queueIsEmpty() &amp;&amp; f.count(&quot;triggered&quot;) == 1);</code>
+        <template>registerTest(&quot;ArchiveRetry&quot;, &quot;A stale SDK handle cannot enqueue its UUID again after archive cleanup&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.send();
+	f.receiver(*trigger)-&gt;SignalHandled();
+	f.advance(50000);
+	f.archive();
+	assertTrue(!trigger-&gt;TryTrigger() &amp;&amp; f.slot-&gt;queueIsEmpty() &amp;&amp; f.count(&quot;triggered&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IndependentHandles" data-line="925" data-description="Two separately prepared commands keep their own timeout and ID" aria-labelledby="heading-IndependentHandles">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>21 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>IndependentHandles</div>
+          <h1 id="heading-IndependentHandles">Two deadlines on one signal</h1>
+          <p class="explain">Two handles target the same move definition. The first requests 12 ms and the second uses the default, testing whether one caller can change another’s settings.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The IDs differ. The handles report 12 ms and 100 ms respectively.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — Two handles → Send both → 12 · 100 ms. The IDs differ. The handles report 12 ms and 100 ms respectively.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Two handles</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Send both</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">12 · 100 ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalTriggerSDK · IndependentHandles</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a-&gt;GetSignalUUID() != b-&gt;GetSignalUUID() &amp;&amp; a-&gt;GetReactionTimeOut() == 12 &amp;&amp; b-&gt;GetReactionTimeOut() == 100);</code>
+        <template>registerTest(&quot;IndependentHandles&quot;, &quot;Two separately prepared commands keep their own timeout and ID&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto a = f.prepare();
+	auto b = f.prepare();
+	a-&gt;TryTriggerWithTimeout(12);
+	b-&gt;Trigger();
+	assertTrue(a-&gt;GetSignalUUID() != b-&gt;GetSignalUUID() &amp;&amp; a-&gt;GetReactionTimeOut() == 12 &amp;&amp; b-&gt;GetReactionTimeOut() == 100);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingDependencies" data-line="933" data-description="Require the registry and global clock when preparing a trigger" aria-labelledby="heading-MissingDependencies">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTriggerSDK</b><span>22 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>MissingDependencies</div>
+          <h1 id="heading-MissingDependencies">Require the registry and clock</h1>
+          <p class="explain">Two construction attempts omit one dependency at a time. A trigger needs the registry to dispatch work and the clock to measure deadlines.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both the missing registry and missing clock raise INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Sending signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Sending signals — No registry → No clock → Two errors. Both the missing registry and missing clock raise INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12l33 12 -33 12 6 -12z M-10 0h27" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No registry</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No clock</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Two errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { Trigger trigger(f.registry, &quot;motor&quot;, &quot;move&quot;, nullptr); });</code>
+        <template>registerTest(&quot;MissingDependencies&quot;, &quot;Require the registry and global clock when preparing a trigger&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { Trigger trigger(nullptr, &quot;motor&quot;, &quot;move&quot;, f.clock); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { Trigger trigger(f.registry, &quot;motor&quot;, &quot;move&quot;, nullptr); });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 22</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">SignalTriggerSDK · 22 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_signallifecycle.cpp" data-file="Implementation/UnitTest/amc_unittests_signallifecycle.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · fae0ee8e1007d707df097f870be89660ca9fcba4">Source dba1acab87bd · Git blob fae0ee8e1007</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Phase = AMC::eAMCSignalPhase;
+using SDKPhase = LibMCEnv::eSignalPhase;
+using Trigger = LibMCEnv::Impl::CSignalTrigger;
+using Handler = LibMCEnv::Impl::CSignalHandler;
+
+struct CSignalFixture : CSystemFixture {
+	std::shared_ptr&lt;CManualClock&gt; timer;
+	AMC::PStateSignalHandler registry = system-&gt;getStateSignalHandlerInstance();
+	AMC::PStateSignalInstance motor = registry-&gt;registerInstance(&quot;motor&quot;);
+	AMC::PParameterGroup stats = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;stats&quot;, &quot;Signal statistics&quot;, clock);
+	AMC::PStateSignalSlot slot;
+
+	explicit CSignalFixture(std::shared_ptr&lt;CManualClock&gt; source = std::make_shared&lt;CManualClock&gt;())
+		: CSystemFixture(source), timer(source)
+	{
+		const std::vector&lt;AMC::CStateSignalParameter&gt; fields = {
+			{&quot;label&quot;, &quot;string&quot;, false}, {&quot;distance&quot;, &quot;double&quot;, false}, {&quot;steps&quot;, &quot;int&quot;, false},
+			{&quot;ready&quot;, &quot;bool&quot;, false}, {&quot;job&quot;, &quot;uuid&quot;, false}
+		};
+		slot = motor-&gt;addSignalDefinition(&quot;move&quot;, fields, fields, 100, 50, 3, stats);
+		motor-&gt;addSignalDefinition(&quot;stop&quot;, {}, {}, 100, 50, 1, nullptr);
+	}
+
+	uint64_t now() { return timer-&gt;getElapsedMicroseconds(); }
+	void advance(uint64_t us) { timer-&gt;advanceMicroseconds(us); }
+	void expire() { registry-&gt;checkForReactionTimeouts(now()); }
+	void archive() { registry-&gt;autoArchiveMessages(now()); }
+
+	int64_t count(const std::string&amp; name)
+	{
+		return stats-&gt;getIntParameterValueByName(name + &quot;_move&quot;);
+	}
+
+	AMC::PStateSignalMessage add(uint32_t timeout = 100, const std::string&amp; data = &quot;{}&quot;)
+	{
+		auto msg = slot-&gt;addNewInQueueSignalInternal(Utils::createUUID(), data, timeout, now());
+		if (!msg)
+			throw std::runtime_error(&quot;Signal queue unexpectedly full&quot;);
+		return msg;
+	}
+
+	auto claim(bool consume = true)
+	{
+		return slot-&gt;claimMessageFromQueueInternal(true, now(), now(), consume);
+	}
+
+	void finish(const AMC::PStateSignalMessage&amp; msg, const std::string&amp; result = &quot;{}&quot;)
+	{
+		registry-&gt;changeSignalPhaseToHandled(msg-&gt;getUUID(), result, now());
+	}
+
+	void fail(const AMC::PStateSignalMessage&amp; msg)
+	{
+		registry-&gt;changeSignalPhaseToFailed(msg-&gt;getUUID(), &quot;{}&quot;, &quot;jammed&quot;, now());
+	}
+
+	bool live(const AMC::PStateSignalMessage&amp; msg)
+	{
+		return registry-&gt;findSignalSlotOfMessage(msg-&gt;getUUID()) == slot;
+	}
+
+	auto prepare(const std::string&amp; name = &quot;move&quot;)
+	{
+		return std::make_unique&lt;Trigger&gt;(registry, &quot;motor&quot;, name, clock);
+	}
+
+	auto send()
+	{
+		auto trigger = prepare();
+		trigger-&gt;Trigger();
+		return trigger;
+	}
+
+	auto receiver(Trigger&amp; trigger)
+	{
+		auto id = trigger.GetSignalUUID();
+		return std::make_unique&lt;Handler&gt;(registry, id, clock);
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="SignalLifecycle">
+<meta name="amcf-group-title" content="Signal lifecycle">
+<meta name="amcf-group-summary" content="Follow a move from creation to completion and see when late replies or unknown IDs are rejected.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
+<meta name="amcf-source-state" content="committed">
+<title>SignalLifecycle · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalLifecycle</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="DirectTimestamp" data-line="182" data-description="Record the completion time even when a queued message is handled without a claim" aria-labelledby="heading-DirectTimestamp">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>01 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>DirectTimestamp</div>
+          <h1 id="heading-DirectTimestamp">Completion without a claim</h1>
+          <p class="explain">The fixture queues a move and advances its manual clock by 2,300 µs. It finishes the message directly, skipping the usual claim that would start processing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The terminal timestamp equals the clock reading at completion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Queued → +2,300 µs → Handled. The terminal timestamp equals the clock reading at completion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Queued</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+2,300 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Handled</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · DirectTimestamp</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getTerminalTimestamp() == f.now());</code>
+        <template>registerTest(&quot;DirectTimestamp&quot;, &quot;Record the completion time even when a queued message is handled without a claim&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.advance(2300);
+	f.finish(msg);
+	assertTrue(msg-&gt;getTerminalTimestamp() == f.now());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Creation" data-line="189" data-description="Use the global elapsed clock for creation and start without a terminal timestamp" aria-labelledby="heading-Creation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>02 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Creation</div>
+          <h1 id="heading-Creation">When the clock starts</h1>
+          <p class="explain">Advancing the clock by 900 µs before enqueueing makes a zero creation time detectable. The new message has yet to reach a terminal phase.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Creation equals the current time. Completion is still zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — +900 µs → Enqueue → End = 0. Creation equals the current time. Completion is still zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">+900 µs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Enqueue</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">End = 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · Creation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getCreationTimestamp() == f.now() &amp;&amp; msg-&gt;getTerminalTimestamp() == 0);</code>
+        <template>registerTest(&quot;Creation&quot;, &quot;Use the global elapsed clock for creation and start without a terminal timestamp&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	f.advance(900);
+	auto msg = f.add();
+	assertTrue(msg-&gt;getCreationTimestamp() == f.now() &amp;&amp; msg-&gt;getTerminalTimestamp() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Lookup" data-line="195" data-description="Resolve the receiving instance, signal name and original parameters" aria-labelledby="heading-Lookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>03 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Lookup</div>
+          <h1 id="heading-Lookup">Follow a move by UUID</h1>
+          <p class="explain">A move carries a JSON request for 12 steps. The registry receives only the message UUID and must recover both its destination and the original payload.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Lookup succeeds for motor, move and the exact JSON string containing 12 steps.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — UUID → Find owner → motor · move. Lookup succeeds for motor, move and the exact JSON string containing 12 steps.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Find owner</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">motor · move</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · Lookup</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(instance == &quot;motor&quot; &amp;&amp; name == &quot;move&quot; &amp;&amp; data == R&quot;({&quot;steps&quot;:12})&quot;);</code>
+        <template>registerTest(&quot;Lookup&quot;, &quot;Resolve the receiving instance, signal name and original parameters&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add(100, R&quot;({&quot;steps&quot;:12})&quot;);
+	std::string instance, name, data;
+	assertTrue(f.registry-&gt;findSignalPropertiesByUUID(msg-&gt;getUUID(), instance, name, data));
+	assertTrue(instance == &quot;motor&quot; &amp;&amp; name == &quot;move&quot; &amp;&amp; data == R&quot;({&quot;steps&quot;:12})&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownProperties" data-line="202" data-description="A missing message has no parameter binding" aria-labelledby="heading-UnknownProperties">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>04 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>UnknownProperties</div>
+          <h1 id="heading-UnknownProperties">A UUID with no message</h1>
+          <p class="explain">The fixture generates a fresh UUID without enqueueing it. A caller looking up signal properties needs to distinguish this miss from a valid message with empty fields.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The property lookup returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — New UUID → Look up → False. The property lookup returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Look up</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">False</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · UnknownProperties</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.registry-&gt;findSignalPropertiesByUUID(Utils::createUUID(), machine, signal, data));</code>
+        <template>registerTest(&quot;UnknownProperties&quot;, &quot;A missing message has no parameter binding&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	std::string machine, signal, data;
+	assertFalse(f.registry-&gt;findSignalPropertiesByUUID(Utils::createUUID(), machine, signal, data));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Definitions" data-line="207" data-description="Resolve definitions on the correct machine and tolerate an optional missing slot" aria-labelledby="heading-Definitions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>05 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Definitions</div>
+          <h1 id="heading-Definitions">Find the right signal slot</h1>
+          <p class="explain">The motor has a registered move slot. An optional lookup asks first for that slot and then for a name the motor has never declared.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The instance is motor. Move resolves to the original slot and absent returns null.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — motor → move · absent → Slot · null. The instance is motor. Move resolves to the original slot and absent returns null.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">motor</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">move · absent</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Slot · null</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · Definitions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.motor-&gt;getSignalSlotOrNull(&quot;absent&quot;));</code>
+        <template>registerTest(&quot;Definitions&quot;, &quot;Resolve definitions on the correct machine and tolerate an optional missing slot&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	assertTrue(f.motor-&gt;getInstanceName() == &quot;motor&quot; &amp;&amp; f.motor-&gt;getSignalSlotOrNull(&quot;move&quot;) == f.slot);
+	assertTrue(!f.motor-&gt;getSignalSlotOrNull(&quot;absent&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateDefinition" data-line="212" data-description="Reject redefinition without replacing an active slot" aria-labelledby="heading-DuplicateDefinition">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>06 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>DuplicateDefinition</div>
+          <h1 id="heading-DuplicateDefinition">Keep the original queue</h1>
+          <p class="explain">With a move waiting, the test tries to define move again with different limits. Replacing the slot would disconnect the original message from the registry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>DUPLICATESIGNAL is raised. The original message stays registered and can be claimed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Move queued → Define again → Still claimable. DUPLICATESIGNAL is raised. The original message stays registered and can be claimed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Move queued</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Define again</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="16">Still claimable</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_DUPLICATESIGNAL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.live(msg) &amp;&amp; f.claim() == msg);</code>
+        <template>registerTest(&quot;DuplicateDefinition&quot;, &quot;Reject redefinition without replacing an active slot&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	expectError(LIBMC_ERROR_DUPLICATESIGNAL, [&amp;]() { f.motor-&gt;addSignalDefinition(&quot;move&quot;, {}, {}, 1, 1, 1, nullptr); });
+	assertTrue(f.live(msg) &amp;&amp; f.claim() == msg);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyDefinition" data-line="218" data-description="Reject an unnamed signal" aria-labelledby="heading-EmptyDefinition">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>07 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>EmptyDefinition</div>
+          <h1 id="heading-EmptyDefinition">A signal needs a name</h1>
+          <p class="explain">The motor receives a definition with an empty name and no parameters. Without a usable name, callers could not reliably address this queue.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Registration raises INVALIDSIGNALNAME.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Empty name → Register → Rejected. Registration raises INVALIDSIGNALNAME.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Register</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSIGNALNAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDSIGNALNAME</span>, [&amp;]() { f.motor-&gt;addSignalDefinition(&quot;&quot;, {}, {}, 1, 1, 1, nullptr); });</code>
+        <template>registerTest(&quot;EmptyDefinition&quot;, &quot;Reject an unnamed signal&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	expectError(LIBMC_ERROR_INVALIDSIGNALNAME, [&amp;]() { f.motor-&gt;addSignalDefinition(&quot;&quot;, {}, {}, 1, 1, 1, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateMachine" data-line="222" data-description="Reject duplicate machine registration without losing its signals" aria-labelledby="heading-DuplicateMachine">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>08 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>DuplicateMachine</div>
+          <h1 id="heading-DuplicateMachine">One motor in the registry</h1>
+          <p class="explain">The fixture already owns a motor instance. Registering another under the same name could redirect future lookups away from the original object.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>DUPLICATESIGNALINSTANCENAME is raised and motor still resolves to the first instance.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — motor → Register twice → First retained. DUPLICATESIGNALINSTANCENAME is raised and motor still resolves to the first instance.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">motor</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Register twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">First retained</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_DUPLICATESIGNALINSTANCENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getInstance(&quot;motor&quot;) == f.motor);</code>
+        <template>registerTest(&quot;DuplicateMachine&quot;, &quot;Reject duplicate machine registration without losing its signals&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	expectError(LIBMC_ERROR_DUPLICATESIGNALINSTANCENAME, [&amp;]() { f.registry-&gt;registerInstance(&quot;motor&quot;); });
+	assertTrue(f.registry-&gt;getInstance(&quot;motor&quot;) == f.motor);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownMachine" data-line="227" data-description="Lookups cannot create machines" aria-labelledby="heading-UnknownMachine">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>09 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>UnknownMachine</div>
+          <h1 id="heading-UnknownMachine">Look up an absent machine</h1>
+          <p class="explain">The registry contains motor. Asking for an instance named missing exercises the required lookup path and its diagnostic for a configuration mistake.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup raises SIGNALINSTANCENOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — missing → Get instance → Rejected. The lookup raises SIGNALINSTANCENOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">missing</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get instance</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SIGNALINSTANCENOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_SIGNALINSTANCENOTFOUND</span>, [&amp;]() { f.registry-&gt;getInstance(&quot;missing&quot;); });</code>
+        <template>registerTest(&quot;UnknownMachine&quot;, &quot;Lookups cannot create machines&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	expectError(LIBMC_ERROR_SIGNALINSTANCENOTFOUND, [&amp;]() { f.registry-&gt;getInstance(&quot;missing&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownSlot" data-line="231" data-description="Require a declared queue for triggering" aria-labelledby="heading-UnknownSlot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>10 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>UnknownSlot</div>
+          <h1 id="heading-UnknownSlot">Ask about an undeclared queue</h1>
+          <p class="explain">The motor checks whether it can trigger a signal named missing. This separates a misspelled definition from an existing queue that is temporarily full.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The capacity check raises COULDNOTFINDSIGNAL.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — motor → missing → Rejected. The capacity check raises COULDNOTFINDSIGNAL.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">motor</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">missing</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_COULDNOTFINDSIGNAL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_COULDNOTFINDSIGNAL</span>, [&amp;]() { f.motor-&gt;canTrigger(&quot;missing&quot;); });</code>
+        <template>registerTest(&quot;UnknownSlot&quot;, &quot;Require a declared queue for triggering&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	expectError(LIBMC_ERROR_COULDNOTFINDSIGNAL, [&amp;]() { f.motor-&gt;canTrigger(&quot;missing&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InProcess" data-line="235" data-description="Mark a selected message busy by ID and leave its neighbors queued" aria-labelledby="heading-InProcess">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>11 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>InProcess</div>
+          <h1 id="heading-InProcess">Claim the second move by ID</h1>
+          <p class="explain">Two moves wait in order. The registry marks the second one in process by UUID, then the fixture claims from the front twice to check what remains.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second is InProcess. The first claim returns the first move and the next returns nothing.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — A · B → Start B → Only A waits. The second is InProcess. The first claim returns the first move and the next returns nothing.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">A · B</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Start B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Only A waits</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · InProcess</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(second-&gt;getPhase() == Phase::InProcess &amp;&amp; f.claim() == first &amp;&amp; !f.claim());</code>
+        <template>registerTest(&quot;InProcess&quot;, &quot;Mark a selected message busy by ID and leave its neighbors queued&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto first = f.add();
+	auto second = f.add();
+	f.registry-&gt;changeSignalPhaseToInProcess(second-&gt;getUUID(), f.now());
+	assertTrue(second-&gt;getPhase() == Phase::InProcess &amp;&amp; f.claim() == first &amp;&amp; !f.claim());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DoubleClaim" data-line="242" data-description="Do not claim an in-process message twice" aria-labelledby="heading-DoubleClaim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>12 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>DoubleClaim</div>
+          <h1 id="heading-DoubleClaim">One claim per message</h1>
+          <p class="explain">After a normal claim, the slot receives a second request to start the same UUID. A second success could let two consumers treat the same work as theirs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second transition returns false and the phase stays InProcess.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Claim → Claim again → False. The second transition returns false and the phase stays InProcess.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Claim</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Claim again</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">False</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · DoubleClaim</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.slot-&gt;changeSignalPhaseToInProcessInternal(msg-&gt;getUUID(), f.now()));</code>
+        <template>registerTest(&quot;DoubleClaim&quot;, &quot;Do not claim an in-process message twice&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.claim();
+	assertFalse(f.slot-&gt;changeSignalPhaseToInProcessInternal(msg-&gt;getUUID(), f.now()));
+	assertTrue(msg-&gt;getPhase() == Phase::InProcess);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="HandledImmutable" data-line="249" data-description="Preserve the first successful result and completion time" aria-labelledby="heading-HandledImmutable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>13 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>HandledImmutable</div>
+          <h1 id="heading-HandledImmutable">The first success stands</h1>
+          <p class="explain">A claimed request finishes with “first”. After 250 µs the fixture submits “second” and then reports a failure. Both late updates challenge the original completion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first result and time survive. There is one success, no failure and no error text.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — First reply → Retry · fail → First retained. The first result and time survive. There is one success, no failure and no error text.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">First reply</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Retry · fail</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">First retained</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · HandledImmutable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getResultDataJSON() == &quot;first&quot; &amp;&amp; msg-&gt;getTerminalTimestamp() == stamp);</code>
+        <template>registerTest(&quot;HandledImmutable&quot;, &quot;Preserve the first successful result and completion time&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.claim();
+	f.finish(msg, &quot;first&quot;);
+	auto stamp = msg-&gt;getTerminalTimestamp();
+	f.advance(250);
+	f.finish(msg, &quot;second&quot;);
+	f.fail(msg);
+	assertTrue(msg-&gt;getResultDataJSON() == &quot;first&quot; &amp;&amp; msg-&gt;getTerminalTimestamp() == stamp);
+	assertTrue(f.count(&quot;handled&quot;) == 1 &amp;&amp; f.count(&quot;failed&quot;) == 0 &amp;&amp; msg-&gt;getErrorMessage().empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedImmutable" data-line="261" data-description="A late success cannot replace an error" aria-labelledby="heading-FailedImmutable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>14 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>FailedImmutable</div>
+          <h1 id="heading-FailedImmutable">A late reply cannot erase a fault</h1>
+          <p class="explain">The motor fails a claimed move with “jammed”. A success carrying “late” then arrives for the same UUID, testing whether a fault can disappear from the record.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The phase stays Failed with “jammed” and empty JSON. Counts remain one failure and zero successes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Jammed → Late success → Failed. The phase stays Failed with “jammed” and empty JSON. Counts remain one failure and zero successes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Jammed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Late success</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Failed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · FailedImmutable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getResultDataJSON() == &quot;{}&quot; &amp;&amp; f.count(&quot;failed&quot;) == 1 &amp;&amp; !f.count(&quot;handled&quot;));</code>
+        <template>registerTest(&quot;FailedImmutable&quot;, &quot;A late success cannot replace an error&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.claim();
+	f.fail(msg);
+	f.finish(msg, &quot;late&quot;);
+	assertTrue(msg-&gt;getPhase() == Phase::Failed &amp;&amp; msg-&gt;getErrorMessage() == &quot;jammed&quot;);
+	assertTrue(msg-&gt;getResultDataJSON() == &quot;{}&quot; &amp;&amp; f.count(&quot;failed&quot;) == 1 &amp;&amp; !f.count(&quot;handled&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearedImmutable" data-line="270" data-description="Clearing prevents later processing or acknowledgement" aria-labelledby="heading-ClearedImmutable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>15 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>ClearedImmutable</div>
+          <h1 id="heading-ClearedImmutable">Cleared work stays cleared</h1>
+          <p class="explain">The slot clears a waiting request. The registry then tries to start, complete and fail it, as might happen when a consumer acts on an obsolete ID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The message remains Cleared and its result string stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Clear → Start · finish → Cleared. The message remains Cleared and its result string stays empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Clear</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Start · finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Cleared</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · ClearedImmutable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::Cleared &amp;&amp; msg-&gt;getResultDataJSON().empty());</code>
+        <template>registerTest(&quot;ClearedImmutable&quot;, &quot;Clearing prevents later processing or acknowledgement&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.slot-&gt;clearQueueInternal();
+	f.registry-&gt;changeSignalPhaseToInProcess(msg-&gt;getUUID(), f.now());
+	f.finish(msg);
+	f.fail(msg);
+	assertTrue(msg-&gt;getPhase() == Phase::Cleared &amp;&amp; msg-&gt;getResultDataJSON().empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DirectFailure" data-line="279" data-description="Record failure details and release the pending slot" aria-labelledby="heading-DirectFailure">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>16 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>DirectFailure</div>
+          <h1 id="heading-DirectFailure">Fail before processing</h1>
+          <p class="explain">A move waits for 23 µs before the fixture fails it without a claim. This path must record the reason and release the pending queue entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The message records “jammed” at the current time. One failure is counted and the queue is empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Queued → +23 µs → Failed. The message records “jammed” at the current time. One failure is counted and the queue is empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Queued</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+23 µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Failed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · DirectFailure</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.count(&quot;failed&quot;) == 1 &amp;&amp; f.slot-&gt;queueIsEmpty());</code>
+        <template>registerTest(&quot;DirectFailure&quot;, &quot;Record failure details and release the pending slot&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.advance(23);
+	f.fail(msg);
+	assertTrue(msg-&gt;getErrorMessage() == &quot;jammed&quot; &amp;&amp; msg-&gt;getTerminalTimestamp() == f.now());
+	assertTrue(f.count(&quot;failed&quot;) == 1 &amp;&amp; f.slot-&gt;queueIsEmpty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FinalizeActive" data-line="287" data-description="Remove a claimed signal without producing an archive record" aria-labelledby="heading-FinalizeActive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>17 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>FinalizeActive</div>
+          <h1 id="heading-FinalizeActive">Remove a claimed move once</h1>
+          <p class="explain">The fixture finalizes a move during processing and then repeats the operation. Explicit cleanup must release its UUID without counting an archive write.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first call succeeds and removes the live entry. The second returns false. The archive count stays zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — In process → Finalize twice → True · false. The first call succeeds and removes the live entry. The second returns false. The archive count stays zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">In process</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Finalize twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">True · false</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · FinalizeActive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.count(&quot;archived&quot;) == 0);</code>
+        <template>registerTest(&quot;FinalizeActive&quot;, &quot;Remove a claimed signal without producing an archive record&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.claim();
+	assertTrue(f.registry-&gt;finalizeSignal(msg-&gt;getUUID()) &amp;&amp; !f.live(msg));
+	assertFalse(f.registry-&gt;finalizeSignal(msg-&gt;getUUID()));
+	assertTrue(f.count(&quot;archived&quot;) == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FinalizeTerminal" data-line="295" data-description="Finalization removes completed results from UUID lookup" aria-labelledby="heading-FinalizeTerminal">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>18 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>FinalizeTerminal</div>
+          <h1 id="heading-FinalizeTerminal">Retire a completed result</h1>
+          <p class="explain">The motor completes a request, then the registry finalizes it. The caller tries to retrieve the old result using the same UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Finalization succeeds. Reading the result raises SIGNALNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — Handled → Finalize → No result. Finalization succeeds. Reading the result raises SIGNALNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Handled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finalize</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">No result</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SIGNALNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_SIGNALNOTFOUND</span>, [&amp;]() { f.registry-&gt;getResultDataJSON(msg-&gt;getUUID()); });</code>
+        <template>registerTest(&quot;FinalizeTerminal&quot;, &quot;Finalization removes completed results from UUID lookup&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.finish(msg);
+	assertTrue(f.registry-&gt;finalizeSignal(msg-&gt;getUUID()));
+	expectError(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;getResultDataJSON(msg-&gt;getUUID()); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownTransitions" data-line="302" data-description="Reject all transitions for a missing UUID" aria-labelledby="heading-UnknownTransitions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>19 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>UnknownTransitions</div>
+          <h1 id="heading-UnknownTransitions">Transitions need a live ID</h1>
+          <p class="explain">One unused UUID is passed to the start, success and failure operations. Each operation must reject an attempt to update a message that was never queued.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three phase changes raise SIGNALNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — New UUID → Three updates → Three errors. All three phase changes raise SIGNALNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Three updates</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Three errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SIGNALNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_SIGNALNOTFOUND</span>, [&amp;]() { f.registry-&gt;changeSignalPhaseToFailed(id, &quot;{}&quot;, &quot;error&quot;, f.now()); });</code>
+        <template>registerTest(&quot;UnknownTransitions&quot;, &quot;Reject all transitions for a missing UUID&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto id = Utils::createUUID();
+	expectError(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;changeSignalPhaseToInProcess(id, f.now()); });
+	expectError(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;changeSignalPhaseToHandled(id, &quot;{}&quot;, f.now()); });
+	expectError(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;changeSignalPhaseToFailed(id, &quot;{}&quot;, &quot;error&quot;, f.now()); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownPhase" data-line="309" data-description="A missing UUID has no live phase" aria-labelledby="heading-UnknownPhase">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>20 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>UnknownPhase</div>
+          <h1 id="heading-UnknownPhase">An unknown ID has no phase</h1>
+          <p class="explain">The fixture asks for the phase of a fresh UUID. Returning a normal phase here could make a client wait for a request that does not exist.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The registry raises SIGNALNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — New UUID → Read phase → Rejected. The registry raises SIGNALNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read phase</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SIGNALNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_SIGNALNOTFOUND</span>, [&amp;]() { f.registry-&gt;getSignalPhase(Utils::createUUID()); });</code>
+        <template>registerTest(&quot;UnknownPhase&quot;, &quot;A missing UUID has no live phase&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	expectError(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;getSignalPhase(Utils::createUUID()); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryIntervals" data-line="313" data-description="Publish separate maxima for queue, processing and acknowledgement" aria-labelledby="heading-TelemetryIntervals">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalLifecycle</b><span>21 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>TelemetryIntervals</div>
+          <h1 id="heading-TelemetryIntervals">Separate the three delays</h1>
+          <p class="explain">A manual clock advances 17 µs before the claim, 23 µs before completion and 50,000 µs before archiving. Distinct delays reveal which boundaries each counter uses.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Reaction, finish and acknowledgement measure 17, 23 and 50,000 µs respectively.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Signal lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Signal lifecycle — 17 µs to claim → 23 µs to finish → 50 ms to archive. Reaction, finish and acknowledgement measure 17, 23 and 50,000 µs respectively.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">17 µs to claim</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="16">23 µs to finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="15">50 ms to archive</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalLifecycle · TelemetryIntervals</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.count(&quot;reactiontime&quot;) == 17 &amp;&amp; f.count(&quot;finishtime&quot;) == 23 &amp;&amp; f.count(&quot;acknowledgetime&quot;) == 50000);</code>
+        <template>registerTest(&quot;TelemetryIntervals&quot;, &quot;Publish separate maxima for queue, processing and acknowledgement&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto msg = f.add();
+	f.advance(17);
+	f.claim();
+	f.advance(23);
+	f.finish(msg);
+	f.advance(50000);
+	f.archive();
+	assertTrue(f.count(&quot;reactiontime&quot;) == 17 &amp;&amp; f.count(&quot;finishtime&quot;) == 23 &amp;&amp; f.count(&quot;acknowledgetime&quot;) == 50000);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 21</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">SignalLifecycle · 21 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_signallifecycle.cpp" data-file="Implementation/UnitTest/amc_unittests_signallifecycle.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · fae0ee8e1007d707df097f870be89660ca9fcba4">Source dba1acab87bd · Git blob fae0ee8e1007</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Phase = AMC::eAMCSignalPhase;
+using SDKPhase = LibMCEnv::eSignalPhase;
+using Trigger = LibMCEnv::Impl::CSignalTrigger;
+using Handler = LibMCEnv::Impl::CSignalHandler;
+
+struct CSignalFixture : CSystemFixture {
+	std::shared_ptr&lt;CManualClock&gt; timer;
+	AMC::PStateSignalHandler registry = system-&gt;getStateSignalHandlerInstance();
+	AMC::PStateSignalInstance motor = registry-&gt;registerInstance(&quot;motor&quot;);
+	AMC::PParameterGroup stats = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;stats&quot;, &quot;Signal statistics&quot;, clock);
+	AMC::PStateSignalSlot slot;
+
+	explicit CSignalFixture(std::shared_ptr&lt;CManualClock&gt; source = std::make_shared&lt;CManualClock&gt;())
+		: CSystemFixture(source), timer(source)
+	{
+		const std::vector&lt;AMC::CStateSignalParameter&gt; fields = {
+			{&quot;label&quot;, &quot;string&quot;, false}, {&quot;distance&quot;, &quot;double&quot;, false}, {&quot;steps&quot;, &quot;int&quot;, false},
+			{&quot;ready&quot;, &quot;bool&quot;, false}, {&quot;job&quot;, &quot;uuid&quot;, false}
+		};
+		slot = motor-&gt;addSignalDefinition(&quot;move&quot;, fields, fields, 100, 50, 3, stats);
+		motor-&gt;addSignalDefinition(&quot;stop&quot;, {}, {}, 100, 50, 1, nullptr);
+	}
+
+	uint64_t now() { return timer-&gt;getElapsedMicroseconds(); }
+	void advance(uint64_t us) { timer-&gt;advanceMicroseconds(us); }
+	void expire() { registry-&gt;checkForReactionTimeouts(now()); }
+	void archive() { registry-&gt;autoArchiveMessages(now()); }
+
+	int64_t count(const std::string&amp; name)
+	{
+		return stats-&gt;getIntParameterValueByName(name + &quot;_move&quot;);
+	}
+
+	AMC::PStateSignalMessage add(uint32_t timeout = 100, const std::string&amp; data = &quot;{}&quot;)
+	{
+		auto msg = slot-&gt;addNewInQueueSignalInternal(Utils::createUUID(), data, timeout, now());
+		if (!msg)
+			throw std::runtime_error(&quot;Signal queue unexpectedly full&quot;);
+		return msg;
+	}
+
+	auto claim(bool consume = true)
+	{
+		return slot-&gt;claimMessageFromQueueInternal(true, now(), now(), consume);
+	}
+
+	void finish(const AMC::PStateSignalMessage&amp; msg, const std::string&amp; result = &quot;{}&quot;)
+	{
+		registry-&gt;changeSignalPhaseToHandled(msg-&gt;getUUID(), result, now());
+	}
+
+	void fail(const AMC::PStateSignalMessage&amp; msg)
+	{
+		registry-&gt;changeSignalPhaseToFailed(msg-&gt;getUUID(), &quot;{}&quot;, &quot;jammed&quot;, now());
+	}
+
+	bool live(const AMC::PStateSignalMessage&amp; msg)
+	{
+		return registry-&gt;findSignalSlotOfMessage(msg-&gt;getUUID()) == slot;
+	}
+
+	auto prepare(const std::string&amp; name = &quot;move&quot;)
+	{
+		return std::make_unique&lt;Trigger&gt;(registry, &quot;motor&quot;, name, clock);
+	}
+
+	auto send()
+	{
+		auto trigger = prepare();
+		trigger-&gt;Trigger();
+		return trigger;
+	}
+
+	auto receiver(Trigger&amp; trigger)
+	{
+		auto id = trigger.GetSignalUUID();
+		return std::make_unique&lt;Handler&gt;(registry, id, clock);
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

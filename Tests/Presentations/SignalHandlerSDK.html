@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="SignalHandlerSDK">
+<meta name="amcf-group-title" content="Handling signals">
+<meta name="amcf-group-summary" content="Follow typed payloads, result snapshots and competing replies across the SDK.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
+<meta name="amcf-source-state" content="committed">
+<title>SignalHandlerSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalHandlerSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="TypedResponse" data-line="948" data-description="Send and return independent text values" aria-labelledby="heading-TypedResponse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>TypedResponse</div>
+          <h1 id="heading-TypedResponse">Different text in each direction</h1>
+          <p class="explain">A trigger sends “request” in the label field. The handler reads it, writes “response” under the same field name and completes the move.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The receiver reads “request”. The sender sees completion and reads “response”.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Request → Handler → Response. The receiver reads “request”. The sender sees completion and reads “response”.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Request</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Handler</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Response</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · TypedResponse</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(trigger-&gt;HasBeenHandled() &amp;&amp; trigger-&gt;GetStringResult(&quot;label&quot;) == &quot;response&quot;);</code>
+        <template>registerTest(&quot;TypedResponse&quot;, &quot;Send and return independent text values&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto trigger = f.prepare();
+	trigger-&gt;SetString(&quot;label&quot;, &quot;request&quot;);
+	trigger-&gt;Trigger();
+	auto handler = f.receiver(*trigger);
+	assertTrue(handler-&gt;GetString(&quot;label&quot;) == &quot;request&quot;);
+	handler-&gt;SetStringResult(&quot;label&quot;, &quot;response&quot;);
+	handler-&gt;SignalHandled();
+	assertTrue(trigger-&gt;HasBeenHandled() &amp;&amp; trigger-&gt;GetStringResult(&quot;label&quot;) == &quot;response&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReceiverIdentity" data-line="959" data-description="Mirror the signal identity at the receiver" aria-labelledby="heading-ReceiverIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ReceiverIdentity</div>
+          <h1 id="heading-ReceiverIdentity">Match a receiver to its sender</h1>
+          <p class="explain">The fixture constructs a handler from a dispatched move’s UUID. Matching its metadata to the trigger checks that the receiver is bound to the right request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Names and UUIDs match, and the receiving machine is motor.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Trigger → Bind UUID → Same move. Names and UUIDs match, and the receiving machine is motor.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Trigger</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bind UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same move</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · ReceiverIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(h-&gt;GetName() == t-&gt;GetName() &amp;&amp; h-&gt;GetStateMachine() == &quot;motor&quot; &amp;&amp; h-&gt;GetSignalUUID() == t-&gt;GetSignalUUID());</code>
+        <template>registerTest(&quot;ReceiverIdentity&quot;, &quot;Mirror the signal identity at the receiver&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	assertTrue(h-&gt;GetName() == t-&gt;GetName() &amp;&amp; h-&gt;GetStateMachine() == &quot;motor&quot; &amp;&amp; h-&gt;GetSignalUUID() == t-&gt;GetSignalUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EscapedText" data-line="965" data-description="Preserve quotes, newlines and backslashes during serialization" aria-labelledby="heading-EscapedText">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>EscapedText</div>
+          <h1 id="heading-EscapedText">Keep special characters intact</h1>
+          <p class="explain">The label contains a quoted valve name, a newline and a backslash. Sending it through the signal payload tests whether string escaping changes the text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The receiver reads exactly the string supplied by the sender.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Quotes → Newline → Backslash. The receiver reads exactly the string supplied by the sender.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Quotes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Newline</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Backslash</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · EscapedText</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.receiver(*t)-&gt;GetString(&quot;label&quot;) == label);</code>
+        <template>registerTest(&quot;EscapedText&quot;, &quot;Preserve quotes, newlines and backslashes during serialization&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	const std::string label = &quot;valve \&quot;A\&quot;\nleft\\right&quot;;
+	auto t = f.prepare();
+	t-&gt;SetString(&quot;label&quot;, label);
+	t-&gt;Trigger();
+	assertTrue(f.receiver(*t)-&gt;GetString(&quot;label&quot;) == label);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DoubleValues" data-line="973" data-description="Exchange signed fractional inputs and outputs" aria-labelledby="heading-DoubleValues">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>DoubleValues</div>
+          <h1 id="heading-DoubleValues">Preserve fractional distances</h1>
+          <p class="explain">The sender supplies a negative distance and the receiver replies with a smaller positive fraction. Using opposite signs makes a swapped value easy to spot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The receiver reads −1.375. After handling, the sender reads 0.125.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — −1.375 → Distance → 0.125. The receiver reads −1.375. After handling, the sender reads 0.125.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">−1.375</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Distance</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0.125</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · DoubleValues</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetDoubleResult(&quot;distance&quot;) == 0.125);</code>
+        <template>registerTest(&quot;DoubleValues&quot;, &quot;Exchange signed fractional inputs and outputs&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.prepare();
+	t-&gt;SetDouble(&quot;distance&quot;, -1.375);
+	t-&gt;Trigger();
+	auto h = f.receiver(*t);
+	assertTrue(h-&gt;GetDouble(&quot;distance&quot;) == -1.375);
+	h-&gt;SetDoubleResult(&quot;distance&quot;, 0.125);
+	h-&gt;SignalHandled();
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetDoubleResult(&quot;distance&quot;) == 0.125);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WideIntegers" data-line="984" data-description="Keep signed values beyond the 32-bit range" aria-labelledby="heading-WideIntegers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>WideIntegers</div>
+          <h1 id="heading-WideIntegers">Carry five billion steps</h1>
+          <p class="explain">The fixture sends a negative step count beyond the signed 32-bit range and replies with its positive counterpart. A narrow conversion would change either value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request holds −5,000,000,000 and the completed result holds 5,000,000,000.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — −5 billion → Integer → +5 billion. The request holds −5,000,000,000 and the completed result holds 5,000,000,000.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">−5 billion</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Integer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">+5 billion</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · WideIntegers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 5000000000LL);</code>
+        <template>registerTest(&quot;WideIntegers&quot;, &quot;Keep signed values beyond the 32-bit range&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.prepare();
+	t-&gt;SetInteger(&quot;steps&quot;, -5000000000LL);
+	t-&gt;Trigger();
+	auto h = f.receiver(*t);
+	assertTrue(h-&gt;GetInteger(&quot;steps&quot;) == -5000000000LL);
+	h-&gt;SetIntegerResult(&quot;steps&quot;, 5000000000LL);
+	h-&gt;SignalHandled();
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 5000000000LL);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Booleans" data-line="995" data-description="Send false and acknowledge true" aria-labelledby="heading-Booleans">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Booleans</div>
+          <h1 id="heading-Booleans">Return a changed readiness flag</h1>
+          <p class="explain">The trigger sends ready as false. The handler reads that flag and writes true into the reply before completing the request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handler sees false. The sender sees a completed request with ready set to true.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — False → Ready → True. The handler sees false. The sender sees a completed request with ready set to true.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">False</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Ready</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">True</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · Booleans</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetBoolResult(&quot;ready&quot;));</code>
+        <template>registerTest(&quot;Booleans&quot;, &quot;Send false and acknowledge true&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.prepare();
+	t-&gt;SetBool(&quot;ready&quot;, false);
+	t-&gt;Trigger();
+	auto h = f.receiver(*t);
+	assertFalse(h-&gt;GetBool(&quot;ready&quot;));
+	h-&gt;SetBoolResult(&quot;ready&quot;, true);
+	h-&gt;SignalHandled();
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetBoolResult(&quot;ready&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NormalizedJob" data-line="1006" data-description="Normalize UUIDs separately in each direction" aria-labelledby="heading-NormalizedJob">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>NormalizedJob</div>
+          <h1 id="heading-NormalizedJob">Normalize a job UUID</h1>
+          <p class="explain">The supplied job UUID uses uppercase A characters. The handler checks its normalized form and returns the signal’s own UUID as the job result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The input is lowercase at the receiver. The completed reply matches the signal UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Uppercase → Lowercase → Signal ID. The input is lowercase at the receiver. The completed reply matches the signal UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Uppercase</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lowercase</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Signal ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · NormalizedJob</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetUUIDResult(&quot;job&quot;) == t-&gt;GetSignalUUID());</code>
+        <template>registerTest(&quot;NormalizedJob&quot;, &quot;Normalize UUIDs separately in each direction&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.prepare();
+	t-&gt;SetUUID(&quot;job&quot;, &quot;AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA&quot;);
+	t-&gt;Trigger();
+	auto h = f.receiver(*t);
+	assertTrue(h-&gt;GetUUID(&quot;job&quot;) == &quot;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&quot;);
+	h-&gt;SetUUIDResult(&quot;job&quot;, t-&gt;GetSignalUUID());
+	h-&gt;SignalHandled();
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetUUIDResult(&quot;job&quot;) == t-&gt;GetSignalUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Snapshot" data-line="1017" data-description="A sender change cannot mutate an already queued payload" aria-labelledby="heading-Snapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Snapshot</div>
+          <h1 id="heading-Snapshot">Capture arguments when sent</h1>
+          <p class="explain">The caller sets steps to seven, triggers the move and then edits the same handle to nine. The receiver opens the dispatched request after the edit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The received step count is still seven.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Send 7 → Edit to 9 → Read 7. The received step count is still seven.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Send 7</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit to 9</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · Snapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.receiver(*t)-&gt;GetInteger(&quot;steps&quot;) == 7);</code>
+        <template>registerTest(&quot;Snapshot&quot;, &quot;A sender change cannot mutate an already queued payload&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.prepare();
+	t-&gt;SetInteger(&quot;steps&quot;, 7);
+	t-&gt;Trigger();
+	t-&gt;SetInteger(&quot;steps&quot;, 9);
+	assertTrue(f.receiver(*t)-&gt;GetInteger(&quot;steps&quot;) == 7);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Phases" data-line="1025" data-description="Both peers observe queue, processing and success in order" aria-labelledby="heading-Phases">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Phases</div>
+          <h1 id="heading-Phases">Both ends see the same phase</h1>
+          <p class="explain">The receiver observes a queued move, announces processing and then completes it. Both handles read the phase after each transition.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The receiver starts at InQueue. Both handles agree on InProcess and then Handled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — In queue → In process → Handled. The receiver starts at InQueue. Both handles agree on InProcess and then Handled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">In queue</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">In process</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Handled</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · Phases</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(h-&gt;GetSignalPhase() == SDKPhase::Handled &amp;&amp; t-&gt;GetSignalPhase() == SDKPhase::Handled);</code>
+        <template>registerTest(&quot;Phases&quot;, &quot;Both peers observe queue, processing and success in order&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	assertTrue(h-&gt;GetSignalPhase() == SDKPhase::InQueue);
+	h-&gt;SignalInProcess();
+	assertTrue(h-&gt;GetSignalPhase() == SDKPhase::InProcess &amp;&amp; t-&gt;GetSignalPhase() == SDKPhase::InProcess);
+	h-&gt;SignalHandled();
+	assertTrue(h-&gt;GetSignalPhase() == SDKPhase::Handled &amp;&amp; t-&gt;GetSignalPhase() == SDKPhase::Handled);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailureResult" data-line="1035" data-description="A failed response carries typed diagnostic values" aria-labelledby="heading-FailureResult">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>FailureResult</div>
+          <h1 id="heading-FailureResult">Send useful data with a failure</h1>
+          <p class="explain">The receiver sets the label to “limit” and records three steps before failing with “stopped”. The caller polls immediately and reads both result fields.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The wait completes and both sides report Failed. The sender recovers “limit” and 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Limit · 3 → Fail → Limit · 3. The wait completes and both sides report Failed. The sender recovers “limit” and 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Limit · 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Fail</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Limit · 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · FailureResult</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;GetStringResult(&quot;label&quot;) == &quot;limit&quot; &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 3);</code>
+        <template>registerTest(&quot;FailureResult&quot;, &quot;A failed response carries typed diagnostic values&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	h-&gt;SetStringResult(&quot;label&quot;, &quot;limit&quot;);
+	h-&gt;SetIntegerResult(&quot;steps&quot;, 3);
+	h-&gt;SignalFailed(&quot;stopped&quot;);
+	assertTrue(t-&gt;WaitForHandling(0) &amp;&amp; h-&gt;GetSignalPhase() == SDKPhase::Failed &amp;&amp; t-&gt;GetSignalPhase() == SDKPhase::Failed);
+	assertTrue(t-&gt;GetStringResult(&quot;label&quot;) == &quot;limit&quot; &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearedHandler" data-line="1045" data-description="A peeked handler observes a clear and cannot acknowledge it" aria-labelledby="heading-ClearedHandler">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ClearedHandler</div>
+          <h1 id="heading-ClearedHandler">Ignore an obsolete success</h1>
+          <p class="explain">A handler is created before the queue is cleared. Its late success call tests whether a receiver holding an old reference can reverse cancellation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handler still reports Cleared and the success count is zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Open handler → Clear → Late success. The handler still reports Cleared and the success count is zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open handler</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Late success</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · ClearedHandler</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(h-&gt;GetSignalPhase() == SDKPhase::Cleared &amp;&amp; !f.count(&quot;handled&quot;));</code>
+        <template>registerTest(&quot;ClearedHandler&quot;, &quot;A peeked handler observes a clear and cannot acknowledge it&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	f.slot-&gt;clearQueueInternal();
+	h-&gt;SignalHandled();
+	assertTrue(h-&gt;GetSignalPhase() == SDKPhase::Cleared &amp;&amp; !f.count(&quot;handled&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExpiredHandler" data-line="1053" data-description="A receiver sees timeout even if it retained the pre-timeout handle" aria-labelledby="heading-ExpiredHandler">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ExpiredHandler</div>
+          <h1 id="heading-ExpiredHandler">An open handler sees expiry</h1>
+          <p class="explain">The receiver exists but has yet to start the move. The test advances the clock by 100 ms and asks the registry to expire waiting requests.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The existing handler reports TimedOut.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Open handler → 100 ms → Timed out. The existing handler reports TimedOut.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open handler</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Timed out</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · ExpiredHandler</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(h-&gt;GetSignalPhase() == SDKPhase::TimedOut);</code>
+        <template>registerTest(&quot;ExpiredHandler&quot;, &quot;A receiver sees timeout even if it retained the pre-timeout handle&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	f.advance(100000);
+	f.expire();
+	assertTrue(h-&gt;GetSignalPhase() == SDKPhase::TimedOut);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ResultSnapshot" data-line="1061" data-description="Later edits to a handler cannot change published results" aria-labelledby="heading-ResultSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ResultSnapshot</div>
+          <h1 id="heading-ResultSnapshot">Capture the result on completion</h1>
+          <p class="explain">The handler sets seven steps and completes the request. It then changes its local result to eight before the caller reads the response.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sender sees completion with the original seven steps.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Reply 7 → Edit to 8 → Read 7. The sender sees completion with the original seven steps.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reply 7</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit to 8</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · ResultSnapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 7);</code>
+        <template>registerTest(&quot;ResultSnapshot&quot;, &quot;Later edits to a handler cannot change published results&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	h-&gt;SetIntegerResult(&quot;steps&quot;, 7);
+	h-&gt;SignalHandled();
+	h-&gt;SetIntegerResult(&quot;steps&quot;, 8);
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 7);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TwoHandlers" data-line="1070" data-description="A second handler cannot overwrite the first response" aria-labelledby="heading-TwoHandlers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>TwoHandlers</div>
+          <h1 id="heading-TwoHandlers">The first terminal reply wins</h1>
+          <p class="explain">Two handlers bind to one UUID. The first returns four steps successfully. The second reports a late failure, challenging the already published result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sender retains four steps and the second handler sees Handled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Reply 4 → Late failure → Handled · 4. The sender retains four steps and the second handler sees Handled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reply 4</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Late failure</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Handled · 4</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · TwoHandlers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 4 &amp;&amp; second-&gt;GetSignalPhase() == SDKPhase::Handled);</code>
+        <template>registerTest(&quot;TwoHandlers&quot;, &quot;A second handler cannot overwrite the first response&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto first = f.receiver(*t);
+	auto second = f.receiver(*t);
+	first-&gt;SetIntegerResult(&quot;steps&quot;, 4);
+	first-&gt;SignalHandled();
+	second-&gt;SignalFailed(&quot;late&quot;);
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;GetIntegerResult(&quot;steps&quot;) == 4 &amp;&amp; second-&gt;GetSignalPhase() == SDKPhase::Handled);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownReceiver" data-line="1080" data-description="Reject a handler without a matching UUID" aria-labelledby="heading-UnknownReceiver">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>UnknownReceiver</div>
+          <h1 id="heading-UnknownReceiver">Bind only to a known message</h1>
+          <p class="explain">The fixture constructs a receiver using a fresh UUID. The registry and clock are valid, isolating the missing message as the cause.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Handler construction raises SIGNALNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — New UUID → Bind handler → Rejected. Handler construction raises SIGNALNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bind handler</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SIGNALNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SIGNALNOTFOUND</span>, [&amp;]() { Handler h(f.registry, id, f.clock); });</code>
+        <template>registerTest(&quot;UnknownReceiver&quot;, &quot;Reject a handler without a matching UUID&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto id = Utils::createUUID();
+	expectSDKError(LIBMCENV_ERROR_SIGNALNOTFOUND, [&amp;]() { Handler h(f.registry, id, f.clock); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingDependencies" data-line="1085" data-description="Require the registry and clock for UUID resolution" aria-labelledby="heading-MissingDependencies">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>MissingDependencies</div>
+          <h1 id="heading-MissingDependencies">Validate receiver dependencies</h1>
+          <p class="explain">The test omits the registry in one constructor call and the clock in another. Invalid dependencies should be reported before a message can be accessed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both attempts raise INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — No registry → No clock → Two errors. Both attempts raise INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No registry</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No clock</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Two errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { Handler h(f.registry, id, nullptr); });</code>
+        <template>registerTest(&quot;MissingDependencies&quot;, &quot;Require the registry and clock for UUID resolution&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto id = Utils::createUUID();
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { Handler h(nullptr, id, f.clock); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { Handler h(f.registry, id, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RepeatedWait" data-line="1091" data-description="Repeated reads of the same completed response are stable" aria-labelledby="heading-RepeatedWait">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalHandlerSDK</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>RepeatedWait</div>
+          <h1 id="heading-RepeatedWait">A second wait keeps the reply</h1>
+          <p class="explain">After the handler returns “done”, the sender checks completion and waits again with a 100 ms limit. The second check must leave the result available.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both checks succeed and the result label is still “done”.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Handling signals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Handling signals — Done → Poll · wait → Done. Both checks succeed and the result label is still “done”.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -11h30v22h-30z M-14 -10l14 11 14 -11" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Done</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Poll · wait</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Done</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SignalHandlerSDK · RepeatedWait</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;WaitForHandling(100) &amp;&amp; t-&gt;GetStringResult(&quot;label&quot;) == &quot;done&quot;);</code>
+        <template>registerTest(&quot;RepeatedWait&quot;, &quot;Repeated reads of the same completed response are stable&quot;, mandatory, [this]() {
+	CSignalFixture f;
+	auto t = f.send();
+	auto h = f.receiver(*t);
+	h-&gt;SetStringResult(&quot;label&quot;, &quot;done&quot;);
+	h-&gt;SignalHandled();
+	assertTrue(t-&gt;HasBeenHandled() &amp;&amp; t-&gt;WaitForHandling(100) &amp;&amp; t-&gt;GetStringResult(&quot;label&quot;) == &quot;done&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">SignalHandlerSDK · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_signallifecycle.cpp" data-file="Implementation/UnitTest/amc_unittests_signallifecycle.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · fae0ee8e1007d707df097f870be89660ca9fcba4">Source dba1acab87bd · Git blob fae0ee8e1007</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Phase = AMC::eAMCSignalPhase;
+using SDKPhase = LibMCEnv::eSignalPhase;
+using Trigger = LibMCEnv::Impl::CSignalTrigger;
+using Handler = LibMCEnv::Impl::CSignalHandler;
+
+struct CSignalFixture : CSystemFixture {
+	std::shared_ptr&lt;CManualClock&gt; timer;
+	AMC::PStateSignalHandler registry = system-&gt;getStateSignalHandlerInstance();
+	AMC::PStateSignalInstance motor = registry-&gt;registerInstance(&quot;motor&quot;);
+	AMC::PParameterGroup stats = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;stats&quot;, &quot;Signal statistics&quot;, clock);
+	AMC::PStateSignalSlot slot;
+
+	explicit CSignalFixture(std::shared_ptr&lt;CManualClock&gt; source = std::make_shared&lt;CManualClock&gt;())
+		: CSystemFixture(source), timer(source)
+	{
+		const std::vector&lt;AMC::CStateSignalParameter&gt; fields = {
+			{&quot;label&quot;, &quot;string&quot;, false}, {&quot;distance&quot;, &quot;double&quot;, false}, {&quot;steps&quot;, &quot;int&quot;, false},
+			{&quot;ready&quot;, &quot;bool&quot;, false}, {&quot;job&quot;, &quot;uuid&quot;, false}
+		};
+		slot = motor-&gt;addSignalDefinition(&quot;move&quot;, fields, fields, 100, 50, 3, stats);
+		motor-&gt;addSignalDefinition(&quot;stop&quot;, {}, {}, 100, 50, 1, nullptr);
+	}
+
+	uint64_t now() { return timer-&gt;getElapsedMicroseconds(); }
+	void advance(uint64_t us) { timer-&gt;advanceMicroseconds(us); }
+	void expire() { registry-&gt;checkForReactionTimeouts(now()); }
+	void archive() { registry-&gt;autoArchiveMessages(now()); }
+
+	int64_t count(const std::string&amp; name)
+	{
+		return stats-&gt;getIntParameterValueByName(name + &quot;_move&quot;);
+	}
+
+	AMC::PStateSignalMessage add(uint32_t timeout = 100, const std::string&amp; data = &quot;{}&quot;)
+	{
+		auto msg = slot-&gt;addNewInQueueSignalInternal(Utils::createUUID(), data, timeout, now());
+		if (!msg)
+			throw std::runtime_error(&quot;Signal queue unexpectedly full&quot;);
+		return msg;
+	}
+
+	auto claim(bool consume = true)
+	{
+		return slot-&gt;claimMessageFromQueueInternal(true, now(), now(), consume);
+	}
+
+	void finish(const AMC::PStateSignalMessage&amp; msg, const std::string&amp; result = &quot;{}&quot;)
+	{
+		registry-&gt;changeSignalPhaseToHandled(msg-&gt;getUUID(), result, now());
+	}
+
+	void fail(const AMC::PStateSignalMessage&amp; msg)
+	{
+		registry-&gt;changeSignalPhaseToFailed(msg-&gt;getUUID(), &quot;{}&quot;, &quot;jammed&quot;, now());
+	}
+
+	bool live(const AMC::PStateSignalMessage&amp; msg)
+	{
+		return registry-&gt;findSignalSlotOfMessage(msg-&gt;getUUID()) == slot;
+	}
+
+	auto prepare(const std::string&amp; name = &quot;move&quot;)
+	{
+		return std::make_unique&lt;Trigger&gt;(registry, &quot;motor&quot;, name, clock);
+	}
+
+	auto send()
+	{
+		auto trigger = prepare();
+		trigger-&gt;Trigger();
+		return trigger;
+	}
+
+	auto receiver(Trigger&amp; trigger)
+	{
+		auto id = trigger.GetSignalUUID();
+		return std::make_unique&lt;Handler&gt;(registry, id, clock);
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

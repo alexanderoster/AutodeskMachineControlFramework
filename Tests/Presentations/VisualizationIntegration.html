@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="VisualizationIntegration">
+<meta name="amcf-group-title" content="Visualization integration">
+<meta name="amcf-group-summary" content="Compare SDK buffers, downloads and access rules across six visualization routes.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_visualization.cpp">
+<meta name="amcf-source-commit" content="dba1acab87bd1d4f59908985366c9f59a2d97600">
+<meta name="amcf-source-blob" content="3517e2b655e27225f83d1820b0161a33dce0f9c4">
+<meta name="amcf-source-state" content="committed">
+<title>VisualizationIntegration · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">VisualizationIntegration</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ImageThroughContext" data-line="1062" data-description="Read a public image through the LibMC request interface in two calls" aria-labelledby="heading-ImageThroughContext">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>01 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ImageThroughContext</div>
+          <h1 id="heading-ImageThroughContext">Read a PNG through the public context</h1>
+          <p class="explain">The context creates a GET handler with an empty authorization string. The client asks for the buffer size, copies the result and compares it with a direct image request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The context returns HTTP 200, image/png and exactly the same bytes as the direct read.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Public context → Size then copy → Same PNG. The context returns HTTP 200, image/png and exactly the same bytes as the direct read.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Public context</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Size then copy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same PNG</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">SDK  ·  Read a PNG through the public context</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(status == 200 &amp;&amp; type == &quot;image/png&quot; &amp;&amp; data == bytes(f.get(path)));</code>
+        <template>registerTest(&quot;ImageThroughContext&quot;, &quot;Read a public image through the LibMC request interface in two calls&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto id = f.image();
+	auto path = &quot;image/&quot; + id;
+	auto request = own(f.context.CreateAPIRequestHandler(&quot;/api/&quot; + path, &quot;GET&quot;, &quot;&quot;));
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	uint64_t needed = 0;
+	request-&gt;GetResultData(0, &amp;needed, nullptr);
+	Bytes data(needed);
+	request-&gt;GetResultData(data.size(), nullptr, data.data());
+	assertTrue(status == 200 &amp;&amp; type == &quot;image/png&quot; &amp;&amp; data == bytes(f.get(path)));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ProtectedRoutes" data-line="1076" data-description="Require context authorization for every protected visualization endpoint" aria-labelledby="heading-ProtectedRoutes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>02 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ProtectedRoutes</div>
+          <h1 id="heading-ProtectedRoutes">Require credentials at handler creation</h1>
+          <p class="explain">The context tries to create handlers for mesh geometry, mesh edges, series, plots and point channels. Each address has a new UUID and no authorization string.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All five attempts raise INVALIDAUTHORIZATION during handler creation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — 5 routes → Empty credentials → 5 errors. All five attempts raise INVALIDAUTHORIZATION during handler creation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 routes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="14">Empty credentials</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">5 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDAUTHORIZATION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDAUTHORIZATION</span>, [&amp;]() { own(f.context.CreateAPIRequestHandler(path, &quot;GET&quot;, &quot;&quot;)); });</code>
+        <template>registerTest(&quot;ProtectedRoutes&quot;, &quot;Require context authorization for every protected visualization endpoint&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	for (const std::string route : {&quot;meshgeometry&quot;, &quot;meshedges&quot;, &quot;dataseries&quot;, &quot;pointcloud&quot;, &quot;pointchanneldata&quot;}) {
+		auto path = &quot;/api/&quot; + route + &quot;/&quot; + Utils::createUUID();
+		expectError(LIBMC_ERROR_INVALIDAUTHORIZATION, [&amp;]() { own(f.context.CreateAPIRequestHandler(path, &quot;GET&quot;, &quot;&quot;)); });
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SDKMeshResponse" data-line="1083" data-description="Read serialized triangles through the LibMC buffer API" aria-labelledby="heading-SDKMeshResponse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>03 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>SDKMeshResponse</div>
+          <h1 id="heading-SDKMeshResponse">Read geometry through the SDK</h1>
+          <p class="explain">The handler serves an authorized panel request. The client first queries the required size, then copies the result and compares it with a direct read of the same mesh.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The status is 200, the type is application/binary and both payloads match.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Panel → SDK buffer → Same bytes. The status is 200, the type is application/binary and both payloads match.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Panel</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">SDK buffer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SDK  ·  Read geometry through the SDK</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(status == 200 &amp;&amp; type == &quot;application/binary&quot; &amp;&amp; data == bytes(f.get(path)));</code>
+        <template>registerTest(&quot;SDKMeshResponse&quot;, &quot;Read serialized triangles through the LibMC buffer API&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto id = f.panel();
+	auto path = &quot;meshgeometry/&quot; + id;
+	auto request = f.open(path);
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	uint64_t needed = 0;
+	request-&gt;GetResultData(0, &amp;needed, nullptr);
+	Bytes data(needed);
+	request-&gt;GetResultData(data.size(), nullptr, data.data());
+	assertTrue(status == 200 &amp;&amp; type == &quot;application/binary&quot; &amp;&amp; data == bytes(f.get(path)));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortBuffer" data-line="1097" data-description="Report required edge bytes and leave a short destination unchanged" aria-labelledby="heading-ShortBuffer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>04 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ShortBuffer</div>
+          <h1 id="heading-ShortBuffer">Recover from a short edge buffer</h1>
+          <p class="explain">The client supplies three bytes filled with 42 for a panel’s edges. After the failed copy, it uses the reported size to retry on the same request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>BUFFERTOOSMALL reports 96 bytes and leaves all three bytes intact. The retry matches the direct read.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — 3 bytes → Need 96 → Retry succeeds. BUFFERTOOSMALL reports 96 bytes and leaves all three bytes intact. The retry matches the direct read.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Need 96</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">Retry succeeds</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 96 &amp;&amp; data == Bytes(3, 42));</code>
+        <template>registerTest(&quot;ShortBuffer&quot;, &quot;Report required edge bytes and leave a short destination unchanged&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto id = f.panel();
+	auto path = &quot;meshedges/&quot; + id;
+	auto request = f.open(path);
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	uint64_t needed = 0;
+	Bytes data(3, 42);
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { request-&gt;GetResultData(data.size(), &amp;needed, data.data()); });
+	assertTrue(needed == 96 &amp;&amp; data == Bytes(3, 42));
+	data.resize(needed);
+	request-&gt;GetResultData(data.size(), nullptr, data.data());
+	assertTrue(data == bytes(f.get(path)));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChartSnapshot" data-line="1113" data-description="A completed chart request survives clearing the source series" aria-labelledby="heading-ChartSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>05 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ChartSnapshot</div>
+          <h1 id="heading-ChartSnapshot">Freeze chart data when handled</h1>
+          <p class="explain">The handler processes a temperature request before the series is cleared. The caller delays copying the result until after the clear to test the response lifetime.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handled request retains the original bytes. A new read returns no samples.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Handle → Clear → Old data stays. The handled request retains the original bytes. A new read returns no samples.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Handle</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Old data stays</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SDK  ·  Freeze chart data when handled</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data == expected &amp;&amp; floats(f.get(path)).empty());</code>
+        <template>registerTest(&quot;ChartSnapshot&quot;, &quot;A completed chart request survives clearing the source series&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto series = f.series();
+	auto id = series-&gt;GetUUID();
+	auto path = &quot;dataseries/&quot; + id;
+	auto request = f.open(path);
+	auto expected = bytes(f.get(path));
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	series-&gt;Clear();
+	Bytes data(expected.size());
+	request-&gt;GetResultData(data.size(), nullptr, data.data());
+	assertTrue(data == expected &amp;&amp; floats(f.get(path)).empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CSVDownload" data-line="1128" data-description="Propagate CSV download metadata through the request wrapper" aria-labelledby="heading-CSVDownload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>06 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>CSVDownload</div>
+          <h1 id="heading-CSVDownload">Download the plot through the SDK</h1>
+          <p class="explain">The test handles a CSV request, obtains its size and copies the body. It checks the download filename and compares every byte with the direct CSV endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 200 returns text/csv with matching bytes and a pointcloud_ filename containing the ID and .csv.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Handle CSV → Copy buffer → Verify filename. HTTP 200 returns text/csv with matching bytes and a pointcloud_ filename containing the ID and .csv.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Handle CSV</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy buffer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">Verify filename</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SDK  ·  Download the plot through the SDK</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(status == 200 &amp;&amp; type == &quot;text/csv&quot; &amp;&amp; data == bytes(f.get(path + &quot;/csv&quot;)));</code>
+        <template>registerTest(&quot;CSVDownload&quot;, &quot;Propagate CSV download metadata through the request wrapper&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto request = f.open(path + &quot;/csv&quot;);
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	uint64_t needed = 0;
+	request-&gt;GetResultData(0, &amp;needed, nullptr);
+	Bytes data(needed);
+	request-&gt;GetResultData(data.size(), nullptr, data.data());
+	assertTrue(status == 200 &amp;&amp; type == &quot;text/csv&quot; &amp;&amp; data == bytes(f.get(path + &quot;/csv&quot;)));
+	assertTrue(request-&gt;GetContentDispositionName() == &quot;pointcloud_&quot; + id + &quot;.csv&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ParquetDownload" data-line="1144" data-description="Read the full Parquet response through the LibMC request interface" aria-labelledby="heading-ParquetDownload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>07 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ParquetDownload</div>
+          <h1 id="heading-ParquetDownload">Read the end of a Parquet download</h1>
+          <p class="explain">A client requests Parquet, sizes a buffer and copies the export. Checking the footer catches a response cut short during transfer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 200 uses application/vnd.apache.parquet and the plot’s .parquet filename. The file exceeds 12 bytes and ends in PAR1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Plot → Download → PAR1 footer. HTTP 200 uses application/vnd.apache.parquet and the plot’s .parquet filename. The file exceeds 12 bytes and ends in PAR1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Plot</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Download</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">PAR1 footer</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SDK  ·  Read the end of a Parquet download</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.size() &gt; 12 &amp;&amp; std::string(data.end() - 4, data.end()) == &quot;PAR1&quot;);</code>
+        <template>registerTest(&quot;ParquetDownload&quot;, &quot;Read the full Parquet response through the LibMC request interface&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto request = f.open(path + &quot;/parquet&quot;);
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	uint64_t needed = 0;
+	request-&gt;GetResultData(0, &amp;needed, nullptr);
+	Bytes data(needed);
+	request-&gt;GetResultData(data.size(), nullptr, data.data());
+	assertTrue(status == 200 &amp;&amp; type == &quot;application/vnd.apache.parquet&quot;);
+	assertTrue(request-&gt;GetContentDispositionName() == &quot;pointcloud_&quot; + id + &quot;.parquet&quot;);
+	assertTrue(data.size() &gt; 12 &amp;&amp; std::string(data.end() - 4, data.end()) == &quot;PAR1&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PointAlignment" data-line="1161" data-description="Keep channel samples aligned to the corresponding binary point" aria-labelledby="heading-PointAlignment">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>08 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>PointAlignment</div>
+          <h1 id="heading-PointAlignment">Join JSON values to binary points</h1>
+          <p class="explain">The test fetches the same plot as binary coordinate pairs and JSON signal arrays. It recomputes each channel from the matching point to catch row shifts across endpoints.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both arrays cover every point. Each row gives signal x = 4 − 2x and signal y = 2y + 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Binary points → Apply formulas → Match JSON. Both arrays cover every point. Each row gives signal x = 4 − 2x and signal y = 2y + 1.">
+            <text x="128" y="38" text-anchor="middle" fill="#89ccff" font-size="17">Table row</text><text x="430" y="38" text-anchor="middle" fill="#61ead1" font-size="17">Output pair</text><g class="step" style="--i:0"><text x="128" y="93" text-anchor="middle" fill="#c6dfeb" font-size="20">(1.5, 3)</text><path transform="translate(280 86)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="93" text-anchor="middle" fill="#89ccff" font-size="21">(1, 7)</text></g><g class="step" style="--i:1"><text x="128" y="152" text-anchor="middle" fill="#c6dfeb" font-size="20">(−2, 8)</text><path transform="translate(280 145)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="152" text-anchor="middle" fill="#61ead1" font-size="21">(8, 17)</text></g><g class="step" style="--i:2"><text x="128" y="211" text-anchor="middle" fill="#c6dfeb" font-size="20">(4, −1)</text><path transform="translate(280 204)" d="M-40 0h80l-8 -7m8 7l-8 7" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="430" y="211" text-anchor="middle" fill="#ffc27e" font-size="21">(−4, −1)</text></g><g class="step" style="--i:3"><text x="280" y="273" text-anchor="middle" fill="#61ead1" font-size="20">(4 − 2x, 2y + 1)</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x[i] == -2 * points[i*2] + 4 &amp;&amp; y[i] == 2 * points[i*2+1] + 1);</code>
+        <template>registerTest(&quot;PointAlignment&quot;, &quot;Keep channel samples aligned to the corresponding binary point&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointchanneldata/&quot; + id + &quot;/&quot;;
+	auto doc = f.request(Request::rtGet, &quot;api/&quot; + path + &quot;signal&quot;);
+	auto points = floats(f.get(&quot;pointcloud/&quot; + id));
+	auto x = column(doc, &quot;x&quot;);
+	auto y = column(doc, &quot;y&quot;);
+	assertTrue(points.size() == 2 * x.size() &amp;&amp; y.size() == x.size() &amp;&amp; !x.empty());
+	for (size_t i = 0; i &lt; x.size(); ++i)
+		assertTrue(x[i] == -2 * points[i*2] + 4 &amp;&amp; y[i] == 2 * points[i*2+1] + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ResourceIsolation" data-line="1174" data-description="Reject IDs used with an unrelated resource type" aria-labelledby="heading-ResourceIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>09 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ResourceIsolation</div>
+          <h1 id="heading-ResourceIsolation">Use a mesh ID on three other routes</h1>
+          <p class="explain">The panel UUID is sent to the series, plot and image endpoints before another geometry read. This checks that the resource type participates in lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The three other routes return HTTP 404 with URLNOTFOUND. The panel still yields 18 floats.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Panel ID → 3 wrong routes → Panel intact. The three other routes return HTTP 404 with URLNOTFOUND. The panel still yields 18 floats.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Panel ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">3 wrong routes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Panel intact</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_URLNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(path)).size() == 18);</code>
+        <template>registerTest(&quot;ResourceIsolation&quot;, &quot;Reject IDs used with an unrelated resource type&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto id = f.panel();
+	auto path = &quot;meshgeometry/&quot; + id;
+	assertTrue(f.error(&quot;dataseries/&quot; + id, 404) == LIBMC_ERROR_URLNOTFOUND);
+	assertTrue(f.error(&quot;pointcloud/&quot; + id, 404) == LIBMC_ERROR_URLNOTFOUND);
+	assertTrue(f.error(&quot;image/&quot; + id, 404) == LIBMC_ERROR_URLNOTFOUND);
+	assertTrue(floats(f.get(path)).size() == 18);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExportIsolation" data-line="1183" data-description="Exporting a plot leaves the binary representation unchanged" aria-labelledby="heading-ExportIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>10 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ExportIsolation</div>
+          <h1 id="heading-ExportIsolation">Keep binary points stable across exports</h1>
+          <p class="explain">The fixture saves the coordinate bytes, then downloads Parquet and CSV in sequence. A fresh binary read checks whether either exporter changed the plot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The final coordinate payload matches the initial bytes exactly.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Save points → Parquet + CSV → Same points. The final coordinate payload matches the initial bytes exactly.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Save points</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Parquet + CSV</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same points</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">SDK  ·  Keep binary points stable across exports</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes(f.get(path)) == before);</code>
+        <template>registerTest(&quot;ExportIsolation&quot;, &quot;Exporting a plot leaves the binary representation unchanged&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto before = bytes(f.get(path));
+	f.get(path + &quot;/parquet&quot;);
+	f.get(path + &quot;/csv&quot;);
+	assertTrue(bytes(f.get(path)) == before);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RequestLifecycle" data-line="1193" data-description="Enforce request ordering and preserve a completed response" aria-labelledby="heading-RequestLifecycle">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>11 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>RequestLifecycle</div>
+          <h1 id="heading-RequestLifecycle">Handle a request exactly once</h1>
+          <p class="explain">The client reads the filename too early, handles the request and tries to handle it again. The test checks both misuse cases and the valid response state.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The errors are APIREQUESTNOTHANDLED and APIREQUESTALREADYHANDLED. The status is 200 with no filename.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Early read → Handle → Second call. The errors are APIREQUESTNOTHANDLED and APIREQUESTALREADYHANDLED. The status is 200 with no filename.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Early read</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Handle</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Second call</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_APIREQUESTNOTHANDLED</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_APIREQUESTALREADYHANDLED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_APIREQUESTALREADYHANDLED</span>, [&amp;]() { request-&gt;Handle(0, nullptr, type, status); });</code>
+        <template>registerTest(&quot;RequestLifecycle&quot;, &quot;Enforce request ordering and preserve a completed response&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto plot = f.plot();
+	auto id = plot-&gt;GetUUID();
+	auto path = &quot;pointcloud/&quot; + id;
+	auto request = f.open(path);
+	expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;GetContentDispositionName(); });
+	uint32_t status = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, status);
+	expectError(LIBMC_ERROR_APIREQUESTALREADYHANDLED, [&amp;]() { request-&gt;Handle(0, nullptr, type, status); });
+	assertTrue(status == 200 &amp;&amp; request-&gt;GetContentDispositionName().empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoRequestBody" data-line="1206" data-description="Visualization reads require neither a form nor a body" aria-labelledby="heading-NoRequestBody">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>12 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>NoRequestBody</div>
+          <h1 id="heading-NoRequestBody">Six GET routes need no body</h1>
+          <p class="explain">The test inspects the body requirements for geometry, edges, images, series, plots and point channels. It starts the form count at one to detect an unchanged output.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All six handlers decline raw and form data. Each resets the form count to zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — 6 GET routes → Inspect body → 0 fields. All six handlers decline raw and form data. Each resets the form count to zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">6 GET routes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inspect body</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 fields</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SDK  ·  Six GET routes need no body</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!request-&gt;ExpectsRawBody() &amp;&amp; !request-&gt;ExpectsFormData(count) &amp;&amp; count == 0);</code>
+        <template>registerTest(&quot;NoRequestBody&quot;, &quot;Visualization reads require neither a form nor a body&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	for (const std::string route : {&quot;meshgeometry&quot;, &quot;meshedges&quot;, &quot;image&quot;, &quot;dataseries&quot;, &quot;pointcloud&quot;, &quot;pointchanneldata&quot;}) {
+		auto request = f.open(route + &quot;/&quot; + Utils::createUUID());
+		uint32_t count = 1;
+		assertTrue(!request-&gt;ExpectsRawBody() &amp;&amp; !request-&gt;ExpectsFormData(count) &amp;&amp; count == 0);
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingSystemState" data-line="1214" data-description="Reject null system state before looking up the client hash" aria-labelledby="heading-MissingSystemState">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>13 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MissingSystemState</div>
+          <h1 id="heading-MissingSystemState">Require system state for each handler</h1>
+          <p class="explain">The fixture constructs each of the six visualization handlers with a null system pointer. The failure must occur at construction before any request is served.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All six constructors raise INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — 6 handlers → Null system → 6 errors. All six constructors raise INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">6 handlers</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Null system</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">6 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDPARAM</span>, [&amp;]() { AMC::CAPIHandler_DataSeries(nullptr); });</code>
+        <template>registerTest(&quot;MissingSystemState&quot;, &quot;Reject null system state before looking up the client hash&quot;, mandatory, [this]() {
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CAPIHandler_MeshGeometry(nullptr); });
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CAPIHandler_MeshEdges(nullptr); });
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CAPIHandler_PointCloud(nullptr); });
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CAPIHandler_PointChannelData(nullptr); });
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CAPIHandler_Image(nullptr); });
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CAPIHandler_DataSeries(nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PackageResource" data-line="1222" data-description="Match core resource bytes and declared media type" aria-labelledby="heading-PackageResource">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; VisualizationIntegration</b><span>14 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>PackageResource</div>
+          <h1 id="heading-PackageResource">Match a packaged UI resource</h1>
+          <p class="explain">The fixture reads the first core UI package entry by name and requests it publicly through the image route by UUID. This checks a second source of image content.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response matches the nonempty resource bytes and the package’s content type.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Visualization integration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Visualization integration — Package entry → Public GET → Same asset. The response matches the nonempty resource bytes and the package’s content type.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -7h30l-7 -7 M16 7h-30l7 7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Package entry</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Public GET</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same asset</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">SDK  ·  Match a packaged UI resource</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!expected.empty() &amp;&amp; bytes(result) == expected &amp;&amp; result-&gt;getContentType() == entry-&gt;getContentType());</code>
+        <template>registerTest(&quot;PackageResource&quot;, &quot;Match core resource bytes and declared media type&quot;, mandatory, [this]() {
+	CVisualFixture f;
+	auto assets = f.system()-&gt;uiHandler()-&gt;getCoreResourcePackage();
+	auto entry = assets-&gt;getEntry(0);
+	Bytes expected;
+	assets-&gt;readEntry(entry-&gt;getName(), expected);
+	auto result = f.get(&quot;image/&quot; + entry-&gt;getUUID(), false);
+	assertTrue(!expected.empty() &amp;&amp; bytes(result) == expected &amp;&amp; result-&gt;getContentType() == entry-&gt;getContentType());
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 14</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">VisualizationIntegration · 14 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_visualization.cpp" data-file="Implementation/UnitTest/amc_unittests_visualization.cpp" target="_blank" rel="noopener"></a>
+    <p title="dba1acab87bd1d4f59908985366c9f59a2d97600 · 3517e2b655e27225f83d1820b0161a33dce0f9c4">Source dba1acab87bd · Git blob 3517e2b655e2</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Floats = std::vector&lt;float&gt;;
+using Point = std::array&lt;float, 3&gt;;
+using Segment = std::pair&lt;Point, Point&gt;;
+using Segments = std::set&lt;Segment&gt;;
+constexpr auto rgb = LibMCEnv::eImagePixelFormat::RGB24bit;
+const Point a = {-2, 0, 0}, b = {2, 0, 0}, c = {2, 3, 0}, d = {-2, 3, 0};
+
+Bytes bytes(const AMC::PAPIResponse&amp; response)
+{
+	if (!response-&gt;getStreamSize())
+		return {};
+	return Bytes(response-&gt;getStreamData(), response-&gt;getStreamData() + response-&gt;getStreamSize());
+}
+
+Floats floats(const AMC::PAPIResponse&amp; response)
+{
+	if (response-&gt;getContentType() != &quot;application/binary&quot; || response-&gt;getStreamSize() % sizeof(float))
+		throw std::runtime_error(&quot;Expected a binary float array&quot;);
+	Floats values(response-&gt;getStreamSize() / sizeof(float));
+	if (!values.empty())
+		std::memcpy(values.data(), response-&gt;getStreamData(), response-&gt;getStreamSize());
+	return values;
+}
+
+std::string textBody(const AMC::PAPIResponse&amp; response)
+{
+	auto data = bytes(response);
+	return std::string(data.begin(), data.end());
+}
+
+std::string upperID(std::string id)
+{
+	for (auto&amp; ch : id)
+		if (ch &gt;= &#x27;a&#x27; &amp;&amp; ch &lt;= &#x27;f&#x27;)
+			ch -= &#x27;a&#x27; - &#x27;A&#x27;;
+	return id;
+}
+
+// Compare undirected edges without relying on the mesh&#x27;s internal traversal order.
+Segment segment(Point first, Point second)
+{
+	return first &lt; second ? Segment(first, second) : Segment(second, first);
+}
+
+Segments segments(const AMC::PAPIResponse&amp; response)
+{
+	auto values = floats(response);
+	if (values.size() % 6)
+		throw std::runtime_error(&quot;Incomplete edge in mesh response&quot;);
+	Segments result;
+	for (size_t i = 0; i &lt; values.size(); i += 6) {
+		auto edge = segment({values[i], values[i + 1], values[i + 2]},
+			{values[i + 3], values[i + 4], values[i + 5]});
+		if (edge.first == edge.second || !result.insert(edge).second)
+			throw std::runtime_error(&quot;Degenerate or duplicate edge in mesh response&quot;);
+	}
+	return result;
+}
+
+std::vector&lt;double&gt; column(const rapidjson::Value&amp; doc, const char* name)
+{
+	const auto&amp; values = field(doc, name, rapidjson::kArrayType);
+	std::vector&lt;double&gt; result;
+	for (const auto&amp; value : values.GetArray()) {
+		if (!value.IsNumber())
+			throw std::runtime_error(&quot;Expected a numeric channel entry&quot;);
+		result.push_back(value.GetDouble());
+	}
+	return result;
+}
+
+struct CVisualFixture : CEnvironmentFixture {
+	AMC::PAPIAuth authentication(bool authorized)
+	{
+		return std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;a&#x27;), user, authorized, nullptr);
+	}
+
+	auto open(const std::string&amp; path)
+	{
+		return std::make_unique&lt;LibMC::Impl::CAPIRequestHandler&gt;(api(), &quot;/api/&quot; + path, Request::rtGet,
+			authentication(true), system()-&gt;getLoggerInstance());
+	}
+
+	AMC::PAPIResponse get(const std::string&amp; path, bool authorized = true)
+	{
+		auto auth = authentication(authorized);
+		AMC::CAPIFormFields fields;
+		auto response = api()-&gt;handleRequest(&quot;api/&quot; + path, Request::rtGet, nullptr, 0, fields, auth, nullptr);
+		if (!response || response-&gt;getHTTPCode() != 200)
+			throw std::runtime_error(path + &quot; failed &quot; + (response ? textBody(response) : &quot;without a response&quot;));
+		return response;
+	}
+
+	uint32_t error(const std::string&amp; path, uint32_t status = 400, Request method = Request::rtGet, bool authorized = true)
+	{
+		return numberField(request(method, &quot;api/&quot; + path, &quot;&quot;, status, authorized), &quot;errorcode&quot;);
+	}
+
+	std::string mesh(const std::vector&lt;Lib3MF::sPosition&gt;&amp; vertices, const std::vector&lt;Lib3MF::sTriangle&gt;&amp; triangles)
+	{
+		auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;sample&quot;);
+		if (!triangles.empty()) {
+			auto model3MF = system()-&gt;toolpathHandler()-&gt;getLib3MFWrapper()-&gt;CreateModel();
+			auto source = model3MF-&gt;AddMeshObject();
+			source-&gt;SetGeometry(vertices, triangles);
+			entity-&gt;loadFrom3MF(source.get());
+		}
+		LibMCEnv::Impl::CMeshObject object(system()-&gt;getMeshHandlerInstance(), entity);
+		return own(object.MakePersistent(false))-&gt;GetUUID();
+	}
+
+	std::string panel()
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{2,3,0}}, {{-2,3,0}}}, {{{0,1,2}}, {{0,2,3}}});
+	}
+
+	std::string solid()
+	{
+		return mesh({{{0,0,0}}, {{2,0,0}}, {{0,3,0}}, {{0,0,4}}},
+			{{{0,2,1}}, {{0,1,3}}, {{0,3,2}}, {{1,2,3}}});
+	}
+
+	std::string folded(float height)
+	{
+		return mesh({{{-2,0,0}}, {{2,0,0}}, {{0,1,0}}, {{0,-1,height}}}, {{{0,1,2}}, {{1,0,3}}});
+	}
+
+	auto plot(bool withChannels = true, bool transform = false)
+	{
+		auto table = own(state.CreateDataTable());
+		table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+		table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+		const double x[] = {1.5, -2, 4};
+		const int32_t y[] = {3, 8, -1};
+		table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+		table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+		auto axes = own(table-&gt;CreateScatterPlotOptions());
+		axes-&gt;SetXAxisColumn(&quot;x&quot;, transform ? -2 : 1, transform ? 1 : 0);
+		axes-&gt;SetYAxisColumn(&quot;y&quot;, transform ? 0.5 : 1, transform ? -1 : 0);
+		if (withChannels) {
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+			axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+			axes-&gt;AddDataChannel(&quot;extra&quot;, &quot;y&quot;, 1, 0, 0);
+		}
+		return own(table-&gt;CalculateScatterPlot(axes.get()));
+	}
+
+	auto series()
+	{
+		auto data = own(state.CreateDataSeries(&quot;temperature&quot;));
+		const LibMCEnv::sTimeStreamEntry entries[] = {{125000, 1.5}, {1500000, -2}, {3000000, 0}};
+		data-&gt;SetAllEntries(3, entries);
+		return data;
+	}
+
+	std::string image(bool jpeg = false)
+	{
+		auto source = own(state.CreateEmptyImage(3, 2, 96, 96, rgb));
+		auto writer = own(state.CreateTemporaryStream(jpeg ? &quot;test.jpg&quot; : &quot;test.png&quot;, jpeg ? &quot;image/jpeg&quot; : &quot;image/png&quot;));
+		if (jpeg)
+			own(source-&gt;CreateJPEGImage(nullptr))-&gt;WriteToStream(writer.get());
+		else
+			own(source-&gt;CreatePNGImage(nullptr))-&gt;WriteToStream(writer.get());
+		writer-&gt;Finish();
+		return writer-&gt;GetUUID();
+	}
+};</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>
