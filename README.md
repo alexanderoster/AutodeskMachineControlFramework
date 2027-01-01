@@ -493,6 +493,36 @@ Open the [unit test descriptions](Tests/Presentations/index.html) in a browser t
 
 See the [investigation register](Documentation/Architectural-Weaknesses.md), [presentation creation guide](Tests/Presentations/CREATE_PRESENTATION.md) and [presentation audit guide](Tests/Presentations/SCAN_PRESENTATIONS.md).
 
+### API reliability and recovery
+
+Stage 7.13 adds 150 mandatory [C++ cases](Implementation/UnitTest/amc_unittests_apireliability.cpp). They call the API in process with temporary SQLite databases, the [test UI plugin](Implementation/UnitTest/amc_unittest_uiplugin.cpp) and the [packaged OpenAPI documentation](Artifacts/apidocsdist/apidocspackage.zip). They need no running server or hardware. The [test index](Tests/Presentations/index.html) links to the source and expected outcome of each case.
+
+| Group | Cases | Owner | Behavior under test |
+| --- | ---: | --- | --- |
+| [ExternalEventAPI](Tests/Presentations/ExternalEventAPI.html) | 25 | API maintainers | External plugin dispatch, typed and nested values, reserved fields, client actions and failure responses |
+| [FirstRunAPI](Tests/Presentations/FirstRunAPI.html) | 29 | API maintainers | Setup metadata, policy, account creation, rejected input, retries and restart |
+| [FrontendAPI](Tests/Presentations/FrontendAPI.html) | 30 | API maintainers | Revision and scope changes, row selection, action claims, metrics and stream subscriptions |
+| [ValidationAPI](Tests/Presentations/ValidationAPI.html) | 15 | API maintainers | Field errors, fallback text, plugin exceptions and submitted form values |
+| [UploadReliability](Tests/Presentations/UploadReliability.html) | 22 | Data maintainers | Multipart sizes and offsets, overlapping uploads, both checksum formats, cancellation and completion |
+| [APIDocumentation](Tests/Presentations/APIDocumentation.html) | 14 | API maintainers | Packaged file serving, extension merging and malformed OpenAPI documents |
+| [APIIntegration](Tests/Presentations/APIIntegration.html) | 15 | Control, data and API maintainers | Session isolation, edits, incremental responses, recovery and persisted files and jobs |
+
+A validation event can report field errors using `VALIDATIONERROR:` followed by a JSON object or plain text. The validate route returns HTTP 200 with `valid: false` for these business rules. Ordinary dispatch failures still produce HTTP 400.
+
+Upload chunk sizes and offsets must be unsigned decimal strings. A chunk must fit in the declared stream length. When finishing through `api/upload/{uuid}/finish`, the path and body UUIDs must agree. The legacy `api/upload/finish` route still accepts the body UUID alone. A missing or unknown completion context leaves the stream open for correction or cancellation. A checksum mismatch requires a fresh upload.
+
+Run the seven groups from the build directory.
+
+```sh
+./Output/amc_unittest --group ExternalEventAPI
+./Output/amc_unittest --group FirstRunAPI
+./Output/amc_unittest --group FrontendAPI
+./Output/amc_unittest --group ValidationAPI
+./Output/amc_unittest --group UploadReliability
+./Output/amc_unittest --group APIDocumentation
+./Output/amc_unittest --group APIIntegration
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

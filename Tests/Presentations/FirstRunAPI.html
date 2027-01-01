@@ -1,0 +1,2319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="FirstRunAPI">
+<meta name="amcf-group-title" content="First administrator setup">
+<meta name="amcf-group-summary" content="How a new installation announces its setup policy, creates an administrator and remembers completion.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_apireliability.cpp">
+<meta name="amcf-source-commit" content="e75ea41628f0425c1772a1377c5e8757f58fc8b7">
+<meta name="amcf-source-blob" content="a7823b5c25ef8cb4f202d487372f11e20577edd7">
+<meta name="amcf-source-state" content="committed">
+<title>FirstRunAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">FirstRunAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Welcome" data-line="395" data-description="Read the configured introduction" aria-labelledby="heading-Welcome">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>01 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Welcome</div>
+          <h1 id="heading-Welcome">Read the configured introduction</h1>
+          <p class="explain">Query a fresh installation with custom welcome copy.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both strings match the configuration.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — Both strings match the configuration.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">New DB</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Welcome</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Read the configured introduction</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;welcometitle&quot;</span>) == <span class="str">&quot;Setup&quot;</span> &amp;&amp; str(doc, <span class="str">&quot;welcometext&quot;</span>) == <span class="str">&quot;Welcome&quot;</span>);</code>
+        <template>registerTest(&quot;Welcome&quot;, &quot;Read the configured introduction&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(str(doc, &quot;welcometitle&quot;) == &quot;Setup&quot; &amp;&amp; str(doc, &quot;welcometext&quot;) == &quot;Welcome&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Available" data-line="400" data-description="Offer setup when ready" aria-labelledby="heading-Available">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>02 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Available</div>
+          <h1 id="heading-Available">Offer setup when ready</h1>
+          <p class="explain">Load a configured server with no users and a setup code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Setup is available without a blocking reason.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — Setup is available without a blocking reason.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No users</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Check</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ready</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Offer setup when ready</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;firstrun&quot;</span>) &amp;&amp; flag(doc, <span class="str">&quot;available&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;unavailablereason&quot;</span>).empty());</code>
+        <template>registerTest(&quot;Available&quot;, &quot;Offer setup when ready&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(flag(doc, &quot;firstrun&quot;) &amp;&amp; flag(doc, &quot;available&quot;) &amp;&amp; str(doc, &quot;unavailablereason&quot;).empty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ServerCode" data-line="405" data-description="Describe the code source" aria-labelledby="heading-ServerCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>03 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ServerCode</div>
+          <h1 id="heading-ServerCode">Describe the code source</h1>
+          <p class="explain">Read setup metadata from a server using a provisioned code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client learns the source without receiving the code.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The client learns the source without receiving the code.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Server</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Prompt</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Describe the code source</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;setupcoderequired&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;setupcodesource&quot;</span>) == <span class="str">&quot;server&quot;</span> &amp;&amp; !doc.HasMember(<span class="str">&quot;setupcode&quot;</span>));</code>
+        <template>registerTest(&quot;ServerCode&quot;, &quot;Describe the code source&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(flag(doc, &quot;setupcoderequired&quot;) &amp;&amp; str(doc, &quot;setupcodesource&quot;) == &quot;server&quot; &amp;&amp; !doc.HasMember(&quot;setupcode&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Role" data-line="410" data-description="Display the administrator role" aria-labelledby="heading-Role">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>04 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Role</div>
+          <h1 id="heading-Role">Display the administrator role</h1>
+          <p class="explain">The operator role is the default for regular users. Check which role setup advertises.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Setup selects the named administrator role.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — Setup selects the named administrator role.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two roles</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Resolve</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Admin</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Display the administrator role</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(member(doc, <span class="str">&quot;adminrole&quot;</span>), <span class="str">&quot;identifier&quot;</span>) == <span class="str">&quot;admin&quot;</span> &amp;&amp; str(member(doc, <span class="str">&quot;adminrole&quot;</span>), <span class="str">&quot;displayname&quot;</span>) == <span class="str">&quot;Admin&quot;</span>);</code>
+        <template>registerTest(&quot;Role&quot;, &quot;Display the administrator role&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(str(member(doc, &quot;adminrole&quot;), &quot;identifier&quot;) == &quot;admin&quot; &amp;&amp; str(member(doc, &quot;adminrole&quot;), &quot;displayname&quot;) == &quot;Admin&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Permissions" data-line="415" data-description="Describe administrator permissions" aria-labelledby="heading-Permissions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>05 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Permissions</div>
+          <h1 id="heading-Permissions">Describe administrator permissions</h1>
+          <p class="explain">Read the permission nested under the advertised role.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The role includes user management.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The role includes user management.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Admin</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Expand</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Manage</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Describe administrator permissions</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(member(doc, <span class="str">&quot;adminrole&quot;</span>), <span class="str">&quot;permissions&quot;</span>), <span class="str">&quot;identifier&quot;</span>) == <span class="str">&quot;manage&quot;</span>);</code>
+        <template>registerTest(&quot;Permissions&quot;, &quot;Describe administrator permissions&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(str(entry(member(doc, &quot;adminrole&quot;), &quot;permissions&quot;), &quot;identifier&quot;) == &quot;manage&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NextStep" data-line="420" data-description="Expose the next setup step" aria-labelledby="heading-NextStep">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>06 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>NextStep</div>
+          <h1 id="heading-NextStep">Expose the next setup step</h1>
+          <p class="explain">Load the configured navigation hint for a new administrator.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The caption leads to the configuration page.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The caption leads to the configuration page.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Setup</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Next</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Config</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Expose the next setup step</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(doc, <span class="str">&quot;nextsteps&quot;</span>), <span class="str">&quot;text&quot;</span>) == <span class="str">&quot;Configure&quot;</span> &amp;&amp; str(entry(doc, <span class="str">&quot;nextsteps&quot;</span>), <span class="str">&quot;page&quot;</span>) == <span class="str">&quot;config&quot;</span>);</code>
+        <template>registerTest(&quot;NextStep&quot;, &quot;Expose the next setup step&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(str(entry(doc, &quot;nextsteps&quot;), &quot;text&quot;) == &quot;Configure&quot; &amp;&amp; str(entry(doc, &quot;nextsteps&quot;), &quot;page&quot;) == &quot;config&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Policy" data-line="425" data-description="Expose password and language options" aria-labelledby="heading-Policy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>07 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Policy</div>
+          <h1 id="heading-Policy">Expose password and language options</h1>
+          <p class="explain">Check the initial payload used to build the setup form.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The policy has typed constraints and a language list.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The policy has typed constraints and a language list.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Setup</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Policy</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Form</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Expose password and language options</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(doc, <span class="str">&quot;languages&quot;</span>).IsArray() &amp;&amp; member(member(doc, <span class="str">&quot;passwordpolicy&quot;</span>), <span class="str">&quot;minimumlength&quot;</span>).IsUint() &amp;&amp; member(member(doc, <span class="str">&quot;passwordpolicy&quot;</span>), <span class="str">&quot;requiredigit&quot;</span>).IsBool());</code>
+        <template>registerTest(&quot;Policy&quot;, &quot;Expose password and language options&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info();
+    assertTrue(member(doc, &quot;languages&quot;).IsArray() &amp;&amp; member(member(doc, &quot;passwordpolicy&quot;), &quot;minimumlength&quot;).IsUint() &amp;&amp; member(member(doc, &quot;passwordpolicy&quot;), &quot;requiredigit&quot;).IsBool());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Query" data-line="430" data-description="Accept a query on the setup URL" aria-labelledby="heading-Query">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>08 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Query</div>
+          <h1 id="heading-Query">Accept a query on the setup URL</h1>
+          <p class="explain">Read first run information through a trailing slash and query string.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The route still selects setup information.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The route still selects setup information.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Query</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Setup</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Accept a query on the setup URL</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;protocol&quot;</span>) == <span class="str">&quot;com.autodesk.machinecontrol.firstrun&quot;</span> &amp;&amp; flag(doc, <span class="str">&quot;firstrun&quot;</span>));</code>
+        <template>registerTest(&quot;Query&quot;, &quot;Accept a query on the setup URL&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.info(&quot;firstrun/?view=welcome&quot;);
+    assertTrue(str(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.firstrun&quot; &amp;&amp; flag(doc, &quot;firstrun&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingCode" data-line="435" data-description="Explain unavailable setup" aria-labelledby="heading-MissingCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>09 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>MissingCode</div>
+          <h1 id="heading-MissingCode">Explain unavailable setup</h1>
+          <p class="explain">Configure server mode without providing its setup code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client receives the missing code reason.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The client receives the missing code reason.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No code</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Check</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Unavailable</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Explain unavailable setup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!flag(doc, <span class="str">&quot;available&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;unavailablereason&quot;</span>) == <span class="str">&quot;nosetupcode&quot;</span>);</code>
+        <template>registerTest(&quot;MissingCode&quot;, &quot;Explain unavailable setup&quot;, mandatory, [this]() {
+    CSetupFixture f(&quot;server&quot;, false);
+    auto doc = f.info();
+    assertTrue(!flag(doc, &quot;available&quot;) &amp;&amp; str(doc, &quot;unavailablereason&quot;) == &quot;nosetupcode&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Generated" data-line="440" data-description="Describe generated setup codes" aria-labelledby="heading-Generated">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>10 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>Generated</div>
+          <h1 id="heading-Generated">Describe generated setup codes</h1>
+          <p class="explain">Use generated mode on a clean installation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UI requests the generated code without disclosing it.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The UI requests the generated code without disclosing it.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Generated</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Prompt</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Describe generated setup codes</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;setupcoderequired&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;setupcodesource&quot;</span>) == <span class="str">&quot;generated&quot;</span> &amp;&amp; !doc.HasMember(<span class="str">&quot;setupcode&quot;</span>));</code>
+        <template>registerTest(&quot;Generated&quot;, &quot;Describe generated setup codes&quot;, mandatory, [this]() {
+    CSetupFixture f(&quot;generated&quot;, false);
+    auto doc = f.info();
+    assertTrue(flag(doc, &quot;setupcoderequired&quot;) &amp;&amp; str(doc, &quot;setupcodesource&quot;) == &quot;generated&quot; &amp;&amp; !doc.HasMember(&quot;setupcode&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Local" data-line="445" data-description="Allow local setup" aria-labelledby="heading-Local">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>11 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>Local</div>
+          <h1 id="heading-Local">Allow local setup</h1>
+          <p class="explain">Use the loopback client with a local setup policy.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Setup is available without a code prompt.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — Setup is available without a code prompt.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Loopback</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Policy</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ready</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Allow local setup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;available&quot;</span>) &amp;&amp; !flag(doc, <span class="str">&quot;setupcoderequired&quot;</span>));</code>
+        <template>registerTest(&quot;Local&quot;, &quot;Allow local setup&quot;, mandatory, [this]() {
+    CSetupFixture f(&quot;localhost&quot;, false);
+    auto doc = f.info();
+    assertTrue(flag(doc, &quot;available&quot;) &amp;&amp; !flag(doc, &quot;setupcoderequired&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Remote" data-line="450" data-description="Describe local setup restrictions" aria-labelledby="heading-Remote">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>12 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Remote</div>
+          <h1 id="heading-Remote">Describe local setup restrictions</h1>
+          <p class="explain">Present a remote client address to a local only installation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UI can explain why setup is unavailable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The UI can explain why setup is unavailable.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Remote</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Policy</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Local only</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Describe local setup restrictions</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!flag(doc, <span class="str">&quot;available&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;unavailablereason&quot;</span>) == <span class="str">&quot;localonly&quot;</span>);</code>
+        <template>registerTest(&quot;Remote&quot;, &quot;Describe local setup restrictions&quot;, mandatory, [this]() {
+    CSetupFixture f(&quot;localhost&quot;, false);
+    f.auth-&gt;setClientAddress(&quot;192.0.2.1&quot;);
+    auto doc = f.info();
+    assertTrue(!flag(doc, &quot;available&quot;) &amp;&amp; str(doc, &quot;unavailablereason&quot;) == &quot;localonly&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="EmptyBody" data-line="456" data-description="Require administrator details" aria-labelledby="heading-EmptyBody">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>13 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>EmptyBody</div>
+          <h1 id="heading-EmptyBody">Require administrator details</h1>
+          <p class="explain">Post an empty body to the administrator route.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No account is created.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — No account is created.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Empty</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;EmptyBody&quot;, &quot;Require administrator details&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(&quot;&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Malformed" data-line="462" data-description="Stop on invalid setup JSON" aria-labelledby="heading-Malformed">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>14 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Malformed</div>
+          <h1 id="heading-Malformed">Stop on invalid setup JSON</h1>
+          <p class="explain">Submit an incomplete object to the setup endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The JSON error leaves setup open.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The JSON error leaves setup open.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Partial</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_COULDNOTPARSEJSONREQUEST</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;Malformed&quot;, &quot;Stop on invalid setup JSON&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(&quot;{&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WrongCode" data-line="468" data-description="Decline an incorrect code" aria-labelledby="heading-WrongCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>15 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>WrongCode</div>
+          <h1 id="heading-WrongCode">Decline an incorrect code</h1>
+          <p class="explain">Submit complete details with a mismatched setup code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The code fails before account creation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The code fails before account creation.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Wrong code</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Verify</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">No account</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDSETUPCODE</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;WrongCode&quot;, &quot;Decline an incorrect code&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(f.details(&quot;manager&quot;, &quot;WRNG-CODE&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDSETUPCODE);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoCode" data-line="474" data-description="Require the configured code" aria-labelledby="heading-NoCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>16 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>NoCode</div>
+          <h1 id="heading-NoCode">Require the configured code</h1>
+          <p class="explain">Omit the code entirely in server mode.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The code check runs before user validation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The code check runs before user validation.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No code</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Verify</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">No account</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDSETUPCODE</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;NoCode&quot;, &quot;Require the configured code&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(&quot;{}&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDSETUPCODE);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingLogin" data-line="480" data-description="Require a login" aria-labelledby="heading-MissingLogin">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>17 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>MissingLogin</div>
+          <h1 id="heading-MissingLogin">Require a login</h1>
+          <p class="explain">Send only the configured code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The API reports a missing username.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The API reports a missing username.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Code</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read login</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDUSERNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;MissingLogin&quot;, &quot;Require a login&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(R&quot;({&quot;setupcode&quot;:&quot;ABC1-DEF2&quot;})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDUSERNAME);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingSalt" data-line="486" data-description="Require a salt field" aria-labelledby="heading-MissingSalt">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>18 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>MissingSalt</div>
+          <h1 id="heading-MissingSalt">Require a salt field</h1>
+          <p class="explain">Supply a valid login without its credential fields.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Setup remains incomplete.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — Setup remains incomplete.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Login</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read salt</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPASSWORD</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;MissingSalt&quot;, &quot;Require a salt field&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(R&quot;({&quot;setupcode&quot;:&quot;ABC1-DEF2&quot;,&quot;login&quot;:&quot;manager&quot;})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPASSWORD);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingHash" data-line="492" data-description="Require a password hash field" aria-labelledby="heading-MissingHash">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>19 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>MissingHash</div>
+          <h1 id="heading-MissingHash">Require a password hash field</h1>
+          <p class="explain">Provide the salt without its matching hash.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server declines incomplete credentials.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The server declines incomplete credentials.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Salt</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read hash</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPASSWORD</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;MissingHash&quot;, &quot;Require a password hash field&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(R&quot;({&quot;setupcode&quot;:&quot;ABC1-DEF2&quot;,&quot;login&quot;:&quot;manager&quot;,&quot;salt&quot;:&quot;)&quot; + std::string(64, 'a') + R&quot;(&quot;})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPASSWORD);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LoginPrefix" data-line="498" data-description="Check the first login character" aria-labelledby="heading-LoginPrefix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>20 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>LoginPrefix</div>
+          <h1 id="heading-LoginPrefix">Check the first login character</h1>
+          <p class="explain">Submit an otherwise valid login starting with a dash.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name must start with a letter or digit.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The name must start with a letter or digit.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Dash</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Login</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDUSERNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;LoginPrefix&quot;, &quot;Check the first login character&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(f.details(&quot;-admin&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDUSERNAME);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LoginSpace" data-line="504" data-description="Reject embedded login spaces" aria-labelledby="heading-LoginSpace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>21 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>LoginSpace</div>
+          <h1 id="heading-LoginSpace">Reject embedded login spaces</h1>
+          <p class="explain">Use two words as the proposed account identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An internal space invalidates the login.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — An internal space invalidates the login.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two words</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Login</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDUSERNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;LoginSpace&quot;, &quot;Reject embedded login spaces&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(f.details(&quot;test user&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDUSERNAME);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Description" data-line="510" data-description="Validate the user description" aria-labelledby="heading-Description">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>22 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>Description</div>
+          <h1 id="heading-Description">Validate the user description</h1>
+          <p class="explain">Send a description containing an embedded line break.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A control character invalidates the description.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — A control character invalidates the description.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Line break</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Check</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDUSERDESCRIPTION</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;Description&quot;, &quot;Validate the user description&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(f.details(&quot;manager&quot;, &quot;ABC1-DEF2&quot;, R&quot;(,&quot;description&quot;:&quot;a\nb&quot;)&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDUSERDESCRIPTION);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Language" data-line="516" data-description="Reject an invalid language identifier" aria-labelledby="heading-Language">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>23 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>Language</div>
+          <h1 id="heading-Language">Reject an invalid language identifier</h1>
+          <p class="explain">Use an unsupported language in the administrator details.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The language check precedes persistence.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The language check precedes persistence.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Language</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Check</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDLANGUAGEIDENTIFIER</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;Language&quot;, &quot;Reject an invalid language identifier&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(f.details(&quot;manager&quot;, &quot;ABC1-DEF2&quot;, R&quot;(,&quot;language&quot;:&quot;bad language&quot;)&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLANGUAGEIDENTIFIER);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Create" data-line="522" data-description="Return the stored administrator identity" aria-labelledby="heading-Create">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>24 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>Create</div>
+          <h1 id="heading-Create">Return the stored administrator identity</h1>
+          <p class="explain">Submit a valid account and compare its UUID with the database.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response identifies the persisted account.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The response identifies the persisted account.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Details</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Create</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">UUID</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Return the stored administrator identity</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;success&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;useruuid&quot;</span>) == f.model-&gt;CreateLoginHandler()-&gt;GetUserUUID(<span class="str">&quot;manager&quot;</span>));</code>
+        <template>registerTest(&quot;Create&quot;, &quot;Return the stored administrator identity&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    auto doc = f.create(f.details());
+    assertTrue(flag(doc, &quot;success&quot;) &amp;&amp; str(doc, &quot;useruuid&quot;) == f.model-&gt;CreateLoginHandler()-&gt;GetUserUUID(&quot;manager&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Trim" data-line="527" data-description="Trim the login before storage" aria-labelledby="heading-Trim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>25 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>Trim</div>
+          <h1 id="heading-Trim">Trim the login before storage</h1>
+          <p class="explain">Use a login with surrounding spaces on the alternate administrator URL.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The account is stored under its trimmed name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The account is stored under its trimmed name.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Spaced</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Trim</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">manager</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Trim the login before storage</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;UserExists(<span class="str">&quot;manager&quot;</span>));</code>
+        <template>registerTest(&quot;Trim&quot;, &quot;Trim the login before storage&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    f.create(f.details(&quot; manager &quot;), 200, &quot;firstrun/admin/&quot;);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;UserExists(&quot;manager&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Completed" data-line="532" data-description="Hide setup details after completion" aria-labelledby="heading-Completed">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>26 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>Completed</div>
+          <h1 id="heading-Completed">Hide setup details after completion</h1>
+          <p class="explain">Create the administrator and read the public setup response again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The setup flag clears and role details disappear.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The setup flag clears and role details disappear.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Setup</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Create</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Closed</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Hide setup details after completion</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!flag(doc, <span class="str">&quot;firstrun&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;adminrole&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;setupcodesource&quot;</span>));</code>
+        <template>registerTest(&quot;Completed&quot;, &quot;Hide setup details after completion&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    f.create(f.details());
+    auto doc = f.info();
+    assertTrue(!flag(doc, &quot;firstrun&quot;) &amp;&amp; !doc.HasMember(&quot;adminrole&quot;) &amp;&amp; !doc.HasMember(&quot;setupcodesource&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Duplicate" data-line="538" data-description="Prevent a second administrator through setup" aria-labelledby="heading-Duplicate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>27 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>Duplicate</div>
+          <h1 id="heading-Duplicate">Prevent a second administrator through setup</h1>
+          <p class="explain">Repeat the setup request with another name after success.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Exactly one account exists.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — Exactly one account exists.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Create</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Repeat</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">One user</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == <span class="digit">1</span>);</code>
+        <template>registerTest(&quot;Duplicate&quot;, &quot;Prevent a second administrator through setup&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    f.create(f.details());
+    auto doc = f.create(f.details(&quot;another&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED);
+    assertTrue(f.model-&gt;CreateLoginHandler()-&gt;GetActiveUsers()-&gt;Count() == 1);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Retry" data-line="545" data-description="Allow correction of rejected details" aria-labelledby="heading-Retry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>28 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>Retry</div>
+          <h1 id="heading-Retry">Allow correction of rejected details</h1>
+          <p class="explain">Correct a malformed login in the same setup session.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second submission succeeds.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The second submission succeeds.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Bad login</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Correct</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Created</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Allow correction of rejected details</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(f.create(f.details()), <span class="str">&quot;success&quot;</span>));</code>
+        <template>registerTest(&quot;Retry&quot;, &quot;Allow correction of rejected details&quot;, mandatory, [this]() {
+    CSetupFixture f;
+    f.create(f.details(&quot;-bad&quot;), 400);
+    assertTrue(flag(f.create(f.details()), &quot;success&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Restart" data-line="550" data-description="Keep setup closed across restart" aria-labelledby="heading-Restart">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRunAPI</b><span>29 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>Restart</div>
+          <h1 id="heading-Restart">Keep setup closed across restart</h1>
+          <p class="explain">Close the first context after creating an administrator. Open the same temporary database in another context.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The account remains and setup stays closed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First administrator setup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First administrator setup — The account remains and setup stays closed.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/firstrun</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <circle cx="100" cy="83" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <path d="M88 105 q12 -23 24 0" fill="none" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Create</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Reopen</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Closed</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Keep setup closed across restart</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!flag(second.info(), <span class="str">&quot;firstrun&quot;</span>) &amp;&amp; second.model-&gt;CreateLoginHandler()-&gt;UserExists(<span class="str">&quot;manager&quot;</span>));</code>
+        <template>registerTest(&quot;Restart&quot;, &quot;Keep setup closed across restart&quot;, mandatory, [this]() {
+    CTemporaryDatabase db;
+    {
+        CSetupFixture first(db);
+        first.create(first.details());
+    }
+    CSetupFixture second(db);
+    assertTrue(!flag(second.info(), &quot;firstrun&quot;) &amp;&amp; second.model-&gt;CreateLoginHandler()-&gt;UserExists(&quot;manager&quot;));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 29</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">FirstRunAPI · 29 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_apireliability.cpp" data-file="Implementation/UnitTest/amc_unittests_apireliability.cpp" target="_blank" rel="noopener"></a>
+    <p title="e75ea41628f0425c1772a1377c5e8757f58fc8b7 · a7823b5c25ef8cb4f202d487372f11e20577edd7">Source e75ea41628f0 · Git blob a7823b5c25ef</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

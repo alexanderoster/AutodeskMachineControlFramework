@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="APIDocumentation">
+<meta name="amcf-group-title" content="OpenAPI documentation">
+<meta name="amcf-group-summary" content="How the API serves packaged documentation and merges custom paths and schemas.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_apireliability.cpp">
+<meta name="amcf-source-commit" content="e75ea41628f0425c1772a1377c5e8757f58fc8b7">
+<meta name="amcf-source-blob" content="a7823b5c25ef8cb4f202d487372f11e20577edd7">
+<meta name="amcf-source-state" content="committed">
+<title>APIDocumentation · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">APIDocumentation</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Unmodified" data-line="999" data-description="Keep uncustomized documentation byte exact" aria-labelledby="heading-Unmodified">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>01 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Unmodified</div>
+          <h1 id="heading-Unmodified">Keep uncustomized documentation byte exact</h1>
+          <p class="explain">Pass formatted JSON through the handler with no extension configured.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All original whitespace survives.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — All original whitespace survives.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Base</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">No patch</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Same bytes</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Keep uncustomized documentation byte exact</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.patch(base, <span class="str">&quot;&quot;</span>) == base);</code>
+        <template>registerTest(&quot;Unmodified&quot;, &quot;Keep uncustomized documentation byte exact&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    std::string base = &quot;{\n  \&quot;paths\&quot;: {}\n}&quot;;
+    assertTrue(f.patch(base, &quot;&quot;) == base);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidBase" data-line="1004" data-description="Diagnose malformed default documentation" aria-labelledby="heading-InvalidBase">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>02 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>InvalidBase</div>
+          <h1 id="heading-InvalidBase">Diagnose malformed default documentation</h1>
+          <p class="explain">Provide an incomplete base document and a valid extension.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The error identifies the default document.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The error identifies the default document.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Bad base</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDDEFAULTOPENAPIJSON</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(LIBMC_ERROR_INVALIDDEFAULTOPENAPIJSON, [&amp;]() { f.patch(<span class="str">&quot;{&quot;</span>, <span class="str">&quot;{}&quot;</span>); });</code>
+        <template>registerTest(&quot;InvalidBase&quot;, &quot;Diagnose malformed default documentation&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    expectError(LIBMC_ERROR_INVALIDDEFAULTOPENAPIJSON, [&amp;]() { f.patch(&quot;{&quot;, &quot;{}&quot;); });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidCustom" data-line="1008" data-description="Reject an array as a custom document" aria-labelledby="heading-InvalidCustom">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>03 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>InvalidCustom</div>
+          <h1 id="heading-InvalidCustom">Reject an array as a custom document</h1>
+          <p class="explain">A customization needs an object at the root for section lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The error identifies the extension.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The error identifies the extension.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Array</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDCUSTOMOPENAPIJSON</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(LIBMC_ERROR_INVALIDCUSTOMOPENAPIJSON, [&amp;]() { f.patch(<span class="str">&quot;{}&quot;</span>, <span class="str">&quot;[]&quot;</span>); });</code>
+        <template>registerTest(&quot;InvalidCustom&quot;, &quot;Reject an array as a custom document&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    expectError(LIBMC_ERROR_INVALIDCUSTOMOPENAPIJSON, [&amp;]() { f.patch(&quot;{}&quot;, &quot;[]&quot;); });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NewPath" data-line="1012" data-description="Add a missing paths section" aria-labelledby="heading-NewPath">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>04 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>NewPath</div>
+          <h1 id="heading-NewPath">Add a missing paths section</h1>
+          <p class="explain">Start with an empty object and supply one documented operation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new operation is reachable under paths.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The new operation is reachable under paths.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Empty</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Merge</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">GET</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Add a missing paths section</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(member(member(doc, <span class="str">&quot;paths&quot;</span>), <span class="str">&quot;/jobs&quot;</span>), <span class="str">&quot;get&quot;</span>).IsObject());</code>
+        <template>registerTest(&quot;NewPath&quot;, &quot;Add a missing paths section&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(&quot;{}&quot;, R&quot;({&quot;paths&quot;:{&quot;/jobs&quot;:{&quot;get&quot;:{}}}})&quot;));
+    assertTrue(member(member(member(doc, &quot;paths&quot;), &quot;/jobs&quot;), &quot;get&quot;).IsObject());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Sibling" data-line="1017" data-description="Extend an existing path" aria-labelledby="heading-Sibling">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>05 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Sibling</div>
+          <h1 id="heading-Sibling">Extend an existing path</h1>
+          <p class="explain">Add a write operation to an endpoint that already supports reads.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both operations remain available.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — Both operations remain available.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">GET</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Add POST</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Both</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Extend an existing path</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(path.HasMember(<span class="str">&quot;get&quot;</span>) &amp;&amp; path.HasMember(<span class="str">&quot;post&quot;</span>));</code>
+        <template>registerTest(&quot;Sibling&quot;, &quot;Extend an existing path&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(R&quot;({&quot;paths&quot;:{&quot;/jobs&quot;:{&quot;get&quot;:{}}}})&quot;, R&quot;({&quot;paths&quot;:{&quot;/jobs&quot;:{&quot;post&quot;:{}}}})&quot;));
+    auto&amp; path = field(member(doc, &quot;paths&quot;), &quot;/jobs&quot;, rapidjson::kObjectType);
+    assertTrue(path.HasMember(&quot;get&quot;) &amp;&amp; path.HasMember(&quot;post&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Override" data-line="1023" data-description="Replace an operation summary" aria-labelledby="heading-Override">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>06 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Override</div>
+          <h1 id="heading-Override">Replace an operation summary</h1>
+          <p class="explain">Patch one field inside a method while retaining the existing operation identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new summary and original ID coexist.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The new summary and original ID coexist.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Summary</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Override</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Keep ID</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Replace an operation summary</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(method, <span class="str">&quot;summary&quot;</span>) == <span class="str">&quot;New&quot;</span> &amp;&amp; str(method, <span class="str">&quot;operationId&quot;</span>) == <span class="str">&quot;read&quot;</span>);</code>
+        <template>registerTest(&quot;Override&quot;, &quot;Replace an operation summary&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(R&quot;({&quot;paths&quot;:{&quot;/x&quot;:{&quot;get&quot;:{&quot;summary&quot;:&quot;Old&quot;,&quot;operationId&quot;:&quot;read&quot;}}}})&quot;,
+        R&quot;({&quot;paths&quot;:{&quot;/x&quot;:{&quot;get&quot;:{&quot;summary&quot;:&quot;New&quot;}}}})&quot;));
+    auto&amp; method = member(member(member(doc, &quot;paths&quot;), &quot;/x&quot;), &quot;get&quot;);
+    assertTrue(str(method, &quot;summary&quot;) == &quot;New&quot; &amp;&amp; str(method, &quot;operationId&quot;) == &quot;read&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ArrayReplace" data-line="1030" data-description="Replace a schema array as a unit" aria-labelledby="heading-ArrayReplace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>07 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ArrayReplace</div>
+          <h1 id="heading-ArrayReplace">Replace a schema array as a unit</h1>
+          <p class="explain">Change the required fields in an existing schema. Appending would keep an obsolete constraint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the new requirement remains.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — Only the new requirement remains.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two fields</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Replace</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">One field</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Replace a schema array as a unit</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(job, <span class="str">&quot;required&quot;</span>, rapidjson::kArrayType).Size() == <span class="digit">1</span> &amp;&amp; entry(job, <span class="str">&quot;required&quot;</span>) == <span class="str">&quot;c&quot;</span>);</code>
+        <template>registerTest(&quot;ArrayReplace&quot;, &quot;Replace a schema array as a unit&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(R&quot;({&quot;components&quot;:{&quot;schemas&quot;:{&quot;Job&quot;:{&quot;required&quot;:[&quot;a&quot;,&quot;b&quot;]}}}})&quot;,
+        R&quot;({&quot;components&quot;:{&quot;schemas&quot;:{&quot;Job&quot;:{&quot;required&quot;:[&quot;c&quot;]}}}})&quot;));
+    auto&amp; job = member(member(member(doc, &quot;components&quot;), &quot;schemas&quot;), &quot;Job&quot;);
+    assertTrue(field(job, &quot;required&quot;, rapidjson::kArrayType).Size() == 1 &amp;&amp; entry(job, &quot;required&quot;) == &quot;c&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CreateSchemas" data-line="1037" data-description="Create missing schema containers" aria-labelledby="heading-CreateSchemas">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>08 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>CreateSchemas</div>
+          <h1 id="heading-CreateSchemas">Create missing schema containers</h1>
+          <p class="explain">Start with no components and add a single schema definition.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The schema lands in the expected section.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The schema lands in the expected section.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Empty</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Components</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Schema</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Create missing schema containers</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(member(member(member(doc, <span class="str">&quot;components&quot;</span>), <span class="str">&quot;schemas&quot;</span>), <span class="str">&quot;Part&quot;</span>), <span class="str">&quot;type&quot;</span>) == <span class="str">&quot;string&quot;</span>);</code>
+        <template>registerTest(&quot;CreateSchemas&quot;, &quot;Create missing schema containers&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(&quot;{}&quot;, R&quot;({&quot;components&quot;:{&quot;schemas&quot;:{&quot;Part&quot;:{&quot;type&quot;:&quot;string&quot;}}}})&quot;));
+    assertTrue(str(member(member(member(doc, &quot;components&quot;), &quot;schemas&quot;), &quot;Part&quot;), &quot;type&quot;) == &quot;string&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RepairPaths" data-line="1042" data-description="Replace an incompatible path container" aria-labelledby="heading-RepairPaths">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>09 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>RepairPaths</div>
+          <h1 id="heading-RepairPaths">Replace an incompatible path container</h1>
+          <p class="explain">The base declares a null paths section. Apply a valid path extension.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resulting paths section is an object.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The resulting paths section is an object.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Null</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Merge</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Object</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Replace an incompatible path container</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(member(doc, <span class="str">&quot;paths&quot;</span>), <span class="str">&quot;/x&quot;</span>).IsObject());</code>
+        <template>registerTest(&quot;RepairPaths&quot;, &quot;Replace an incompatible path container&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(R&quot;({&quot;paths&quot;:null})&quot;, R&quot;({&quot;paths&quot;:{&quot;/x&quot;:{}}})&quot;));
+    assertTrue(member(member(doc, &quot;paths&quot;), &quot;/x&quot;).IsObject());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Metadata" data-line="1047" data-description="Protect unrelated document sections" aria-labelledby="heading-Metadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>10 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>Metadata</div>
+          <h1 id="heading-Metadata">Protect unrelated document sections</h1>
+          <p class="explain">Supply new top level metadata and a component outside the schema section.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The base title stays intact and no extra components appear.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The base title stays intact and no extra components appear.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Metadata</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Filter</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Base title</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Protect unrelated document sections</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(member(doc, <span class="str">&quot;info&quot;</span>), <span class="str">&quot;title&quot;</span>) == <span class="str">&quot;Base&quot;</span> &amp;&amp; !doc.HasMember(<span class="str">&quot;components&quot;</span>));</code>
+        <template>registerTest(&quot;Metadata&quot;, &quot;Protect unrelated document sections&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(R&quot;({&quot;info&quot;:{&quot;title&quot;:&quot;Base&quot;}})&quot;, R&quot;({&quot;info&quot;:{&quot;title&quot;:&quot;Other&quot;},&quot;components&quot;:{&quot;responses&quot;:{}}})&quot;));
+    assertTrue(str(member(doc, &quot;info&quot;), &quot;title&quot;) == &quot;Base&quot; &amp;&amp; !doc.HasMember(&quot;components&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WrongSections" data-line="1052" data-description="Ignore wrongly typed extensions" aria-labelledby="heading-WrongSections">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>11 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>WrongSections</div>
+          <h1 id="heading-WrongSections">Ignore wrongly typed extensions</h1>
+          <p class="explain">Provide arrays in the two sections that must be maps.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The base path remains and no schemas are added.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The base path remains and no schemas are added.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two arrays</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Skip</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Base path</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Ignore wrongly typed extensions</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(member(doc, <span class="str">&quot;paths&quot;</span>), <span class="str">&quot;/base&quot;</span>).IsObject() &amp;&amp; !doc.HasMember(<span class="str">&quot;components&quot;</span>));</code>
+        <template>registerTest(&quot;WrongSections&quot;, &quot;Ignore wrongly typed extensions&quot;, mandatory, [this]() {
+    CDocsFixture f;
+    auto doc = parseJSON(f.patch(R&quot;({&quot;paths&quot;:{&quot;/base&quot;:{}}})&quot;, R&quot;({&quot;paths&quot;:[],&quot;components&quot;:{&quot;schemas&quot;:[]}})&quot;));
+    assertTrue(member(member(doc, &quot;paths&quot;), &quot;/base&quot;).IsObject() &amp;&amp; !doc.HasMember(&quot;components&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Serve" data-line="1057" data-description="Serve the packaged OpenAPI file" aria-labelledby="heading-Serve">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>12 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Serve</div>
+          <h1 id="heading-Serve">Serve the packaged OpenAPI file</h1>
+          <p class="explain">Load the shipped documentation package into the real API and request the document anonymously using mixed case.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The documented version path is present.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The documented version path is present.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Package</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">GET</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Version path</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Serve the packaged OpenAPI file</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;openapi&quot;</span>).find(<span class="str">&quot;3.&quot;</span>) == <span class="digit">0</span> &amp;&amp; member(member(member(doc, <span class="str">&quot;paths&quot;</span>), <span class="str">&quot;/version&quot;</span>), <span class="str">&quot;get&quot;</span>).IsObject());</code>
+        <template>registerTest(&quot;Serve&quot;, &quot;Serve the packaged OpenAPI file&quot;, mandatory, [this]() {
+    CConfiguredAPI f;
+    f.context.LoadAPIDocumentation(AMC_TEST_APIDOCS_PACKAGE);
+    auto doc = f.request(Request::rtGet, &quot;docs/Amcf_OpenApi.json&quot;, &quot;&quot;, 200, false);
+    assertTrue(str(doc, &quot;openapi&quot;).find(&quot;3.&quot;) == 0 &amp;&amp; member(member(member(doc, &quot;paths&quot;), &quot;/version&quot;), &quot;get&quot;).IsObject());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Missing" data-line="1063" data-description="Report absent documentation files" aria-labelledby="heading-Missing">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>13 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Missing</div>
+          <h1 id="heading-Missing">Report absent documentation files</h1>
+          <p class="explain">Request a name that the package does not contain.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The router reports a missing resource.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The router reports a missing resource.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Package</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Unknown</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 404</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_URLNOTFOUND</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_URLNOTFOUND);</code>
+        <template>registerTest(&quot;Missing&quot;, &quot;Report absent documentation files&quot;, mandatory, [this]() {
+    CConfiguredAPI f;
+    f.context.LoadAPIDocumentation(AMC_TEST_APIDOCS_PACKAGE);
+    auto doc = f.request(Request::rtGet, &quot;docs/unknown.json&quot;, &quot;&quot;, 404, false);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ReadOnly" data-line="1069" data-description="Decline writes to documentation" aria-labelledby="heading-ReadOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIDocumentation</b><span>14 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ReadOnly</div>
+          <h1 id="heading-ReadOnly">Decline writes to documentation</h1>
+          <p class="explain">Submit a POST for an existing packaged document.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The documentation handler supplies no write route.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">OpenAPI documentation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="OpenAPI documentation — The documentation handler supplies no write route.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">docs</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Package</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">POST</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 404</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_URLNOTFOUND</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_URLNOTFOUND);</code>
+        <template>registerTest(&quot;ReadOnly&quot;, &quot;Decline writes to documentation&quot;, mandatory, [this]() {
+    CConfiguredAPI f;
+    f.context.LoadAPIDocumentation(AMC_TEST_APIDOCS_PACKAGE);
+    auto doc = f.request(Request::rtPost, &quot;docs/amcf_openapi.json&quot;, &quot;{}&quot;, 404, false);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 14</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">APIDocumentation · 14 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_apireliability.cpp" data-file="Implementation/UnitTest/amc_unittests_apireliability.cpp" target="_blank" rel="noopener"></a>
+    <p title="e75ea41628f0425c1772a1377c5e8757f58fc8b7 · a7823b5c25ef8cb4f202d487372f11e20577edd7">Source e75ea41628f0 · Git blob a7823b5c25ef</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

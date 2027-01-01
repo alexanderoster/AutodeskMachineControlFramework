@@ -1,0 +1,2073 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ExternalEventAPI">
+<meta name="amcf-group-title" content="External event dispatch">
+<meta name="amcf-group-summary" content="How plugin parameters, typed results, client actions and errors cross the external event API.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_apireliability.cpp">
+<meta name="amcf-source-commit" content="e75ea41628f0425c1772a1377c5e8757f58fc8b7">
+<meta name="amcf-source-blob" content="a7823b5c25ef8cb4f202d487372f11e20577edd7">
+<meta name="amcf-source-state" content="committed">
+<title>ExternalEventAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ExternalEventAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Protocol" data-line="261" data-description="Identify external responses" aria-labelledby="heading-Protocol">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>01 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Protocol</div>
+          <h1 id="heading-Protocol">Identify external responses</h1>
+          <p class="explain">Call a senderless event through the external route.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Clients can identify the external protocol.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — Clients can identify the external protocol.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/inspect</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Inspect</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Route</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Protocol</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Identify external responses</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;protocol&quot;</span>) == <span class="str">&quot;com.autodesk.machinecontrol.external&quot;</span>);</code>
+        <template>registerTest(&quot;Protocol&quot;, &quot;Identify external responses&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/inspect&quot;);
+    assertTrue(str(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.external&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Sender" data-line="266" data-description="Identify senderless events" aria-labelledby="heading-Sender">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>02 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Sender</div>
+          <h1 id="heading-Sender">Identify senderless events</h1>
+          <p class="explain">Inspect the identity passed to a plugin called without a widget.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sender name is empty and the ID is the nil UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The sender name is empty and the ID is the nil UUID.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/inspect</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No widget</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Inspect</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">No sender</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Identify senderless events</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;sender&quot;</span>).empty() &amp;&amp; str(doc, <span class="str">&quot;senderid&quot;</span>) == Utils::createEmptyUUID());</code>
+        <template>registerTest(&quot;Sender&quot;, &quot;Identify senderless events&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/inspect&quot;);
+    assertTrue(str(doc, &quot;sender&quot;).empty() &amp;&amp; str(doc, &quot;senderid&quot;) == Utils::createEmptyUUID());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CaseFold" data-line="271" data-description="Normalize mixed case event names" aria-labelledby="heading-CaseFold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>03 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>CaseFold</div>
+          <h1 id="heading-CaseFold">Normalize mixed case event names</h1>
+          <p class="explain">The URL contains mixed case. Only the event name should be normalized.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The message keeps its case.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The message keeps its case.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/EcHo</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">EcHo</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">echo</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">PartA</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Normalize mixed case event names</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;message&quot;</span>) == <span class="str">&quot;PartA&quot;</span>);</code>
+        <template>registerTest(&quot;CaseFold&quot;, &quot;Normalize mixed case event names&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/EcHo&quot;, R&quot;({&quot;message&quot;:&quot;PartA&quot;})&quot;);
+    assertTrue(str(doc, &quot;message&quot;) == &quot;PartA&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Escapes" data-line="276" data-description="Round trip escaped text" aria-labelledby="heading-Escapes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>04 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Escapes</div>
+          <h1 id="heading-Escapes">Round trip escaped text</h1>
+          <p class="explain">Send quotes and a line break in a single message.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both special characters survive.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — Both special characters survive.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/echo</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Text</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">JSON</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Line break</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Round trip escaped text</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;message&quot;</span>) == <span class="str">&quot;a\&quot;</span>b\nc&quot;);</code>
+        <template>registerTest(&quot;Escapes&quot;, &quot;Round trip escaped text&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/echo&quot;, R&quot;({&quot;message&quot;:&quot;a\&quot;b\nc&quot;})&quot;);
+    assertTrue(str(doc, &quot;message&quot;) == &quot;a\&quot;b\nc&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="EmptyText" data-line="281" data-description="Accept an explicit empty message" aria-labelledby="heading-EmptyText">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>05 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>EmptyText</div>
+          <h1 id="heading-EmptyText">Accept an explicit empty message</h1>
+          <p class="explain">The plugin requires the key even when the value has no characters.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty string is returned.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The empty string is returned.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/echo</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Empty key</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Empty text</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Accept an explicit empty message</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;message&quot;</span>).empty());</code>
+        <template>registerTest(&quot;EmptyText&quot;, &quot;Accept an explicit empty message&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/echo&quot;, R&quot;({&quot;message&quot;:&quot;&quot;})&quot;);
+    assertTrue(str(doc, &quot;message&quot;).empty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NestedInput" data-line="286" data-description="Read objects and lists together" aria-labelledby="heading-NestedInput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>06 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>NestedInput</div>
+          <h1 id="heading-NestedInput">Read objects and lists together</h1>
+          <p class="explain">Extract a name from a job and the first of two items in the same request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response identifies the job and first item.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The response identifies the job and first item.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/nested</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Object + list</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Extract</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Part + A</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Read objects and lists together</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;job&quot;</span>) == <span class="str">&quot;Part&quot;</span> &amp;&amp; str(doc, <span class="str">&quot;first&quot;</span>) == <span class="str">&quot;A&quot;</span>);</code>
+        <template>registerTest(&quot;NestedInput&quot;, &quot;Read objects and lists together&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/nested&quot;, R&quot;({&quot;job&quot;:{&quot;name&quot;:&quot;Part&quot;},&quot;items&quot;:[&quot;A&quot;,&quot;B&quot;]})&quot;);
+    assertTrue(str(doc, &quot;job&quot;) == &quot;Part&quot; &amp;&amp; str(doc, &quot;first&quot;) == &quot;A&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LargeInteger" data-line="291" data-description="Keep counters wider than 32 bits" aria-labelledby="heading-LargeInteger">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>07 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>LargeInteger</div>
+          <h1 id="heading-LargeInteger">Keep counters wider than 32 bits</h1>
+          <p class="explain">The plugin returns a count above the unsigned 32 bit limit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The counter remains five billion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The counter remains five billion.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/values</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">5 billion</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Serialize</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">64 bit</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Keep counters wider than 32 bits</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(doc, <span class="str">&quot;total&quot;</span>).IsInt64() &amp;&amp; member(doc, <span class="str">&quot;total&quot;</span>).GetInt64() == 5000000000LL);</code>
+        <template>registerTest(&quot;LargeInteger&quot;, &quot;Keep counters wider than 32 bits&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/values&quot;);
+    assertTrue(member(doc, &quot;total&quot;).IsInt64() &amp;&amp; member(doc, &quot;total&quot;).GetInt64() == 5000000000LL);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScalarTypes" data-line="296" data-description="Keep flags and measurements typed" aria-labelledby="heading-ScalarTypes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>08 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ScalarTypes</div>
+          <h1 id="heading-ScalarTypes">Keep flags and measurements typed</h1>
+          <p class="explain">A plugin returns a boolean and a fractional speed together.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The flag is true and the speed is one eighth.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The flag is true and the speed is one eighth.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/values</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Flag + speed</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Serialize</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Typed JSON</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Keep flags and measurements typed</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;enabled&quot;</span>) &amp;&amp; member(doc, <span class="str">&quot;speed&quot;</span>) == <span class="digit">0</span>.<span class="digit">125</span>);</code>
+        <template>registerTest(&quot;ScalarTypes&quot;, &quot;Keep flags and measurements typed&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/values&quot;);
+    assertTrue(flag(doc, &quot;enabled&quot;) &amp;&amp; member(doc, &quot;speed&quot;) == 0.125);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ObjectResult" data-line="301" data-description="Preserve nested result fields" aria-labelledby="heading-ObjectResult">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>09 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ObjectResult</div>
+          <h1 id="heading-ObjectResult">Preserve nested result fields</h1>
+          <p class="explain">The plugin builds a data object using the SDK. Check its location in the response.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name stays inside data.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The name stays inside data.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/values</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">data</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Copy</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">name</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Preserve nested result fields</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(member(doc, <span class="str">&quot;data&quot;</span>), <span class="str">&quot;name&quot;</span>) == <span class="str">&quot;ok&quot;</span> &amp;&amp; !doc.HasMember(<span class="str">&quot;name&quot;</span>));</code>
+        <template>registerTest(&quot;ObjectResult&quot;, &quot;Preserve nested result fields&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/values&quot;);
+    assertTrue(str(member(doc, &quot;data&quot;), &quot;name&quot;) == &quot;ok&quot; &amp;&amp; !doc.HasMember(&quot;name&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MixedArray" data-line="306" data-description="Preserve mixed array order" aria-labelledby="heading-MixedArray">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>10 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>MixedArray</div>
+          <h1 id="heading-MixedArray">Preserve mixed array order</h1>
+          <p class="explain">A result contains text followed by a measurement object. Read both by position.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second item carries the unit.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The second item carries the unit.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/values</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Text + unit</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Copy list</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ordered</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Preserve mixed array order</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entry(doc, <span class="str">&quot;items&quot;</span>) == <span class="str">&quot;first&quot;</span> &amp;&amp; str(entry(doc, <span class="str">&quot;items&quot;</span>, <span class="digit">1</span>), <span class="str">&quot;unit&quot;</span>) == <span class="str">&quot;mm&quot;</span>);</code>
+        <template>registerTest(&quot;MixedArray&quot;, &quot;Preserve mixed array order&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/values&quot;);
+    assertTrue(entry(doc, &quot;items&quot;) == &quot;first&quot; &amp;&amp; str(entry(doc, &quot;items&quot;, 1), &quot;unit&quot;) == &quot;mm&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ReservedHeader" data-line="311" data-description="Protect protocol and version" aria-labelledby="heading-ReservedHeader">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>11 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReservedHeader</div>
+          <h1 id="heading-ReservedHeader">Protect protocol and version</h1>
+          <p class="explain">The plugin writes conflicting keys into the result object. Check the framework headers.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both header values remain intact.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — Both header values remain intact.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/reserved</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Conflicts</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Filter</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Headers</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Protect protocol and version</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;protocol&quot;</span>) == <span class="str">&quot;com.autodesk.machinecontrol.external&quot;</span> &amp;&amp; str(doc, <span class="str">&quot;version&quot;</span>) == str(f.send(<span class="str">&quot;ext/inspect&quot;</span>), <span class="str">&quot;version&quot;</span>));</code>
+        <template>registerTest(&quot;ReservedHeader&quot;, &quot;Protect protocol and version&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/reserved&quot;);
+    assertTrue(str(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.external&quot; &amp;&amp; str(doc, &quot;version&quot;) == str(f.send(&quot;ext/inspect&quot;), &quot;version&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ReservedActions" data-line="316" data-description="Separate client commands from data" aria-labelledby="heading-ReservedActions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>12 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ReservedActions</div>
+          <h1 id="heading-ReservedActions">Separate client commands from data</h1>
+          <p class="explain">The plugin writes text under keys reserved for actions and content updates.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response omits both command fields.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The response omits both command fields.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/reserved</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Custom keys</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Filter</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">No commands</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Separate client commands from data</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!doc.HasMember(<span class="str">&quot;actions&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;contentupdate&quot;</span>));</code>
+        <template>registerTest(&quot;ReservedActions&quot;, &quot;Separate client commands from data&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/reserved&quot;);
+    assertTrue(!doc.HasMember(&quot;actions&quot;) &amp;&amp; !doc.HasMember(&quot;contentupdate&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Navigation" data-line="321" data-description="Deliver actions in order" aria-labelledby="heading-Navigation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>13 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Navigation</div>
+          <h1 id="heading-Navigation">Deliver actions in order</h1>
+          <p class="explain">Ask the plugin to close a dialog and return to the home page.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Close precedes activation of home.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — Close precedes activation of home.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/close</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Close</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Activate</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Home</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Deliver actions in order</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(doc, <span class="str">&quot;actions&quot;</span>), <span class="str">&quot;action&quot;</span>) == <span class="str">&quot;closemodaldialog&quot;</span> &amp;&amp; str(entry(doc, <span class="str">&quot;actions&quot;</span>, <span class="digit">1</span>), <span class="str">&quot;pagename&quot;</span>) == <span class="str">&quot;home&quot;</span>);</code>
+        <template>registerTest(&quot;Navigation&quot;, &quot;Deliver actions in order&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/close&quot;);
+    assertTrue(str(entry(doc, &quot;actions&quot;), &quot;action&quot;) == &quot;closemodaldialog&quot; &amp;&amp; str(entry(doc, &quot;actions&quot;, 1), &quot;pagename&quot;) == &quot;home&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoActions" data-line="326" data-description="Omit inactive action lists" aria-labelledby="heading-NoActions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>14 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>NoActions</div>
+          <h1 id="heading-NoActions">Omit inactive action lists</h1>
+          <p class="explain">Inspect a normal result with no navigation side effects.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The plugin data arrives without an action list.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The plugin data arrives without an action list.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/inspect</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Inspect</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Idle</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">No actions</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Omit inactive action lists</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;sender&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;actions&quot;</span>));</code>
+        <template>registerTest(&quot;NoActions&quot;, &quot;Omit inactive action lists&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/inspect&quot;);
+    assertTrue(doc.HasMember(&quot;sender&quot;) &amp;&amp; !doc.HasMember(&quot;actions&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingName" data-line="331" data-description="Reject a bare external route" aria-labelledby="heading-MissingName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>15 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>MissingName</div>
+          <h1 id="heading-MissingName">Reject a bare external route</h1>
+          <p class="explain">Supply an object without an event path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handler reports an invalid name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The handler reports an invalid name.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Bare route</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Bad name</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDEVENTNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDEVENTNAME);</code>
+        <template>registerTest(&quot;MissingName&quot;, &quot;Reject a bare external route&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext&quot;, R&quot;({})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDEVENTNAME);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidName" data-line="336" data-description="Reject extra path segments" aria-labelledby="heading-InvalidName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>16 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>InvalidName</div>
+          <h1 id="heading-InvalidName">Reject extra path segments</h1>
+          <p class="explain">Append another path component to a valid event.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Dispatch stops at the name check.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — Dispatch stops at the name check.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/echo/extra</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two parts</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Check name</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDEVENTNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDEVENTNAME);</code>
+        <template>registerTest(&quot;InvalidName&quot;, &quot;Reject extra path segments&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/echo/extra&quot;, R&quot;({})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDEVENTNAME);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MalformedBody" data-line="341" data-description="Stop on incomplete JSON" aria-labelledby="heading-MalformedBody">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>17 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>MalformedBody</div>
+          <h1 id="heading-MalformedBody">Stop on incomplete JSON</h1>
+          <p class="explain">Send a truncated request to an event that accepts empty objects.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The JSON parser reports a bad request.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The JSON parser reports a bad request.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/inspect</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Truncated</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_COULDNOTPARSEJSONREQUEST</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);</code>
+        <template>registerTest(&quot;MalformedBody&quot;, &quot;Stop on incomplete JSON&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/inspect&quot;, R&quot;({)&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ArrayBody" data-line="346" data-description="Require named parameters" aria-labelledby="heading-ArrayBody">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>18 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ArrayBody</div>
+          <h1 id="heading-ArrayBody">Require named parameters</h1>
+          <p class="explain">Use a JSON list as the entire payload.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request parser rejects the list.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The request parser rejects the list.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/inspect</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">List</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_COULDNOTPARSEJSONREQUEST</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);</code>
+        <template>registerTest(&quot;ArrayBody&quot;, &quot;Require named parameters&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/inspect&quot;, R&quot;([])&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownPlugin" data-line="351" data-description="Report unknown events" aria-labelledby="heading-UnknownPlugin">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>19 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>UnknownPlugin</div>
+          <h1 id="heading-UnknownPlugin">Report unknown events</h1>
+          <p class="explain">Dispatch a valid name absent from the plugin.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An event error explains the failure.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — An event error explains the failure.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/absent</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Unknown</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Lookup</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Report unknown events</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) != <span class="digit">0</span> &amp;&amp; !str(doc, <span class="str">&quot;errormessage&quot;</span>).empty());</code>
+        <template>registerTest(&quot;UnknownPlugin&quot;, &quot;Report unknown events&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/absent&quot;, R&quot;({})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) != 0 &amp;&amp; !str(doc, &quot;errormessage&quot;).empty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingMessage" data-line="356" data-description="Report missing plugin arguments" aria-labelledby="heading-MissingMessage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>20 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>MissingMessage</div>
+          <h1 id="heading-MissingMessage">Report missing plugin arguments</h1>
+          <p class="explain">Ask the echo event to read a mandatory string from an empty object.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An error replaces the message.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — An error replaces the message.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/echo</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No key</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Report missing plugin arguments</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) != <span class="digit">0</span> &amp;&amp; !doc.HasMember(<span class="str">&quot;message&quot;</span>));</code>
+        <template>registerTest(&quot;MissingMessage&quot;, &quot;Report missing plugin arguments&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/echo&quot;, R&quot;({})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) != 0 &amp;&amp; !doc.HasMember(&quot;message&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NumericMessage" data-line="361" data-description="Reject implicit conversion to text" aria-labelledby="heading-NumericMessage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>21 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>NumericMessage</div>
+          <h1 id="heading-NumericMessage">Reject implicit conversion to text</h1>
+          <p class="explain">Pass a number to a plugin expecting a message string.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handler returns a diagnostic.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The handler returns a diagnostic.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/echo</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Number</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Text read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Reject implicit conversion to text</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) != <span class="digit">0</span> &amp;&amp; !str(doc, <span class="str">&quot;errormessage&quot;</span>).empty());</code>
+        <template>registerTest(&quot;NumericMessage&quot;, &quot;Reject implicit conversion to text&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/echo&quot;, R&quot;({&quot;message&quot;:17})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) != 0 &amp;&amp; !str(doc, &quot;errormessage&quot;).empty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PartialResult" data-line="366" data-description="Discard values written before failure" aria-labelledby="heading-PartialResult">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>22 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>PartialResult</div>
+          <h1 id="heading-PartialResult">Discard values written before failure</h1>
+          <p class="explain">The plugin writes a job name before reading a missing list.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No partial job or sender fields escape.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — No partial job or sender fields escape.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/nested</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Write job</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Fail read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">No partial</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Discard values written before failure</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!doc.HasMember(<span class="str">&quot;sender&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;job&quot;</span>) &amp;&amp; doc.HasMember(<span class="str">&quot;errormessage&quot;</span>));</code>
+        <template>registerTest(&quot;PartialResult&quot;, &quot;Discard values written before failure&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/nested&quot;, R&quot;({&quot;job&quot;:{&quot;name&quot;:&quot;P&quot;}})&quot;, 400);
+    assertTrue(!doc.HasMember(&quot;sender&quot;) &amp;&amp; !doc.HasMember(&quot;job&quot;) &amp;&amp; doc.HasMember(&quot;errormessage&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="FailureDetail" data-line="371" data-description="Preserve ordinary plugin diagnostics" aria-labelledby="heading-FailureDetail">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>23 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>FailureDetail</div>
+          <h1 id="heading-FailureDetail">Preserve ordinary plugin diagnostics</h1>
+          <p class="explain">Trigger an exception with a known explanation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The diagnostic includes the plugin message.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The diagnostic includes the plugin message.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext/fail</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Throw</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Map</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Explanation</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Preserve ordinary plugin diagnostics</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;errormessage&quot;</span>).find(<span class="str">&quot;Dispatch failed&quot;</span>) != std::string::npos);</code>
+        <template>registerTest(&quot;FailureDetail&quot;, &quot;Preserve ordinary plugin diagnostics&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;ext/fail&quot;, R&quot;({})&quot;, 400);
+    assertTrue(str(doc, &quot;errormessage&quot;).find(&quot;Dispatch failed&quot;) != std::string::npos);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Authorization" data-line="376" data-description="Require a session before dispatch" aria-labelledby="heading-Authorization">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>24 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>Authorization</div>
+          <h1 id="heading-Authorization">Require a session before dispatch</h1>
+          <p class="explain">Call an existing external event without authorization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The API returns the session error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The API returns the session error.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Anonymous</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Access</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 403</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_SESSIONNOTAUTHORIZED</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);</code>
+        <template>registerTest(&quot;Authorization&quot;, &quot;Require a session before dispatch&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.request(Request::rtPost, &quot;api/ext/inspect&quot;, &quot;{}&quot;, 403, false);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RawBody" data-line="381" data-description="Route external data as JSON" aria-labelledby="heading-RawBody">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ExternalEventAPI</b><span>25 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>RawBody</div>
+          <h1 id="heading-RawBody">Route external data as JSON</h1>
+          <p class="explain">Query the router before submitting an external event. The transport must preserve the original payload.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The endpoint requests the raw body.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">External event dispatch</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="External event dispatch — The endpoint requests the raw body.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/ext</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">POST</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Route</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Raw JSON</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Route external data as JSON</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.api()-&gt;expectsRawBody(<span class="str">&quot;api/ext/echo&quot;</span>, Request::rtPost));</code>
+        <template>registerTest(&quot;RawBody&quot;, &quot;Route external data as JSON&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    assertTrue(f.api()-&gt;expectsRawBody(&quot;api/ext/echo&quot;, Request::rtPost));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 25</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ExternalEventAPI · 25 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_apireliability.cpp" data-file="Implementation/UnitTest/amc_unittests_apireliability.cpp" target="_blank" rel="noopener"></a>
+    <p title="e75ea41628f0425c1772a1377c5e8757f58fc8b7 · a7823b5c25ef8cb4f202d487372f11e20577edd7">Source e75ea41628f0 · Git blob a7823b5c25ef</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

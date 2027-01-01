@@ -1,6 +1,6 @@
 # Architectural weaknesses found during coverage work
 
-This register covers the merged improvements through Stage 7.11 (`04fa365b`) and the [Stage 7.12 branch findings](#stage-712-investigation-scope). Use the IDs for follow-up issues. Each historical row describes the failure at discovery and the local fix or mitigation already merged. The remaining investigations are proposals. They need a reproducer before a new defect is declared.
+This register covers the merged improvements through [Stage 7.12](#stage-712-investigation-scope) and the [Stage 7.13 findings](#stage-713-investigation-scope). Use the IDs for follow-up issues. Each historical row describes the failure at discovery and the local fix or mitigation already merged. The remaining investigations are proposals. They need a reproducer before a new defect is declared.
 
 ## Investigation queue
 
@@ -9,12 +9,12 @@ Priority reflects potential impact and recurrence across components. Owners are 
 | ID | Priority and role | Recurring weakness and evidence | Experiment and exit criterion |
 | --- | --- | --- | --- |
 | A1 | High · Control | Ownership crosses worker, plugin, registry and signal boundaries. See F02, F15–16, F28–36, S10, S21. | Inject failures at each start, stop and registration step. Race release with lookup under a thread sanitizer. Require bounded shutdown, one owner per registration, no retained workers and a successful restart. |
-| A2 | High · API | Validation follows mutation in some paths. See F14, F17, F26–27, S01, S03, S07. | Snapshot all public fields before each invalid multi-field request. Reject the last field, reload from storage and compare the entire snapshot including revisions. Apply the same test to paired SDK output buffers. |
-| A3 | High · Data | Several layers implement byte layout, indexing and conversions independently. See F06–13, F39, S04–06, S08–09, S13, S17. | Run a shared matrix of odd widths, padding, empty and one-short buffers, maximum indexes and nonfinite numbers through core, SDK and serialization. Check sentinels, independent expected values and sanitizer output. |
+| A2 | High · API | Validation follows mutation in some paths. See F14, F17, F26–27, S01, S03, S07, S27, S29. | Snapshot all public fields before each invalid multi-field request. Reject the last field, reload from storage and compare the entire snapshot including revisions. Apply the same test to paired SDK output buffers. |
+| A3 | High · Data | Several layers implement byte layout, indexing and conversions independently. See F06–13, F39, S04–06, S08–09, S13, S17, S30. | Run a shared matrix of odd widths, padding, empty and one-short buffers, maximum indexes and nonfinite numbers through core, SDK and serialization. Check sentinels, independent expected values and sanitizer output. |
 | A4 | High · Control | Liveness and clock boundaries differ by transport. See F01, F04, F19–20, F42, S11–12, S14–16, S20. | Advance a controlled clock across each deadline while delivering fragments or replies. Check total elapsed time, exactly one terminal result and a usable next request on Windows and Linux. |
-| A5 | High · Data | Identity and ownership can be confused across stores. See F03, F18, F29, S05–07, S18, S21. | Use two machines, sessions or types with colliding local names. Reopen after migration and verify each ID resolves only to the intended object and bytes. |
-| A6 | Medium · API | Error types, validation and response shapes vary by entry point. See F05, F21–25, F35, F37–40, S02–03, S19. | Submit the same invalid values via core, SDK and HTTP. Document deliberate differences, assert exact errors and check that logs preserve severity and cause. |
-| A7 | Medium · Data | Flush, retry and finalization have separate definitions of success. See S10, S15–16. | Fail writes before and after acknowledgment, retry and reopen. Check durable row counts and unique timestamps. Document where callers must explicitly flush and what can be lost on process death. |
+| A5 | High · Data | Identity and ownership can be confused across stores. See F03, F18, F29, S05–07, S18, S21, S28. | Use two machines, sessions or types with colliding local names. Reopen after migration and verify each ID resolves only to the intended object and bytes. |
+| A6 | Medium · API | Error types, validation and response shapes vary by entry point. See F05, F21–25, F35, F37–40, S02–03, S19, S26. | Submit the same invalid values via core, SDK and HTTP. Document deliberate differences, assert exact errors and check that logs preserve severity and cause. |
+| A7 | Medium · Data | Flush, retry and finalization have separate definitions of success. See S10, S15–16, S27, S30. | Fail writes before and after acknowledgment, retry and reopen. Check durable row counts and unique timestamps. Document where callers must explicitly flush and what can be lost on process death. |
 | A8 | Medium · API | Registration, execution, instrumentation and publication can disagree. See Q1–Q6. | Remove, downgrade and fail one mandatory case in isolated reports. Require each gate to fail. Reconcile source revision and line denominators before comparing trends. |
 
 ## Stages 1–6 · Framework changes
@@ -107,7 +107,7 @@ Each revision contains the corresponding test additions. Use `git show --stat <r
 
 ## Stage 7.12 investigation scope
 
-Report 12 (`aff268355546`) shows enumeration SDK lines at 0/62, scalar functions at 39/108 and UUID lists at 52/66. The following failures were reproduced against the Stage 7.11 implementation. The fixes and [regressions](../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp) are on the Stage 7.12 branch. The coverage numbers above precede these changes.
+Report 12 (`aff268355546`) shows enumeration SDK lines at 0/62, scalar functions at 39/108 and UUID lists at 52/66. The following failures were reproduced against the Stage 7.11 implementation. Stage 7.12 includes the fixes and [regressions](../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp). The coverage numbers above precede these changes.
 
 | ID | Reproducer | Observed failure | Branch fix and remaining work |
 | --- | --- | --- | --- |
@@ -117,3 +117,17 @@ Report 12 (`aff268355546`) shows enumeration SDK lines at 0/62, scalar functions
 | S25 · A2 | [UIParameterBinding/ListType](../Tests/Presentations/UIParameterBinding.html#ListType) | A UUID list bound to a string could bypass list ordering and count constraints because the definition was null. | Reject an incompatible declaration before parsing the submitted list. Review validation consistency for missing machines, groups and fields. |
 
 The tests also confirm that the state SDK accepts a deprecated choice with a warning while a bound form only permits retaining it. Treat that difference as intentional compatibility behavior. The [full investigation queue](#investigation-queue) tracks related risks.
+
+## Stage 7.13 investigation scope
+
+Report 14 (`1099d2de8e32`) established the pre-change baseline. The [API reliability cases](../Implementation/UnitTest/amc_unittests_apireliability.cpp) reproduced five issues using in-process requests and temporary storage. The checks below exercise the same paths after the fixes.
+
+| ID | Reproducer | Observed failure | Fix and remaining work |
+| --- | --- | --- | --- |
+| S26 · A6 | [ValidationAPI/Structured](../Tests/Presentations/ValidationAPI.html#Structured) | The SDK exception formatter wrapped a validation message in diagnostic text. The validator could no longer recognize the prefix and returned HTTP 400 for a correctable field error. | [UI dispatch](../Implementation/UI/amc_ui_handler.cpp) preserves the original message when it starts with the validation marker. The validator returns a field map or fallback text. Consider a typed result for validation so the contract no longer depends on a prefix. |
+| S27 · A2, A7 | [UploadReliability/RetryContext](../Tests/Presentations/UploadReliability.html#RetryContext) and [MissingContext](../Tests/Presentations/UploadReliability.html#MissingContext) | Completing an upload with a missing or unknown context consumed the partial writer and made bytes ready even though the request failed. | [Upload completion](../Implementation/API/amc_api_handler_upload.cpp) validates the context name before finalizing either checksum format. The same upload can be corrected or cancelled. Investigate recovery when downstream build validation or asset import fails after a valid context is accepted. |
+| S28 · A5 | [UploadReliability/DifferentIDs](../Tests/Presentations/UploadReliability.html#DifferentIDs) | A client could mix two active uploads. The scoped finish route silently selected the body UUID even when the path named the other file. | The [handler](../Implementation/API/amc_api_handler_upload.cpp) compares normalized UUIDs before storage changes. The legacy body-only endpoint remains available. Check other endpoints that accept the same identifier from multiple sources. |
+| S29 · A2 | [UploadReliability/SizeSuffix](../Tests/Presentations/UploadReliability.html#SizeSuffix) and [OffsetSuffix](../Tests/Presentations/UploadReliability.html#OffsetSuffix) | Numeric conversion accepted the leading digits of malformed multipart fields. Both requests returned success. | [Form field parsing](../Implementation/API/amc_api_handler.cpp) checks the complete unsigned decimal field and rejects overflow. Review other numeric request parsers for consistent error reporting. |
+| S30 · A3, A7 | [UploadReliability/PastEnd](../Tests/Presentations/UploadReliability.html#PastEnd) | A two-byte write starting at offset three in a four-byte upload succeeded. The stream had already grown by the time finalization checked its length. | The [partial writer](../Implementation/DataModel/amcdata_storagewriter.cpp) checks the offset and remaining capacity before padding or writing. A valid retry succeeds on the original stream. Check equivalent limits on other storage writers. |
+
+These cases interleave requests deterministically. They establish the results of each ordering covered, including cancellation after completion. Simultaneous calls from separate threads and failures during process termination need separate tests.

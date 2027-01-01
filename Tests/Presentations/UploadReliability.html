@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UploadReliability">
+<meta name="amcf-group-title" content="Upload recovery">
+<meta name="amcf-group-summary" content="How file transfers handle chunk boundaries, interrupted writes, completion errors and cancellation.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_apireliability.cpp">
+<meta name="amcf-source-commit" content="e75ea41628f0425c1772a1377c5e8757f58fc8b7">
+<meta name="amcf-source-blob" content="a7823b5c25ef8cb4f202d487372f11e20577edd7">
+<meta name="amcf-source-state" content="committed">
+<title>UploadReliability · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UploadReliability</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Interrupted" data-line="826" data-description="Keep unfinished uploads pending" aria-labelledby="heading-Interrupted">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>01 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Interrupted</div>
+          <h1 id="heading-Interrupted">Keep unfinished uploads pending</h1>
+          <p class="explain">Send half the declared bytes and stop before completion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stream cannot be read as a finished file.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The stream cannot be read as a finished file.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">First half</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Pause</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Pending</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Keep unfinished uploads pending</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.storage-&gt;StreamIsReady(id));</code>
+        <template>registerTest(&quot;Interrupted&quot;, &quot;Keep unfinished uploads pending&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    f.chunk(id, {1, 2});
+    assertTrue(!f.storage-&gt;StreamIsReady(id));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Resume" data-line="832" data-description="Resume at a byte offset" aria-labelledby="heading-Resume">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>02 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Resume</div>
+          <h1 id="heading-Resume">Resume at a byte offset</h1>
+          <p class="explain">Write two adjacent chunks and complete the upload with the expected checksum.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored bytes match the source in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The stored bytes match the source in order.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Bytes 1,2</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Bytes 3,4</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Complete</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Resume at a byte offset</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;Resume&quot;, &quot;Resume at a byte offset&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    f.chunk(id, {1, 2});
+    f.chunk(id, {3, 4}, &quot;2&quot;);
+    f.finish(id, f.data, &quot;file&quot;);
+    assertTrue(f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="OutOfOrder" data-line="840" data-description="Accept offset based reordering" aria-labelledby="heading-OutOfOrder">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>03 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>OutOfOrder</div>
+          <h1 id="heading-OutOfOrder">Accept offset based reordering</h1>
+          <p class="explain">Deliver the second half first. The writer must use byte positions when assembling the stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Readback restores the original order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — Readback restores the original order.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Offset 2</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Offset 0</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ordered</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Accept offset based reordering</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;OutOfOrder&quot;, &quot;Accept offset based reordering&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    f.chunk(id, {3, 4}, &quot;2&quot;);
+    f.chunk(id, {1, 2});
+    f.finish(id, f.data, &quot;file&quot;);
+    assertTrue(f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SizeMismatch" data-line="848" data-description="Recover from a wrong chunk size" aria-labelledby="heading-SizeMismatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>04 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SizeMismatch</div>
+          <h1 id="heading-SizeMismatch">Recover from a wrong chunk size</h1>
+          <p class="explain">Declare three bytes for a four byte chunk. Send the valid chunk after rejection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The corrected upload is complete.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The corrected upload is complete.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Wrong size</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Retry</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Complete</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_UPLOADSIZEMISMATCH</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;SizeMismatch&quot;, &quot;Recover from a wrong chunk size&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    auto bad = f.chunk(id, f.data, &quot;0&quot;, 400, &quot;3&quot;);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_UPLOADSIZEMISMATCH);
+    f.chunk(id, f.data);
+    f.finish(id, f.data, &quot;file&quot;);
+    assertTrue(f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SizeSuffix" data-line="857" data-description="Require a complete decimal size" aria-labelledby="heading-SizeSuffix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>05 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SizeSuffix</div>
+          <h1 id="heading-SizeSuffix">Require a complete decimal size</h1>
+          <p class="explain">Append a unit to a matching byte count. The parser must consume the entire field.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The invalid size is rejected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The invalid size is rejected.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">4bytes</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDFIELDNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDFIELDNAME);</code>
+        <template>registerTest(&quot;SizeSuffix&quot;, &quot;Require a complete decimal size&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    auto bad = f.chunk(id, f.data, &quot;0&quot;, 400, &quot;4bytes&quot;);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFIELDNAME);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="OffsetSuffix" data-line="863" data-description="Require a complete decimal offset" aria-labelledby="heading-OffsetSuffix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>06 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>OffsetSuffix</div>
+          <h1 id="heading-OffsetSuffix">Require a complete decimal offset</h1>
+          <p class="explain">Append text to a valid offset. The invalid field must fail before writing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request reports a field error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The request reports a field error.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0x</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDFIELDNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDFIELDNAME);</code>
+        <template>registerTest(&quot;OffsetSuffix&quot;, &quot;Require a complete decimal offset&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    auto bad = f.chunk(id, f.data, &quot;0x&quot;, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFIELDNAME);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingData" data-line="869" data-description="Require multipart data" aria-labelledby="heading-MissingData">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>07 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>MissingData</div>
+          <h1 id="heading-MissingData">Require multipart data</h1>
+          <p class="explain">Submit the chunk request without any data field.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stream remains pending after a field error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The stream remains pending after a field error.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No data</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Pending</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDFIELDNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDFIELDNAME &amp;&amp; !f.storage-&gt;StreamIsReady(id));</code>
+        <template>registerTest(&quot;MissingData&quot;, &quot;Require multipart data&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    auto bad = f.request(Request::rtPut, &quot;api/upload/&quot; + id, &quot;&quot;, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFIELDNAME &amp;&amp; !f.storage-&gt;StreamIsReady(id));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingSize" data-line="875" data-description="Require the declared chunk size" aria-labelledby="heading-MissingSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>08 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>MissingSize</div>
+          <h1 id="heading-MissingSize">Require the declared chunk size</h1>
+          <p class="explain">Provide the byte buffer without a size field.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server rejects the incomplete form.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The server rejects the incomplete form.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Data only</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDFIELDNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDFIELDNAME);</code>
+        <template>registerTest(&quot;MissingSize&quot;, &quot;Require the declared chunk size&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    AMC::CAPIFormFields fields;
+    fields.addDataField(&quot;data&quot;, std::make_shared&lt;Bytes&gt;(f.data));
+    auto bad = f.request(Request::rtPut, &quot;api/upload/&quot; + id, &quot;&quot;, 400, true, fields);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFIELDNAME);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Overflow" data-line="883" data-description="Bound the chunk offset" aria-labelledby="heading-Overflow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>09 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Overflow</div>
+          <h1 id="heading-Overflow">Bound the chunk offset</h1>
+          <p class="explain">Supply a decimal offset above the range of an unsigned 64 bit integer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The field fails parsing and the upload stays pending.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The field fails parsing and the upload stays pending.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Huge offset</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Check</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Pending</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDFIELDNAME</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDFIELDNAME &amp;&amp; !f.storage-&gt;StreamIsReady(id));</code>
+        <template>registerTest(&quot;Overflow&quot;, &quot;Bound the chunk offset&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    auto bad = f.chunk(id, f.data, &quot;18446744073709551616&quot;, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFIELDNAME &amp;&amp; !f.storage-&gt;StreamIsReady(id));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PastEnd" data-line="889" data-description="Keep writes within the stream" aria-labelledby="heading-PastEnd">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>10 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>PastEnd</div>
+          <h1 id="heading-PastEnd">Keep writes within the stream</h1>
+          <p class="explain">Place the last two bytes one position too far into a four byte stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A corrected chunk can still complete the stream.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — A corrected chunk can still complete the stream.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Offset 3</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Two bytes</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Keep writes within the stream</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;PastEnd&quot;, &quot;Keep writes within the stream&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    auto bad = f.chunk(id, {3, 4}, &quot;3&quot;, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) != 0 &amp;&amp; !f.storage-&gt;StreamIsReady(id));
+    f.chunk(id, f.data);
+    f.finish(id, f.data, &quot;file&quot;);
+    assertTrue(f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ZeroSize" data-line="898" data-description="Require a positive file length" aria-labelledby="heading-ZeroSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>11 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ZeroSize</div>
+          <h1 id="heading-ZeroSize">Require a positive file length</h1>
+          <p class="explain">Start a new file with a declared size of zero.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server reports an invalid stream size.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The server reports an invalid stream size.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Zero bytes</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Begin</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDSTREAMSIZE</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDSTREAMSIZE);</code>
+        <template>registerTest(&quot;ZeroSize&quot;, &quot;Require a positive file length&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto bad = f.request(Request::rtPost, &quot;api/upload&quot;,
+        R&quot;({&quot;context&quot;:&quot;file&quot;,&quot;name&quot;:&quot;zero&quot;,&quot;mimetype&quot;:&quot;application/3mf&quot;,&quot;size&quot;:0})&quot;, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDSTREAMSIZE);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="BadChecksum" data-line="904" data-description="Reject corrupted data" aria-labelledby="heading-BadChecksum">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>12 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>BadChecksum</div>
+          <h1 id="heading-BadChecksum">Reject corrupted data</h1>
+          <p class="explain">Complete a stream with a checksum calculated from different bytes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The failed upload is never marked ready.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The failed upload is never marked ready.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Write</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Mismatch</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Not ready</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Reject corrupted data</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(bad, <span class="str">&quot;errorcode&quot;</span>) != <span class="digit">0</span> &amp;&amp; !f.storage-&gt;StreamIsReady(id));</code>
+        <template>registerTest(&quot;BadChecksum&quot;, &quot;Reject corrupted data&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    auto bad = f.finish(id, {4, 3, 2, 1}, &quot;file&quot;, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) != 0 &amp;&amp; !f.storage-&gt;StreamIsReady(id));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RetryContext" data-line="910" data-description="Retry after an unsupported destination" aria-labelledby="heading-RetryContext">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>13 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>RetryContext</div>
+          <h1 id="heading-RetryContext">Retry after an unsupported destination</h1>
+          <p class="explain">Complete a valid stream with an unknown context. Correct only the destination on the second attempt.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The same stream completes without retransmission.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The same stream completes without retransmission.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Unknown</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Retry file</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ready</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Retry after an unsupported destination</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;RetryContext&quot;, &quot;Retry after an unsupported destination&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    f.finish(id, f.data, &quot;unknown&quot;, 400);
+    assertTrue(!f.storage-&gt;StreamIsReady(id));
+    f.finish(id, f.data, &quot;file&quot;);
+    assertTrue(f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingContext" data-line="918" data-description="Cancel after a missing destination" aria-labelledby="heading-MissingContext">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>14 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>MissingContext</div>
+          <h1 id="heading-MissingContext">Cancel after a missing destination</h1>
+          <p class="explain">Omit the context from an otherwise valid completion. A failed request should leave the stream cancellable.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Cancellation discards the pending upload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — Cancellation discards the pending upload.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">No context</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Reject</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Cancel</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_MISSINGUPLOADCONTEXT</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(f.cancel(id), <span class="str">&quot;cancelled&quot;</span>));</code>
+        <template>registerTest(&quot;MissingContext&quot;, &quot;Cancel after a missing destination&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    auto body = R&quot;({&quot;streamuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;sha256&quot;:&quot;)&quot; + f.checksum() + R&quot;(&quot;})&quot;;
+    auto bad = f.request(Request::rtPost, &quot;api/upload/finish&quot;, body, 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_MISSINGUPLOADCONTEXT);
+    assertTrue(flag(f.cancel(id), &quot;cancelled&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NamedFinish" data-line="926" data-description="Complete through a stream URL" aria-labelledby="heading-NamedFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>15 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>NamedFinish</div>
+          <h1 id="heading-NamedFinish">Complete through a stream URL</h1>
+          <p class="explain">Use a matching identifier in the request path and body.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response identifies the completed file.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The response identifies the completed file.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Stream ID</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Finish</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">File ID</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Complete through a stream URL</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;contextuuid&quot;</span>) == id &amp;&amp; f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;NamedFinish&quot;, &quot;Complete through a stream URL&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    auto doc = f.request(Request::rtPost, &quot;api/upload/&quot; + id + &quot;/finish&quot;, f.completion(id));
+    assertTrue(str(doc, &quot;contextuuid&quot;) == id &amp;&amp; f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DifferentIDs" data-line="932" data-description="Reject inconsistent completion identifiers" aria-labelledby="heading-DifferentIDs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>16 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>DifferentIDs</div>
+          <h1 id="heading-DifferentIDs">Reject inconsistent completion identifiers</h1>
+          <p class="explain">Two pending uploads exist. A client mixes the URL of one and the payload of the other.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Neither stream is finalized.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — Neither stream is finalized.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two IDs</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Compare</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDSTREAMUUID</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.storage-&gt;StreamIsReady(a) &amp;&amp; !f.storage-&gt;StreamIsReady(b));</code>
+        <template>registerTest(&quot;DifferentIDs&quot;, &quot;Reject inconsistent completion identifiers&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto a = f.begin();
+    auto b = f.upload(f.data, &quot;file&quot;);
+    auto bad = f.request(Request::rtPost, &quot;api/upload/&quot; + a + &quot;/finish&quot;, f.completion(b), 400);
+    assertTrue(numberField(bad, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDSTREAMUUID);
+    assertTrue(!f.storage-&gt;StreamIsReady(a) &amp;&amp; !f.storage-&gt;StreamIsReady(b));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CancelPartial" data-line="940" data-description="Cancel after the first chunk" aria-labelledby="heading-CancelPartial">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>17 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>CancelPartial</div>
+          <h1 id="heading-CancelPartial">Cancel after the first chunk</h1>
+          <p class="explain">Cancel a stream with bytes still missing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response reports cancellation and identifies the stream.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The response reports cancellation and identifies the stream.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">First chunk</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Cancel</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Discarded</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Cancel after the first chunk</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;cancelled&quot;</span>) &amp;&amp; !flag(doc, <span class="str">&quot;finished&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;streamuuid&quot;</span>) == id);</code>
+        <template>registerTest(&quot;CancelPartial&quot;, &quot;Cancel after the first chunk&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    f.chunk(id, {1, 2});
+    auto doc = f.cancel(id);
+    assertTrue(flag(doc, &quot;cancelled&quot;) &amp;&amp; !flag(doc, &quot;finished&quot;) &amp;&amp; str(doc, &quot;streamuuid&quot;) == id);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LateCancel" data-line="947" data-description="Preserve completed files" aria-labelledby="heading-LateCancel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>18 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>LateCancel</div>
+          <h1 id="heading-LateCancel">Preserve completed files</h1>
+          <p class="explain">A cancellation arrives after successful completion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The client learns the file is finished and its bytes remain readable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The client learns the file is finished and its bytes remain readable.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Finish</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Cancel</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Kept</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Preserve completed files</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!flag(doc, <span class="str">&quot;cancelled&quot;</span>) &amp;&amp; flag(doc, <span class="str">&quot;finished&quot;</span>) &amp;&amp; f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;LateCancel&quot;, &quot;Preserve completed files&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    f.finish(id, f.data, &quot;file&quot;);
+    auto doc = f.cancel(id);
+    assertTrue(!flag(doc, &quot;cancelled&quot;) &amp;&amp; flag(doc, &quot;finished&quot;) &amp;&amp; f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="AfterCancel" data-line="954" data-description="Stop writes after cancellation" aria-labelledby="heading-AfterCancel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>19 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>AfterCancel</div>
+          <h1 id="heading-AfterCancel">Stop writes after cancellation</h1>
+          <p class="explain">Discard a pending stream before the next chunk arrives.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The late write fails without restoring the file.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The late write fails without restoring the file.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Cancel</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Late chunk</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Rejected</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Stop writes after cancellation</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.storage-&gt;StreamIsReady(id));</code>
+        <template>registerTest(&quot;AfterCancel&quot;, &quot;Stop writes after cancellation&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.begin();
+    f.cancel(id);
+    f.chunk(id, f.data, &quot;0&quot;, 400);
+    assertTrue(!f.storage-&gt;StreamIsReady(id));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Independent" data-line="961" data-description="Isolate overlapping uploads" aria-labelledby="heading-Independent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>20 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>Independent</div>
+          <h1 id="heading-Independent">Isolate overlapping uploads</h1>
+          <p class="explain">Interleave chunks on two active streams and cancel the second before the first completes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the completed file is ready.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — Only the completed file is ready.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two streams</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Cancel one</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">One ready</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Isolate overlapping uploads</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.saved(a) == f.data &amp;&amp; !f.storage-&gt;StreamIsReady(b));</code>
+        <template>registerTest(&quot;Independent&quot;, &quot;Isolate overlapping uploads&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto a = f.begin();
+    auto b = f.begin();
+    f.chunk(a, {1, 2});
+    f.chunk(b, {9, 8});
+    f.cancel(b);
+    f.chunk(a, {3, 4}, &quot;2&quot;);
+    f.finish(a, f.data, &quot;file&quot;);
+    assertTrue(f.saved(a) == f.data &amp;&amp; !f.storage-&gt;StreamIsReady(b));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="BlockChecksum" data-line="972" data-description="Complete an upload with a block checksum" aria-labelledby="heading-BlockChecksum">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>21 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>BlockChecksum</div>
+          <h1 id="heading-BlockChecksum">Complete an upload with a block checksum</h1>
+          <p class="explain">The four byte fixture occupies a single block. Supply the block checksum and verify the resulting file identity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The API returns the whole file checksum and original bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The API returns the whole file checksum and original bytes.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">One block</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Finish</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Read bytes</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Complete an upload with a block checksum</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;sha256&quot;</span>) == f.checksum() &amp;&amp; f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;BlockChecksum&quot;, &quot;Complete an upload with a block checksum&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    auto blockSum = Utils::calculateSHA256FromString(f.checksum());
+    auto body = R&quot;({&quot;streamuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;context&quot;:&quot;file&quot;,&quot;sha256block64k&quot;:&quot;)&quot; + blockSum + R&quot;(&quot;})&quot;;
+    auto doc = f.request(Request::rtPost, &quot;api/upload/finish&quot;, body);
+    assertTrue(str(doc, &quot;sha256&quot;) == f.checksum() &amp;&amp; f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WholeFilePriority" data-line="980" data-description="Prefer the whole file checksum when both are supplied" aria-labelledby="heading-WholeFilePriority">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UploadReliability</b><span>22 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>WholeFilePriority</div>
+          <h1 id="heading-WholeFilePriority">Prefer the whole file checksum when both are supplied</h1>
+          <p class="explain">A client submits a valid whole file checksum alongside an outdated block checksum. Preserve the existing choice on the legacy route.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The valid whole file checksum completes the upload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Upload recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Upload recovery — The valid whole file checksum completes the upload.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/upload</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="84" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="95" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <rect x="106" y="79" width="8" height="22" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Both forms</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Whole file</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ready</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="15" text-anchor="middle" class="">Prefer the whole file checksum when both are supplied</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;uuid&quot;</span>) == id &amp;&amp; f.saved(id) == f.data);</code>
+        <template>registerTest(&quot;WholeFilePriority&quot;, &quot;Prefer the whole file checksum when both are supplied&quot;, mandatory, [this]() {
+    CUploadFixture f;
+    auto id = f.upload(f.data, &quot;file&quot;);
+    auto body = f.completion(id);
+    body.pop_back();
+    body += R&quot;(,&quot;sha256block64k&quot;:&quot;)&quot; + std::string(64, '0') + R&quot;(&quot;})&quot;;
+    auto doc = f.request(Request::rtPost, &quot;api/upload/finish&quot;, body);
+    assertTrue(str(doc, &quot;uuid&quot;) == id &amp;&amp; f.saved(id) == f.data);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 22</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UploadReliability · 22 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_apireliability.cpp" data-file="Implementation/UnitTest/amc_unittests_apireliability.cpp" target="_blank" rel="noopener"></a>
+    <p title="e75ea41628f0425c1772a1377c5e8757f58fc8b7 · a7823b5c25ef8cb4f202d487372f11e20577edd7">Source e75ea41628f0 · Git blob a7823b5c25ef</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

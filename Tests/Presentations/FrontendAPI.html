@@ -1,0 +1,2441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="FrontendAPI">
+<meta name="amcf-group-title" content="Frontend polling and streams">
+<meta name="amcf-group-summary" content="How clients retrieve updates, select parameter rows, claim actions, record metrics and subscribe to streams.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_apireliability.cpp">
+<meta name="amcf-source-commit" content="e75ea41628f0425c1772a1377c5e8757f58fc8b7">
+<meta name="amcf-source-blob" content="a7823b5c25ef8cb4f202d487372f11e20577edd7">
+<meta name="amcf-source-state" content="committed">
+<title>FrontendAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">FrontendAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Snapshot" data-line="569" data-description="Publish an initial snapshot" aria-labelledby="heading-Snapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>01 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Snapshot</div>
+          <h1 id="heading-Snapshot">Publish an initial snapshot</h1>
+          <p class="explain">A new polling client requests the current form without a base revision.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response contains a page and a positive revision.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The response contains a page and a positive revision.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Poll</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Render</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Snapshot</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Publish an initial snapshot</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;revision&quot;</span>) &gt; <span class="digit">0</span> &amp;&amp; rootModule(doc).IsObject() &amp;&amp; !doc.HasMember(<span class="str">&quot;base&quot;</span>));</code>
+        <template>registerTest(&quot;Snapshot&quot;, &quot;Publish an initial snapshot&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status();
+    assertTrue(numberField(doc, &quot;revision&quot;) &gt; 0 &amp;&amp; rootModule(doc).IsObject() &amp;&amp; !doc.HasMember(&quot;base&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Timing" data-line="574" data-description="Include server processing time" aria-labelledby="heading-Timing">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>02 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Timing</div>
+          <h1 id="heading-Timing">Include server processing time</h1>
+          <p class="explain">Read the timing field used by the frontend to separate server time from network delay.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Elapsed time is a nonnegative number.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — Elapsed time is a nonnegative number.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Poll</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Measure</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Duration</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Include server processing time</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(doc, <span class="str">&quot;servertime&quot;</span>, rapidjson::kNumberType).GetDouble() &gt;= <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;Timing&quot;, &quot;Include server processing time&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status();
+    assertTrue(field(doc, &quot;servertime&quot;, rapidjson::kNumberType).GetDouble() &gt;= 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Patch" data-line="579" data-description="Use the last published revision" aria-labelledby="heading-Patch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>03 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Patch</div>
+          <h1 id="heading-Patch">Use the last published revision</h1>
+          <p class="explain">Send the revision from the initial poll back to the same session.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The patch identifies its base and omits the full page list.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The patch identifies its base and omits the full page list.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Snapshot</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Since</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Patch</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Use the last published revision</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::to_string(numberField(doc, <span class="str">&quot;base&quot;</span>)) == base &amp;&amp; member(doc, <span class="str">&quot;changed&quot;</span>).IsObject() &amp;&amp; !doc.HasMember(<span class="str">&quot;pages&quot;</span>));</code>
+        <template>registerTest(&quot;Patch&quot;, &quot;Use the last published revision&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto base = f.revision();
+    auto doc = f.status(base);
+    assertTrue(std::to_string(numberField(doc, &quot;base&quot;)) == base &amp;&amp; member(doc, &quot;changed&quot;).IsObject() &amp;&amp; !doc.HasMember(&quot;pages&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidSince" data-line="585" data-description="Ignore malformed revisions" aria-labelledby="heading-InvalidSince">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>04 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>InvalidSince</div>
+          <h1 id="heading-InvalidSince">Ignore malformed revisions</h1>
+          <p class="explain">Append a letter to a real revision. Accepting a numeric prefix could apply a patch to the wrong state.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server sends a complete snapshot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The server sends a complete snapshot.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Mixed text</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Parse</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Full page</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Ignore malformed revisions</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;pages&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;base&quot;</span>));</code>
+        <template>registerTest(&quot;InvalidSince&quot;, &quot;Ignore malformed revisions&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status(f.revision() + &quot;x&quot;);
+    assertTrue(doc.HasMember(&quot;pages&quot;) &amp;&amp; !doc.HasMember(&quot;base&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LongSince" data-line="590" data-description="Bound the revision parser" aria-labelledby="heading-LongSince">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>05 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>LongSince</div>
+          <h1 id="heading-LongSince">Bound the revision parser</h1>
+          <p class="explain">Use a revision string longer than the supported decimal representation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server falls back to a snapshot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The server falls back to a snapshot.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">19 digits</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Length</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Full page</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Bound the revision parser</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;pages&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;base&quot;</span>));</code>
+        <template>registerTest(&quot;LongSince&quot;, &quot;Bound the revision parser&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status(std::string(19, '9'));
+    assertTrue(doc.HasMember(&quot;pages&quot;) &amp;&amp; !doc.HasMember(&quot;base&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownBase" data-line="595" data-description="Recover from an unknown revision" aria-labelledby="heading-UnknownBase">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>06 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>UnknownBase</div>
+          <h1 id="heading-UnknownBase">Recover from an unknown revision</h1>
+          <p class="explain">After one poll request a revision outside the session history.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A full response resynchronizes the client.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — A full response resynchronizes the client.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">New client</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Future</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Full page</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Recover from an unknown revision</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;pages&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;base&quot;</span>));</code>
+        <template>registerTest(&quot;UnknownBase&quot;, &quot;Recover from an unknown revision&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    f.status();
+    auto doc = f.status(&quot;999999&quot;);
+    assertTrue(doc.HasMember(&quot;pages&quot;) &amp;&amp; !doc.HasMember(&quot;base&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ActivePage" data-line="601" data-description="Include active pages" aria-labelledby="heading-ActivePage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>07 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ActivePage</div>
+          <h1 id="heading-ActivePage">Include active pages</h1>
+          <p class="explain">Select the home page explicitly in the status query.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The selected page includes the edit field.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The selected page includes the edit field.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">home</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Select</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Editor</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Include active pages</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(child(item(rootModule(doc))), <span class="str">&quot;uuid&quot;</span>) == f.fieldID());</code>
+        <template>registerTest(&quot;ActivePage&quot;, &quot;Include active pages&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status(&quot;&quot;, &quot;home&quot;);
+    assertTrue(str(child(item(rootModule(doc))), &quot;uuid&quot;) == f.fieldID());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScopeChange" data-line="606" data-description="Reset the base when page scope changes" aria-labelledby="heading-ScopeChange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>08 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ScopeChange</div>
+          <h1 id="heading-ScopeChange">Reset the base when page scope changes</h1>
+          <p class="explain">Move from all pages to an explicit selection using the same revision.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new scope receives a full response.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The new scope receives a full response.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">All pages</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">home</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Full page</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Reset the base when page scope changes</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;pages&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;base&quot;</span>));</code>
+        <template>registerTest(&quot;ScopeChange&quot;, &quot;Reset the base when page scope changes&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status(f.revision(), &quot;home&quot;);
+    assertTrue(doc.HasMember(&quot;pages&quot;) &amp;&amp; !doc.HasMember(&quot;base&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScopeOrder" data-line="611" data-description="Normalize repeated page names" aria-labelledby="heading-ScopeOrder">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>09 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ScopeOrder</div>
+          <h1 id="heading-ScopeOrder">Normalize repeated page names</h1>
+          <p class="explain">Repeat a page and add empty entries in a comma separated page filter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The same logical scope can reuse the base.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The same logical scope can reuse the base.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">home</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Deduplicate</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Patch</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Normalize repeated page names</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;base&quot;</span>) &amp;&amp; doc.HasMember(<span class="str">&quot;changed&quot;</span>));</code>
+        <template>registerTest(&quot;ScopeOrder&quot;, &quot;Normalize repeated page names&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status(f.revision(&quot;home&quot;), &quot;home,,home&quot;);
+    assertTrue(doc.HasMember(&quot;base&quot;) &amp;&amp; doc.HasMember(&quot;changed&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DialogScope" data-line="616" data-description="Track changes to active dialogs" aria-labelledby="heading-DialogScope">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>10 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>DialogScope</div>
+          <h1 id="heading-DialogScope">Track changes to active dialogs</h1>
+          <p class="explain">Retain the same page while adding a dialog to the scope.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A changed dialog selection resets the patch base.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — A changed dialog selection resets the patch base.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">home</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Add dialog</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Full page</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Track changes to active dialogs</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(doc.HasMember(<span class="str">&quot;pages&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;base&quot;</span>));</code>
+        <template>registerTest(&quot;DialogScope&quot;, &quot;Track changes to active dialogs&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.status(f.revision(&quot;home&quot;), &quot;home&quot;, &quot;confirm&quot;);
+    assertTrue(doc.HasMember(&quot;pages&quot;) &amp;&amp; !doc.HasMember(&quot;base&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Pending" data-line="621" data-description="List queued actions" aria-labelledby="heading-Pending">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>11 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>Pending</div>
+          <h1 id="heading-Pending">List queued actions</h1>
+          <p class="explain">Queue a page activation in the current frontend session and poll.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The poll carries the exact action identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The poll carries the exact action identifier.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Enqueue</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Poll</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Action ID</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">List queued actions</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(doc, <span class="str">&quot;pendingactions&quot;</span>), <span class="str">&quot;actionuuid&quot;</span>) == id &amp;&amp; str(entry(doc, <span class="str">&quot;pendingactions&quot;</span>), <span class="str">&quot;pagename&quot;</span>) == <span class="str">&quot;home&quot;</span>);</code>
+        <template>registerTest(&quot;Pending&quot;, &quot;List queued actions&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto id = f.enqueue();
+    auto doc = f.status();
+    assertTrue(str(entry(doc, &quot;pendingactions&quot;), &quot;actionuuid&quot;) == id &amp;&amp; str(entry(doc, &quot;pendingactions&quot;), &quot;pagename&quot;) == &quot;home&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Claim" data-line="627" data-description="Acknowledge a pending action" aria-labelledby="heading-Claim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>12 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Claim</div>
+          <h1 id="heading-Claim">Acknowledge a pending action</h1>
+          <p class="explain">Claim a queued command by its assigned identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server confirms the matching identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The server confirms the matching identifier.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Queue</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Claim</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Confirmed</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Acknowledge a pending action</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;claimed&quot;</span>) &amp;&amp; str(doc, <span class="str">&quot;actionuuid&quot;</span>) == id);</code>
+        <template>registerTest(&quot;Claim&quot;, &quot;Acknowledge a pending action&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto id = f.enqueue();
+    auto doc = f.claim(id);
+    assertTrue(flag(doc, &quot;claimed&quot;) &amp;&amp; str(doc, &quot;actionuuid&quot;) == id);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DuplicateClaim" data-line="633" data-description="Grant an action only once" aria-labelledby="heading-DuplicateClaim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>13 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>DuplicateClaim</div>
+          <h1 id="heading-DuplicateClaim">Grant an action only once</h1>
+          <p class="explain">A second client tries to claim the same command after the first succeeds.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second claim receives a conflict.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The second claim receives a conflict.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Claim</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Repeat</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 409</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(f.claim(id, <span class="digit">409</span>), <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED);</code>
+        <template>registerTest(&quot;DuplicateClaim&quot;, &quot;Grant an action only once&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto id = f.enqueue();
+    f.claim(id);
+    assertTrue(numberField(f.claim(id, 409), &quot;errorcode&quot;) == LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownClaim" data-line="639" data-description="Keep existing actions on a failed claim" aria-labelledby="heading-UnknownClaim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>14 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>UnknownClaim</div>
+          <h1 id="heading-UnknownClaim">Keep existing actions on a failed claim</h1>
+          <p class="explain">Claim an unrelated identifier while an action is pending.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original command can still be claimed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The original command can still be claimed.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Queued</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Unknown</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Still queued</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Keep existing actions on a failed claim</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(f.claim(id), <span class="str">&quot;claimed&quot;</span>));</code>
+        <template>registerTest(&quot;UnknownClaim&quot;, &quot;Keep existing actions on a failed claim&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto id = f.enqueue();
+    f.claim(Utils::createUUID(), 409);
+    assertTrue(flag(f.claim(id), &quot;claimed&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Ticket" data-line="645" data-description="Issue a short lived stream ticket" aria-labelledby="heading-Ticket">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>15 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>Ticket</div>
+          <h1 id="heading-Ticket">Issue a short lived stream ticket</h1>
+          <p class="explain">Request a stream with no client scope using an empty body.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The response contains a ticket valid for thirty seconds.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The response contains a ticket valid for thirty seconds.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamticket</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Empty</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Issue</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">30 seconds</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Issue a short lived stream ticket</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!str(doc, <span class="str">&quot;ticket&quot;</span>).empty() &amp;&amp; numberField(doc, <span class="str">&quot;lifetime&quot;</span>) == <span class="digit">30</span>);</code>
+        <template>registerTest(&quot;Ticket&quot;, &quot;Issue a short lived stream ticket&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;frontend/streamticket&quot;, &quot;&quot;);
+    assertTrue(!str(doc, &quot;ticket&quot;).empty() &amp;&amp; numberField(doc, &quot;lifetime&quot;) == 30);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScopedTicket" data-line="650" data-description="Apply scope during ticket creation" aria-labelledby="heading-ScopedTicket">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>16 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ScopedTicket</div>
+          <h1 id="heading-ScopedTicket">Apply scope during ticket creation</h1>
+          <p class="explain">Submit a client identifier with an active page and dialog.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stream ticket is issued for the request.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The stream ticket is issued for the request.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamticket</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Page + dialog</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Register</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Ticket</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Apply scope during ticket creation</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!str(doc, <span class="str">&quot;ticket&quot;</span>).empty());</code>
+        <template>registerTest(&quot;ScopedTicket&quot;, &quot;Apply scope during ticket creation&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;frontend/streamticket&quot;, f.scope(&quot;home&quot;));
+    assertTrue(!str(doc, &quot;ticket&quot;).empty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RenewTicket" data-line="655" data-description="Issue distinct tickets on renewal" aria-labelledby="heading-RenewTicket">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>17 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>RenewTicket</div>
+          <h1 id="heading-RenewTicket">Issue distinct tickets on renewal</h1>
+          <p class="explain">Request two tickets for the same session without changing scope.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each issuance returns a different identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — Each issuance returns a different identifier.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamticket</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Session</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Issue twice</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Two tickets</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Issue distinct tickets on renewal</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(first != str(f.send(<span class="str">&quot;frontend/streamticket&quot;</span>), <span class="str">&quot;ticket&quot;</span>));</code>
+        <template>registerTest(&quot;RenewTicket&quot;, &quot;Issue distinct tickets on renewal&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto first = str(f.send(&quot;frontend/streamticket&quot;), &quot;ticket&quot;);
+    assertTrue(first != str(f.send(&quot;frontend/streamticket&quot;), &quot;ticket&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="EmptyScope" data-line="660" data-description="Require a scope payload" aria-labelledby="heading-EmptyScope">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>18 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>EmptyScope</div>
+          <h1 id="heading-EmptyScope">Require a scope payload</h1>
+          <p class="explain">Send a scope update with no body. A client identity is mandatory on this endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request fails before applying a scope.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The request fails before applying a scope.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamscope</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Empty</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Read</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(f.send(<span class="str">&quot;frontend/streamscope&quot;</span>, <span class="str">&quot;&quot;</span>, <span class="digit">400</span>), <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;EmptyScope&quot;, &quot;Require a scope payload&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    assertTrue(numberField(f.send(&quot;frontend/streamscope&quot;, &quot;&quot;, 400), &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoClient" data-line="664" data-description="Require a scope owner" aria-labelledby="heading-NoClient">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>19 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>NoClient</div>
+          <h1 id="heading-NoClient">Require a scope owner</h1>
+          <p class="explain">Submit page names without identifying a stream client.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server rejects the update.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The server rejects the update.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamscope</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Pages</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">No client</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;NoClient&quot;, &quot;Require a scope owner&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;frontend/streamscope&quot;, R&quot;({&quot;pages&quot;:&quot;home&quot;})&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScopeLength" data-line="669" data-description="Limit scope text length" aria-labelledby="heading-ScopeLength">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>20 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ScopeLength</div>
+          <h1 id="heading-ScopeLength">Limit scope text length</h1>
+          <p class="explain">Send one name longer than the maximum length accepted by the stream endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The scope is rejected before use.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The scope is rejected before use.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamscope</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">16385 chars</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Length</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;ScopeLength&quot;, &quot;Limit scope text length&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;frontend/streamscope&quot;, f.scope(std::string(16385, 'x')), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScopeCount" data-line="674" data-description="Limit distinct scope names" aria-labelledby="heading-ScopeCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>21 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>ScopeCount</div>
+          <h1 id="heading-ScopeCount">Limit distinct scope names</h1>
+          <p class="explain">Build a compact list of 257 different pages. The name count exceeds the limit independently of string length.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The scope exceeds the count limit.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The scope exceeds the count limit.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamscope</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">257 names</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Count</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;ScopeCount&quot;, &quot;Limit distinct scope names&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    std::string pages;
+    for (int i = 0; i &lt; 257; ++i)
+        pages += &quot;p&quot; + std::to_string(i) + &quot;,&quot;;
+    auto doc = f.send(&quot;frontend/streamscope&quot;, f.scope(pages), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ScopeDuplicates" data-line="682" data-description="Count only distinct pages" aria-labelledby="heading-ScopeDuplicates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>22 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>ScopeDuplicates</div>
+          <h1 id="heading-ScopeDuplicates">Count only distinct pages</h1>
+          <p class="explain">Repeat a single name more times than the distinct page limit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The normalized scope is accepted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The normalized scope is accepted.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/streamscope</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Repeated</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Deduplicate</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Accepted</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Count only distinct pages</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(doc, <span class="str">&quot;protocol&quot;</span>) == <span class="str">&quot;com.autodesk.machinecontrol.frontend&quot;</span>);</code>
+        <template>registerTest(&quot;ScopeDuplicates&quot;, &quot;Count only distinct pages&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    std::string pages;
+    for (int i = 0; i &lt; 257; ++i)
+        pages += &quot;home,&quot;;
+    auto doc = f.send(&quot;frontend/streamscope&quot;, f.scope(pages));
+    assertTrue(str(doc, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.frontend&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Metrics" data-line="690" data-description="Record a polling interval" aria-labelledby="heading-Metrics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>23 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>Metrics</div>
+          <h1 id="heading-Metrics">Record a polling interval</h1>
+          <p class="explain">Submit the required timing totals for two completed polls.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Storage acknowledges the interval.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — Storage acknowledges the interval.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/metrics</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Two polls</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Aggregate</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Recorded</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Record a polling interval</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(f.send(<span class="str">&quot;frontend/metrics&quot;</span>, f.metrics()), <span class="str">&quot;recorded&quot;</span>));</code>
+        <template>registerTest(&quot;Metrics&quot;, &quot;Record a polling interval&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    assertTrue(flag(f.send(&quot;frontend/metrics&quot;, f.metrics()), &quot;recorded&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MetricsDetails" data-line="694" data-description="Accept optional metrics" aria-labelledby="heading-MetricsDetails">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>24 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>MetricsDetails</div>
+          <h1 id="heading-MetricsDetails">Accept optional metrics</h1>
+          <p class="explain">Include a label, byte counts and server build time alongside request durations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The extended interval is recorded.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The extended interval is recorded.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/metrics</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Bytes + time</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Record</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Accepted</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Accept optional metrics</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(f.send(<span class="str">&quot;frontend/metrics&quot;</span>, body), <span class="str">&quot;recorded&quot;</span>));</code>
+        <template>registerTest(&quot;MetricsDetails&quot;, &quot;Accept optional metrics&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto body = f.metrics(&quot;2&quot;, R&quot;(,&quot;label&quot;:&quot;poll&quot;,&quot;payloadsum&quot;:30,&quot;payloadmax&quot;:20,&quot;serverbuildsum&quot;:1.5)&quot;);
+    assertTrue(flag(f.send(&quot;frontend/metrics&quot;, body), &quot;recorded&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MetricsCount" data-line="699" data-description="Bound the request counter" aria-labelledby="heading-MetricsCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>25 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>MetricsCount</div>
+          <h1 id="heading-MetricsCount">Bound the request counter</h1>
+          <p class="explain">Supply a value just above the maximum unsigned 32 bit count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The counter is rejected before conversion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The counter is rejected before conversion.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/metrics</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Large count</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Range</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;MetricsCount&quot;, &quot;Bound the request counter&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;frontend/metrics&quot;, f.metrics(&quot;4294967296&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MetricsPayload" data-line="704" data-description="Validate optional byte counts" aria-labelledby="heading-MetricsPayload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>26 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>MetricsPayload</div>
+          <h1 id="heading-MetricsPayload">Validate optional byte counts</h1>
+          <p class="explain">Declare a negative payload sum in a complete interval.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid byte counts prevent recording.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — Invalid byte counts prevent recording.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend/metrics</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Negative</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Validate</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDPARAM</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;MetricsPayload&quot;, &quot;Validate optional byte counts&quot;, mandatory, [this]() {
+    CRequestFixture f;
+    auto doc = f.send(&quot;frontend/metrics&quot;, f.metrics(&quot;2&quot;, R&quot;(,&quot;payloadsum&quot;:-1)&quot;), 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Definition" data-line="709" data-description="Publish row definitions" aria-labelledby="heading-Definition">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>27 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>Definition</div>
+          <h1 id="heading-Definition">Publish row definitions</h1>
+          <p class="explain">Fetch a parameter list from a rendered widget UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The definition identifies the counter and its current value.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The definition identifies the counter and its current value.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Widget</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Resolve</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Rows</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Publish row definitions</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(entry(doc, <span class="str">&quot;entries&quot;</span>), <span class="str">&quot;paramName&quot;</span>) == <span class="str">&quot;count&quot;</span> &amp;&amp; entry(doc, <span class="str">&quot;values&quot;</span>) == <span class="str">&quot;2&quot;</span>);</code>
+        <template>registerTest(&quot;Definition&quot;, &quot;Publish row definitions&quot;, mandatory, [this]() {
+    CRequestFixture f(true);
+    auto doc = f.list();
+    assertTrue(str(entry(doc, &quot;entries&quot;), &quot;paramName&quot;) == &quot;count&quot; &amp;&amp; entry(doc, &quot;values&quot;) == &quot;2&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RowOrder" data-line="714" data-description="Respect requested row order" aria-labelledby="heading-RowOrder">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>28 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>RowOrder</div>
+          <h1 id="heading-RowOrder">Respect requested row order</h1>
+          <p class="explain">Use a known definition and request the label before the counter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Values follow the selected order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — Values follow the selected order.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Rows 1,0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Select</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">A then 2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Respect requested row order</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entry(doc, <span class="str">&quot;values&quot;</span>) == <span class="str">&quot;A&quot;</span> &amp;&amp; entry(doc, <span class="str">&quot;values&quot;</span>, <span class="digit">1</span>) == <span class="str">&quot;2&quot;</span>);</code>
+        <template>registerTest(&quot;RowOrder&quot;, &quot;Respect requested row order&quot;, mandatory, [this]() {
+    CRequestFixture f(true);
+    auto doc = f.list(str(f.list(), &quot;definitionhash&quot;), &quot;1,0&quot;);
+    assertTrue(entry(doc, &quot;values&quot;) == &quot;A&quot; &amp;&amp; entry(doc, &quot;values&quot;, 1) == &quot;2&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Unchanged" data-line="719" data-description="Suppress unchanged parameter values" aria-labelledby="heading-Unchanged">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>29 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>Unchanged</div>
+          <h1 id="heading-Unchanged">Suppress unchanged parameter values</h1>
+          <p class="explain">Poll the same rows twice using both hashes from the previous responses.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server signals that the client cache is current.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The server signals that the client cache is current.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#62ead1"/>
+            <path d="M447 90 l9 10 l18 -21" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Hashes</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Compare</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Unchanged</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Suppress unchanged parameter values</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(flag(doc, <span class="str">&quot;unchanged&quot;</span>) &amp;&amp; !doc.HasMember(<span class="str">&quot;values&quot;</span>));</code>
+        <template>registerTest(&quot;Unchanged&quot;, &quot;Suppress unchanged parameter values&quot;, mandatory, [this]() {
+    CRequestFixture f(true);
+    auto hash = str(f.list(), &quot;definitionhash&quot;);
+    auto values = f.list(hash, &quot;0-1&quot;);
+    auto doc = f.list(hash, &quot;0-1&quot;, str(values, &quot;valueshash&quot;));
+    assertTrue(flag(doc, &quot;unchanged&quot;) &amp;&amp; !doc.HasMember(&quot;values&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidRow" data-line="726" data-description="Reject invalid parameter row indices" aria-labelledby="heading-InvalidRow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendAPI</b><span>30 / 30</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">30</span>InvalidRow</div>
+          <h1 id="heading-InvalidRow">Reject invalid parameter row indices</h1>
+          <p class="explain">Request an index immediately past the last parameter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The API reports a row index error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend polling and streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend polling and streams — The API reports a row index error.">
+            <text x="280" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">api/frontend</text>
+            <g class="step" style="--i:0">
+            <circle cx="100" cy="90" r="30" fill="#112d41" stroke="#80c6ff"/>
+            <rect x="87" y="74" width="26" height="32" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <path d="M93 83 L107 83" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 90 L107 90" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M93 97 L107 97" stroke="#80c6ff" stroke-width="2" fill="none" />
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="90" r="30" fill="#112d41" stroke="#b5ccdc"/>
+            <path d="M265 80 L295 80" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="80" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 90 L295 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="274" cy="90" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <path d="M265 100 L295 100" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <circle cx="286" cy="100" r="4" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="460" cy="90" r="30" fill="#112d41" stroke="#ffbb6e"/>
+            <path d="M450 80 l20 20 m0 -20 l-20 20" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Row 2</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Two rows</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_INVALIDINDEX</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, <span class="str">&quot;errorcode&quot;</span>) == LIBMC_ERROR_INVALIDINDEX);</code>
+        <template>registerTest(&quot;InvalidRow&quot;, &quot;Reject invalid parameter row indices&quot;, mandatory, [this]() {
+    CRequestFixture f(true);
+    auto doc = f.list(str(f.list(), &quot;definitionhash&quot;), &quot;2&quot;, &quot;&quot;, 400);
+    assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDINDEX);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 30</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">FrontendAPI · 30 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_apireliability.cpp" data-file="Implementation/UnitTest/amc_unittests_apireliability.cpp" target="_blank" rel="noopener"></a>
+    <p title="e75ea41628f0425c1772a1377c5e8757f58fc8b7 · a7823b5c25ef8cb4f202d487372f11e20577edd7">Source e75ea41628f0 · Git blob a7823b5c25ef</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>
