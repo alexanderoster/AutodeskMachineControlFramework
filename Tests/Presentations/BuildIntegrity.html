@@ -1,0 +1,2052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="BuildIntegrity">
+<meta name="amcf-group-title" content="Build integrity">
+<meta name="amcf-group-summary" content="Verify job data, execution status and attachments across the build lifecycle.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_manufacturing.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="b978ab3fc9c4f9fb0a32e9ffe7b3bcca991235f8">
+<meta name="amcf-source-state" content="committed">
+<title>BuildIntegrity · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">BuildIntegrity</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ExecutionParent" data-line="147" data-description="Resolve the originating build from the execution" aria-labelledby="heading-ExecutionParent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>01 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ExecutionParent</div>
+          <h1 id="heading-ExecutionParent">Resolve the originating build from the execution</h1>
+          <p class="explain">Follow the execution’s build reference back to its parent.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned build UUID matches the job that started the run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Job → Run → Same job. The returned build UUID matches the job that started the run.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Job</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Run</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same job</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   ExecutionParent</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(run-&gt;GetBuild())-&gt;GetBuildUUID() == job-&gt;GetBuildUUID());</code>
+        <template>registerTest(&quot;ExecutionParent&quot;, &quot;Resolve the originating build from the execution&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto job = f.build();
+	auto run = own(job-&gt;StartExecution(&quot;Trial&quot;, f.user-&gt;getUUID()));
+	assertTrue(own(run-&gt;GetBuild())-&gt;GetBuildUUID() == job-&gt;GetBuildUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildTimestamps" data-line="153" data-description="Keep creation time separate from the most recent run" aria-labelledby="heading-BuildTimestamps">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>02 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>BuildTimestamps</div>
+          <h1 id="heading-BuildTimestamps">Keep creation time separate from the most recent run</h1>
+          <p class="explain">Compare the job timestamps before and after the first execution starts.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The last run field starts empty and then matches the UTC start time.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Created → Start → UTC time. The last run field starts empty and then matches the UTC start time.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Created</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Start</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">UTC time</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   BuildTimestamps</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.job-&gt;GetCreatedTimestamp().empty() &amp;&amp; f.job-&gt;GetLastExecutionTimestamp().empty());</code>
+        <template>registerTest(&quot;BuildTimestamps&quot;, &quot;Keep creation time separate from the most recent run&quot;, mandatory, [this]() {
+	CJobFixture f;
+	assertTrue(!f.job-&gt;GetCreatedTimestamp().empty() &amp;&amp; f.job-&gt;GetLastExecutionTimestamp().empty());
+	auto run = f.start();
+	assertTrue(f.job-&gt;GetLastExecutionTimestamp() == AMCCommon::CChrono::convertToISO8601TimeUTC(run-&gt;GetStartTimeStampInMicroseconds()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InitialStatus" data-line="159" data-description="Report only the active state on a new run" aria-labelledby="heading-InitialStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>03 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>InitialStatus</div>
+          <h1 id="heading-InitialStatus">Report only the active state on a new run</h1>
+          <p class="explain">Read every status predicate immediately after starting a run.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only InProcess is set.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — New run → Status → In process. Only InProcess is set.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New run</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Status</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">In process</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   InitialStatus</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(run-&gt;IsInProcess() &amp;&amp; !run-&gt;IsFinished() &amp;&amp; !run-&gt;IsFailed() &amp;&amp; run-&gt;GetExecutionStatus() == Status::InProcess);</code>
+        <template>registerTest(&quot;InitialStatus&quot;, &quot;Report only the active state on a new run&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	assertTrue(run-&gt;IsInProcess() &amp;&amp; !run-&gt;IsFinished() &amp;&amp; !run-&gt;IsFailed() &amp;&amp; run-&gt;GetExecutionStatus() == Status::InProcess);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedExecution" data-line="164" data-description="Keep the failed result when resolving the run through the build" aria-labelledby="heading-FailedExecution">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>04 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>FailedExecution</div>
+          <h1 class="compact" id="heading-FailedExecution">Keep the failed result when resolving the run through the build</h1>
+          <p class="explain">Mark a run failed and look it up again by UUID on its parent.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the failed predicate is true on the retrieved execution.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Fail → Reload → Failed. Only the failed predicate is true on the retrieved execution.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Fail</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reload</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Failed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   FailedExecution</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy-&gt;IsFailed() &amp;&amp; !copy-&gt;IsInProcess() &amp;&amp; !copy-&gt;IsFinished());</code>
+        <template>registerTest(&quot;FailedExecution&quot;, &quot;Keep the failed result when resolving the run through the build&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	run-&gt;SetStatusToFailed();
+	auto copy = own(f.job-&gt;FindExecution(run-&gt;GetUUID()));
+	assertTrue(copy-&gt;IsFailed() &amp;&amp; !copy-&gt;IsInProcess() &amp;&amp; !copy-&gt;IsFinished());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedIsTerminal" data-line="171" data-description="Reject both terminal transitions after failure" aria-labelledby="heading-FailedIsTerminal">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>05 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>FailedIsTerminal</div>
+          <h1 id="heading-FailedIsTerminal">Reject both terminal transitions after failure</h1>
+          <p class="explain">Try completing a failed run and then reporting failure again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both transitions fail and the execution stays failed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Failed → Retry → Failed. Both transitions fail and the execution stays failed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Failed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Retry</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Failed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(run-&gt;IsFailed());</code>
+        <template>registerTest(&quot;FailedIsTerminal&quot;, &quot;Reject both terminal transitions after failure&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	run-&gt;SetStatusToFailed();
+	expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { run-&gt;SetStatusToFinished(); });
+	expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { run-&gt;SetStatusToFailed(); });
+	assertTrue(run-&gt;IsFailed());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FinishedIsTerminal" data-line="179" data-description="Reject a failure report after successful completion" aria-labelledby="heading-FinishedIsTerminal">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>06 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>FinishedIsTerminal</div>
+          <h1 id="heading-FinishedIsTerminal">Reject a failure report after successful completion</h1>
+          <p class="explain">Try to mark a successfully completed run as failed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The transition is rejected and the finished flag stays set.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Finished → Fail → Finished. The transition is rejected and the finished flag stays set.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Finished</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Fail</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Finished</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(run-&gt;IsFinished());</code>
+        <template>registerTest(&quot;FinishedIsTerminal&quot;, &quot;Reject a failure report after successful completion&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	run-&gt;SetStatusToFinished();
+	expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { run-&gt;SetStatusToFailed(); });
+	assertTrue(run-&gt;IsFinished());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Description" data-line="186" data-description="Persist a changed execution description independently of the job name" aria-labelledby="heading-Description">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>07 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Description</div>
+          <h1 class="compact" id="heading-Description">Persist a changed execution description independently of the job name</h1>
+          <p class="explain">Change the description of a run and reload it through the job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The description reads Run 2 while the job remains test.3mf.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — test.3mf → Edit run → Run 2. The description reads Run 2 while the job remains test.3mf.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">test.3mf</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit run</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Run 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   Description</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(run-&gt;GetDescription() == &quot;Trial&quot;);</code>
+        <template>registerTest(&quot;Description&quot;, &quot;Persist a changed execution description independently of the job name&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	assertTrue(run-&gt;GetDescription() == &quot;Trial&quot;);
+	run-&gt;SetDescription(&quot;Run 2&quot;);
+	assertTrue(own(f.state.GetBuildExecution(run-&gt;GetUUID()))-&gt;GetDescription() == &quot;Run 2&quot; &amp;&amp; f.job-&gt;GetName() == &quot;test.3mf&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="AnonymousExecution" data-line="193" data-description="Distinguish a run with no attached operator" aria-labelledby="heading-AnonymousExecution">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>08 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>AnonymousExecution</div>
+          <h1 id="heading-AnonymousExecution">Distinguish a run with no attached operator</h1>
+          <p class="explain">Start a run without an operator and request the attached user UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises BUILDEXECUTIONHASNOATTACHEDUSER.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — No operator → Get UUID → Rejected. The SDK raises BUILDEXECUTIONHASNOATTACHEDUSER.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No operator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCENV_ERROR_BUILDEXECUTIONHASNOATTACHEDUSER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_BUILDEXECUTIONHASNOATTACHEDUSER</span>, [&amp;]() { run-&gt;GetUserUUID(); });</code>
+        <template>registerTest(&quot;AnonymousExecution&quot;, &quot;Distinguish a run with no attached operator&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = own(f.job-&gt;StartExecution(&quot;Automatic&quot;, &quot;&quot;));
+	assertFalse(run-&gt;HasAttachedUser());
+	expectSDKError(LIBMCENV_ERROR_BUILDEXECUTIONHASNOATTACHEDUSER, [&amp;]() { run-&gt;GetUserUUID(); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TimeUnits" data-line="199" data-description="Convert terminal execution timestamps and elapsed time consistently" aria-labelledby="heading-TimeUnits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>09 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>TimeUnits</div>
+          <h1 class="compact" id="heading-TimeUnits">Convert terminal execution timestamps and elapsed time consistently</h1>
+          <p class="explain">Compare start, end and elapsed values on a terminal run.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Elapsed microseconds equal end minus start and milliseconds equal the integer quotient by 1000.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — End − start → µs → ÷ 1000. Elapsed microseconds equal end minus start and milliseconds equal the integer quotient by 1000.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">End − start</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">µs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">÷ 1000</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   TimeUnits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(run-&gt;GetElapsedTimeInMilliseconds() == (end - start) / 1000);</code>
+        <template>registerTest(&quot;TimeUnits&quot;, &quot;Convert terminal execution timestamps and elapsed time consistently&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	run-&gt;SetStatusToFinished();
+	auto start = run-&gt;GetStartTimeStampInMicroseconds();
+	auto end = run-&gt;GetEndTimeStampInMicroseconds();
+	assertTrue(start &gt; 0 &amp;&amp; end &gt;= start &amp;&amp; run-&gt;GetStartTimeStampInMilliseconds() == start / 1000);
+	assertTrue(run-&gt;GetEndTimeStampInMilliseconds() == end / 1000 &amp;&amp; run-&gt;GetElapsedTimeInMicroseconds() == end - start);
+	assertTrue(run-&gt;GetElapsedTimeInMilliseconds() == (end - start) / 1000);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExecutionFilters" data-line="209" data-description="Separate completed, failed and running executions" aria-labelledby="heading-ExecutionFilters">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>10 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ExecutionFilters</div>
+          <h1 id="heading-ExecutionFilters">Separate completed, failed and running executions</h1>
+          <p class="explain">Create one completed, one failed and one active execution.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The full list counts three and each status filter returns just its matching UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — 3 runs → By status → 1 per status. The full list counts three and each status filter returns just its matching UUID.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Filter</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Matches</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">In process</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">1</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Finished</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">1</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Failed</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">1</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Three runs in the full list</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(list-&gt;Count() == 1 &amp;&amp; list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrentExecution())-&gt;GetUUID() == run-&gt;GetUUID());</code>
+        <template>registerTest(&quot;ExecutionFilters&quot;, &quot;Separate completed, failed and running executions&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto done = f.start();
+	done-&gt;SetStatusToFinished();
+	auto failed = f.start();
+	failed-&gt;SetStatusToFailed();
+	auto active = f.start();
+	assertTrue(own(f.job-&gt;ListExecutions(false))-&gt;Count() == 3);
+	for (auto run : {done.get(), failed.get(), active.get()}) {
+		auto list = own(f.job-&gt;ListExecutionsByStatus(run-&gt;GetExecutionStatus(), true));
+		assertTrue(list-&gt;Count() == 1 &amp;&amp; list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrentExecution())-&gt;GetUUID() == run-&gt;GetUUID());
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IteratorSnapshot" data-line="222" data-description="Keep iterator membership stable as new trials start" aria-labelledby="heading-IteratorSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>11 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>IteratorSnapshot</div>
+          <h1 id="heading-IteratorSnapshot">Keep iterator membership stable as new trials start</h1>
+          <p class="explain">Capture the execution list before starting a second trial.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The iterator visits only the first UUID and then stops.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — 1 run → Start another → 1 visible. The iterator visits only the first UUID and then stops.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 run</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Start another</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 visible</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   IteratorSnapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrentExecution())-&gt;GetUUID() == first-&gt;GetUUID() &amp;&amp; !list-&gt;MoveNext());</code>
+        <template>registerTest(&quot;IteratorSnapshot&quot;, &quot;Keep iterator membership stable as new trials start&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto first = f.start();
+	first-&gt;SetStatusToFinished();
+	auto list = own(f.job-&gt;ListExecutions(true));
+	auto second = f.start();
+	assertTrue(list-&gt;Count() == 1 &amp;&amp; own(f.job-&gt;ListExecutions(true))-&gt;Count() == 2);
+	assertTrue(list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrentExecution())-&gt;GetUUID() == first-&gt;GetUUID() &amp;&amp; !list-&gt;MoveNext());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IteratorClone" data-line="231" data-description="Read the same executions through a cloned iterator" aria-labelledby="heading-IteratorClone">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>12 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>IteratorClone</div>
+          <h1 id="heading-IteratorClone">Read the same executions through a cloned iterator</h1>
+          <p class="explain">Clone an execution iterator and inspect the object returned by the clone.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The object is an execution with the original UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Iterator → Clone → Same run. The object is an execution with the original UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Iterator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clone</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same run</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   IteratorClone</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(typed &amp;&amp; typed-&gt;GetUUID() == run-&gt;GetUUID());</code>
+        <template>registerTest(&quot;IteratorClone&quot;, &quot;Read the same executions through a cloned iterator&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	auto list = own(f.job-&gt;ListExecutions(false));
+	auto clone = own(list-&gt;Clone());
+	assertTrue(clone-&gt;Count() == 1 &amp;&amp; clone-&gt;MoveNext() &amp;&amp; list-&gt;MoveNext());
+	auto value = own(clone-&gt;GetCurrent());
+	auto typed = dynamic_cast&lt;LibMCEnv::Impl::IBuildExecution*&gt;(value.get());
+	assertTrue(typed &amp;&amp; typed-&gt;GetUUID() == run-&gt;GetUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyIterator" data-line="241" data-description="Reject a current item on an empty execution list" aria-labelledby="heading-EmptyIterator">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>13 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>EmptyIterator</div>
+          <h1 id="heading-EmptyIterator">Reject a current item on an empty execution list</h1>
+          <p class="explain">Ask for the current execution after an empty iterator cannot advance.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises INVALIDITERATOR.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Empty → Current → Rejected. The SDK raises INVALIDITERATOR.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Current</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDITERATOR</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDITERATOR</span>, [&amp;]() { own(list-&gt;GetCurrentExecution()); });</code>
+        <template>registerTest(&quot;EmptyIterator&quot;, &quot;Reject a current item on an empty execution list&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto list = own(f.job-&gt;ListExecutions(false));
+	assertTrue(list-&gt;Count() == 0 &amp;&amp; !list-&gt;MoveNext());
+	expectSDKError(LIBMCENV_ERROR_INVALIDITERATOR, [&amp;]() { own(list-&gt;GetCurrentExecution()); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ActiveJournal" data-line="247" data-description="Resolve the active journal attached to a running build" aria-labelledby="heading-ActiveJournal">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>14 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ActiveJournal</div>
+          <h1 id="heading-ActiveJournal">Resolve the active journal attached to a running build</h1>
+          <p class="explain">Resolve the journal for a running execution and compare start times.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The journal starts no later than the execution.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Journal → Start run → Check time. The journal starts no later than the execution.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Journal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Start run</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Check time</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   ActiveJournal</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(journal-&gt;GetStartTime())-&gt;ToMicrosecondsSince1970() &lt;= run-&gt;GetStartTimeStampInMicroseconds());</code>
+        <template>registerTest(&quot;ActiveJournal&quot;, &quot;Resolve the active journal attached to a running build&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	assertTrue(run-&gt;GetJournalUUID() == f.model-&gt;CreateJournalSession()-&gt;GetSessionUUID());
+	auto journal = own(run-&gt;LoadAttachedJournal(64));
+	assertTrue(own(journal-&gt;GetStartTime())-&gt;ToMicrosecondsSince1970() &lt;= run-&gt;GetStartTimeStampInMicroseconds());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MetadataIsolation" data-line="254" data-description="Keep identical keys separate on job and execution" aria-labelledby="heading-MetadataIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>15 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>MetadataIsolation</div>
+          <h1 id="heading-MetadataIsolation">Keep identical keys separate on job and execution</h1>
+          <p class="explain">Store operator on both the job and its execution.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The job reads author and the run reads worker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — operator → Two scopes → author · worker. The job reads author and the run reads worker.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">operator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Two scopes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">author · worker</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   MetadataIsolation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.job-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;author&quot; &amp;&amp; run-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;worker&quot;);</code>
+        <template>registerTest(&quot;MetadataIsolation&quot;, &quot;Keep identical keys separate on job and execution&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	f.job-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;author&quot;);
+	run-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;worker&quot;);
+	assertTrue(f.job-&gt;HasMetaDataString(&quot;operator&quot;) &amp;&amp; run-&gt;HasMetaDataString(&quot;operator&quot;));
+	assertTrue(f.job-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;author&quot; &amp;&amp; run-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;worker&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateMetadata" data-line="262" data-description="Reject duplicate keys and preserve the original job metadata" aria-labelledby="heading-DuplicateMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>16 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>DuplicateMetadata</div>
+          <h1 class="compact" id="heading-DuplicateMetadata">Reject duplicate keys and preserve the original job metadata</h1>
+          <p class="explain">Attempt to overwrite an existing grade key and reload the job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The duplicate fails and the stored grade stays A.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Grade A → Duplicate → A retained. The duplicate fails and the stored grade stays A.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Grade A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Duplicate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">A retained</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_BUILDJOBMETADATAKEYDUPLICATE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.state.GetBuildJob(f.job-&gt;GetBuildUUID()))-&gt;GetMetaDataString(&quot;grade&quot;) == &quot;A&quot;);</code>
+        <template>registerTest(&quot;DuplicateMetadata&quot;, &quot;Reject duplicate keys and preserve the original job metadata&quot;, mandatory, [this]() {
+	CJobFixture f;
+	f.job-&gt;StoreMetaDataString(&quot;grade&quot;, &quot;A&quot;);
+	try {
+		f.job-&gt;StoreMetaDataString(&quot;grade&quot;, &quot;B&quot;);
+		assertTrue(false, &quot;Duplicate metadata key accepted&quot;);
+	}
+	catch (const LibMCData::ELibMCDataException&amp; error) {
+		assertTrue(error.getErrorCode() == LIBMCDATA_ERROR_BUILDJOBMETADATAKEYDUPLICATE);
+	}
+	assertTrue(own(f.state.GetBuildJob(f.job-&gt;GetBuildUUID()))-&gt;GetMetaDataString(&quot;grade&quot;) == &quot;A&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidMetadata" data-line="274" data-description="Reject invalid keys before reading or writing metadata" aria-labelledby="heading-InvalidMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>17 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>InvalidMetadata</div>
+          <h1 id="heading-InvalidMetadata">Reject invalid keys before reading or writing metadata</h1>
+          <p class="explain">Read and write a metadata key containing a space.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both operations reject bad key as INVALIDMETADATAKEY.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — bad key → Validate → Rejected. Both operations reject bad key as INVALIDMETADATAKEY.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">bad key</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Validate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDMETADATAKEY</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDMETADATAKEY</span>, [&amp;]() { f.job-&gt;GetMetaDataString(&quot;bad key&quot;); });</code>
+        <template>registerTest(&quot;InvalidMetadata&quot;, &quot;Reject invalid keys before reading or writing metadata&quot;, mandatory, [this]() {
+	CJobFixture f;
+	expectSDKError(LIBMCENV_ERROR_INVALIDMETADATAKEY, [&amp;]() { f.job-&gt;StoreMetaDataString(&quot;bad key&quot;, &quot;value&quot;); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDMETADATAKEY, [&amp;]() { f.job-&gt;HasMetaDataString(&quot;&quot;); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDMETADATAKEY, [&amp;]() { f.job-&gt;GetMetaDataString(&quot;bad key&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExecutionMetadata" data-line="280" data-description="Retain execution-specific values after completion" aria-labelledby="heading-ExecutionMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>18 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ExecutionMetadata</div>
+          <h1 id="heading-ExecutionMetadata">Retain execution-specific values after completion</h1>
+          <p class="explain">Complete an execution carrying result metadata and look it up again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result still reads passed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — passed → Finish → Reload. The result still reads passed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">passed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Reload</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   ExecutionMetadata</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.job-&gt;FindExecution(run-&gt;GetUUID()))-&gt;GetMetaDataString(&quot;result&quot;) == &quot;passed&quot;);</code>
+        <template>registerTest(&quot;ExecutionMetadata&quot;, &quot;Retain execution-specific values after completion&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	assertFalse(run-&gt;HasMetaDataString(&quot;result&quot;));
+	run-&gt;StoreMetaDataString(&quot;result&quot;, &quot;passed&quot;);
+	run-&gt;SetStatusToFinished();
+	assertTrue(own(f.job-&gt;FindExecution(run-&gt;GetUUID()))-&gt;GetMetaDataString(&quot;result&quot;) == &quot;passed&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExecutionIsolation" data-line="288" data-description="Keep metadata local across two runs of the same job" aria-labelledby="heading-ExecutionIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>19 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ExecutionIsolation</div>
+          <h1 id="heading-ExecutionIsolation">Keep metadata local across two runs of the same job</h1>
+          <p class="explain">Write different settings to two executions of one job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Writing two on the second leaves the first value at one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Run 1 → Write run 2 → one intact. Writing two on the second leaves the first value at one.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Run 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Write run 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">one intact</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   ExecutionIsolation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(first-&gt;GetMetaDataString(&quot;settings&quot;) == &quot;one&quot;);</code>
+        <template>registerTest(&quot;ExecutionIsolation&quot;, &quot;Keep metadata local across two runs of the same job&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto first = f.start();
+	first-&gt;StoreMetaDataString(&quot;settings&quot;, &quot;one&quot;);
+	first-&gt;SetStatusToFinished();
+	auto second = f.start();
+	assertFalse(second-&gt;HasMetaDataString(&quot;settings&quot;));
+	second-&gt;StoreMetaDataString(&quot;settings&quot;, &quot;two&quot;);
+	assertTrue(first-&gt;GetMetaDataString(&quot;settings&quot;) == &quot;one&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildIsolation" data-line="298" data-description="Keep job data and execution lists separate for different uploads" aria-labelledby="heading-BuildIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>20 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>BuildIsolation</div>
+          <h1 class="compact" id="heading-BuildIsolation">Keep job data and execution lists separate for different uploads</h1>
+          <p class="explain">Create a second upload, then add a run and metadata to the first.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second has neither entry and the jobs have distinct IDs and layer counts.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Two jobs → Update first → Second clean. The second has neither entry and the jobs have distinct IDs and layer counts.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Two jobs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Update first</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Second clean</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   BuildIsolation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.job-&gt;GetBuildUUID() != other-&gt;GetBuildUUID() &amp;&amp; f.job-&gt;GetLayerCount() != other-&gt;GetLayerCount());</code>
+        <template>registerTest(&quot;BuildIsolation&quot;, &quot;Keep job data and execution lists separate for different uploads&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto other = f.build(1);
+	auto run = f.start();
+	f.job-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;one&quot;);
+	assertTrue(!other-&gt;HasMetaDataString(&quot;operator&quot;) &amp;&amp; own(other-&gt;ListExecutions(false))-&gt;Count() == 0);
+	assertTrue(f.job-&gt;GetBuildUUID() != other-&gt;GetBuildUUID() &amp;&amp; f.job-&gt;GetLayerCount() != other-&gt;GetLayerCount());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JobTable" data-line="306" data-description="Retrieve a two-column table by identifier and attachment UUID" aria-labelledby="heading-JobTable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>21 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>JobTable</div>
+          <h1 class="compact" id="heading-JobTable">Retrieve a two-column table by identifier and attachment UUID</h1>
+          <p class="explain">Attach a measurement table to a job and load it using each supported key.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both UUID and readings resolve to the expected column data.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Table → Two lookups → Same values. Both UUID and readings resolve to the expected column data.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Table</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Two lookups</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same values</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   JobTable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(validMeasurements(own(f.job-&gt;LoadDataTableByUUID(id)).get()));</code>
+        <template>registerTest(&quot;JobTable&quot;, &quot;Retrieve a two-column table by identifier and attachment UUID&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto table = measurements(f);
+	auto id = f.job-&gt;StoreDataTable(&quot;readings&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID);
+	assertTrue(validMeasurements(own(f.job-&gt;LoadDataTableByIdentifier(&quot;readings&quot;)).get()));
+	assertTrue(validMeasurements(own(f.job-&gt;LoadDataTableByUUID(id)).get()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RunTable" data-line="313" data-description="Load both column types after completing the execution" aria-labelledby="heading-RunTable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>22 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>RunTable</div>
+          <h1 id="heading-RunTable">Load both column types after completing the execution</h1>
+          <p class="explain">Store a table on a run and complete the execution before retrieval.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both lookups preserve the two measurement columns.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Table → Finish → Read columns. Both lookups preserve the two measurement columns.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Table</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read columns</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   RunTable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(validMeasurements(own(run-&gt;LoadDataTableByIdentifier(&quot;readings&quot;)).get()));</code>
+        <template>registerTest(&quot;RunTable&quot;, &quot;Load both column types after completing the execution&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	auto table = measurements(f);
+	auto id = run-&gt;StoreDataTable(&quot;readings&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID);
+	run-&gt;SetStatusToFinished();
+	assertTrue(validMeasurements(own(run-&gt;LoadDataTableByUUID(id)).get()));
+	assertTrue(validMeasurements(own(run-&gt;LoadDataTableByIdentifier(&quot;readings&quot;)).get()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidTableName" data-line="322" data-description="Reject unnamed table attachments without publishing them" aria-labelledby="heading-InvalidTableName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>23 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>InvalidTableName</div>
+          <h1 id="heading-InvalidTableName">Reject unnamed table attachments without publishing them</h1>
+          <p class="explain">Store a table with an identifier but an empty display name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The call fails and the job has no attachment under table.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Empty name → Store → Rejected. The call fails and the job has no attachment under table.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_EMPTYDATATABLENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.job-&gt;HasAttachmentIdentifier(&quot;table&quot;));</code>
+        <template>registerTest(&quot;InvalidTableName&quot;, &quot;Reject unnamed table attachments without publishing them&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto table = measurements(f);
+	expectSDKError(LIBMCENV_ERROR_EMPTYDATATABLENAME, [&amp;]() { f.job-&gt;StoreDataTable(&quot;table&quot;, &quot;&quot;, table.get(), nullptr, f.operatorID); });
+	assertFalse(f.job-&gt;HasAttachmentIdentifier(&quot;table&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidTableIdentifier" data-line="328" data-description="Reject empty and malformed execution table identifiers" aria-labelledby="heading-InvalidTableIdentifier">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>24 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>InvalidTableIdentifier</div>
+          <h1 id="heading-InvalidTableIdentifier">Reject empty and malformed execution table identifiers</h1>
+          <p class="explain">Use an empty identifier and then bad key for an execution table.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Neither identifier is accepted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Invalid ID → Attach → Rejected. Neither identifier is accepted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Invalid ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Attach</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_EMPTYDATATABLEIDENTIFIER</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDATATABLEIDENTIFIER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDDATATABLEIDENTIFIER</span>, [&amp;]() { run-&gt;StoreDataTable(&quot;bad key&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID); });</code>
+        <template>registerTest(&quot;InvalidTableIdentifier&quot;, &quot;Reject empty and malformed execution table identifiers&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	auto table = measurements(f);
+	expectSDKError(LIBMCENV_ERROR_EMPTYDATATABLEIDENTIFIER, [&amp;]() { run-&gt;StoreDataTable(&quot;&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDDATATABLEIDENTIFIER, [&amp;]() { run-&gt;StoreDataTable(&quot;bad key&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JobPNG" data-line="335" data-description="Round trip a non-square preview through both build attachment lookups" aria-labelledby="heading-JobPNG">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>25 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>JobPNG</div>
+          <h1 class="compact" id="heading-JobPNG">Round trip a non-square preview through both build attachment lookups</h1>
+          <p class="explain">Attach a rectangular preview and retrieve it by UUID and identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both reads pass the image checks in RGBA format.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Preview → Two lookups → RGBA. Both reads pass the image checks in RGBA format.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Preview</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Two lookups</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">RGBA</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   JobPNG</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(validPreview(own(f.job-&gt;LoadPNGImageByIdentifier(&quot;preview&quot;, 120, 240, Format::RGBA32bit)).get()));</code>
+        <template>registerTest(&quot;JobPNG&quot;, &quot;Round trip a non-square preview through both build attachment lookups&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto image = preview(f);
+	auto id = f.job-&gt;StorePNGImage(&quot;preview&quot;, &quot;Preview&quot;, image.get(), nullptr, f.operatorID);
+	assertTrue(validPreview(own(f.job-&gt;LoadPNGImageByUUID(id, 120, 240, Format::RGBA32bit)).get()));
+	assertTrue(validPreview(own(f.job-&gt;LoadPNGImageByIdentifier(&quot;preview&quot;, 120, 240, Format::RGBA32bit)).get()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExecutionPNG" data-line="342" data-description="Load a captured image from its execution without publishing to the job" aria-labelledby="heading-ExecutionPNG">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>26 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>ExecutionPNG</div>
+          <h1 class="compact" id="heading-ExecutionPNG">Load a captured image from its execution without publishing to the job</h1>
+          <p class="explain">Store a capture on the execution and inspect both attachment scopes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The execution image loads and the job has no capture identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Capture → Execution → Job empty. The execution image loads and the job has no capture identifier.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Capture</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Execution</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Job empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   ExecutionPNG</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.job-&gt;HasAttachmentIdentifier(&quot;capture&quot;));</code>
+        <template>registerTest(&quot;ExecutionPNG&quot;, &quot;Load a captured image from its execution without publishing to the job&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	auto image = preview(f);
+	auto id = run-&gt;StorePNGImage(&quot;capture&quot;, &quot;Capture&quot;, image.get(), nullptr, f.operatorID);
+	assertTrue(validPreview(own(run-&gt;LoadPNGImageByIdentifier(&quot;capture&quot;, 120, 240, Format::RGBA32bit)).get()));
+	assertTrue(validPreview(own(run-&gt;LoadPNGImageByUUID(id, 120, 240, Format::RGBA32bit)).get()));
+	assertFalse(f.job-&gt;HasAttachmentIdentifier(&quot;capture&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGSignature" data-line="351" data-description="Store a genuine PNG stream with the image MIME type" aria-labelledby="heading-PNGSignature">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>27 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>PNGSignature</div>
+          <h1 id="heading-PNGSignature">Store a genuine PNG stream with the image MIME type</h1>
+          <p class="explain">Read the encoded image as a byte stream and inspect its declared media type.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The type identifies PNG and the stream begins with the PNG signature.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Image → Encode → PNG bytes. The type identifies PNG and the stream begins with the PNG signature.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Image</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">PNG bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   PNGSignature</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes.size() &gt; signature.size() &amp;&amp; std::equal(signature.begin(), signature.end(), bytes.begin()));</code>
+        <template>registerTest(&quot;PNGSignature&quot;, &quot;Store a genuine PNG stream with the image MIME type&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto image = preview(f);
+	auto id = f.job-&gt;StorePNGImage(&quot;preview&quot;, &quot;Preview&quot;, image.get(), nullptr, f.operatorID);
+	auto stream = own(f.job-&gt;LoadStreamByUUID(id));
+	assertTrue(stream-&gt;GetMIMEType() == &quot;image/png&quot;);
+	auto bytes = readStream(std::move(stream));
+	const Bytes signature = {137, 80, 78, 71, 13, 10, 26, 10};
+	assertTrue(bytes.size() &gt; signature.size() &amp;&amp; std::equal(signature.begin(), signature.end(), bytes.begin()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BinaryScope" data-line="361" data-description="Reuse an identifier on a job and its run without overwriting bytes" aria-labelledby="heading-BinaryScope">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>28 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>BinaryScope</div>
+          <h1 class="compact" id="heading-BinaryScope">Reuse an identifier on a job and its run without overwriting bytes</h1>
+          <p class="explain">Store different payloads under raw on a job and its run.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each scope returns its own bytes and the run has no job attachment UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — raw → Two scopes → Two payloads. Each scope returns its own bytes and the run has no job attachment UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">raw</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Two scopes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Two payloads</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">BuildIntegrity   ·   BinaryScope</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;raw&quot;))) == b &amp;&amp; !run-&gt;HasAttachment(id));</code>
+        <template>registerTest(&quot;BinaryScope&quot;, &quot;Reuse an identifier on a job and its run without overwriting bytes&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	Bytes a{0, 1, 0, 255}, b{255, 0, 2};
+	auto id = f.job-&gt;AddBinaryData(&quot;raw&quot;, &quot;Source&quot;, &quot;application/octet-stream&quot;, f.operatorID, a.size(), a.data());
+	auto other = run-&gt;AddBinaryData(&quot;raw&quot;, &quot;Result&quot;, &quot;application/octet-stream&quot;, f.operatorID, b.size(), b.data());
+	assertTrue(id != other &amp;&amp; readStream(own(f.job-&gt;LoadStreamByIdentifier(&quot;raw&quot;))) == a);
+	assertTrue(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;raw&quot;))) == b &amp;&amp; !run-&gt;HasAttachment(id));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JobTempStream" data-line="370" data-description="Reject incomplete streams and allow the same stream once finished" aria-labelledby="heading-JobTempStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>29 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>JobTempStream</div>
+          <h1 class="compact" id="heading-JobTempStream">Reject incomplete streams and allow the same stream once finished</h1>
+          <p class="explain">Attempt to attach a temporary stream before finishing it, then retry after completion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first attempt fails and the finished stream yields a, b and c.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Open → Finish → abc. The first attempt fails and the finished stream yields a, b and c.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">abc</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_STREAMWRITERISNOTFINISHED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readStream(own(f.job-&gt;LoadStreamByUUID(id))) == Bytes({&#x27;a&#x27;,&#x27;b&#x27;,&#x27;c&#x27;}));</code>
+        <template>registerTest(&quot;JobTempStream&quot;, &quot;Reject incomplete streams and allow the same stream once finished&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;log.txt&quot;, &quot;text/plain&quot;));
+	writer-&gt;WriteString(&quot;abc&quot;);
+	expectSDKError(LIBMCENV_ERROR_STREAMWRITERISNOTFINISHED, [&amp;]() { f.job-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get()); });
+	assertFalse(f.job-&gt;HasAttachmentIdentifier(&quot;log&quot;));
+	writer-&gt;Finish();
+	auto id = f.job-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get());
+	assertTrue(readStream(own(f.job-&gt;LoadStreamByUUID(id))) == Bytes({&#x27;a&#x27;,&#x27;b&#x27;,&#x27;c&#x27;}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RunTempStream" data-line="380" data-description="Preserve a temporary stream attached to a failed run" aria-labelledby="heading-RunTempStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>30 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">30</span>RunTempStream</div>
+          <h1 id="heading-RunTempStream">Preserve a temporary stream attached to a failed run</h1>
+          <p class="explain">Attach a temporary log and fail the run.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Reading log still yields the four bytes spelling fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Log → Failed run → fail. Reading log still yields the four bytes spelling fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Log</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Failed run</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">fail</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_STREAMWRITERISNOTFINISHED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;log&quot;))) == Bytes({&#x27;f&#x27;,&#x27;a&#x27;,&#x27;i&#x27;,&#x27;l&#x27;}));</code>
+        <template>registerTest(&quot;RunTempStream&quot;, &quot;Preserve a temporary stream attached to a failed run&quot;, mandatory, [this]() {
+	CJobFixture f;
+	auto run = f.start();
+	auto writer = own(f.state.CreateTemporaryStream(&quot;log.txt&quot;, &quot;text/plain&quot;));
+	writer-&gt;WriteString(&quot;fail&quot;);
+	expectSDKError(LIBMCENV_ERROR_STREAMWRITERISNOTFINISHED, [&amp;]() { run-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get()); });
+	writer-&gt;Finish();
+	run-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get());
+	run-&gt;SetStatusToFailed();
+	assertTrue(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;log&quot;))) == Bytes({&#x27;f&#x27;,&#x27;a&#x27;,&#x27;i&#x27;,&#x27;l&#x27;}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownPart" data-line="391" data-description="Reject absent and malformed part IDs without disabling real geometry" aria-labelledby="heading-UnknownPart">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>31 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">31</span>UnknownPart</div>
+          <h1 class="compact" id="heading-UnknownPart">Reject absent and malformed part IDs without disabling real geometry</h1>
+          <p class="explain">Request changes for malformed and missing part identifiers.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both invalid inputs fail and the first real part stays enabled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Bad part → Disable → Still enabled. Both invalid inputs fail and the first real part stays enabled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad part</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Disable</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">Still enabled</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_TOOLPATHPARTNOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.job-&gt;PartIsDisabled(own(own(f.job-&gt;CreateToolpathAccessor())-&gt;GetPart(0))-&gt;GetUUID()));</code>
+        <template>registerTest(&quot;UnknownPart&quot;, &quot;Reject absent and malformed part IDs without disabling real geometry&quot;, mandatory, [this]() {
+	CJobFixture f;
+	f.job-&gt;LoadToolpath();
+	expectSDKError(LIBMCENV_ERROR_TOOLPATHPARTNOTFOUND, [&amp;]() { f.job-&gt;DisablePart(Utils::createUUID()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { f.job-&gt;DisablePart(&quot;bad&quot;); });
+	assertFalse(f.job-&gt;PartIsDisabled(own(own(f.job-&gt;CreateToolpathAccessor())-&gt;GetPart(0))-&gt;GetUUID()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnloadedHeights" data-line="398" data-description="Require a loaded job for height queries" aria-labelledby="heading-UnloadedHeights">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>32 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">32</span>UnloadedHeights</div>
+          <h1 id="heading-UnloadedHeights">Require a loaded job for height queries</h1>
+          <p class="explain">Query build height and layer Z before loading the toolpath.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls report TOOLPATHNOTLOADED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Unloaded → Height → Rejected. Both calls report TOOLPATHNOTLOADED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unloaded</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Height</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_TOOLPATHNOTLOADED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_TOOLPATHNOTLOADED</span>, [&amp;]() { f.job-&gt;GetZValueInMM(0); });</code>
+        <template>registerTest(&quot;UnloadedHeights&quot;, &quot;Require a loaded job for height queries&quot;, mandatory, [this]() {
+	CJobFixture f;
+	f.job-&gt;LoadToolpath();
+	f.job-&gt;UnloadToolpath();
+	expectSDKError(LIBMCENV_ERROR_TOOLPATHNOTLOADED, [&amp;]() { f.job-&gt;GetBuildHeightInMM(); });
+	expectSDKError(LIBMCENV_ERROR_TOOLPATHNOTLOADED, [&amp;]() { f.job-&gt;GetZValueInMM(0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LayerBoundary" data-line="405" data-description="Reject a build height read at the exclusive layer count" aria-labelledby="heading-LayerBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; BuildIntegrity</b><span>33 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">33</span>LayerBoundary</div>
+          <h1 id="heading-LayerBoundary">Reject a build height read at the exclusive layer count</h1>
+          <p class="explain">Use the layer count itself as a zero-based Z lookup index.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises INVALIDLAYERINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Build integrity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Build integrity — Layer count → Get Z → Rejected. The SDK raises INVALIDLAYERINDEX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Layer count</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get Z</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDLAYERINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDLAYERINDEX</span>, [&amp;]() { f.job-&gt;GetZValueInMM(f.job-&gt;GetLayerCount()); });</code>
+        <template>registerTest(&quot;LayerBoundary&quot;, &quot;Reject a build height read at the exclusive layer count&quot;, mandatory, [this]() {
+	CJobFixture f;
+	f.job-&gt;LoadToolpath();
+	expectSDKError(LIBMCENV_ERROR_INVALIDLAYERINDEX, [&amp;]() { f.job-&gt;GetZValueInMM(f.job-&gt;GetLayerCount()); });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 33</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">BuildIntegrity · 33 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_manufacturing.cpp" data-file="Implementation/UnitTest/amc_unittests_manufacturing.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · b978ab3fc9c4f9fb0a32e9ffe7b3bcca991235f8">Source e852c313553c · Git blob b978ab3fc9c4</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_manufacturingfixture.hpp&quot;
+#include &quot;amc_toolpathhandler.hpp&quot;
+#include &lt;fstream&gt;
+
+namespace AMCUnitTest {
+	namespace {
+		using Status = LibMCEnv::eBuildExecutionStatus;
+		using Format = LibMCEnv::eImagePixelFormat;
+
+		struct CJobFixture : CManufacturingFixture {
+			std::string operatorID = user-&gt;getUUID();
+			std::unique_ptr&lt;LibMCEnv::Impl::IBuild&gt; job = build(3);
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IBuildExecution&gt; start()
+			{
+				return own(job-&gt;StartExecution(&quot;Trial&quot;, operatorID));
+			}
+		};
+
+		std::unique_ptr&lt;LibMCEnv::Impl::IDataTable&gt; measurements(CEnvironmentFixture&amp; f)
+		{
+			auto table = own(f.state.CreateDataTable());
+			table-&gt;AddColumn(&quot;power&quot;, &quot;Laser power&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+			table-&gt;AddColumn(&quot;part&quot;, &quot;Part index&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+			const double power[] = {50.25, 100, 149.75};
+			const int32_t parts[] = {1, 2, 1};
+			table-&gt;SetDoubleColumnValues(&quot;power&quot;, 3, power);
+			table-&gt;SetInt32ColumnValues(&quot;part&quot;, 3, parts);
+			return table;
+		}
+
+		bool validMeasurements(LibMCEnv::Impl::IDataTable* table)
+		{
+			if (table-&gt;GetRowCount() != 3 || table-&gt;GetColumnCount() != 2)
+				return false;
+			double power[3]{};
+			int32_t parts[3]{};
+			table-&gt;GetDoubleColumnValues(&quot;power&quot;, 3, nullptr, power);
+			table-&gt;GetInt32ColumnValues(&quot;part&quot;, 3, nullptr, parts);
+			return power[0] == 50.25 &amp;&amp; power[1] == 100 &amp;&amp; power[2] == 149.75 &amp;&amp;
+				parts[0] == 1 &amp;&amp; parts[1] == 2 &amp;&amp; parts[2] == 1;
+		}
+
+		std::unique_ptr&lt;LibMCEnv::Impl::IImageData&gt; preview(CEnvironmentFixture&amp; f)
+		{
+			auto image = own(f.state.CreateEmptyImage(3, 2, 120, 240, Format::RGBA32bit));
+			image-&gt;SetPixel(0, 0, 0xff123456);
+			image-&gt;SetPixel(2, 1, 0xffabcdef);
+			return image;
+		}
+
+		bool validPreview(LibMCEnv::Impl::IImageData* image)
+		{
+			uint32_t width, height;
+			image-&gt;GetSizeInPixels(width, height);
+			return width == 3 &amp;&amp; height == 2 &amp;&amp; image-&gt;GetPixel(0, 0) == 0xff123456 &amp;&amp; image-&gt;GetPixel(2, 1) == 0xffabcdef;
+		}
+
+		Bytes readStream(std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; reader)
+		{
+			Bytes bytes(reader-&gt;GetSize());
+			reader-&gt;ReadAllData(bytes.size(), nullptr, bytes.data());
+			return bytes;
+		}
+
+		// All SDK handles and the first machine context go out of scope before reopening the database.
+		struct CRecordedBuild {
+			CTemporaryDatabase database;
+			std::string buildID, runID, partID, storageID, hash, operatorID;
+			uint64_t started = 0, ended = 0;
+
+			CRecordedBuild()
+			{
+				CManufacturingFixture first(database);
+				auto data = first.reference3MF();
+				hash = Utils::calculateSHA256FromData(data.data(), data.size());
+				auto job = first.uploadJob(data);
+				buildID = job-&gt;GetBuildUUID();
+				storageID = job-&gt;GetStorageUUID();
+				operatorID = first.user-&gt;getUUID();
+				job-&gt;StoreMetaDataString(&quot;batch&quot;, &quot;Batch42&quot;);
+				job-&gt;LoadToolpath();
+				auto path = own(job-&gt;CreateToolpathAccessor());
+				auto layer = own(path-&gt;LoadLayer(0));
+				partID = layer-&gt;GetSegmentPartUUID(1);
+				job-&gt;DisablePart(layer-&gt;GetSegmentPartUUID(0));
+				auto run = own(job-&gt;StartExecution(&quot;Print right part&quot;, operatorID));
+				runID = run-&gt;GetUUID();
+				started = run-&gt;GetStartTimeStampInMicroseconds();
+				auto filtered = own(path-&gt;LoadLayer(0));
+				if (filtered-&gt;GetSegmentCount() != 1)
+					throw std::runtime_error(&quot;Expected exactly one enabled segment&quot;);
+				run-&gt;StoreMetaDataString(&quot;printedpart&quot;, filtered-&gt;GetSegmentPartUUID(0));
+				run-&gt;StoreDataTable(&quot;readings&quot;, &quot;Power&quot;, measurements(first).get(), nullptr, operatorID);
+				run-&gt;StorePNGImage(&quot;capture&quot;, &quot;Capture&quot;, preview(first).get(), nullptr, operatorID);
+				Bytes trace{0, 7, 255, 0};
+				run-&gt;AddBinaryData(&quot;trace&quot;, &quot;Trace&quot;, &quot;application/octet-stream&quot;, operatorID, trace.size(), trace.data());
+				run-&gt;SetStatusToFinished();
+				ended = run-&gt;GetEndTimeStampInMicroseconds();
+			}
+		};
+
+		rapidjson::Document apiLayer(CEnvironmentFixture&amp; f, const std::string&amp; id, uint32_t index, uint32_t status = 200)
+		{
+			return f.request(Request::rtPost, &quot;api/build/toolpath&quot;, R&quot;({&quot;builduuid&quot;:&quot;)&quot; + id +
+				R&quot;(&quot;,&quot;layerindex&quot;:)&quot; + std::to_string(index) + &quot;}&quot;, status);
+		}
+	}
+
+	class CBuildIntegrityTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;BuildIntegrity&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;ExecutionParent&quot;, &quot;Resolve the originating build from the execution&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto job = f.build();
+				auto run = own(job-&gt;StartExecution(&quot;Trial&quot;, f.user-&gt;getUUID()));
+				assertTrue(own(run-&gt;GetBuild())-&gt;GetBuildUUID() == job-&gt;GetBuildUUID());
+			});
+			registerTest(&quot;BuildTimestamps&quot;, &quot;Keep creation time separate from the most recent run&quot;, mandatory, [this]() {
+				CJobFixture f;
+				assertTrue(!f.job-&gt;GetCreatedTimestamp().empty() &amp;&amp; f.job-&gt;GetLastExecutionTimestamp().empty());
+				auto run = f.start();
+				assertTrue(f.job-&gt;GetLastExecutionTimestamp() == AMCCommon::CChrono::convertToISO8601TimeUTC(run-&gt;GetStartTimeStampInMicroseconds()));
+			});
+			registerTest(&quot;InitialStatus&quot;, &quot;Report only the active state on a new run&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				assertTrue(run-&gt;IsInProcess() &amp;&amp; !run-&gt;IsFinished() &amp;&amp; !run-&gt;IsFailed() &amp;&amp; run-&gt;GetExecutionStatus() == Status::InProcess);
+			});
+			registerTest(&quot;FailedExecution&quot;, &quot;Keep the failed result when resolving the run through the build&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				run-&gt;SetStatusToFailed();
+				auto copy = own(f.job-&gt;FindExecution(run-&gt;GetUUID()));
+				assertTrue(copy-&gt;IsFailed() &amp;&amp; !copy-&gt;IsInProcess() &amp;&amp; !copy-&gt;IsFinished());
+			});
+			registerTest(&quot;FailedIsTerminal&quot;, &quot;Reject both terminal transitions after failure&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				run-&gt;SetStatusToFailed();
+				expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { run-&gt;SetStatusToFinished(); });
+				expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { run-&gt;SetStatusToFailed(); });
+				assertTrue(run-&gt;IsFailed());
+			});
+			registerTest(&quot;FinishedIsTerminal&quot;, &quot;Reject a failure report after successful completion&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				run-&gt;SetStatusToFinished();
+				expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { run-&gt;SetStatusToFailed(); });
+				assertTrue(run-&gt;IsFinished());
+			});
+			registerTest(&quot;Description&quot;, &quot;Persist a changed execution description independently of the job name&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				assertTrue(run-&gt;GetDescription() == &quot;Trial&quot;);
+				run-&gt;SetDescription(&quot;Run 2&quot;);
+				assertTrue(own(f.state.GetBuildExecution(run-&gt;GetUUID()))-&gt;GetDescription() == &quot;Run 2&quot; &amp;&amp; f.job-&gt;GetName() == &quot;test.3mf&quot;);
+			});
+			registerTest(&quot;AnonymousExecution&quot;, &quot;Distinguish a run with no attached operator&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = own(f.job-&gt;StartExecution(&quot;Automatic&quot;, &quot;&quot;));
+				assertFalse(run-&gt;HasAttachedUser());
+				expectSDKError(LIBMCENV_ERROR_BUILDEXECUTIONHASNOATTACHEDUSER, [&amp;]() { run-&gt;GetUserUUID(); });
+			});
+			registerTest(&quot;TimeUnits&quot;, &quot;Convert terminal execution timestamps and elapsed time consistently&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				run-&gt;SetStatusToFinished();
+				auto start = run-&gt;GetStartTimeStampInMicroseconds();
+				auto end = run-&gt;GetEndTimeStampInMicroseconds();
+				assertTrue(start &gt; 0 &amp;&amp; end &gt;= start &amp;&amp; run-&gt;GetStartTimeStampInMilliseconds() == start / 1000);
+				assertTrue(run-&gt;GetEndTimeStampInMilliseconds() == end / 1000 &amp;&amp; run-&gt;GetElapsedTimeInMicroseconds() == end - start);
+				assertTrue(run-&gt;GetElapsedTimeInMilliseconds() == (end - start) / 1000);
+			});
+			registerTest(&quot;ExecutionFilters&quot;, &quot;Separate completed, failed and running executions&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto done = f.start();
+				done-&gt;SetStatusToFinished();
+				auto failed = f.start();
+				failed-&gt;SetStatusToFailed();
+				auto active = f.start();
+				assertTrue(own(f.job-&gt;ListExecutions(false))-&gt;Count() == 3);
+				for (auto run : {done.get(), failed.get(), active.get()}) {
+					auto list = own(f.job-&gt;ListExecutionsByStatus(run-&gt;GetExecutionStatus(), true));
+					assertTrue(list-&gt;Count() == 1 &amp;&amp; list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrentExecution())-&gt;GetUUID() == run-&gt;GetUUID());
+				}
+			});
+			registerTest(&quot;IteratorSnapshot&quot;, &quot;Keep iterator membership stable as new trials start&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto first = f.start();
+				first-&gt;SetStatusToFinished();
+				auto list = own(f.job-&gt;ListExecutions(true));
+				auto second = f.start();
+				assertTrue(list-&gt;Count() == 1 &amp;&amp; own(f.job-&gt;ListExecutions(true))-&gt;Count() == 2);
+				assertTrue(list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrentExecution())-&gt;GetUUID() == first-&gt;GetUUID() &amp;&amp; !list-&gt;MoveNext());
+			});
+			registerTest(&quot;IteratorClone&quot;, &quot;Read the same executions through a cloned iterator&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				auto list = own(f.job-&gt;ListExecutions(false));
+				auto clone = own(list-&gt;Clone());
+				assertTrue(clone-&gt;Count() == 1 &amp;&amp; clone-&gt;MoveNext() &amp;&amp; list-&gt;MoveNext());
+				auto value = own(clone-&gt;GetCurrent());
+				auto typed = dynamic_cast&lt;LibMCEnv::Impl::IBuildExecution*&gt;(value.get());
+				assertTrue(typed &amp;&amp; typed-&gt;GetUUID() == run-&gt;GetUUID());
+			});
+			registerTest(&quot;EmptyIterator&quot;, &quot;Reject a current item on an empty execution list&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto list = own(f.job-&gt;ListExecutions(false));
+				assertTrue(list-&gt;Count() == 0 &amp;&amp; !list-&gt;MoveNext());
+				expectSDKError(LIBMCENV_ERROR_INVALIDITERATOR, [&amp;]() { own(list-&gt;GetCurrentExecution()); });
+			});
+			registerTest(&quot;ActiveJournal&quot;, &quot;Resolve the active journal attached to a running build&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				assertTrue(run-&gt;GetJournalUUID() == f.model-&gt;CreateJournalSession()-&gt;GetSessionUUID());
+				auto journal = own(run-&gt;LoadAttachedJournal(64));
+				assertTrue(own(journal-&gt;GetStartTime())-&gt;ToMicrosecondsSince1970() &lt;= run-&gt;GetStartTimeStampInMicroseconds());
+			});
+			registerTest(&quot;MetadataIsolation&quot;, &quot;Keep identical keys separate on job and execution&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				f.job-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;author&quot;);
+				run-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;worker&quot;);
+				assertTrue(f.job-&gt;HasMetaDataString(&quot;operator&quot;) &amp;&amp; run-&gt;HasMetaDataString(&quot;operator&quot;));
+				assertTrue(f.job-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;author&quot; &amp;&amp; run-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;worker&quot;);
+			});
+			registerTest(&quot;DuplicateMetadata&quot;, &quot;Reject duplicate keys and preserve the original job metadata&quot;, mandatory, [this]() {
+				CJobFixture f;
+				f.job-&gt;StoreMetaDataString(&quot;grade&quot;, &quot;A&quot;);
+				try {
+					f.job-&gt;StoreMetaDataString(&quot;grade&quot;, &quot;B&quot;);
+					assertTrue(false, &quot;Duplicate metadata key accepted&quot;);
+				}
+				catch (const LibMCData::ELibMCDataException&amp; error) {
+					assertTrue(error.getErrorCode() == LIBMCDATA_ERROR_BUILDJOBMETADATAKEYDUPLICATE);
+				}
+				assertTrue(own(f.state.GetBuildJob(f.job-&gt;GetBuildUUID()))-&gt;GetMetaDataString(&quot;grade&quot;) == &quot;A&quot;);
+			});
+			registerTest(&quot;InvalidMetadata&quot;, &quot;Reject invalid keys before reading or writing metadata&quot;, mandatory, [this]() {
+				CJobFixture f;
+				expectSDKError(LIBMCENV_ERROR_INVALIDMETADATAKEY, [&amp;]() { f.job-&gt;StoreMetaDataString(&quot;bad key&quot;, &quot;value&quot;); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMETADATAKEY, [&amp;]() { f.job-&gt;HasMetaDataString(&quot;&quot;); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMETADATAKEY, [&amp;]() { f.job-&gt;GetMetaDataString(&quot;bad key&quot;); });
+			});
+			registerTest(&quot;ExecutionMetadata&quot;, &quot;Retain execution-specific values after completion&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				assertFalse(run-&gt;HasMetaDataString(&quot;result&quot;));
+				run-&gt;StoreMetaDataString(&quot;result&quot;, &quot;passed&quot;);
+				run-&gt;SetStatusToFinished();
+				assertTrue(own(f.job-&gt;FindExecution(run-&gt;GetUUID()))-&gt;GetMetaDataString(&quot;result&quot;) == &quot;passed&quot;);
+			});
+			registerTest(&quot;ExecutionIsolation&quot;, &quot;Keep metadata local across two runs of the same job&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto first = f.start();
+				first-&gt;StoreMetaDataString(&quot;settings&quot;, &quot;one&quot;);
+				first-&gt;SetStatusToFinished();
+				auto second = f.start();
+				assertFalse(second-&gt;HasMetaDataString(&quot;settings&quot;));
+				second-&gt;StoreMetaDataString(&quot;settings&quot;, &quot;two&quot;);
+				assertTrue(first-&gt;GetMetaDataString(&quot;settings&quot;) == &quot;one&quot;);
+			});
+			registerTest(&quot;BuildIsolation&quot;, &quot;Keep job data and execution lists separate for different uploads&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto other = f.build(1);
+				auto run = f.start();
+				f.job-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;one&quot;);
+				assertTrue(!other-&gt;HasMetaDataString(&quot;operator&quot;) &amp;&amp; own(other-&gt;ListExecutions(false))-&gt;Count() == 0);
+				assertTrue(f.job-&gt;GetBuildUUID() != other-&gt;GetBuildUUID() &amp;&amp; f.job-&gt;GetLayerCount() != other-&gt;GetLayerCount());
+			});
+			registerTest(&quot;JobTable&quot;, &quot;Retrieve a two-column table by identifier and attachment UUID&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto table = measurements(f);
+				auto id = f.job-&gt;StoreDataTable(&quot;readings&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID);
+				assertTrue(validMeasurements(own(f.job-&gt;LoadDataTableByIdentifier(&quot;readings&quot;)).get()));
+				assertTrue(validMeasurements(own(f.job-&gt;LoadDataTableByUUID(id)).get()));
+			});
+			registerTest(&quot;RunTable&quot;, &quot;Load both column types after completing the execution&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				auto table = measurements(f);
+				auto id = run-&gt;StoreDataTable(&quot;readings&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID);
+				run-&gt;SetStatusToFinished();
+				assertTrue(validMeasurements(own(run-&gt;LoadDataTableByUUID(id)).get()));
+				assertTrue(validMeasurements(own(run-&gt;LoadDataTableByIdentifier(&quot;readings&quot;)).get()));
+			});
+			registerTest(&quot;InvalidTableName&quot;, &quot;Reject unnamed table attachments without publishing them&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto table = measurements(f);
+				expectSDKError(LIBMCENV_ERROR_EMPTYDATATABLENAME, [&amp;]() { f.job-&gt;StoreDataTable(&quot;table&quot;, &quot;&quot;, table.get(), nullptr, f.operatorID); });
+				assertFalse(f.job-&gt;HasAttachmentIdentifier(&quot;table&quot;));
+			});
+			registerTest(&quot;InvalidTableIdentifier&quot;, &quot;Reject empty and malformed execution table identifiers&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				auto table = measurements(f);
+				expectSDKError(LIBMCENV_ERROR_EMPTYDATATABLEIDENTIFIER, [&amp;]() { run-&gt;StoreDataTable(&quot;&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDDATATABLEIDENTIFIER, [&amp;]() { run-&gt;StoreDataTable(&quot;bad key&quot;, &quot;Power&quot;, table.get(), nullptr, f.operatorID); });
+			});
+			registerTest(&quot;JobPNG&quot;, &quot;Round trip a non-square preview through both build attachment lookups&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto image = preview(f);
+				auto id = f.job-&gt;StorePNGImage(&quot;preview&quot;, &quot;Preview&quot;, image.get(), nullptr, f.operatorID);
+				assertTrue(validPreview(own(f.job-&gt;LoadPNGImageByUUID(id, 120, 240, Format::RGBA32bit)).get()));
+				assertTrue(validPreview(own(f.job-&gt;LoadPNGImageByIdentifier(&quot;preview&quot;, 120, 240, Format::RGBA32bit)).get()));
+			});
+			registerTest(&quot;ExecutionPNG&quot;, &quot;Load a captured image from its execution without publishing to the job&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				auto image = preview(f);
+				auto id = run-&gt;StorePNGImage(&quot;capture&quot;, &quot;Capture&quot;, image.get(), nullptr, f.operatorID);
+				assertTrue(validPreview(own(run-&gt;LoadPNGImageByIdentifier(&quot;capture&quot;, 120, 240, Format::RGBA32bit)).get()));
+				assertTrue(validPreview(own(run-&gt;LoadPNGImageByUUID(id, 120, 240, Format::RGBA32bit)).get()));
+				assertFalse(f.job-&gt;HasAttachmentIdentifier(&quot;capture&quot;));
+			});
+			registerTest(&quot;PNGSignature&quot;, &quot;Store a genuine PNG stream with the image MIME type&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto image = preview(f);
+				auto id = f.job-&gt;StorePNGImage(&quot;preview&quot;, &quot;Preview&quot;, image.get(), nullptr, f.operatorID);
+				auto stream = own(f.job-&gt;LoadStreamByUUID(id));
+				assertTrue(stream-&gt;GetMIMEType() == &quot;image/png&quot;);
+				auto bytes = readStream(std::move(stream));
+				const Bytes signature = {137, 80, 78, 71, 13, 10, 26, 10};
+				assertTrue(bytes.size() &gt; signature.size() &amp;&amp; std::equal(signature.begin(), signature.end(), bytes.begin()));
+			});
+			registerTest(&quot;BinaryScope&quot;, &quot;Reuse an identifier on a job and its run without overwriting bytes&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				Bytes a{0, 1, 0, 255}, b{255, 0, 2};
+				auto id = f.job-&gt;AddBinaryData(&quot;raw&quot;, &quot;Source&quot;, &quot;application/octet-stream&quot;, f.operatorID, a.size(), a.data());
+				auto other = run-&gt;AddBinaryData(&quot;raw&quot;, &quot;Result&quot;, &quot;application/octet-stream&quot;, f.operatorID, b.size(), b.data());
+				assertTrue(id != other &amp;&amp; readStream(own(f.job-&gt;LoadStreamByIdentifier(&quot;raw&quot;))) == a);
+				assertTrue(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;raw&quot;))) == b &amp;&amp; !run-&gt;HasAttachment(id));
+			});
+			registerTest(&quot;JobTempStream&quot;, &quot;Reject incomplete streams and allow the same stream once finished&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto writer = own(f.state.CreateTemporaryStream(&quot;log.txt&quot;, &quot;text/plain&quot;));
+				writer-&gt;WriteString(&quot;abc&quot;);
+				expectSDKError(LIBMCENV_ERROR_STREAMWRITERISNOTFINISHED, [&amp;]() { f.job-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get()); });
+				assertFalse(f.job-&gt;HasAttachmentIdentifier(&quot;log&quot;));
+				writer-&gt;Finish();
+				auto id = f.job-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get());
+				assertTrue(readStream(own(f.job-&gt;LoadStreamByUUID(id))) == Bytes({&#x27;a&#x27;,&#x27;b&#x27;,&#x27;c&#x27;}));
+			});
+			registerTest(&quot;RunTempStream&quot;, &quot;Preserve a temporary stream attached to a failed run&quot;, mandatory, [this]() {
+				CJobFixture f;
+				auto run = f.start();
+				auto writer = own(f.state.CreateTemporaryStream(&quot;log.txt&quot;, &quot;text/plain&quot;));
+				writer-&gt;WriteString(&quot;fail&quot;);
+				expectSDKError(LIBMCENV_ERROR_STREAMWRITERISNOTFINISHED, [&amp;]() { run-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get()); });
+				writer-&gt;Finish();
+				run-&gt;AttachTempStream(&quot;log&quot;, &quot;Log&quot;, f.operatorID, writer.get());
+				run-&gt;SetStatusToFailed();
+				assertTrue(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;log&quot;))) == Bytes({&#x27;f&#x27;,&#x27;a&#x27;,&#x27;i&#x27;,&#x27;l&#x27;}));
+			});
+			registerTest(&quot;UnknownPart&quot;, &quot;Reject absent and malformed part IDs without disabling real geometry&quot;, mandatory, [this]() {
+				CJobFixture f;
+				f.job-&gt;LoadToolpath();
+				expectSDKError(LIBMCENV_ERROR_TOOLPATHPARTNOTFOUND, [&amp;]() { f.job-&gt;DisablePart(Utils::createUUID()); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { f.job-&gt;DisablePart(&quot;bad&quot;); });
+				assertFalse(f.job-&gt;PartIsDisabled(own(own(f.job-&gt;CreateToolpathAccessor())-&gt;GetPart(0))-&gt;GetUUID()));
+			});
+			registerTest(&quot;UnloadedHeights&quot;, &quot;Require a loaded job for height queries&quot;, mandatory, [this]() {
+				CJobFixture f;
+				f.job-&gt;LoadToolpath();
+				f.job-&gt;UnloadToolpath();
+				expectSDKError(LIBMCENV_ERROR_TOOLPATHNOTLOADED, [&amp;]() { f.job-&gt;GetBuildHeightInMM(); });
+				expectSDKError(LIBMCENV_ERROR_TOOLPATHNOTLOADED, [&amp;]() { f.job-&gt;GetZValueInMM(0); });
+			});
+			registerTest(&quot;LayerBoundary&quot;, &quot;Reject a build height read at the exclusive layer count&quot;, mandatory, [this]() {
+				CJobFixture f;
+				f.job-&gt;LoadToolpath();
+				expectSDKError(LIBMCENV_ERROR_INVALIDLAYERINDEX, [&amp;]() { f.job-&gt;GetZValueInMM(f.job-&gt;GetLayerCount()); });
+			});
+		}
+	};
+
+	class CManufacturingDataTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ManufacturingData&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;StreamPosition&quot;, &quot;Validate a multi-block stream without consuming the caller&#x27;s cursor&quot;, mandatory, [this]() {
+				CConfiguredAPI f;
+				Bytes data(131073, 37);
+				data[65536] = 123;
+				data.back() = 0;
+				auto id = Utils::createUUID();
+				f.storage-&gt;StoreNewStream(id, &quot;data.bin&quot;, &quot;application/octet-stream&quot;, data, f.user-&gt;getUUID(), 1700000000000000ULL);
+				auto stream = f.storage-&gt;RetrieveStream(id);
+				void *read = nullptr, *seek = nullptr, *handle = nullptr;
+				stream-&gt;GetCallbacks(read, seek, handle);
+				assertTrue(read &amp;&amp; seek &amp;&amp; handle);
+				uint32_t error = 0;
+				reinterpret_cast&lt;LibMCData::StreamSeekCallback&gt;(seek)(65536, handle, &amp;error);
+				assertTrue(error == LIBMCDATA_SUCCESS);
+				stream-&gt;EnsureSHA256IsValid();
+				uint8_t value = 0;
+				reinterpret_cast&lt;LibMCData::StreamReadCallback&gt;(read)(&amp;value, 1, handle, &amp;error);
+				assertTrue(error == LIBMCDATA_SUCCESS &amp;&amp; value == 123);
+			});
+			registerTest(&quot;AlteredSource&quot;, &quot;Reject a changed 3MF byte even if the file length is unchanged&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				auto path = record.database.path() / (record.storageID + &quot;.stream&quot;);
+				auto size = std::filesystem::file_size(path);
+				{
+					std::fstream file(path, std::ios::binary | std::ios::in | std::ios::out);
+					int first = file.get();
+					assertTrue(first != EOF);
+					file.seekp(0);
+					file.put(static_cast&lt;char&gt;(first ^ 1));
+					file.close();
+					assertTrue(file.good());
+				}
+				assertTrue(std::filesystem::file_size(path) == size);
+				CManufacturingFixture f(record.database);
+				auto job = own(f.state.GetBuildJob(record.buildID));
+				try {
+					job-&gt;EnsureStorageSHA256IsValid();
+					assertTrue(false, &quot;Unexpected acceptance of damaged build data&quot;);
+				}
+				catch (const LibMCData::ELibMCDataException&amp; error) {
+					assertTrue(error.getErrorCode() == LIBMCDATA_ERROR_INVALIDSHA256SUM);
+				}
+			});
+			registerTest(&quot;TruncatedSource&quot;, &quot;Reject a truncated 3MF after reopening storage&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				auto path = record.database.path() / (record.storageID + &quot;.stream&quot;);
+				std::filesystem::resize_file(path, std::filesystem::file_size(path) - 1);
+				CManufacturingFixture f(record.database);
+				auto job = own(f.state.GetBuildJob(record.buildID));
+				try {
+					job-&gt;EnsureStorageSHA256IsValid();
+					assertTrue(false, &quot;Unexpected acceptance of damaged build data&quot;);
+				}
+				catch (const LibMCData::ELibMCDataException&amp; error) {
+					assertTrue(error.getErrorCode() == LIBMCDATA_ERROR_INVALIDSHA256SUM);
+				}
+			});
+			registerTest(&quot;UploadedHeight&quot;, &quot;Compare stored and loaded heights of a multi-layer upload&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto job = f.build(3);
+				job-&gt;LoadToolpath();
+				auto path = own(job-&gt;CreateToolpathAccessor());
+				assertTrue(std::abs(job-&gt;GetBuildHeightInMM() - path-&gt;GetBuildHeightInMM()) &lt; 1e-6);
+			});
+			registerTest(&quot;APIPartIdentity&quot;, &quot;Resolve each API build item through the SDK&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto doc = f.request(Request::rtGet, &quot;api/build/&quot; + f.job-&gt;GetBuildUUID());
+				auto&amp; items = field(doc, &quot;parts&quot;, rapidjson::kArrayType);
+				assertTrue(items.Size() == 2 &amp;&amp; numberField(doc, &quot;layercount&quot;) == f.path-&gt;GetLayerCount());
+				for (const auto&amp; item : items.GetArray()) {
+					auto part = own(f.path-&gt;FindPartByUUID(textField(item, &quot;uuid&quot;)));
+					assertTrue(part-&gt;GetPartNumber() == textField(item, &quot;partnumber&quot;));
+				}
+			});
+			registerTest(&quot;APISegments&quot;, &quot;Match segment types and part identities on all layers&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				for (uint32_t i = 0; i &lt; 3; ++i) {
+					auto doc = apiLayer(f, f.job-&gt;GetBuildUUID(), i);
+					auto&amp; segments = field(doc, &quot;segments&quot;, rapidjson::kArrayType);
+					auto layer = own(f.path-&gt;LoadLayer(i));
+					assertTrue(segments.Size() == 2 &amp;&amp; segments.Size() == layer-&gt;GetSegmentCount());
+					assertTrue(textField(segments[0], &quot;type&quot;) == &quot;polyline&quot; &amp;&amp; textField(segments[1], &quot;type&quot;) == &quot;hatch&quot;);
+					for (uint32_t j = 0; j &lt; 2; ++j)
+						assertTrue(textField(segments[j], &quot;partuuid&quot;) == layer-&gt;GetSegmentPartUUID(j));
+				}
+			});
+			registerTest(&quot;APIProfile&quot;, &quot;Compare nominal exposure parameters with the SDK&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto doc = apiLayer(f, f.job-&gt;GetBuildUUID(), 0);
+				auto&amp; segments = field(doc, &quot;segments&quot;, rapidjson::kArrayType);
+				assertTrue(segments.Size() == 2);
+				for (uint32_t i = 0; i &lt; 2; ++i) {
+					assertTrue(textField(segments[i], &quot;profilename&quot;) == &quot;contour&quot;);
+					for (auto key : {&quot;laserpower&quot;, &quot;laserspeed&quot;})
+						assertTrue(field(segments[i], key, rapidjson::kNumberType).GetDouble() == f.layer-&gt;GetSegmentProfileDoubleValue(i, &quot;&quot;, key));
+				}
+			});
+			registerTest(&quot;APIPolyline&quot;, &quot;Compare every polyline point in millimeters&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto doc = apiLayer(f, f.job-&gt;GetBuildUUID(), 0);
+				auto&amp; segments = field(doc, &quot;segments&quot;, rapidjson::kArrayType);
+				assertTrue(segments.Size() == 2);
+				auto&amp; points = field(segments[0], &quot;points&quot;, rapidjson::kArrayType);
+				assertTrue(points.Size() == 3);
+				LibMCEnv::sFloatPosition2D mm[3];
+				f.layer-&gt;GetSegmentPolylineDataInMM(0, 3, nullptr, mm);
+				for (uint32_t i = 0; i &lt; 3; ++i) {
+					assertTrue(field(points[i], &quot;x&quot;, rapidjson::kNumberType).GetDouble() == mm[i].m_Coordinates[0]);
+					assertTrue(field(points[i], &quot;y&quot;, rapidjson::kNumberType).GetDouble() == mm[i].m_Coordinates[1]);
+				}
+			});
+			registerTest(&quot;APIHatches&quot;, &quot;Check hatch endpoints in the toolpath preview&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto doc = apiLayer(f, f.job-&gt;GetBuildUUID(), 0);
+				auto&amp; segments = field(doc, &quot;segments&quot;, rapidjson::kArrayType);
+				assertTrue(segments.Size() == 2);
+				auto&amp; points = field(segments[1], &quot;points&quot;, rapidjson::kArrayType);
+				assertTrue(points.Size() == 4);
+				LibMCEnv::sFloatHatch2D mm[2];
+				f.layer-&gt;GetSegmentHatchDataInMM(1, 2, nullptr, mm);
+				for (uint32_t i = 0; i &lt; 2; ++i) {
+					assertTrue(field(points[2 * i], &quot;x&quot;, rapidjson::kNumberType).GetDouble() == mm[i].m_X1);
+					assertTrue(field(points[2 * i + 1], &quot;x&quot;, rapidjson::kNumberType).GetDouble() == mm[i].m_X2);
+					assertTrue(std::abs(field(points[2 * i + 1], &quot;y&quot;, rapidjson::kNumberType).GetDouble() - mm[i].m_Y2) &lt; 1e-6);
+				}
+			});
+			registerTest(&quot;PreviewDisabledPart&quot;, &quot;Keep disabled geometry visible in previews and exclude it from execution&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto id = f.layer-&gt;GetSegmentPartUUID(0);
+				f.job-&gt;DisablePart(id);
+				auto doc = apiLayer(f, f.job-&gt;GetBuildUUID(), 0);
+				auto&amp; parts = field(doc, &quot;parts&quot;, rapidjson::kArrayType);
+				assertTrue(parts.Size() == 2 &amp;&amp; field(doc, &quot;segments&quot;, rapidjson::kArrayType).Size() == 2);
+				for (const auto&amp; part : parts.GetArray())
+					field(part, &quot;disabled&quot;, textField(part, &quot;uuid&quot;) == id ? rapidjson::kTrueType : rapidjson::kFalseType);
+				auto active = own(f.path-&gt;LoadLayer(0));
+				assertTrue(active-&gt;GetSegmentCount() == 1 &amp;&amp; active-&gt;GetSegmentPartUUID(0) != id);
+			});
+			registerTest(&quot;PartStateVersion&quot;, &quot;Invalidate the client preview on disable and re-enable&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto uri = &quot;api/build/&quot; + f.job-&gt;GetBuildUUID();
+				auto version = [&amp;]() { return numberField(f.request(Request::rtGet, uri), &quot;partstateversion&quot;); };
+				auto original = version();
+				f.job-&gt;DisablePart(f.layer-&gt;GetSegmentPartUUID(1));
+				auto disabled = version();
+				f.job-&gt;EnableAllParts();
+				assertTrue(disabled &gt; original &amp;&amp; version() &gt; disabled);
+			});
+			registerTest(&quot;APILayerLimit&quot;, &quot;Reject a zero-based layer index equal to the layer count&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				auto error = apiLayer(f, f.job-&gt;GetBuildUUID(), f.job-&gt;GetLayerCount(), 400);
+				assertTrue(numberField(error, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLAYERINDEX);
+			});
+			registerTest(&quot;SDKLayerLimit&quot;, &quot;Reject out-of-range layer reads with the SDK layer index error&quot;, mandatory, [this]() {
+				CToolpathFixture f;
+				expectSDKError(LIBMCENV_ERROR_INVALIDLAYERINDEX, [&amp;]() { own(f.path-&gt;LoadLayer(f.path-&gt;GetLayerCount())); });
+			});
+			registerTest(&quot;ReopenSource&quot;, &quot;Verify the original 3MF storage identity and checksum after restart&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto job = own(f.state.GetBuildJob(record.buildID));
+				job-&gt;EnsureStorageSHA256IsValid();
+				assertTrue(job-&gt;GetStorageUUID() == record.storageID &amp;&amp; job-&gt;GetStorageSHA256() == record.hash);
+				auto doc = f.request(Request::rtGet, &quot;api/build/&quot; + record.buildID);
+				assertTrue(textField(doc, &quot;storagestream&quot;) == record.storageID &amp;&amp; numberField(doc, &quot;layercount&quot;) == 3);
+			});
+			registerTest(&quot;ReopenExecution&quot;, &quot;Resolve the completed run and parent by their original IDs&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto run = own(f.state.GetBuildExecution(record.runID));
+				assertTrue(run-&gt;IsFinished() &amp;&amp; run-&gt;GetDescription() == &quot;Print right part&quot;);
+				auto job = own(run-&gt;GetBuild());
+				assertTrue(job-&gt;GetBuildUUID() == record.buildID &amp;&amp; job-&gt;GetMetaDataString(&quot;batch&quot;) == &quot;Batch42&quot;);
+				assertTrue(run-&gt;GetUserUUID() == record.operatorID &amp;&amp; f.user-&gt;getUUID() == record.operatorID);
+			});
+			registerTest(&quot;ReopenTiming&quot;, &quot;Preserve exact start and end timestamps across sessions&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto run = own(f.state.GetBuildExecution(record.runID));
+				assertTrue(run-&gt;GetStartTimeStampInMicroseconds() == record.started &amp;&amp; run-&gt;GetEndTimeStampInMicroseconds() == record.ended);
+				assertTrue(run-&gt;GetElapsedTimeInMicroseconds() == record.ended - record.started);
+			});
+			registerTest(&quot;ReopenPartGeometry&quot;, &quot;Resolve the recorded enabled part back to its original placement&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto job = own(f.state.GetBuildJob(record.buildID));
+				auto run = own(job-&gt;FindExecution(record.runID));
+				auto printed = run-&gt;GetMetaDataString(&quot;printedpart&quot;);
+				assertTrue(printed == record.partID);
+				job-&gt;LoadToolpath();
+				auto path = own(job-&gt;CreateToolpathAccessor());
+				auto part = own(path-&gt;FindPartByUUID(printed));
+				auto root = own(part-&gt;GetRootComponent());
+				assertTrue(part-&gt;GetPartNumber() == &quot;right&quot; &amp;&amp; root-&gt;GetAbsoluteTransform().m_Translation[0] == 5);
+				assertTrue(root-&gt;GetSolidCount() == 1);
+			});
+			registerTest(&quot;ReopenRecipe&quot;, &quot;Load the original binary recipe by relationship after restart&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto job = own(f.state.GetBuildJob(record.buildID));
+				f.system()-&gt;toolpathHandler()-&gt;registerAttachmentRelationsToRead(f.relationship);
+				job-&gt;LoadToolpath();
+				auto path = own(job-&gt;CreateToolpathAccessor());
+				assertTrue(path-&gt;GetBinaryMetaDataAsStringBySchema(f.relationship) == &quot;Ti64&quot;);
+				assertTrue(own(path-&gt;LoadLayer(2))-&gt;GetSegmentProfileValue(0, &quot;&quot;, &quot;material&quot;) == &quot;steel&quot;);
+			});
+			registerTest(&quot;ReopenTable&quot;, &quot;Recover typed process readings after restart&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto run = own(f.state.GetBuildExecution(record.runID));
+				assertTrue(validMeasurements(own(run-&gt;LoadDataTableByIdentifier(&quot;readings&quot;)).get()));
+			});
+			registerTest(&quot;ReopenCapture&quot;, &quot;Decode the saved capture after restart&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto run = own(f.state.GetBuildExecution(record.runID));
+				assertTrue(validPreview(own(run-&gt;LoadPNGImageByIdentifier(&quot;capture&quot;, 120, 240, Format::RGBA32bit)).get()));
+			});
+			registerTest(&quot;ReopenTrace&quot;, &quot;Preserve embedded zero bytes and attachment scope after restart&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto run = own(f.state.GetBuildExecution(record.runID));
+				assertTrue(readStream(own(run-&gt;LoadStreamByIdentifier(&quot;trace&quot;))) == Bytes({0, 7, 255, 0}));
+				assertFalse(own(run-&gt;GetBuild())-&gt;HasAttachmentIdentifier(&quot;trace&quot;));
+			});
+			registerTest(&quot;RetryAfterRestart&quot;, &quot;Keep the successful run and a failed retry independently queryable&quot;, mandatory, [this]() {
+				CRecordedBuild record;
+				CManufacturingFixture f(record.database);
+				auto job = own(f.state.GetBuildJob(record.buildID));
+				auto retry = own(job-&gt;StartExecution(&quot;Retry&quot;, record.operatorID));
+				retry-&gt;SetStatusToFailed();
+				auto done = own(job-&gt;ListExecutionsByStatus(Status::Finished, false));
+				auto failed = own(job-&gt;ListExecutionsByStatus(Status::Failed, false));
+				assertTrue(done-&gt;Count() == 1 &amp;&amp; done-&gt;MoveNext() &amp;&amp; own(done-&gt;GetCurrentExecution())-&gt;GetUUID() == record.runID);
+				assertTrue(failed-&gt;Count() == 1 &amp;&amp; failed-&gt;MoveNext() &amp;&amp; own(failed-&gt;GetCurrentExecution())-&gt;GetUUID() == retry-&gt;GetUUID());
+				assertFalse(retry-&gt;HasAttachmentIdentifier(&quot;trace&quot;));
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerManufacturingTests()
+{
+	registerTestGroup(std::make_shared&lt;CBuildIntegrityTests&gt;());
+	registerTestGroup(std::make_shared&lt;CManufacturingDataTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

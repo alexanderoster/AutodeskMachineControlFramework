@@ -1,0 +1,2042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_Users">
+<meta name="amcf-group-title" content="Stored users">
+<meta name="amcf-group-summary" content="Inspect account creation, lookups, profile changes and removal.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_users.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="6d777cf0932d7394df077d4ec03884d33037549f">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_Users · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_Users</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="FreshDatabaseHasNoUsers" data-line="51" data-description="A new database has no default account" aria-labelledby="heading-FreshDatabaseHasNoUsers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>01 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>FreshDatabaseHasNoUsers</div>
+          <h1 id="heading-FreshDatabaseHasNoUsers">A new database has no default account</h1>
+          <p class="explain">A fresh database is queried before any user creation and checked for the historical test login.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The active user list is empty and test is absent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Fresh DB → List → 0 users. The active user list is empty and test is absent.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Fresh DB</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">List</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 users</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Users   ·   FreshDatabaseHasNoUsers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(fixture.m_pLoginHandler-&gt;UserExists(&quot;test&quot;), &quot;The default test account must not be created&quot;);</code>
+        <template>registerTest(&quot;FreshDatabaseHasNoUsers&quot;, &quot;A new database has no default account&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testFreshDatabaseHasNoUsers, this));
+
+void testFreshDatabaseHasNoUsers()
+{
+	auto fixture = createFixture(&quot;fresh&quot;);
+
+	assertTrue(fixture.m_pLoginHandler-&gt;GetActiveUsers()-&gt;Count() == 0, &quot;A new database must not contain users&quot;);
+	assertFalse(fixture.m_pLoginHandler-&gt;UserExists(&quot;test&quot;), &quot;The default test account must not be created&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CreateUser" data-line="52" data-description="Create user" aria-labelledby="heading-CreateUser">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>02 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CreateUser</div>
+          <h1 id="heading-CreateUser">Create user</h1>
+          <p class="explain">A new login is created through the storage handler and queried by username.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Creation returns a nonempty UUID and the login exists.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Create → UUID → Found. Creation returns a nonempty UUID and the login exists.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Create</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Found</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   CreateUser</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist&quot;);</code>
+        <template>registerTest(&quot;CreateUser&quot;, &quot;Create user&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testCreateUser, this));
+
+void testCreateUser()
+{
+	auto fixture = createFixture(&quot;create&quot;);
+
+	std::string sUsername = &quot;testuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	// Salt and password must be valid SHA256 hex strings (64 hex characters)
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHashedPassword = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+	std::string sRole = &quot;operator&quot;;
+	std::string sDescription = &quot;Test user description&quot;;
+
+	// CreateUser(sUsername, sRole, sSalt, sHashedPassword, sDescription) returns UUID
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHashedPassword, sDescription);
+
+	assertFalse(sUserUUID.empty(), &quot;User UUID should not be empty&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UserExists" data-line="53" data-description="Check user existence" aria-labelledby="heading-UserExists">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>03 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>UserExists</div>
+          <h1 id="heading-UserExists">Check user existence</h1>
+          <p class="explain">The fixture checks the name before creating the account, then queries both keys.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>After creation both username and UUID resolve to a user.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Name → Create → 2 lookups. After creation both username and UUID resolve to a user.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Create</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 lookups</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   UserExists</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;User UUID should exist&quot;);</code>
+        <template>registerTest(&quot;UserExists&quot;, &quot;Check user existence&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserExists, this));
+
+void testUserExists()
+{
+	auto fixture = createFixture(&quot;exists&quot;);
+
+	std::string sUsername = &quot;existsuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	assertFalse(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should not exist initially&quot;);
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+	assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist after creation&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;User UUID should exist&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UserProperties" data-line="54" data-description="Get user properties" aria-labelledby="heading-UserProperties">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>04 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>UserProperties</div>
+          <h1 id="heading-UserProperties">Get user properties</h1>
+          <p class="explain">The fixture reads account properties and maps the generated UUID back to its username.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored fields match the account and the reverse lookup returns the original name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Account → UUID → Username. The stored fields match the account and the reverse lookup returns the original name.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Account</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Username</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   UserProperties</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;GetUsernameByUUID(sUserUUID) == sUsername, &quot;Username by UUID mismatch&quot;);</code>
+        <template>registerTest(&quot;UserProperties&quot;, &quot;Get user properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserProperties, this));
+
+void testUserProperties()
+{
+	auto fixture = createFixture(&quot;properties&quot;);
+
+	std::string sUsername = &quot;propsuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sRole = &quot;admin&quot;;
+	std::string sDescription = &quot;Admin user&quot;;
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHash, sDescription);
+
+	// Get properties by username
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == sRole, &quot;Role mismatch&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == sDescription, &quot;Description mismatch&quot;);
+
+	// Get UUID by username
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserUUID(sUsername) == sUserUUID, &quot;UUID mismatch&quot;);
+
+	// Get username by UUID
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUsernameByUUID(sUserUUID) == sUsername, &quot;Username by UUID mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetLanguage" data-line="55" data-description="Set user language" aria-labelledby="heading-SetLanguage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>05 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SetLanguage</div>
+          <h1 id="heading-SetLanguage">Set user language</h1>
+          <p class="explain">Language changes first use the login name and then the account UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The recorded language follows en, fr and finally es.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — en → fr → es. The recorded language follows en, fr and finally es.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Updated by</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Language</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Name</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">en</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Name</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">fr</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">UUID</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">es</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Each update targets the same account</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;GetUserLanguageByUUID(sUserUUID) == &quot;es&quot;, &quot;Language by UUID mismatch&quot;);</code>
+        <template>registerTest(&quot;SetLanguage&quot;, &quot;Set user language&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetLanguage, this));
+
+void testSetLanguage()
+{
+	auto fixture = createFixture(&quot;language&quot;);
+
+	std::string sUsername = &quot;languser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+	fixture.m_pLoginHandler-&gt;SetUserLanguage(sUsername, &quot;en&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserLanguage(sUsername) == &quot;en&quot;, &quot;Initial language mismatch&quot;);
+
+	fixture.m_pLoginHandler-&gt;SetUserLanguage(sUsername, &quot;fr&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserLanguage(sUsername) == &quot;fr&quot;, &quot;Updated language mismatch&quot;);
+
+	// Also test by UUID
+	fixture.m_pLoginHandler-&gt;SetUserLanguageByUUID(sUserUUID, &quot;es&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserLanguageByUUID(sUserUUID) == &quot;es&quot;, &quot;Language by UUID mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetRole" data-line="56" data-description="Set user role" aria-labelledby="heading-SetRole">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>06 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>SetRole</div>
+          <h1 id="heading-SetRole">Set user role</h1>
+          <p class="explain">The login handler changes the same account’s role using each lookup key.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The role progresses to admin and then superadmin through the UUID update.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Login → admin → superadmin. The role progresses to admin and then superadmin through the UUID update.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Login</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">admin</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">superadmin</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   SetRole</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;GetUserRoleByUUID(sUserUUID) == &quot;superadmin&quot;, &quot;Role by UUID mismatch&quot;);</code>
+        <template>registerTest(&quot;SetRole&quot;, &quot;Set user role&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetRole, this));
+
+void testSetRole()
+{
+	auto fixture = createFixture(&quot;role&quot;);
+
+	std::string sUsername = &quot;roleuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;operator&quot;, sSalt, sHash, &quot;desc&quot;);
+
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == &quot;operator&quot;, &quot;Initial role mismatch&quot;);
+
+	fixture.m_pLoginHandler-&gt;SetUserRole(sUsername, &quot;admin&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == &quot;admin&quot;, &quot;Updated role mismatch&quot;);
+
+	// Also test by UUID
+	fixture.m_pLoginHandler-&gt;SetUserRoleByUUID(sUserUUID, &quot;superadmin&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserRoleByUUID(sUserUUID) == &quot;superadmin&quot;, &quot;Role by UUID mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetDescription" data-line="57" data-description="Set user description" aria-labelledby="heading-SetDescription">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>07 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>SetDescription</div>
+          <h1 id="heading-SetDescription">Set user description</h1>
+          <p class="explain">The caller edits profile text through the username-based setter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A subsequent lookup returns New description.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Username → Update → New text. A subsequent lookup returns New description.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Username</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Update</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">New text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   SetDescription</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == &quot;New description&quot;, &quot;Updated description mismatch&quot;);</code>
+        <template>registerTest(&quot;SetDescription&quot;, &quot;Set user description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetDescription, this));
+
+void testSetDescription()
+{
+	auto fixture = createFixture(&quot;description&quot;);
+
+	std::string sUsername = &quot;descuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Original description&quot;);
+
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == &quot;Original description&quot;, &quot;Initial description mismatch&quot;);
+
+	fixture.m_pLoginHandler-&gt;SetUserDescription(sUsername, &quot;New description&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == &quot;New description&quot;, &quot;Updated description mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetActiveUsers" data-line="58" data-description="Get active users list" aria-labelledby="heading-GetActiveUsers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>08 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>GetActiveUsers</div>
+          <h1 id="heading-GetActiveUsers">Get active users list</h1>
+          <p class="explain">The fixture measures the initial active-user list before creating five additional accounts.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new list contains exactly five more active users.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Baseline → Add 5 → Count + 5. The new list contains exactly five more active users.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Baseline</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add 5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count + 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   GetActiveUsers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pUserList-&gt;Count() == nInitialCount + 5, &quot;Should have 5 more active users than initial&quot;);</code>
+        <template>registerTest(&quot;GetActiveUsers&quot;, &quot;Get active users list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetActiveUsers, this));
+
+void testGetActiveUsers()
+{
+	auto fixture = createFixture(&quot;active&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	// Get initial count (there might be default users)
+	auto pInitialList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+	uint64_t nInitialCount = pInitialList-&gt;Count();
+
+	// Create multiple users
+	for (int i = 0; i &lt; 5; i++) {
+		std::string sUsername = &quot;activeuser&quot; + std::to_string(i) + &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+		fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+	}
+
+	auto pUserList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+	assertTrue(pUserList-&gt;Count() == nInitialCount + 5, &quot;Should have 5 more active users than initial&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetUserDetails" data-line="61" data-description="Get user details" aria-labelledby="heading-GetUserDetails">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>09 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>GetUserDetails</div>
+          <h1 id="heading-GetUserDetails">Get user details</h1>
+          <p class="explain">The login handler stores two supplied credential fields and retrieves them for that account.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both returned fields equal the original test values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Create → Read → Both match. Both returned fields equal the original test values.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Create</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Both match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   GetUserDetails</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedHash == sHash, &quot;Hash should match&quot;);</code>
+        <template>registerTest(&quot;GetUserDetails&quot;, &quot;Get user details&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetUserDetails, this));
+
+void testGetUserDetails()
+{
+	auto fixture = createFixture(&quot;details&quot;);
+
+	std::string sUsername = &quot;detailsuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;admin&quot;, sSalt, sHash, &quot;Detailed user&quot;);
+
+	std::string sRetrievedSalt, sRetrievedHash;
+	fixture.m_pLoginHandler-&gt;GetUserDetails(sUsername, sRetrievedSalt, sRetrievedHash);
+
+	assertTrue(sRetrievedSalt == sSalt, &quot;Salt should match&quot;);
+	assertTrue(sRetrievedHash == sHash, &quot;Hash should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetUserPropsAll" data-line="62" data-description="Get all user properties" aria-labelledby="heading-GetUserPropsAll">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>10 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>GetUserPropsAll</div>
+          <h1 id="heading-GetUserPropsAll">Get all user properties</h1>
+          <p class="explain">The fixture requests the account’s combined profile through its username.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned fields include the supplied description and language de.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Username → Profile → de. The returned fields include the supplied description and language de.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Username</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Profile</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">de</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   GetUserPropsAll</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedDescription == sDescription, &quot;Description should match&quot;);</code>
+        <template>registerTest(&quot;GetUserPropsAll&quot;, &quot;Get all user properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetUserPropsAll, this));
+
+void testGetUserPropsAll()
+{
+	auto fixture = createFixture(&quot;props_all&quot;);
+
+	std::string sUsername = &quot;propsalluser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+	std::string sRole = &quot;operator&quot;;
+	std::string sDescription = &quot;Props all user&quot;;
+
+	fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHash, sDescription);
+	fixture.m_pLoginHandler-&gt;SetUserLanguage(sUsername, &quot;de&quot;);
+
+	// GetUserProperties(sUsername, out sUUID, out sDescription, out sRole, out sLanguageIdentifier)
+	std::string sRetrievedUUID, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage;
+	fixture.m_pLoginHandler-&gt;GetUserProperties(sUsername, sRetrievedUUID, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage);
+
+	assertFalse(sRetrievedUUID.empty(), &quot;UUID should not be empty&quot;);
+	assertTrue(sRetrievedRole == sRole, &quot;Role should match&quot;);
+	assertTrue(sRetrievedLanguage == &quot;de&quot;, &quot;Language should match&quot;);
+	assertTrue(sRetrievedDescription == sDescription, &quot;Description should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetUserPropsByUUID" data-line="63" data-description="Get user properties by UUID" aria-labelledby="heading-GetUserPropsByUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>11 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>GetUserPropsByUUID</div>
+          <h1 id="heading-GetUserPropsByUUID">Get user properties by UUID</h1>
+          <p class="explain">A single UUID lookup requests the complete stored account profile.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The description matches and the language field reads fr.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — UUID → Profile → fr. The description matches and the language field reads fr.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Profile</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">fr</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   GetUserPropsByUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedDescription == sDescription, &quot;Description should match&quot;);</code>
+        <template>registerTest(&quot;GetUserPropsByUUID&quot;, &quot;Get user properties by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetUserPropsByUUID, this));
+
+void testGetUserPropsByUUID()
+{
+	auto fixture = createFixture(&quot;props_uuid&quot;);
+
+	std::string sUsername = &quot;propsuuiduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+	std::string sRole = &quot;viewer&quot;;
+	std::string sDescription = &quot;Props by UUID user&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHash, sDescription);
+	fixture.m_pLoginHandler-&gt;SetUserLanguageByUUID(sUserUUID, &quot;fr&quot;);
+
+	// GetUserPropertiesByUUID(sUUID, out sUsername, out sDescription, out sRole, out sLanguageIdentifier)
+	std::string sRetrievedUsername, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage;
+	fixture.m_pLoginHandler-&gt;GetUserPropertiesByUUID(sUserUUID, sRetrievedUsername, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage);
+
+	assertTrue(sRetrievedUsername == sUsername, &quot;Username should match&quot;);
+	assertTrue(sRetrievedRole == sRole, &quot;Role should match&quot;);
+	assertTrue(sRetrievedLanguage == &quot;fr&quot;, &quot;Language should match&quot;);
+	assertTrue(sRetrievedDescription == sDescription, &quot;Description should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetUserPassword" data-line="64" data-description="Set user password" aria-labelledby="heading-SetUserPassword">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>12 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>SetUserPassword</div>
+          <h1 id="heading-SetUserPassword">Set user password</h1>
+          <p class="explain">The fixture replaces both stored password fields using the login name, then reads them back.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both fields match the new fixture values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Username → Replace → Both updated. Both fields match the new fixture values.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Username</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Replace</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Both updated</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   SetUserPassword</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedHash == sNewHash, &quot;New hash should match&quot;);</code>
+        <template>registerTest(&quot;SetUserPassword&quot;, &quot;Set user password&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetUserPassword, this));
+
+void testSetUserPassword()
+{
+	auto fixture = createFixture(&quot;password&quot;);
+
+	std::string sUsername = &quot;pwduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+	// Change password
+	std::string sNewSalt = &quot;abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789&quot;;
+	std::string sNewHash = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+
+	fixture.m_pLoginHandler-&gt;SetUserPassword(sUsername, sNewSalt, sNewHash);
+
+	// Verify new credentials
+	std::string sRetrievedSalt, sRetrievedHash;
+	fixture.m_pLoginHandler-&gt;GetUserDetails(sUsername, sRetrievedSalt, sRetrievedHash);
+
+	assertTrue(sRetrievedSalt == sNewSalt, &quot;New salt should match&quot;);
+	assertTrue(sRetrievedHash == sNewHash, &quot;New hash should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetUserPasswordByUUID" data-line="65" data-description="Set password by UUID" aria-labelledby="heading-SetUserPasswordByUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>13 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>SetUserPasswordByUUID</div>
+          <h1 id="heading-SetUserPasswordByUUID">Set password by UUID</h1>
+          <p class="explain">The same credential update path is exercised through the account UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved fields match both replacement values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — UUID → Replace → Both updated. The retrieved fields match both replacement values.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Replace</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Both updated</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   SetUserPasswordByUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedHash == sNewHash, &quot;New hash by UUID should match&quot;);</code>
+        <template>registerTest(&quot;SetUserPasswordByUUID&quot;, &quot;Set password by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetUserPasswordByUUID, this));
+
+void testSetUserPasswordByUUID()
+{
+	auto fixture = createFixture(&quot;pwd_uuid&quot;);
+
+	std::string sUsername = &quot;pwduuiduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+	// Change password by UUID
+	std::string sNewSalt = &quot;1111111111111111111111111111111111111111111111111111111111111111&quot;;
+	std::string sNewHash = &quot;2222222222222222222222222222222222222222222222222222222222222222&quot;;
+
+	fixture.m_pLoginHandler-&gt;SetUserPasswordByUUID(sUserUUID, sNewSalt, sNewHash);
+
+	// Verify new credentials
+	std::string sRetrievedSalt, sRetrievedHash;
+	fixture.m_pLoginHandler-&gt;GetUserDetails(sUsername, sRetrievedSalt, sRetrievedHash);
+
+	assertTrue(sRetrievedSalt == sNewSalt, &quot;New salt by UUID should match&quot;);
+	assertTrue(sRetrievedHash == sNewHash, &quot;New hash by UUID should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetDescriptionByUUID" data-line="66" data-description="Get description by UUID" aria-labelledby="heading-GetDescriptionByUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>14 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>GetDescriptionByUUID</div>
+          <h1 id="heading-GetDescriptionByUUID">Get description by UUID</h1>
+          <p class="explain">The login handler reads descriptive text through the UUID returned at creation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned description exactly matches the input.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Create → UUID → Same text. The returned description exactly matches the input.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Create</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   GetDescriptionByUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrieved == sDescription, &quot;Description by UUID should match&quot;);</code>
+        <template>registerTest(&quot;GetDescriptionByUUID&quot;, &quot;Get description by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetDescriptionByUUID, this));
+
+void testGetDescriptionByUUID()
+{
+	auto fixture = createFixture(&quot;desc_by_uuid&quot;);
+
+	std::string sUsername = &quot;descuuiduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+	std::string sDescription = &quot;Description by UUID test&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, sDescription);
+
+	std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescriptionByUUID(sUserUUID);
+	assertTrue(sRetrieved == sDescription, &quot;Description by UUID should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetDescriptionByUUID" data-line="67" data-description="Set description by UUID" aria-labelledby="heading-SetDescriptionByUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>15 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>SetDescriptionByUUID</div>
+          <h1 id="heading-SetDescriptionByUUID">Set description by UUID</h1>
+          <p class="explain">The fixture targets the profile by UUID when setting and retrieving its description.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new description reads Updated by UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — UUID → Write → Read back. The new description reads Updated by UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Write</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read back</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   SetDescriptionByUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrieved == &quot;Updated by UUID&quot;, &quot;Description should be updated&quot;);</code>
+        <template>registerTest(&quot;SetDescriptionByUUID&quot;, &quot;Set description by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetDescriptionByUUID, this));
+
+void testSetDescriptionByUUID()
+{
+	auto fixture = createFixture(&quot;set_desc_uuid&quot;);
+
+	std::string sUsername = &quot;setdescuuid_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Original&quot;);
+
+	// Set new description by UUID
+	fixture.m_pLoginHandler-&gt;SetUserDescriptionByUUID(sUserUUID, &quot;Updated by UUID&quot;);
+
+	// Verify
+	std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescriptionByUUID(sUserUUID);
+	assertTrue(sRetrieved == &quot;Updated by UUID&quot;, &quot;Description should be updated&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UserListIteration" data-line="68" data-description="Iterate user list" aria-labelledby="heading-UserListIteration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>16 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>UserListIteration</div>
+          <h1 id="heading-UserListIteration">Iterate user list</h1>
+          <p class="explain">The fixture creates three users and requests account properties by list index.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each inspected entry has a nonempty username and UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — 3 users → Iterate → IDs present. Each inspected entry has a nonempty username and UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 users</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Iterate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">IDs present</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   UserListIteration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sUsername.empty(), &quot;Username should not be empty&quot;);</code>
+        <template>registerTest(&quot;UserListIteration&quot;, &quot;Iterate user list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserListIteration, this));
+
+void testUserListIteration()
+{
+	auto fixture = createFixture(&quot;list_iter&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	// Create users
+	std::vector&lt;std::string&gt; usernames;
+	for (int i = 0; i &lt; 3; i++) {
+		std::string sUsername = &quot;iteruser&quot; + std::to_string(i) + &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+		fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;User &quot; + std::to_string(i));
+		usernames.push_back(sUsername);
+	}
+
+	auto pUserList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+	uint32_t nCount = pUserList-&gt;Count();
+	assertTrue(nCount &gt;= 3, &quot;Should have at least 3 users&quot;);
+
+	// Iterate through users using GetUserProperties(index, out sUsername, out sUUID, out sDescription, out sRole, out sLanguageIdentifier)
+	for (uint32_t i = 0; i &lt; 3 &amp;&amp; i &lt; nCount; i++) {
+		std::string sUsername, sUUID, sDescription, sRole, sLanguage;
+		pUserList-&gt;GetUserProperties(i, sUsername, sUUID, sDescription, sRole, sLanguage);
+
+		assertFalse(sUUID.empty(), &quot;User UUID should not be empty&quot;);
+		assertFalse(sUsername.empty(), &quot;Username should not be empty&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SpecialCharUsername" data-line="71" data-description="Username with special chars" aria-labelledby="heading-SpecialCharUsername">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>17 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>SpecialCharUsername</div>
+          <h1 id="heading-SpecialCharUsername">Username with special chars</h1>
+          <p class="explain">The login starts with test_user_123_ and ends in a generated suffix.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The username exists and a UUID lookup preserves the complete string.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Underscores → Create → Same login. The username exists and a UUID lookup preserves the complete string.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Underscores</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Create</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same login</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   SpecialCharUsername</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;GetUsernameByUUID(sUserUUID) == sUsername, &quot;Username should be preserved&quot;);</code>
+        <template>registerTest(&quot;SpecialCharUsername&quot;, &quot;Username with special chars&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSpecialCharUsername, this));
+
+void testSpecialCharUsername()
+{
+	auto fixture = createFixture(&quot;special_chars&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	// Username with underscores and numbers (common valid characters)
+	std::string sUsername = &quot;test_user_123_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Special user&quot;);
+
+	assertFalse(sUserUUID.empty(), &quot;User UUID should be created&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUsernameByUUID(sUserUUID) == sUsername, &quot;Username should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UserListPagination" data-line="72" data-description="User list pagination" aria-labelledby="heading-UserListPagination">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>18 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>UserListPagination</div>
+          <h1 id="heading-UserListPagination">Read 25 accounts by index</h1>
+          <p class="explain">After creating 25 users, the test walks indices 0 through 24 of a single active-user list. It does not request separate pages.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The count is at least 25 and each inspected username is nonempty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — 25 users → 0 to 24 → Names present. The count is at least 25 and each inspected username is nonempty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">25 users</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0 to 24</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Names present</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   UserListPagination</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sUsername.empty(), &quot;User &quot; + std::to_string(i) + &quot; should have username&quot;);</code>
+        <template>registerTest(&quot;UserListPagination&quot;, &quot;User list pagination&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserListPagination, this));
+
+void testUserListPagination()
+{
+	auto fixture = createFixture(&quot;pagination&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	// Create many users
+	for (int i = 0; i &lt; 25; i++) {
+		std::string sUsername = &quot;pageuser&quot; + std::to_string(i) + &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+		fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Page User &quot; + std::to_string(i));
+	}
+
+	auto pUserList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+	uint32_t nCount = pUserList-&gt;Count();
+	assertTrue(nCount &gt;= 25, &quot;Should have at least 25 users&quot;);
+
+	// Verify we can access all users by index
+	for (uint32_t i = 0; i &lt; 25 &amp;&amp; i &lt; nCount; i++) {
+		std::string sUsername, sUUID, sDescription, sRole, sLanguage;
+		pUserList-&gt;GetUserProperties(i, sUsername, sUUID, sDescription, sRole, sLanguage);
+		assertFalse(sUsername.empty(), &quot;User &quot; + std::to_string(i) + &quot; should have username&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NonExistentUser" data-line="73" data-description="Non-existent user checks" aria-labelledby="heading-NonExistentUser">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>19 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>NonExistentUser</div>
+          <h1 id="heading-NonExistentUser">Non-existent user checks</h1>
+          <p class="explain">The handler checks both an unknown username and a fresh UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Neither existence query finds an account.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Unknown keys → Lookup → Absent. Neither existence query finds an account.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown keys</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Absent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   NonExistentUser</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(fixture.m_pLoginHandler-&gt;UserUUIDExists(sNonExistentUUID), &quot;Non-existent UUID should not exist&quot;);</code>
+        <template>registerTest(&quot;NonExistentUser&quot;, &quot;Non-existent user checks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testNonExistentUser, this));
+
+void testNonExistentUser()
+{
+	auto fixture = createFixture(&quot;nonexistent&quot;);
+
+	std::string sNonExistentUsername = &quot;nonexistent_user_&quot; + AMCCommon::CUtils::createUUID();
+	std::string sNonExistentUUID = AMCCommon::CUtils::createUUID();
+
+	assertFalse(fixture.m_pLoginHandler-&gt;UserExists(sNonExistentUsername), &quot;Non-existent user should not exist&quot;);
+	assertFalse(fixture.m_pLoginHandler-&gt;UserUUIDExists(sNonExistentUUID), &quot;Non-existent UUID should not exist&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongUsername" data-line="74" data-description="Long username" aria-labelledby="heading-LongUsername">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>20 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>LongUsername</div>
+          <h1 id="heading-LongUsername">Long username</h1>
+          <p class="explain">A login consists of 60 copies of the letter u.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The handler creates an account and finds it by the full name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — 60 u → Create → Found. The handler creates an account and finds it by the full name.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">60 u</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Create</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Found</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   LongUsername</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User with long username should exist&quot;);</code>
+        <template>registerTest(&quot;LongUsername&quot;, &quot;Long username&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testLongUsername, this));
+
+void testLongUsername()
+{
+	auto fixture = createFixture(&quot;long_username&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	// Create a reasonably long username (64 chars)
+	std::string sUsername(60, &#x27;u&#x27;);
+	sUsername += &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Long username user&quot;);
+
+	assertFalse(sUserUUID.empty(), &quot;User should be created with long username&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User with long username should exist&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongDescription" data-line="75" data-description="Long description" aria-labelledby="heading-LongDescription">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>21 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>LongDescription</div>
+          <h1 id="heading-LongDescription">Long description</h1>
+          <p class="explain">The fixture creates a profile whose description contains 1,000 copies of D.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved description matches all 1,000 characters.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — 1000 D → Store → Same text. The retrieved description matches all 1,000 characters.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1000 D</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   LongDescription</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrieved == sLongDescription, &quot;Long description should be preserved&quot;);</code>
+        <template>registerTest(&quot;LongDescription&quot;, &quot;Long description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testLongDescription, this));
+
+void testLongDescription()
+{
+	auto fixture = createFixture(&quot;long_desc&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUsername = &quot;longdescuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sLongDescription(1000, &#x27;D&#x27;);
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, sLongDescription);
+
+	std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername);
+	assertTrue(sRetrieved == sLongDescription, &quot;Long description should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyDescription" data-line="76" data-description="Empty description" aria-labelledby="heading-EmptyDescription">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>22 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>EmptyDescription</div>
+          <h1 id="heading-EmptyDescription">Empty description</h1>
+          <p class="explain">The description is deliberately empty when the account is created.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A later profile read returns a zero-length description.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Empty → Save → Empty. A later profile read returns a zero-length description.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   EmptyDescription</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrieved.empty(), &quot;Empty description should be preserved&quot;);</code>
+        <template>registerTest(&quot;EmptyDescription&quot;, &quot;Empty description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testEmptyDescription, this));
+
+void testEmptyDescription()
+{
+	auto fixture = createFixture(&quot;empty_desc&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUsername = &quot;emptydescuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;&quot;);
+
+	std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername);
+	assertTrue(sRetrieved.empty(), &quot;Empty description should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleRoleChanges" data-line="77" data-description="Multiple role changes" aria-labelledby="heading-MultipleRoleChanges">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>23 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>MultipleRoleChanges</div>
+          <h1 id="heading-MultipleRoleChanges">Multiple role changes</h1>
+          <p class="explain">One account cycles through operator, admin, superadmin, viewer and editor.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each immediate read returns the latest assigned role, ending at editor.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — operator → 5 updates → editor. Each immediate read returns the latest assigned role, ending at editor.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">operator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">5 updates</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">editor</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   MultipleRoleChanges</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == role, &quot;Role should be &quot; + role);</code>
+        <template>registerTest(&quot;MultipleRoleChanges&quot;, &quot;Multiple role changes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testMultipleRoleChanges, this));
+
+void testMultipleRoleChanges()
+{
+	auto fixture = createFixture(&quot;multi_role&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUsername = &quot;multiroleuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+	fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;viewer&quot;, sSalt, sHash, &quot;Multi role user&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == &quot;viewer&quot;, &quot;Initial role should be viewer&quot;);
+
+	// Change role multiple times
+	std::vector&lt;std::string&gt; roles = {&quot;operator&quot;, &quot;admin&quot;, &quot;superadmin&quot;, &quot;viewer&quot;, &quot;editor&quot;};
+	for (const auto&amp; role : roles) {
+		fixture.m_pLoginHandler-&gt;SetUserRole(sUsername, role);
+		assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == role, &quot;Role should be &quot; + role);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UserUUIDFormat" data-line="78" data-description="User UUID format" aria-labelledby="heading-UserUUIDFormat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>24 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>UserUUIDFormat</div>
+          <h1 id="heading-UserUUIDFormat">User UUID format</h1>
+          <p class="explain">The fixture checks the account UUID returned by user creation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The identifier is 36 characters long and has separators at indices 8, 13, 18 and 23.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — UUID → Inspect → 4 dashes. The identifier is 36 characters long and has separators at indices 8, 13, 18 and 23.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inspect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 dashes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   UserUUIDFormat</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sUserUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);</code>
+        <template>registerTest(&quot;UserUUIDFormat&quot;, &quot;User UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserUUIDFormat, this));
+
+void testUserUUIDFormat()
+{
+	auto fixture = createFixture(&quot;uuid_format&quot;);
+
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUsername = &quot;uuidformatuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;UUID format user&quot;);
+
+	// UUID should be in standard format (36 chars with dashes)
+	assertTrue(sUserUUID.length() == 36, &quot;UUID should be 36 characters&quot;);
+	assertTrue(sUserUUID[8] == &#x27;-&#x27;, &quot;UUID should have dash at position 8&quot;);
+	assertTrue(sUserUUID[13] == &#x27;-&#x27;, &quot;UUID should have dash at position 13&quot;);
+	assertTrue(sUserUUID[18] == &#x27;-&#x27;, &quot;UUID should have dash at position 18&quot;);
+	assertTrue(sUserUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DeactivateUserByUUID" data-line="79" data-description="Deactivated users disappear and the login can be reused" aria-labelledby="heading-DeactivateUserByUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Users</b><span>25 / 25</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>DeactivateUserByUUID</div>
+          <h1 id="heading-DeactivateUserByUUID">Deactivated users disappear and the login can be reused</h1>
+          <p class="explain">The caller deactivates a UUID, repeats the operation and recreates the original login.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old ID disappears, repeat deactivation fails and the recreated login has a different UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored users</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored users — Old UUID → Deactivate → New UUID. The old ID disappears, repeat deactivation fails and the recreated login has a different UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Old UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Deactivate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">New UUID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Users   ·   DeactivateUserByUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;Re-created user should exist&quot;);</code>
+        <template>registerTest(&quot;DeactivateUserByUUID&quot;, &quot;Deactivated users disappear and the login can be reused&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testDeactivateUserByUUID, this));
+
+void testDeactivateUserByUUID()
+{
+	auto fixture = createFixture(&quot;deactivate&quot;);
+
+	std::string sUsername = &quot;deactivateuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+	std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+	std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+	std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;User should exist before deactivation&quot;);
+
+	fixture.m_pLoginHandler-&gt;DeactivateUserByUUID(sUserUUID);
+
+	assertFalse(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;Deactivated user must not be found by login&quot;);
+	assertFalse(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;Deactivated user must not be found by UUID&quot;);
+
+	bool bThrown = false;
+	try {
+		fixture.m_pLoginHandler-&gt;DeactivateUserByUUID(sUserUUID);
+	}
+	catch (...) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;Deactivating an inactive user must fail&quot;);
+
+	std::string sNewUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+	assertTrue(sNewUserUUID != sUserUUID, &quot;A re-created login must get a new UUID&quot;);
+	assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;Re-created user should exist&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 25</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_Users · 25 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_users.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_users.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 6d777cf0932d7394df077d4ec03884d33037549f">Source e852c313553c · Git blob 6d777cf0932d</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_USERS
+#define __AMCTEST_UNITTEST_LIBMCDATA_USERS
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_Users : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_Users&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;FreshDatabaseHasNoUsers&quot;, &quot;A new database has no default account&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testFreshDatabaseHasNoUsers, this));
+			registerTest(&quot;CreateUser&quot;, &quot;Create user&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testCreateUser, this));
+			registerTest(&quot;UserExists&quot;, &quot;Check user existence&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserExists, this));
+			registerTest(&quot;UserProperties&quot;, &quot;Get user properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserProperties, this));
+			registerTest(&quot;SetLanguage&quot;, &quot;Set user language&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetLanguage, this));
+			registerTest(&quot;SetRole&quot;, &quot;Set user role&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetRole, this));
+			registerTest(&quot;SetDescription&quot;, &quot;Set user description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetDescription, this));
+			registerTest(&quot;GetActiveUsers&quot;, &quot;Get active users list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetActiveUsers, this));
+
+			// Additional LoginHandler tests for coverage
+			registerTest(&quot;GetUserDetails&quot;, &quot;Get user details&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetUserDetails, this));
+			registerTest(&quot;GetUserPropsAll&quot;, &quot;Get all user properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetUserPropsAll, this));
+			registerTest(&quot;GetUserPropsByUUID&quot;, &quot;Get user properties by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetUserPropsByUUID, this));
+			registerTest(&quot;SetUserPassword&quot;, &quot;Set user password&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetUserPassword, this));
+			registerTest(&quot;SetUserPasswordByUUID&quot;, &quot;Set password by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetUserPasswordByUUID, this));
+			registerTest(&quot;GetDescriptionByUUID&quot;, &quot;Get description by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testGetDescriptionByUUID, this));
+			registerTest(&quot;SetDescriptionByUUID&quot;, &quot;Set description by UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSetDescriptionByUUID, this));
+			registerTest(&quot;UserListIteration&quot;, &quot;Iterate user list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserListIteration, this));
+
+			// Additional User Tests for Coverage (8 tests)
+			registerTest(&quot;SpecialCharUsername&quot;, &quot;Username with special chars&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testSpecialCharUsername, this));
+			registerTest(&quot;UserListPagination&quot;, &quot;User list pagination&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserListPagination, this));
+			registerTest(&quot;NonExistentUser&quot;, &quot;Non-existent user checks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testNonExistentUser, this));
+			registerTest(&quot;LongUsername&quot;, &quot;Long username&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testLongUsername, this));
+			registerTest(&quot;LongDescription&quot;, &quot;Long description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testLongDescription, this));
+			registerTest(&quot;EmptyDescription&quot;, &quot;Empty description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testEmptyDescription, this));
+			registerTest(&quot;MultipleRoleChanges&quot;, &quot;Multiple role changes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testMultipleRoleChanges, this));
+			registerTest(&quot;UserUUIDFormat&quot;, &quot;User UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testUserUUIDFormat, this));
+			registerTest(&quot;DeactivateUserByUUID&quot;, &quot;Deactivated users disappear and the login can be reused&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Users::testDeactivateUserByUUID, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SUsersFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PLoginHandler m_pLoginHandler;
+			std::string m_sBasePath;
+		};
+
+		SUsersFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SUsersFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_users_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/users.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pLoginHandler = fixture.m_pDataModel-&gt;CreateLoginHandler();
+
+			return fixture;
+		}
+
+		void testFreshDatabaseHasNoUsers()
+		{
+			auto fixture = createFixture(&quot;fresh&quot;);
+
+			assertTrue(fixture.m_pLoginHandler-&gt;GetActiveUsers()-&gt;Count() == 0, &quot;A new database must not contain users&quot;);
+			assertFalse(fixture.m_pLoginHandler-&gt;UserExists(&quot;test&quot;), &quot;The default test account must not be created&quot;);
+		}
+
+		void testCreateUser()
+		{
+			auto fixture = createFixture(&quot;create&quot;);
+
+			std::string sUsername = &quot;testuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			// Salt and password must be valid SHA256 hex strings (64 hex characters)
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHashedPassword = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+			std::string sRole = &quot;operator&quot;;
+			std::string sDescription = &quot;Test user description&quot;;
+
+			// CreateUser(sUsername, sRole, sSalt, sHashedPassword, sDescription) returns UUID
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHashedPassword, sDescription);
+
+			assertFalse(sUserUUID.empty(), &quot;User UUID should not be empty&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist&quot;);
+		}
+
+		void testUserExists()
+		{
+			auto fixture = createFixture(&quot;exists&quot;);
+
+			std::string sUsername = &quot;existsuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			assertFalse(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should not exist initially&quot;);
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+			assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist after creation&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;User UUID should exist&quot;);
+		}
+
+		void testUserProperties()
+		{
+			auto fixture = createFixture(&quot;properties&quot;);
+
+			std::string sUsername = &quot;propsuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sRole = &quot;admin&quot;;
+			std::string sDescription = &quot;Admin user&quot;;
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHash, sDescription);
+
+			// Get properties by username
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == sRole, &quot;Role mismatch&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == sDescription, &quot;Description mismatch&quot;);
+
+			// Get UUID by username
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserUUID(sUsername) == sUserUUID, &quot;UUID mismatch&quot;);
+
+			// Get username by UUID
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUsernameByUUID(sUserUUID) == sUsername, &quot;Username by UUID mismatch&quot;);
+		}
+
+		void testSetLanguage()
+		{
+			auto fixture = createFixture(&quot;language&quot;);
+
+			std::string sUsername = &quot;languser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+			fixture.m_pLoginHandler-&gt;SetUserLanguage(sUsername, &quot;en&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserLanguage(sUsername) == &quot;en&quot;, &quot;Initial language mismatch&quot;);
+
+			fixture.m_pLoginHandler-&gt;SetUserLanguage(sUsername, &quot;fr&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserLanguage(sUsername) == &quot;fr&quot;, &quot;Updated language mismatch&quot;);
+
+			// Also test by UUID
+			fixture.m_pLoginHandler-&gt;SetUserLanguageByUUID(sUserUUID, &quot;es&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserLanguageByUUID(sUserUUID) == &quot;es&quot;, &quot;Language by UUID mismatch&quot;);
+		}
+
+		void testSetRole()
+		{
+			auto fixture = createFixture(&quot;role&quot;);
+
+			std::string sUsername = &quot;roleuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;operator&quot;, sSalt, sHash, &quot;desc&quot;);
+
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == &quot;operator&quot;, &quot;Initial role mismatch&quot;);
+
+			fixture.m_pLoginHandler-&gt;SetUserRole(sUsername, &quot;admin&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == &quot;admin&quot;, &quot;Updated role mismatch&quot;);
+
+			// Also test by UUID
+			fixture.m_pLoginHandler-&gt;SetUserRoleByUUID(sUserUUID, &quot;superadmin&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserRoleByUUID(sUserUUID) == &quot;superadmin&quot;, &quot;Role by UUID mismatch&quot;);
+		}
+
+		void testSetDescription()
+		{
+			auto fixture = createFixture(&quot;description&quot;);
+
+			std::string sUsername = &quot;descuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Original description&quot;);
+
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == &quot;Original description&quot;, &quot;Initial description mismatch&quot;);
+
+			fixture.m_pLoginHandler-&gt;SetUserDescription(sUsername, &quot;New description&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername) == &quot;New description&quot;, &quot;Updated description mismatch&quot;);
+		}
+
+		void testGetActiveUsers()
+		{
+			auto fixture = createFixture(&quot;active&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			// Get initial count (there might be default users)
+			auto pInitialList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+			uint64_t nInitialCount = pInitialList-&gt;Count();
+
+			// Create multiple users
+			for (int i = 0; i &lt; 5; i++) {
+				std::string sUsername = &quot;activeuser&quot; + std::to_string(i) + &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+				fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+			}
+
+			auto pUserList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+			assertTrue(pUserList-&gt;Count() == nInitialCount + 5, &quot;Should have 5 more active users than initial&quot;);
+		}
+
+		// ============= Additional LoginHandler Tests =============
+
+		void testGetUserDetails()
+		{
+			auto fixture = createFixture(&quot;details&quot;);
+
+			std::string sUsername = &quot;detailsuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;admin&quot;, sSalt, sHash, &quot;Detailed user&quot;);
+
+			std::string sRetrievedSalt, sRetrievedHash;
+			fixture.m_pLoginHandler-&gt;GetUserDetails(sUsername, sRetrievedSalt, sRetrievedHash);
+
+			assertTrue(sRetrievedSalt == sSalt, &quot;Salt should match&quot;);
+			assertTrue(sRetrievedHash == sHash, &quot;Hash should match&quot;);
+		}
+
+		void testGetUserPropsAll()
+		{
+			auto fixture = createFixture(&quot;props_all&quot;);
+
+			std::string sUsername = &quot;propsalluser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+			std::string sRole = &quot;operator&quot;;
+			std::string sDescription = &quot;Props all user&quot;;
+
+			fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHash, sDescription);
+			fixture.m_pLoginHandler-&gt;SetUserLanguage(sUsername, &quot;de&quot;);
+
+			// GetUserProperties(sUsername, out sUUID, out sDescription, out sRole, out sLanguageIdentifier)
+			std::string sRetrievedUUID, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage;
+			fixture.m_pLoginHandler-&gt;GetUserProperties(sUsername, sRetrievedUUID, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage);
+
+			assertFalse(sRetrievedUUID.empty(), &quot;UUID should not be empty&quot;);
+			assertTrue(sRetrievedRole == sRole, &quot;Role should match&quot;);
+			assertTrue(sRetrievedLanguage == &quot;de&quot;, &quot;Language should match&quot;);
+			assertTrue(sRetrievedDescription == sDescription, &quot;Description should match&quot;);
+		}
+
+		void testGetUserPropsByUUID()
+		{
+			auto fixture = createFixture(&quot;props_uuid&quot;);
+
+			std::string sUsername = &quot;propsuuiduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+			std::string sRole = &quot;viewer&quot;;
+			std::string sDescription = &quot;Props by UUID user&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, sRole, sSalt, sHash, sDescription);
+			fixture.m_pLoginHandler-&gt;SetUserLanguageByUUID(sUserUUID, &quot;fr&quot;);
+
+			// GetUserPropertiesByUUID(sUUID, out sUsername, out sDescription, out sRole, out sLanguageIdentifier)
+			std::string sRetrievedUsername, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage;
+			fixture.m_pLoginHandler-&gt;GetUserPropertiesByUUID(sUserUUID, sRetrievedUsername, sRetrievedDescription, sRetrievedRole, sRetrievedLanguage);
+
+			assertTrue(sRetrievedUsername == sUsername, &quot;Username should match&quot;);
+			assertTrue(sRetrievedRole == sRole, &quot;Role should match&quot;);
+			assertTrue(sRetrievedLanguage == &quot;fr&quot;, &quot;Language should match&quot;);
+			assertTrue(sRetrievedDescription == sDescription, &quot;Description should match&quot;);
+		}
+
+		void testSetUserPassword()
+		{
+			auto fixture = createFixture(&quot;password&quot;);
+
+			std::string sUsername = &quot;pwduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+			// Change password
+			std::string sNewSalt = &quot;abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789&quot;;
+			std::string sNewHash = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+
+			fixture.m_pLoginHandler-&gt;SetUserPassword(sUsername, sNewSalt, sNewHash);
+
+			// Verify new credentials
+			std::string sRetrievedSalt, sRetrievedHash;
+			fixture.m_pLoginHandler-&gt;GetUserDetails(sUsername, sRetrievedSalt, sRetrievedHash);
+
+			assertTrue(sRetrievedSalt == sNewSalt, &quot;New salt should match&quot;);
+			assertTrue(sRetrievedHash == sNewHash, &quot;New hash should match&quot;);
+		}
+
+		void testSetUserPasswordByUUID()
+		{
+			auto fixture = createFixture(&quot;pwd_uuid&quot;);
+
+			std::string sUsername = &quot;pwduuiduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+
+			// Change password by UUID
+			std::string sNewSalt = &quot;1111111111111111111111111111111111111111111111111111111111111111&quot;;
+			std::string sNewHash = &quot;2222222222222222222222222222222222222222222222222222222222222222&quot;;
+
+			fixture.m_pLoginHandler-&gt;SetUserPasswordByUUID(sUserUUID, sNewSalt, sNewHash);
+
+			// Verify new credentials
+			std::string sRetrievedSalt, sRetrievedHash;
+			fixture.m_pLoginHandler-&gt;GetUserDetails(sUsername, sRetrievedSalt, sRetrievedHash);
+
+			assertTrue(sRetrievedSalt == sNewSalt, &quot;New salt by UUID should match&quot;);
+			assertTrue(sRetrievedHash == sNewHash, &quot;New hash by UUID should match&quot;);
+		}
+
+		void testDeactivateUserByUUID()
+		{
+			auto fixture = createFixture(&quot;deactivate&quot;);
+
+			std::string sUsername = &quot;deactivateuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;User should exist before deactivation&quot;);
+
+			fixture.m_pLoginHandler-&gt;DeactivateUserByUUID(sUserUUID);
+
+			assertFalse(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;Deactivated user must not be found by login&quot;);
+			assertFalse(fixture.m_pLoginHandler-&gt;UserUUIDExists(sUserUUID), &quot;Deactivated user must not be found by UUID&quot;);
+
+			bool bThrown = false;
+			try {
+				fixture.m_pLoginHandler-&gt;DeactivateUserByUUID(sUserUUID);
+			}
+			catch (...) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;Deactivating an inactive user must fail&quot;);
+
+			std::string sNewUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;desc&quot;);
+			assertTrue(sNewUserUUID != sUserUUID, &quot;A re-created login must get a new UUID&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;Re-created user should exist&quot;);
+		}
+
+		void testGetDescriptionByUUID()
+		{
+			auto fixture = createFixture(&quot;desc_by_uuid&quot;);
+
+			std::string sUsername = &quot;descuuiduser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+			std::string sDescription = &quot;Description by UUID test&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, sDescription);
+
+			std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescriptionByUUID(sUserUUID);
+			assertTrue(sRetrieved == sDescription, &quot;Description by UUID should match&quot;);
+		}
+
+		void testSetDescriptionByUUID()
+		{
+			auto fixture = createFixture(&quot;set_desc_uuid&quot;);
+
+			std::string sUsername = &quot;setdescuuid_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Original&quot;);
+
+			// Set new description by UUID
+			fixture.m_pLoginHandler-&gt;SetUserDescriptionByUUID(sUserUUID, &quot;Updated by UUID&quot;);
+
+			// Verify
+			std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescriptionByUUID(sUserUUID);
+			assertTrue(sRetrieved == &quot;Updated by UUID&quot;, &quot;Description should be updated&quot;);
+		}
+
+		void testUserListIteration()
+		{
+			auto fixture = createFixture(&quot;list_iter&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			// Create users
+			std::vector&lt;std::string&gt; usernames;
+			for (int i = 0; i &lt; 3; i++) {
+				std::string sUsername = &quot;iteruser&quot; + std::to_string(i) + &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+				fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;User &quot; + std::to_string(i));
+				usernames.push_back(sUsername);
+			}
+
+			auto pUserList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+			uint32_t nCount = pUserList-&gt;Count();
+			assertTrue(nCount &gt;= 3, &quot;Should have at least 3 users&quot;);
+
+			// Iterate through users using GetUserProperties(index, out sUsername, out sUUID, out sDescription, out sRole, out sLanguageIdentifier)
+			for (uint32_t i = 0; i &lt; 3 &amp;&amp; i &lt; nCount; i++) {
+				std::string sUsername, sUUID, sDescription, sRole, sLanguage;
+				pUserList-&gt;GetUserProperties(i, sUsername, sUUID, sDescription, sRole, sLanguage);
+
+				assertFalse(sUUID.empty(), &quot;User UUID should not be empty&quot;);
+				assertFalse(sUsername.empty(), &quot;Username should not be empty&quot;);
+			}
+		}
+
+		// ============= Additional User Tests for Coverage (8 tests) =============
+
+		void testSpecialCharUsername()
+		{
+			auto fixture = createFixture(&quot;special_chars&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			// Username with underscores and numbers (common valid characters)
+			std::string sUsername = &quot;test_user_123_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Special user&quot;);
+
+			assertFalse(sUserUUID.empty(), &quot;User UUID should be created&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User should exist&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUsernameByUUID(sUserUUID) == sUsername, &quot;Username should be preserved&quot;);
+		}
+
+		void testUserListPagination()
+		{
+			auto fixture = createFixture(&quot;pagination&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			// Create many users
+			for (int i = 0; i &lt; 25; i++) {
+				std::string sUsername = &quot;pageuser&quot; + std::to_string(i) + &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+				fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Page User &quot; + std::to_string(i));
+			}
+
+			auto pUserList = fixture.m_pLoginHandler-&gt;GetActiveUsers();
+			uint32_t nCount = pUserList-&gt;Count();
+			assertTrue(nCount &gt;= 25, &quot;Should have at least 25 users&quot;);
+
+			// Verify we can access all users by index
+			for (uint32_t i = 0; i &lt; 25 &amp;&amp; i &lt; nCount; i++) {
+				std::string sUsername, sUUID, sDescription, sRole, sLanguage;
+				pUserList-&gt;GetUserProperties(i, sUsername, sUUID, sDescription, sRole, sLanguage);
+				assertFalse(sUsername.empty(), &quot;User &quot; + std::to_string(i) + &quot; should have username&quot;);
+			}
+		}
+
+		void testNonExistentUser()
+		{
+			auto fixture = createFixture(&quot;nonexistent&quot;);
+
+			std::string sNonExistentUsername = &quot;nonexistent_user_&quot; + AMCCommon::CUtils::createUUID();
+			std::string sNonExistentUUID = AMCCommon::CUtils::createUUID();
+
+			assertFalse(fixture.m_pLoginHandler-&gt;UserExists(sNonExistentUsername), &quot;Non-existent user should not exist&quot;);
+			assertFalse(fixture.m_pLoginHandler-&gt;UserUUIDExists(sNonExistentUUID), &quot;Non-existent UUID should not exist&quot;);
+		}
+
+		void testLongUsername()
+		{
+			auto fixture = createFixture(&quot;long_username&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			// Create a reasonably long username (64 chars)
+			std::string sUsername(60, &#x27;u&#x27;);
+			sUsername += &quot;_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;Long username user&quot;);
+
+			assertFalse(sUserUUID.empty(), &quot;User should be created with long username&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;UserExists(sUsername), &quot;User with long username should exist&quot;);
+		}
+
+		void testLongDescription()
+		{
+			auto fixture = createFixture(&quot;long_desc&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUsername = &quot;longdescuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+			std::string sLongDescription(1000, &#x27;D&#x27;);
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, sLongDescription);
+
+			std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername);
+			assertTrue(sRetrieved == sLongDescription, &quot;Long description should be preserved&quot;);
+		}
+
+		void testEmptyDescription()
+		{
+			auto fixture = createFixture(&quot;empty_desc&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUsername = &quot;emptydescuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;&quot;);
+
+			std::string sRetrieved = fixture.m_pLoginHandler-&gt;GetUserDescription(sUsername);
+			assertTrue(sRetrieved.empty(), &quot;Empty description should be preserved&quot;);
+		}
+
+		void testMultipleRoleChanges()
+		{
+			auto fixture = createFixture(&quot;multi_role&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUsername = &quot;multiroleuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+			fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;viewer&quot;, sSalt, sHash, &quot;Multi role user&quot;);
+			assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == &quot;viewer&quot;, &quot;Initial role should be viewer&quot;);
+
+			// Change role multiple times
+			std::vector&lt;std::string&gt; roles = {&quot;operator&quot;, &quot;admin&quot;, &quot;superadmin&quot;, &quot;viewer&quot;, &quot;editor&quot;};
+			for (const auto&amp; role : roles) {
+				fixture.m_pLoginHandler-&gt;SetUserRole(sUsername, role);
+				assertTrue(fixture.m_pLoginHandler-&gt;GetUserRole(sUsername) == role, &quot;Role should be &quot; + role);
+			}
+		}
+
+		void testUserUUIDFormat()
+		{
+			auto fixture = createFixture(&quot;uuid_format&quot;);
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+
+			std::string sUsername = &quot;uuidformatuser_&quot; + AMCCommon::CUtils::createUUID().substr(0, 8);
+
+			std::string sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(sUsername, &quot;role&quot;, sSalt, sHash, &quot;UUID format user&quot;);
+
+			// UUID should be in standard format (36 chars with dashes)
+			assertTrue(sUserUUID.length() == 36, &quot;UUID should be 36 characters&quot;);
+			assertTrue(sUserUUID[8] == &#x27;-&#x27;, &quot;UUID should have dash at position 8&quot;);
+			assertTrue(sUserUUID[13] == &#x27;-&#x27;, &quot;UUID should have dash at position 13&quot;);
+			assertTrue(sUserUUID[18] == &#x27;-&#x27;, &quot;UUID should have dash at position 18&quot;);
+			assertTrue(sUserUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_USERS</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

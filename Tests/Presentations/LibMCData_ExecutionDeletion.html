@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_ExecutionDeletion">
+<meta name="amcf-group-title" content="Execution deletion">
+<meta name="amcf-group-summary" content="Remove an execution and its dependent files, handle blocked deletion and update job counts.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_executiondeletion.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="1cbf78e2c1e93273c65b725ea75a88382206bea9">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_ExecutionDeletion · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_ExecutionDeletion</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="DeleteExecution" data-line="57" data-description="An execution is deleted with attachments, metadata, captures and streams; other executions stay" aria-labelledby="heading-DeleteExecution">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_ExecutionDeletion</b><span>01 / 4</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>DeleteExecution</div>
+          <h1 id="heading-DeleteExecution">Delete one execution and its dependent data</h1>
+          <p class="explain">Two executions share a build. The test removes one and checks attachment files, metadata, capture tables and segment records. It repeats deletion to probe isolation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The targeted records and streams disappear. The other execution and build data remain intact.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Execution deletion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Execution deletion — 2 executions → Delete one → 1 remains. The targeted records and streams disappear. The other execution and build data remain intact.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 executions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Delete one</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 remains</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_ExecutionDeletion   ·   DeleteExecution</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertExecutionIsGone(fixture, deleted, &quot;after the deletion&quot;);</code>
+        <template>registerTest(&quot;DeleteExecution&quot;, &quot;An execution is deleted with attachments, metadata, captures and streams; other executions stay&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testDeleteExecution, this));
+
+void testDeleteExecution()
+{
+	auto fixture = createFixture(&quot;delete&quot;);
+
+	auto deleted = createExecution(fixture, &quot;Deleted&quot;, 2, 2, true);
+	auto kept = createExecution(fixture, &quot;Kept&quot;, 1, 1, true);
+
+	assertExecutionIsIntact(fixture, deleted, &quot;before the deletion&quot;);
+	int64_t nCaptureColumns = countRows(fixture, &quot;SELECT COUNT(*) FROM datacapture_columns WHERE captureuuid IN (SELECT uuid FROM datacaptures WHERE executionuuid=?)&quot;, deleted.m_sUUID);
+	assertTrue(nCaptureColumns == 2, &quot;The capture has its columns before the deletion&quot;);
+
+	std::string sStreams = deleted.m_pExecution-&gt;ListStorageStreamUUIDs();
+	for (auto&amp; sStreamUUID : deleted.m_AttachmentStreams)
+		assertTrue(listContains(sStreams, sStreamUUID), &quot;The stream list holds the attachment streams&quot;);
+	for (auto&amp; sStreamUUID : deleted.m_SegmentStreams)
+		assertTrue(listContains(sStreams, sStreamUUID), &quot;The stream list holds the capture segments&quot;);
+	assertFalse(listContains(sStreams, kept.m_AttachmentStreams[0]), &quot;The stream list holds no stream of another execution&quot;);
+
+	// A finished capture needs no abort.
+	deleted.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+
+	assertExecutionIsGone(fixture, deleted, &quot;after the deletion&quot;);
+	assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM datacapture_segments WHERE storagestreamuuid=?&quot;, AMCCommon::CUtils::normalizeUUIDString(deleted.m_SegmentStreams[0])) == 0, &quot;The segment rows are deleted&quot;);
+	assertTrue(deleted.m_pExecution-&gt;ListStorageStreamUUIDs().empty(), &quot;A deleted execution has no streams&quot;);
+
+	// The other execution of the same build and the build itself are untouched.
+	assertExecutionIsIntact(fixture, kept, &quot;the other execution&quot;);
+	assertTrue(streamFileExists(fixture, fixture.m_pJob-&gt;GetStorageStreamUUID()), &quot;The stream of the build is untouched&quot;);
+
+	// Deleting again is not an error: nothing is left.
+	deleted.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+	deleted.m_pExecution-&gt;DeleteExecution(true, getCurrentTimestamp());
+	assertExecutionIsGone(fixture, deleted, &quot;after a second deletion&quot;);
+	assertExecutionIsIntact(fixture, kept, &quot;the other execution after a second deletion&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RecordingCapture" data-line="58" data-description="A capture that is still recording blocks the deletion unless it is aborted with it" aria-labelledby="heading-RecordingCapture">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_ExecutionDeletion</b><span>02 / 4</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>RecordingCapture</div>
+          <h1 id="heading-RecordingCapture">Protect a recording capture</h1>
+          <p class="explain">The fixture attempts deletion while a capture is recording. It inspects the refused request, then exercises deletion with abort enabled and cleanup after an earlier abort.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first request leaves recording active. Aborting permits removal and purges the segment data.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Execution deletion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Execution deletion — Recording → Abort → Delete. The first request leaves recording active. Aborting permits removal and purges the segment data.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Recording</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Abort</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Delete</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMCDATA_ERROR_BUILDJOBEXECUTIONHASRECORDINGCAPTURE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertExecutionIsIntact(fixture, content, &quot;after the refused deletion&quot;);</code>
+        <template>registerTest(&quot;RecordingCapture&quot;, &quot;A capture that is still recording blocks the deletion unless it is aborted with it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testRecordingCapture, this));
+
+void testRecordingCapture()
+{
+	auto fixture = createFixture(&quot;recording&quot;);
+
+	// A capture that was created and never finished: this is what the database holds after a hard stop
+	// of the server in the middle of a recording.
+	auto content = createExecution(fixture, &quot;Recording&quot;, 1, 2, false);
+	assertTrue(content.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;The capture is recording&quot;);
+
+	std::string sMessage;
+	assertTrue(errorCodeOf([&amp;]() { content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp()); }, &amp;sMessage) == LIBMCDATA_ERROR_BUILDJOBEXECUTIONHASRECORDINGCAPTURE, &quot;A recording capture blocks the deletion&quot;);
+	assertTrue(sMessage.find(content.m_sUUID) != std::string::npos, &quot;The error names the execution&quot;);
+	assertExecutionIsIntact(fixture, content, &quot;after the refused deletion&quot;);
+	assertTrue(content.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;The refused deletion leaves the capture recording&quot;);
+
+	content.m_pExecution-&gt;DeleteExecution(true, getCurrentTimestamp());
+	assertExecutionIsGone(fixture, content, &quot;after the deletion with abort&quot;);
+
+	// A capture that was aborted in the regular way does not need the flag.
+	auto aborted = createExecution(fixture, &quot;Aborted&quot;, 1, 2, false);
+	aborted.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;Abort(getCurrentTimestamp());
+	for (auto&amp; sStreamUUID : aborted.m_SegmentStreams)
+		assertFalse(streamFileExists(fixture, sStreamUUID), &quot;Abort purges the segments&quot;);
+	aborted.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+	assertExecutionIsGone(fixture, aborted, &quot;after the deletion of an aborted capture&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RemovedList" data-line="59" data-description="A deleted execution is reported as removed and leaves the lists and counters" aria-labelledby="heading-RemovedList">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_ExecutionDeletion</b><span>03 / 4</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>RemovedList</div>
+          <h1 id="heading-RemovedList">Publish removal and update counts</h1>
+          <p class="explain">The build starts with two executions. The test tracks list changes across deletion, including the removed ID and the updated build row.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the surviving execution remains listed. The build count drops to one and the change list reports the deletion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Execution deletion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Execution deletion — 2 listed → Removal → 1 listed. Only the surviving execution remains listed. The build count drops to one and the change list reports the deletion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 listed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Removal</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 listed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_ExecutionDeletion   ·   RemovedList</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pJob-&gt;GetExecutionCount() == 1, &quot;The changed build row has the new execution count&quot;);</code>
+        <template>registerTest(&quot;RemovedList&quot;, &quot;A deleted execution is reported as removed and leaves the lists and counters&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testRemovedList, this));
+
+void testRemovedList()
+{
+	auto fixture = createFixture(&quot;removed&quot;);
+
+	auto first = createExecution(fixture, &quot;First&quot;, 1, 0, false);
+	auto second = createExecution(fixture, &quot;Second&quot;, 1, 1, true);
+
+	uint64_t nHeadBefore = fixture.m_pBuildJobHandler-&gt;GetExecutionListHeadID();
+	assertTrue(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0).empty(), &quot;Nothing is removed before the deletion&quot;);
+	assertTrue(fixture.m_pBuildJobHandler-&gt;RetrieveJob(fixture.m_pJob-&gt;GetUUID())-&gt;GetExecutionCount() == 2, &quot;The build has two executions&quot;);
+
+	uint64_t nBuildHeadBefore = fixture.m_pBuildJobHandler-&gt;GetBuildListHeadID();
+
+	second.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+
+	uint64_t nHeadAfter = fixture.m_pBuildJobHandler-&gt;GetExecutionListHeadID();
+	assertTrue(nHeadAfter &gt; nHeadBefore, &quot;The deletion moves the head of the execution list&quot;);
+
+	std::string sRemoved = fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(nHeadBefore);
+	assertTrue(listContains(sRemoved, second.m_sUUID), &quot;The deleted execution is reported as removed&quot;);
+	assertFalse(listContains(sRemoved, first.m_sUUID), &quot;The other execution is not reported as removed&quot;);
+	assertTrue(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(nHeadAfter).empty(), &quot;Nothing is removed after the new head&quot;);
+	assertTrue(listContains(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0), second.m_sUUID), &quot;A full comparison reports the deleted execution as well&quot;);
+
+	auto pChanged = fixture.m_pBuildJobHandler-&gt;ListJobExecutionsChangedSince(nHeadBefore);
+	while (pChanged-&gt;MoveNext())
+		assertTrue(pChanged-&gt;GetCurrentJobExecution()-&gt;GetExecutionUUID() != second.m_sUUID, &quot;The deleted execution is not a changed row&quot;);
+
+	uint32_t nListed = 0;
+	auto pAll = fixture.m_pBuildJobHandler-&gt;ListJobExecutions(&quot;&quot;, &quot;&quot;, &quot;&quot;);
+	while (pAll-&gt;MoveNext()) {
+		nListed++;
+		assertTrue(pAll-&gt;GetCurrentJobExecution()-&gt;GetExecutionUUID() == first.m_sUUID, &quot;Only the other execution is listed&quot;);
+	}
+	assertTrue(nListed == 1, &quot;The execution list holds one execution&quot;);
+
+	// The build list shows the number of executions; the deletion reports the build as changed.
+	assertTrue(fixture.m_pBuildJobHandler-&gt;RetrieveJob(fixture.m_pJob-&gt;GetUUID())-&gt;GetExecutionCount() == 1, &quot;The build has one execution left&quot;);
+	assertTrue(fixture.m_pBuildJobHandler-&gt;GetBuildListHeadID() &gt; nBuildHeadBefore, &quot;The deletion moves the head of the build list&quot;);
+
+	bool bBuildListed = false;
+	auto pChangedJobs = fixture.m_pBuildJobHandler-&gt;ListJobsChangedSince(nBuildHeadBefore);
+	while (pChangedJobs-&gt;MoveNext()) {
+		auto pJob = pChangedJobs-&gt;GetCurrentJob();
+		if (pJob-&gt;GetUUID() == fixture.m_pJob-&gt;GetUUID()) {
+			bBuildListed = true;
+			assertTrue(pJob-&gt;GetExecutionCount() == 1, &quot;The changed build row has the new execution count&quot;);
+		}
+	}
+	assertTrue(bBuildListed, &quot;The build is a changed row of the build list&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ResumableDeletion" data-line="60" data-description="A stream that is in use fails the deletion, a second call completes it" aria-labelledby="heading-ResumableDeletion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_ExecutionDeletion</b><span>04 / 4</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ResumableDeletion</div>
+          <h1 id="heading-ResumableDeletion">Resume after a file lock</h1>
+          <p class="explain">On Windows an open reader blocks deletion of the second attachment. The fixture closes the reader and retries after partial cleanup. Other platforms skip this file-lock scenario.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first failure identifies the locked stream. The retry completes deletion after the lock is released.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Execution deletion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Execution deletion — File open → Close → Retry succeeds. The first failure identifies the locked stream. The retry completes deletion after the lock is released.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">File open</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Retry succeeds</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(executionExists(fixture, content.m_sUUID), &quot;The execution still stays in place&quot;);</code>
+        <template>registerTest(&quot;ResumableDeletion&quot;, &quot;A stream that is in use fails the deletion, a second call completes it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testResumableDeletion, this));
+
+		void testResumableDeletion()
+		{
+#ifdef _WIN32
+			auto fixture = createFixture(&quot;resume&quot;);
+
+			auto content = createExecution(fixture, &quot;Resumable&quot;, 3, 1, true);
+			std::string sBlockedStream = content.m_AttachmentStreams[1];
+
+			{
+				// An open reader blocks the deletion of its file on Windows, like a download of the stream does.
+				std::ifstream blocker(AMCCommon::CUtils::UTF8toUTF16(streamPath(fixture, sBlockedStream)).c_str(), std::ios::in | std::ios::binary);
+				assertTrue(blocker.is_open(), &quot;The stream file can be opened&quot;);
+
+				std::string sMessage;
+				assertTrue(errorCodeOf([&amp;]() { content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp()); }, &amp;sMessage) == LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION, &quot;A stream in use fails the deletion&quot;);
+				assertTrue(sMessage.find(AMCCommon::CUtils::normalizeUUIDString(sBlockedStream)) != std::string::npos, &quot;The error names the stream that is in use: &quot; + sMessage);
+
+				// The other streams are gone, the blocked one keeps its file and its references, and the
+				// execution stays in place so that the deletion can be repeated.
+				assertFalse(streamFileExists(fixture, content.m_AttachmentStreams[0]), &quot;The first stream is deleted&quot;);
+				assertFalse(streamFileExists(fixture, content.m_AttachmentStreams[2]), &quot;The third stream is deleted&quot;);
+				assertFalse(streamFileExists(fixture, content.m_SegmentStreams[0]), &quot;The capture segment is deleted&quot;);
+				assertTrue(streamFileExists(fixture, sBlockedStream), &quot;The stream in use keeps its file&quot;);
+				assertTrue(fixture.m_pStorage-&gt;StreamIsReady(sBlockedStream), &quot;The stream in use keeps its entry&quot;);
+				assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutiondata WHERE executionuuid=?&quot;, content.m_sUUID) == 1, &quot;The attachment of the stream in use is left&quot;);
+				assertTrue(executionExists(fixture, content.m_sUUID), &quot;The execution stays in place after a partial deletion&quot;);
+				assertTrue(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0).empty(), &quot;A partially deleted execution is not reported as removed&quot;);
+
+				// Repeated while the stream is still in use: the same failure, nothing else changes.
+				assertTrue(errorCodeOf([&amp;]() { content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION, &quot;The deletion fails again while the stream is in use&quot;);
+				assertTrue(executionExists(fixture, content.m_sUUID), &quot;The execution still stays in place&quot;);
+			}
+
+			content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+			assertExecutionIsGone(fixture, content, &quot;after the repeated deletion&quot;);
+			assertTrue(listContains(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0), content.m_sUUID), &quot;The execution is reported as removed after the repeated deletion&quot;);
+#else
+			logInfo(&quot;ResumableDeletion skipped: the test relies on an open file blocking its deletion, which only Windows does&quot;);
+#endif
+		}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 4</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_ExecutionDeletion · 4 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_executiondeletion.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_executiondeletion.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 1cbf78e2c1e93273c65b725ea75a88382206bea9">Source e852c313553c · Git blob 1cbf78e2c1e9</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_EXECUTIONDELETION
+#define __AMCTEST_UNITTEST_LIBMCDATA_EXECUTIONDELETION
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+#include &quot;sqlite3.h&quot;
+
+#include &lt;chrono&gt;
+#include &lt;cstdint&gt;
+#include &lt;fstream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	// Tests of BuildJobExecution::DeleteExecution: an execution is deleted with its data attachments, metadata,
+	// data captures and storage streams, and stays visible as a removed row for the execution list.
+	class CUnitTestGroup_LibMCData_ExecutionDeletion : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_ExecutionDeletion&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;DeleteExecution&quot;, &quot;An execution is deleted with attachments, metadata, captures and streams; other executions stay&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testDeleteExecution, this));
+			registerTest(&quot;RecordingCapture&quot;, &quot;A capture that is still recording blocks the deletion unless it is aborted with it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testRecordingCapture, this));
+			registerTest(&quot;RemovedList&quot;, &quot;A deleted execution is reported as removed and leaves the lists and counters&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testRemovedList, this));
+			registerTest(&quot;ResumableDeletion&quot;, &quot;A stream that is in use fails the deletion, a second call completes it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_ExecutionDeletion::testResumableDeletion, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PBuildJobHandler m_pBuildJobHandler;
+			LibMCData::PStorage m_pStorage;
+			LibMCData::PLoginHandler m_pLoginHandler;
+			LibMCData::PBuildJob m_pJob;
+			std::string m_sBasePath;
+			std::string m_sDatabaseFile;
+			std::string m_sUserUUID;
+		};
+
+		// What an execution of a test consists of.
+		struct SExecutionContent {
+			LibMCData::PBuildJobExecution m_pExecution;
+			std::string m_sUUID;
+			std::vector&lt;std::string&gt; m_AttachmentStreams;
+			std::vector&lt;std::string&gt; m_SegmentStreams;
+		};
+
+		uint64_t getCurrentTimestamp()
+		{
+			return static_cast&lt;uint64_t&gt;(std::chrono::duration_cast&lt;std::chrono::microseconds&gt;(
+				std::chrono::system_clock::now().time_since_epoch()).count());
+		}
+
+		SFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_executiondeletion_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			fixture.m_sDatabaseFile = fixture.m_sBasePath + &quot;/executiondeletion.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, fixture.m_sDatabaseFile);
+			fixture.m_pBuildJobHandler = fixture.m_pDataModel-&gt;CreateBuildJobHandler();
+			fixture.m_pStorage = fixture.m_pDataModel-&gt;CreateStorage();
+			fixture.m_pLoginHandler = fixture.m_pDataModel-&gt;CreateLoginHandler();
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+			fixture.m_sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(&quot;testuser&quot;, &quot;operator&quot;, sSalt, sHash, &quot;Test User&quot;);
+
+			std::string sContent = &quot;job content&quot;;
+			std::vector&lt;uint8_t&gt; buffer(sContent.begin(), sContent.end());
+			std::string sStreamUUID = AMCCommon::CUtils::createUUID();
+			fixture.m_pStorage-&gt;StoreNewStream(sStreamUUID, &quot;job.bin&quot;, &quot;application/octet-stream&quot;, buffer, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			fixture.m_pJob = fixture.m_pBuildJobHandler-&gt;CreateJob(AMCCommon::CUtils::createUUID(), &quot;Deletion Job&quot;, fixture.m_sUserUUID, sStreamUUID, getCurrentTimestamp());
+			fixture.m_pJob-&gt;StartValidating();
+			fixture.m_pJob-&gt;FinishValidating(10);
+
+			return fixture;
+		}
+
+		std::string streamPath(SFixture&amp; fixture, const std::string&amp; sStreamUUID)
+		{
+			return fixture.m_sBasePath + &quot;/&quot; + AMCCommon::CUtils::normalizeUUIDString(sStreamUUID) + &quot;.stream&quot;;
+		}
+
+		bool streamFileExists(SFixture&amp; fixture, const std::string&amp; sStreamUUID)
+		{
+			return AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamUUID));
+		}
+
+		std::string createSegmentStream(SFixture&amp; fixture, size_t nSize)
+		{
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			std::vector&lt;uint8_t&gt; buffer(nSize, 0x5A);
+
+			fixture.m_pStorage-&gt;BeginRandomWriteStream(sUUID, &quot;segment&quot;, &quot;application/amcf-datatable&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			fixture.m_pStorage-&gt;StoreRandomWriteStream(sUUID, 0, buffer);
+			fixture.m_pStorage-&gt;FinishRandomWriteStream(sUUID);
+
+			return sUUID;
+		}
+
+		// An execution with nAttachments data attachments, two metadata strings and, with nSegments &gt; 0, a
+		// capture with that many stored segments. The capture is left recording unless bFinishCapture is set.
+		SExecutionContent createExecution(SFixture&amp; fixture, const std::string&amp; sName, uint32_t nAttachments, uint32_t nSegments, bool bFinishCapture)
+		{
+			SExecutionContent content;
+			content.m_pExecution = fixture.m_pJob-&gt;CreateBuildJobExecution(sName, fixture.m_sUserUUID, getCurrentTimestamp());
+			content.m_sUUID = content.m_pExecution-&gt;GetExecutionUUID();
+
+			for (uint32_t nIndex = 0; nIndex &lt; nAttachments; nIndex++) {
+				std::string sContent = sName + &quot; attachment &quot; + std::to_string(nIndex);
+				std::vector&lt;uint8_t&gt; buffer(sContent.begin(), sContent.end());
+				std::string sStreamUUID = AMCCommon::CUtils::createUUID();
+				fixture.m_pStorage-&gt;StoreNewStream(sStreamUUID, &quot;smcdatalayer&quot; + std::to_string(nIndex), &quot;application/amcf-datatable&quot;, buffer, fixture.m_sUserUUID, getCurrentTimestamp());
+
+				auto pStream = fixture.m_pStorage-&gt;RetrieveStream(sStreamUUID);
+				content.m_pExecution-&gt;AddJobExecutionData(&quot;smcdatalayer&quot; + std::to_string(nIndex), &quot;SMC Data Layer &quot; + std::to_string(nIndex), pStream, LibMCData::eCustomDataType::CustomBinaryData, fixture.m_sUserUUID, getCurrentTimestamp());
+				content.m_AttachmentStreams.push_back(sStreamUUID);
+			}
+
+			content.m_pExecution-&gt;StoreMetaDataString(&quot;controlmode&quot;, &quot;rtc&quot;, getCurrentTimestamp());
+			content.m_pExecution-&gt;StoreMetaDataString(&quot;smc_jobcharacteristic_layer0_duration&quot;, &quot;1.500000&quot;, getCurrentTimestamp());
+
+			if (nSegments &gt; 0) {
+				auto pCapture = content.m_pExecution-&gt;CreateDataCapture(&quot;rtcrecording&quot;, &quot;RTC Recording&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+				pCapture-&gt;AddColumn(0, &quot;layer&quot;, &quot;Layer Index&quot;, 4);
+				pCapture-&gt;AddColumn(1, &quot;x&quot;, &quot;Target X&quot;, 1);
+
+				uint64_t nTime = getCurrentTimestamp();
+				for (uint32_t nIndex = 0; nIndex &lt; nSegments; nIndex++) {
+					std::string sStreamUUID = createSegmentStream(fixture, 500 + nIndex);
+					pCapture-&gt;AddSegment(nIndex, sStreamUUID, (uint64_t)nIndex * 100, 100, 1, 500 + nIndex, nTime + nIndex, nTime + nIndex + 1);
+					content.m_SegmentStreams.push_back(sStreamUUID);
+				}
+
+				if (bFinishCapture)
+					pCapture-&gt;Finish(getCurrentTimestamp());
+			}
+
+			return content;
+		}
+
+		template &lt;typename F&gt;
+		int32_t errorCodeOf(F&amp;&amp; fn, std::string* pMessage = nullptr)
+		{
+			try {
+				fn();
+			}
+			catch (LibMCData::ELibMCDataException&amp; dataException) {
+				if (pMessage != nullptr)
+					*pMessage = dataException.what();
+				return dataException.getErrorCode();
+			}
+			return 0;
+		}
+
+		// Counts the rows of a query through a second, read-only connection to the database of the fixture.
+		// The query has one parameter, a string.
+		int64_t countRows(SFixture&amp; fixture, const std::string&amp; sCountQuery, const std::string&amp; sParameter)
+		{
+			sqlite3* pDatabase = nullptr;
+			int nResult = sqlite3_open_v2(fixture.m_sDatabaseFile.c_str(), &amp;pDatabase, SQLITE_OPEN_READONLY, nullptr);
+			assertTrue(nResult == SQLITE_OK, &quot;The database of the fixture can be opened read-only&quot;);
+
+			int64_t nCount = -1;
+			sqlite3_stmt* pStatement = nullptr;
+			if (sqlite3_prepare_v2(pDatabase, sCountQuery.c_str(), -1, &amp;pStatement, nullptr) == SQLITE_OK) {
+				sqlite3_bind_text(pStatement, 1, sParameter.c_str(), -1, SQLITE_TRANSIENT);
+				if (sqlite3_step(pStatement) == SQLITE_ROW)
+					nCount = sqlite3_column_int64(pStatement, 0);
+			}
+			sqlite3_finalize(pStatement);
+			sqlite3_close(pDatabase);
+
+			assertTrue(nCount &gt;= 0, &quot;The count query can be executed: &quot; + sCountQuery);
+			return nCount;
+		}
+
+		bool listContains(const std::string&amp; sCommaSeparatedUUIDs, const std::string&amp; sUUID)
+		{
+			std::vector&lt;std::string&gt; uuids;
+			AMCCommon::CUtils::splitString(sCommaSeparatedUUIDs, &quot;,&quot;, uuids);
+			for (auto&amp; sEntry : uuids) {
+				if (!sEntry.empty() &amp;&amp; (AMCCommon::CUtils::normalizeUUIDString(sEntry) == AMCCommon::CUtils::normalizeUUIDString(sUUID)))
+					return true;
+			}
+			return false;
+		}
+
+		bool executionExists(SFixture&amp; fixture, const std::string&amp; sExecutionUUID)
+		{
+			return errorCodeOf([&amp;]() { fixture.m_pBuildJobHandler-&gt;RetrieveJobExecution(sExecutionUUID); }) == 0;
+		}
+
+		// Asserts that nothing of the execution is left but its row, which is the marker of the deletion.
+		void assertExecutionIsGone(SFixture&amp; fixture, SExecutionContent&amp; content, const std::string&amp; sContext)
+		{
+			assertFalse(executionExists(fixture, content.m_sUUID), sContext + &quot;: the execution can not be retrieved&quot;);
+
+			for (auto&amp; sStreamUUID : content.m_AttachmentStreams) {
+				assertFalse(streamFileExists(fixture, sStreamUUID), sContext + &quot;: the file of an attachment stream is deleted&quot;);
+				assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM storage_streams WHERE uuid=?&quot;, AMCCommon::CUtils::normalizeUUIDString(sStreamUUID)) == 0, sContext + &quot;: the attachment stream is deleted&quot;);
+			}
+			for (auto&amp; sStreamUUID : content.m_SegmentStreams) {
+				assertFalse(streamFileExists(fixture, sStreamUUID), sContext + &quot;: the file of a capture segment is deleted&quot;);
+				assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM storage_streams WHERE uuid=?&quot;, AMCCommon::CUtils::normalizeUUIDString(sStreamUUID)) == 0, sContext + &quot;: the segment stream is deleted&quot;);
+			}
+
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutiondata WHERE executionuuid=?&quot;, content.m_sUUID) == 0, sContext + &quot;: no attachment rows are left&quot;);
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutionmetadata WHERE executionuuid=?&quot;, content.m_sUUID) == 0, sContext + &quot;: no metadata rows are left&quot;);
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM datacaptures WHERE executionuuid=?&quot;, content.m_sUUID) == 0, sContext + &quot;: no capture rows are left&quot;);
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutions WHERE active=1 AND uuid=?&quot;, content.m_sUUID) == 0, sContext + &quot;: the execution is not active&quot;);
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutions WHERE active=0 AND uuid=?&quot;, content.m_sUUID) == 1, sContext + &quot;: the row of the execution stays as the marker of its deletion&quot;);
+		}
+
+		void assertExecutionIsIntact(SFixture&amp; fixture, SExecutionContent&amp; content, const std::string&amp; sContext)
+		{
+			assertTrue(executionExists(fixture, content.m_sUUID), sContext + &quot;: the execution can be retrieved&quot;);
+
+			for (auto&amp; sStreamUUID : content.m_AttachmentStreams) {
+				assertTrue(streamFileExists(fixture, sStreamUUID), sContext + &quot;: the file of an attachment stream exists&quot;);
+				assertTrue(fixture.m_pStorage-&gt;StreamIsReady(sStreamUUID), sContext + &quot;: the attachment stream is ready&quot;);
+			}
+			for (auto&amp; sStreamUUID : content.m_SegmentStreams)
+				assertTrue(streamFileExists(fixture, sStreamUUID), sContext + &quot;: the file of a capture segment exists&quot;);
+
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutiondata WHERE executionuuid=?&quot;, content.m_sUUID) == (int64_t)content.m_AttachmentStreams.size(), sContext + &quot;: the attachment rows are there&quot;);
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutionmetadata WHERE executionuuid=?&quot;, content.m_sUUID) == 2, sContext + &quot;: the metadata rows are there&quot;);
+			assertTrue(content.m_pExecution-&gt;HasMetaDataString(&quot;controlmode&quot;), sContext + &quot;: the metadata is readable&quot;);
+			if (!content.m_SegmentStreams.empty()) {
+				assertTrue(content.m_pExecution-&gt;HasDataCapture(&quot;rtcrecording&quot;), sContext + &quot;: the capture is there&quot;);
+				assertTrue(content.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;GetSegmentCount() == content.m_SegmentStreams.size(), sContext + &quot;: the capture has its segments&quot;);
+			}
+		}
+
+		void testDeleteExecution()
+		{
+			auto fixture = createFixture(&quot;delete&quot;);
+
+			auto deleted = createExecution(fixture, &quot;Deleted&quot;, 2, 2, true);
+			auto kept = createExecution(fixture, &quot;Kept&quot;, 1, 1, true);
+
+			assertExecutionIsIntact(fixture, deleted, &quot;before the deletion&quot;);
+			int64_t nCaptureColumns = countRows(fixture, &quot;SELECT COUNT(*) FROM datacapture_columns WHERE captureuuid IN (SELECT uuid FROM datacaptures WHERE executionuuid=?)&quot;, deleted.m_sUUID);
+			assertTrue(nCaptureColumns == 2, &quot;The capture has its columns before the deletion&quot;);
+
+			std::string sStreams = deleted.m_pExecution-&gt;ListStorageStreamUUIDs();
+			for (auto&amp; sStreamUUID : deleted.m_AttachmentStreams)
+				assertTrue(listContains(sStreams, sStreamUUID), &quot;The stream list holds the attachment streams&quot;);
+			for (auto&amp; sStreamUUID : deleted.m_SegmentStreams)
+				assertTrue(listContains(sStreams, sStreamUUID), &quot;The stream list holds the capture segments&quot;);
+			assertFalse(listContains(sStreams, kept.m_AttachmentStreams[0]), &quot;The stream list holds no stream of another execution&quot;);
+
+			// A finished capture needs no abort.
+			deleted.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+
+			assertExecutionIsGone(fixture, deleted, &quot;after the deletion&quot;);
+			assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM datacapture_segments WHERE storagestreamuuid=?&quot;, AMCCommon::CUtils::normalizeUUIDString(deleted.m_SegmentStreams[0])) == 0, &quot;The segment rows are deleted&quot;);
+			assertTrue(deleted.m_pExecution-&gt;ListStorageStreamUUIDs().empty(), &quot;A deleted execution has no streams&quot;);
+
+			// The other execution of the same build and the build itself are untouched.
+			assertExecutionIsIntact(fixture, kept, &quot;the other execution&quot;);
+			assertTrue(streamFileExists(fixture, fixture.m_pJob-&gt;GetStorageStreamUUID()), &quot;The stream of the build is untouched&quot;);
+
+			// Deleting again is not an error: nothing is left.
+			deleted.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+			deleted.m_pExecution-&gt;DeleteExecution(true, getCurrentTimestamp());
+			assertExecutionIsGone(fixture, deleted, &quot;after a second deletion&quot;);
+			assertExecutionIsIntact(fixture, kept, &quot;the other execution after a second deletion&quot;);
+		}
+
+		void testRecordingCapture()
+		{
+			auto fixture = createFixture(&quot;recording&quot;);
+
+			// A capture that was created and never finished: this is what the database holds after a hard stop
+			// of the server in the middle of a recording.
+			auto content = createExecution(fixture, &quot;Recording&quot;, 1, 2, false);
+			assertTrue(content.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;The capture is recording&quot;);
+
+			std::string sMessage;
+			assertTrue(errorCodeOf([&amp;]() { content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp()); }, &amp;sMessage) == LIBMCDATA_ERROR_BUILDJOBEXECUTIONHASRECORDINGCAPTURE, &quot;A recording capture blocks the deletion&quot;);
+			assertTrue(sMessage.find(content.m_sUUID) != std::string::npos, &quot;The error names the execution&quot;);
+			assertExecutionIsIntact(fixture, content, &quot;after the refused deletion&quot;);
+			assertTrue(content.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;The refused deletion leaves the capture recording&quot;);
+
+			content.m_pExecution-&gt;DeleteExecution(true, getCurrentTimestamp());
+			assertExecutionIsGone(fixture, content, &quot;after the deletion with abort&quot;);
+
+			// A capture that was aborted in the regular way does not need the flag.
+			auto aborted = createExecution(fixture, &quot;Aborted&quot;, 1, 2, false);
+			aborted.m_pExecution-&gt;RetrieveDataCapture(&quot;rtcrecording&quot;)-&gt;Abort(getCurrentTimestamp());
+			for (auto&amp; sStreamUUID : aborted.m_SegmentStreams)
+				assertFalse(streamFileExists(fixture, sStreamUUID), &quot;Abort purges the segments&quot;);
+			aborted.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+			assertExecutionIsGone(fixture, aborted, &quot;after the deletion of an aborted capture&quot;);
+		}
+
+		void testRemovedList()
+		{
+			auto fixture = createFixture(&quot;removed&quot;);
+
+			auto first = createExecution(fixture, &quot;First&quot;, 1, 0, false);
+			auto second = createExecution(fixture, &quot;Second&quot;, 1, 1, true);
+
+			uint64_t nHeadBefore = fixture.m_pBuildJobHandler-&gt;GetExecutionListHeadID();
+			assertTrue(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0).empty(), &quot;Nothing is removed before the deletion&quot;);
+			assertTrue(fixture.m_pBuildJobHandler-&gt;RetrieveJob(fixture.m_pJob-&gt;GetUUID())-&gt;GetExecutionCount() == 2, &quot;The build has two executions&quot;);
+
+			uint64_t nBuildHeadBefore = fixture.m_pBuildJobHandler-&gt;GetBuildListHeadID();
+
+			second.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+
+			uint64_t nHeadAfter = fixture.m_pBuildJobHandler-&gt;GetExecutionListHeadID();
+			assertTrue(nHeadAfter &gt; nHeadBefore, &quot;The deletion moves the head of the execution list&quot;);
+
+			std::string sRemoved = fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(nHeadBefore);
+			assertTrue(listContains(sRemoved, second.m_sUUID), &quot;The deleted execution is reported as removed&quot;);
+			assertFalse(listContains(sRemoved, first.m_sUUID), &quot;The other execution is not reported as removed&quot;);
+			assertTrue(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(nHeadAfter).empty(), &quot;Nothing is removed after the new head&quot;);
+			assertTrue(listContains(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0), second.m_sUUID), &quot;A full comparison reports the deleted execution as well&quot;);
+
+			auto pChanged = fixture.m_pBuildJobHandler-&gt;ListJobExecutionsChangedSince(nHeadBefore);
+			while (pChanged-&gt;MoveNext())
+				assertTrue(pChanged-&gt;GetCurrentJobExecution()-&gt;GetExecutionUUID() != second.m_sUUID, &quot;The deleted execution is not a changed row&quot;);
+
+			uint32_t nListed = 0;
+			auto pAll = fixture.m_pBuildJobHandler-&gt;ListJobExecutions(&quot;&quot;, &quot;&quot;, &quot;&quot;);
+			while (pAll-&gt;MoveNext()) {
+				nListed++;
+				assertTrue(pAll-&gt;GetCurrentJobExecution()-&gt;GetExecutionUUID() == first.m_sUUID, &quot;Only the other execution is listed&quot;);
+			}
+			assertTrue(nListed == 1, &quot;The execution list holds one execution&quot;);
+
+			// The build list shows the number of executions; the deletion reports the build as changed.
+			assertTrue(fixture.m_pBuildJobHandler-&gt;RetrieveJob(fixture.m_pJob-&gt;GetUUID())-&gt;GetExecutionCount() == 1, &quot;The build has one execution left&quot;);
+			assertTrue(fixture.m_pBuildJobHandler-&gt;GetBuildListHeadID() &gt; nBuildHeadBefore, &quot;The deletion moves the head of the build list&quot;);
+
+			bool bBuildListed = false;
+			auto pChangedJobs = fixture.m_pBuildJobHandler-&gt;ListJobsChangedSince(nBuildHeadBefore);
+			while (pChangedJobs-&gt;MoveNext()) {
+				auto pJob = pChangedJobs-&gt;GetCurrentJob();
+				if (pJob-&gt;GetUUID() == fixture.m_pJob-&gt;GetUUID()) {
+					bBuildListed = true;
+					assertTrue(pJob-&gt;GetExecutionCount() == 1, &quot;The changed build row has the new execution count&quot;);
+				}
+			}
+			assertTrue(bBuildListed, &quot;The build is a changed row of the build list&quot;);
+		}
+
+		void testResumableDeletion()
+		{
+#ifdef _WIN32
+			auto fixture = createFixture(&quot;resume&quot;);
+
+			auto content = createExecution(fixture, &quot;Resumable&quot;, 3, 1, true);
+			std::string sBlockedStream = content.m_AttachmentStreams[1];
+
+			{
+				// An open reader blocks the deletion of its file on Windows, like a download of the stream does.
+				std::ifstream blocker(AMCCommon::CUtils::UTF8toUTF16(streamPath(fixture, sBlockedStream)).c_str(), std::ios::in | std::ios::binary);
+				assertTrue(blocker.is_open(), &quot;The stream file can be opened&quot;);
+
+				std::string sMessage;
+				assertTrue(errorCodeOf([&amp;]() { content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp()); }, &amp;sMessage) == LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION, &quot;A stream in use fails the deletion&quot;);
+				assertTrue(sMessage.find(AMCCommon::CUtils::normalizeUUIDString(sBlockedStream)) != std::string::npos, &quot;The error names the stream that is in use: &quot; + sMessage);
+
+				// The other streams are gone, the blocked one keeps its file and its references, and the
+				// execution stays in place so that the deletion can be repeated.
+				assertFalse(streamFileExists(fixture, content.m_AttachmentStreams[0]), &quot;The first stream is deleted&quot;);
+				assertFalse(streamFileExists(fixture, content.m_AttachmentStreams[2]), &quot;The third stream is deleted&quot;);
+				assertFalse(streamFileExists(fixture, content.m_SegmentStreams[0]), &quot;The capture segment is deleted&quot;);
+				assertTrue(streamFileExists(fixture, sBlockedStream), &quot;The stream in use keeps its file&quot;);
+				assertTrue(fixture.m_pStorage-&gt;StreamIsReady(sBlockedStream), &quot;The stream in use keeps its entry&quot;);
+				assertTrue(countRows(fixture, &quot;SELECT COUNT(*) FROM buildjobexecutiondata WHERE executionuuid=?&quot;, content.m_sUUID) == 1, &quot;The attachment of the stream in use is left&quot;);
+				assertTrue(executionExists(fixture, content.m_sUUID), &quot;The execution stays in place after a partial deletion&quot;);
+				assertTrue(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0).empty(), &quot;A partially deleted execution is not reported as removed&quot;);
+
+				// Repeated while the stream is still in use: the same failure, nothing else changes.
+				assertTrue(errorCodeOf([&amp;]() { content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION, &quot;The deletion fails again while the stream is in use&quot;);
+				assertTrue(executionExists(fixture, content.m_sUUID), &quot;The execution still stays in place&quot;);
+			}
+
+			content.m_pExecution-&gt;DeleteExecution(false, getCurrentTimestamp());
+			assertExecutionIsGone(fixture, content, &quot;after the repeated deletion&quot;);
+			assertTrue(listContains(fixture.m_pBuildJobHandler-&gt;ListRemovedJobExecutionsSince(0), content.m_sUUID), &quot;The execution is reported as removed after the repeated deletion&quot;);
+#else
+			logInfo(&quot;ResumableDeletion skipped: the test relies on an open file blocking its deletion, which only Windows does&quot;);
+#endif
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_EXECUTIONDELETION</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

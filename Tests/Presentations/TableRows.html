@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TableRows">
+<meta name="amcf-group-title" content="Table rows and columns">
+<meta name="amcf-group-summary" content="Track row counts, type checks and column lengths as a table is edited, saved and reloaded.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_tableexport.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="ce5cd1843f30d116c344399b7e16e0a1abb61d32">
+<meta name="amcf-source-state" content="committed">
+<title>TableRows · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TableRows</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="RemoveLongest" data-line="245" data-description="Recompute both row counts when removing the longest column" aria-labelledby="heading-RemoveLongest">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>01 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>RemoveLongest</div>
+          <h1 id="heading-RemoveLongest">Shrink the table after column removal</h1>
+          <p class="explain">The reading column is reduced to one value while the position column still has three. Removing the position column checks whether the table recomputes its length.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both row count methods report one. The CSV contains the Reading heading and 7.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — 3 positions → Remove x → 1 row. Both row count methods report one. The CSV contains the Reading heading and 7.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 positions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove x</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 row</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableRows   ·   RemoveLongest</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetRowCount64() == 1 &amp;&amp; table-&gt;GetRowCount() == 1);</code>
+        <template>registerTest(&quot;RemoveLongest&quot;, &quot;Recompute both row counts when removing the longest column&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int32_t y[] = {7};
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	table-&gt;RemoveColumn(&quot;x&quot;);
+	assertTrue(table-&gt;GetRowCount64() == 1 &amp;&amp; table-&gt;GetRowCount() == 1);
+	assertTrue(exportCSV(f, table.get()) == &quot;Reading\n7\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RemoveLast" data-line="254" data-description="Remove all rows and reuse a previous identifier" aria-labelledby="heading-RemoveLast">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>02 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>RemoveLast</div>
+          <h1 id="heading-RemoveLast">Reuse a name after removing every column</h1>
+          <p class="explain">The fixture removes x and y, then adds a new y column of type boolean. It checks whether the old length or type leaks into the new schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The table has zero rows and its first column is boolean.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Remove x and y → Add y again → Boolean. The table has zero rows and its first column is boolean.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Remove x and y</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add y again</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Boolean</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableRows   ·   RemoveLast</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetRowCount64() == 0 &amp;&amp; table-&gt;GetColumnType(0) == Column::BoolColumn);</code>
+        <template>registerTest(&quot;RemoveLast&quot;, &quot;Remove all rows and reuse a previous identifier&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	table-&gt;RemoveColumn(&quot;x&quot;);
+	table-&gt;RemoveColumn(&quot;y&quot;);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Flag&quot;, Column::BoolColumn);
+	assertTrue(table-&gt;GetRowCount64() == 0 &amp;&amp; table-&gt;GetColumnType(0) == Column::BoolColumn);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReplaceLongest" data-line="262" data-description="Adjust row count after shrinking the last long column" aria-labelledby="heading-ReplaceLongest">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>03 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ReplaceLongest</div>
+          <h1 id="heading-ReplaceLongest">Recalculate length when data shrinks</h1>
+          <p class="explain">The fixture shortens y to one value and x to two values. Both columns remain present, so the new row count should follow the longer replacement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The table reports two rows and two columns.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — 3 rows → x = 2 · y = 1 → 2 rows. The table reports two rows and two columns.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 rows</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">x = 2 · y = 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 rows</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableRows   ·   ReplaceLongest</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetRowCount() == 2 &amp;&amp; table-&gt;GetColumnCount() == 2);</code>
+        <template>registerTest(&quot;ReplaceLongest&quot;, &quot;Adjust row count after shrinking the last long column&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int32_t y[] = {7};
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	const double x[] = {2,3};
+	table-&gt;SetDoubleColumnValues(&quot;x&quot;, 2, x);
+	assertTrue(table-&gt;GetRowCount() == 2 &amp;&amp; table-&gt;GetColumnCount() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PaddedRead" data-line="271" data-description="Fill exactly the missing rows and leave caller padding intact" aria-labelledby="heading-PaddedRead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>04 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>PaddedRead</div>
+          <h1 id="heading-PaddedRead">Fill only the logical rows</h1>
+          <p class="explain">A three-row table has just one y value. The caller provides four destination slots initialized to −1 to check padding and the first unused slot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Three values are required. The buffer ends as 7, 0, 0, −1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — 1 supplied → 3 required → 4th stays −1. Three values are required. The buffer ends as 7, 0, 0, −1.">
+            <g class="step" style="--i:0"><text x="280" y="45" text-anchor="middle" fill="#c6dfeb" font-size="17">Before</text><rect x="126.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="163.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">−1</text><rect x="204.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="241.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">−1</text><rect x="282.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="319.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">−1</text><rect x="360.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="397.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">−1</text></g><g class="step" style="--i:1"><text x="280" y="155" text-anchor="middle" fill="#c6dfeb" font-size="17">After</text><rect x="126.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="163.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">7</text><rect x="204.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="241.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">0</text><rect x="282.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="319.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">0</text><rect x="360.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="397.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">−1</text></g><g class="step" style="--i:2"><text x="280" y="270" text-anchor="middle" fill="#61ead1" font-size="18">Three values written   ·   last slot untouched</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 3 &amp;&amp; values[0] == 7 &amp;&amp; values[1] == 0 &amp;&amp; values[2] == 0 &amp;&amp; values[3] == -1);</code>
+        <template>registerTest(&quot;PaddedRead&quot;, &quot;Fill exactly the missing rows and leave caller padding intact&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int32_t y[] = {7};
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	int32_t values[] = {-1,-1,-1,-1};
+	uint64_t needed = 0;
+	table-&gt;GetInt32ColumnValues(&quot;y&quot;, 4, &amp;needed, values);
+	assertTrue(needed == 3 &amp;&amp; values[0] == 7 &amp;&amp; values[1] == 0 &amp;&amp; values[2] == 0 &amp;&amp; values[3] == -1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortRead" data-line="281" data-description="Reject a short read before writing to the destination" aria-labelledby="heading-ShortRead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>05 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ShortRead</div>
+          <h1 id="heading-ShortRead">Keep a short output array unchanged</h1>
+          <p class="explain">The caller requests three doubles using a two-element buffer containing 5 and 6. The test checks for an accidental partial copy.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>BUFFERTOOSMALL is raised. The two values remain 5 and 6.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Need 3 → Capacity 2 → 5 · 6 intact. BUFFERTOOSMALL is raised. The two values remain 5 and 6.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Need 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Capacity 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">5 · 6 intact</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values[0] == 5 &amp;&amp; values[1] == 6);</code>
+        <template>registerTest(&quot;ShortRead&quot;, &quot;Reject a short read before writing to the destination&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	double values[] = {5,6};
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { table-&gt;GetDoubleColumnValues(&quot;x&quot;, 2, nullptr, values); });
+	assertTrue(values[0] == 5 &amp;&amp; values[1] == 6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownColumn" data-line="288" data-description="Reject missing columns on metadata read and removal" aria-labelledby="heading-UnknownColumn">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>06 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>UnknownColumn</div>
+          <h1 id="heading-UnknownColumn">Reject two uses of a missing name</h1>
+          <p class="explain">The fixture asks for information about missing and then tries to remove that column. Both lookups should leave the existing schema intact.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each raises COLUMNIDENTIFIERNOTFOUND and the table retains two columns.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Lookup → Remove → 2 columns stay. Each raises COLUMNIDENTIFIERNOTFOUND and the table retains two columns.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Lookup</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">2 columns stay</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetColumnCount() == 2);</code>
+        <template>registerTest(&quot;UnknownColumn&quot;, &quot;Reject missing columns on metadata read and removal&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	std::string description;
+	Column type{};
+	expectSDKError(LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, [&amp;]() { table-&gt;GetColumnInformation(&quot;missing&quot;, description, type); });
+	expectSDKError(LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, [&amp;]() { table-&gt;RemoveColumn(&quot;missing&quot;); });
+	assertTrue(table-&gt;GetColumnCount() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ColumnIndex" data-line="297" data-description="Reject invalid indices on all metadata accessors" aria-labelledby="heading-ColumnIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>07 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ColumnIndex</div>
+          <h1 id="heading-ColumnIndex">Check all column metadata bounds</h1>
+          <p class="explain">A table with columns at positions 0 and 1 is queried at position 2. The caller asks separately for the type, description and identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three methods raise INVALIDCOLUMNINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Indices 0 · 1 → Read index 2 → 3 errors. All three methods raise INVALIDCOLUMNINDEX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Indices 0 · 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read index 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">3 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDCOLUMNINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDCOLUMNINDEX</span>, [&amp;]() { table-&gt;GetColumnIdentifier(2); });</code>
+        <template>registerTest(&quot;ColumnIndex&quot;, &quot;Reject invalid indices on all metadata accessors&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	expectSDKError(LIBMCENV_ERROR_INVALIDCOLUMNINDEX, [&amp;]() { table-&gt;GetColumnType(2); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCOLUMNINDEX, [&amp;]() { table-&gt;GetColumnDescription(2); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCOLUMNINDEX, [&amp;]() { table-&gt;GetColumnIdentifier(2); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidIdentifiers" data-line="304" data-description="Reject empty and malformed column names before registration" aria-labelledby="heading-InvalidIdentifiers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>08 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>InvalidIdentifiers</div>
+          <h1 id="heading-InvalidIdentifiers">Distinguish empty and invalid names</h1>
+          <p class="explain">A new table receives an empty identifier and then a name containing a space. The caller checks both diagnostics and the final schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The errors are COLUMNIDENTIFIEREMPTY and INVALIDCOLUMNIDENTIFIER. No column is added.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Empty name → Space in name → 0 columns. The errors are COLUMNIDENTIFIEREMPTY and INVALIDCOLUMNIDENTIFIER. No column is added.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Space in name</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 columns</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COLUMNIDENTIFIEREMPTY</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDCOLUMNIDENTIFIER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetColumnCount() == 0);</code>
+        <template>registerTest(&quot;InvalidIdentifiers&quot;, &quot;Reject empty and malformed column names before registration&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	expectSDKError(LIBMCENV_ERROR_COLUMNIDENTIFIEREMPTY, [&amp;]() { table-&gt;AddColumn(&quot;&quot;, &quot;A&quot;, Column::Int32Column); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCOLUMNIDENTIFIER, [&amp;]() { table-&gt;AddColumn(&quot;bad name&quot;, &quot;A&quot;, Column::DoubleColumn); });
+	assertTrue(table-&gt;GetColumnCount() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MismatchedTypes" data-line="311" data-description="Reject mismatched typed getters and setters without modifying the table" aria-labelledby="heading-MismatchedTypes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>09 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>MismatchedTypes</div>
+          <h1 id="heading-MismatchedTypes">Enforce the declared column types</h1>
+          <p class="explain">The fixture tries to write Int64 into an Int32 column. It also tries reading a double as float and an integer as a timestamp.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each call reports the specific type mismatch shown here. The table still has three rows.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Int64 write → 2 wrong reads → 3 rows remain. Each call reports the specific type mismatch shown here. The table still has three rows.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Int64 write</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">2 wrong reads</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">3 rows remain</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">COLUMNISNOTOFTYPEINT64</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">COLUMNISNOTOFTYPEFLOAT</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="13">COLUMNISNOTOFTYPETIMESTAMP</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetRowCount() == 3);</code>
+        <template>registerTest(&quot;MismatchedTypes&quot;, &quot;Reject mismatched typed getters and setters without modifying the table&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int64_t v[] = {123};
+	expectSDKError(LIBMCENV_ERROR_COLUMNISNOTOFTYPEINT64, [&amp;]() { table-&gt;SetInt64ColumnValues(&quot;y&quot;, 1, v); });
+	expectSDKError(LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT, [&amp;]() { table-&gt;GetFloatColumnValues(&quot;x&quot;, 0, nullptr, nullptr); });
+	expectSDKError(LIBMCENV_ERROR_COLUMNISNOTOFTYPETIMESTAMP, [&amp;]() { table-&gt;GetTimestampColumnValues(&quot;y&quot;, 0, nullptr, nullptr); });
+	assertTrue(table-&gt;GetRowCount() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NullInput" data-line="320" data-description="Reject missing values for nonempty columns" aria-labelledby="heading-NullInput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>10 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>NullInput</div>
+          <h1 id="heading-NullInput">Check the source of a column write</h1>
+          <p class="explain">The caller requests two doubles and one integer in separate writes but supplies null data pointers. Both declared counts require a real buffer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls raise COLUMNBUFFERISNULL.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — 2 doubles → 1 integer → No buffers. Both calls raise COLUMNBUFFERISNULL.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 doubles</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 integer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">No buffers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COLUMNBUFFERISNULL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_COLUMNBUFFERISNULL</span>, [&amp;]() { table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, nullptr); });</code>
+        <template>registerTest(&quot;NullInput&quot;, &quot;Reject missing values for nonempty columns&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	expectSDKError(LIBMCENV_ERROR_COLUMNBUFFERISNULL, [&amp;]() { table-&gt;SetDoubleColumnValues(&quot;x&quot;, 2, nullptr); });
+	expectSDKError(LIBMCENV_ERROR_COLUMNBUFFERISNULL, [&amp;]() { table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BinaryMetadata" data-line="326" data-description="Round trip column order type and description through temporary storage" aria-labelledby="heading-BinaryMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>11 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>BinaryMetadata</div>
+          <h1 id="heading-BinaryMetadata">Recover the schema and data together</h1>
+          <p class="explain">A filled table is saved to a temporary binary stream and loaded into a new table. The test checks column order, type information and the resulting CSV.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The columns remain x then y. The y column is Reading of type Int32 and both CSV exports match.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Save table → Reload → Same CSV. The columns remain x then y. The y column is Reading of type Int32 and both CSV exports match.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Position</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Reading</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1.500</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">3</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−2.000</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">8</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">4.000</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">−1</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Semicolon delimiter   ·   three data rows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(description == &quot;Reading&quot; &amp;&amp; type == Column::Int32Column);</code>
+        <template>registerTest(&quot;BinaryMetadata&quot;, &quot;Round trip column order type and description through temporary storage&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto loaded = roundTrip(f, table.get());
+	std::string description;
+	Column type{};
+	loaded-&gt;GetColumnInformation(&quot;y&quot;, description, type);
+	assertTrue(description == &quot;Reading&quot; &amp;&amp; type == Column::Int32Column);
+	assertTrue(loaded-&gt;GetColumnIdentifier(0) == &quot;x&quot; &amp;&amp; loaded-&gt;GetColumnIdentifier(1) == &quot;y&quot;);
+	assertTrue(exportCSV(f, loaded.get()) == exportCSV(f, table.get()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BinaryUnequalRows" data-line="337" data-description="Preserve individual column lengths through serialization" aria-labelledby="heading-BinaryUnequalRows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>12 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>BinaryUnequalRows</div>
+          <h1 id="heading-BinaryUnequalRows">Preserve each column’s own length</h1>
+          <p class="explain">The table contains three x values and only one y value. After a binary round trip the test removes x to reveal whether padding was stored as real data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reloaded table has three rows. Removing x leaves exactly one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — 3 and 1 → Reload → Remove x → 1. The reloaded table has three rows. Removing x leaves exactly one.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 and 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reload</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Remove x → 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableRows   ·   BinaryUnequalRows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(loaded-&gt;GetRowCount64() == 1);</code>
+        <template>registerTest(&quot;BinaryUnequalRows&quot;, &quot;Preserve individual column lengths through serialization&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int32_t y[] = {7};
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	auto loaded = roundTrip(f, table.get());
+	assertTrue(loaded-&gt;GetRowCount64() == 3);
+	loaded-&gt;RemoveColumn(&quot;x&quot;);
+	assertTrue(loaded-&gt;GetRowCount64() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearAndReuse" data-line="347" data-description="Clear column metadata and row state before reusing the table" aria-labelledby="heading-ClearAndReuse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableRows</b><span>13 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ClearAndReuse</div>
+          <h1 id="heading-ClearAndReuse">Start over with a new schema</h1>
+          <p class="explain">The fixture clears a populated table and checks the old x identifier. It reuses that name for a new unsigned 64-bit column.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Clear leaves zero columns, zero rows and no x. The new x has type Uint64.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Table rows and columns</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Table rows and columns — Clear → Reuse x → Uint64. Clear leaves zero columns, zero rows and no x. The new x has type Uint64.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M5 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Clear</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reuse x</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Uint64</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableRows   ·   ClearAndReuse</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(table-&gt;GetColumnType(0) == Column::Uint64Column);</code>
+        <template>registerTest(&quot;ClearAndReuse&quot;, &quot;Clear column metadata and row state before reusing the table&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	table-&gt;Clear();
+	assertTrue(table-&gt;GetColumnCount() == 0 &amp;&amp; table-&gt;GetRowCount() == 0 &amp;&amp; !table-&gt;HasColumn(&quot;x&quot;));
+	table-&gt;AddColumn(&quot;x&quot;, &quot;New&quot;, Column::Uint64Column);
+	assertTrue(table-&gt;GetColumnType(0) == Column::Uint64Column);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 13</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TableRows · 13 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_tableexport.cpp" data-file="Implementation/UnitTest/amc_unittests_tableexport.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · ce5cd1843f30d116c344399b7e16e0a1abb61d32">Source e852c313553c · Git blob ce5cd1843f30</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Column = LibMCEnv::eDataTableColumnType;
+using Table = LibMCEnv::Impl::IDataTable;
+using Plot = LibMCEnv::Impl::IScatterPlot;
+
+auto sampleTable(CEnvironmentFixture&amp; f)
+{
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, Column::DoubleColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, Column::Int32Column);
+	const double x[] = {1.5, -2, 4};
+	const int32_t y[] = {3, 8, -1};
+	table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+	return table;
+}
+
+std::string exportCSV(CEnvironmentFixture&amp; f, Table* table, LibMCEnv::Impl::IDataTableCSVWriteOptions* options = nullptr)
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;measurements.csv&quot;, &quot;text/csv&quot;));
+	table-&gt;WriteCSVToStream(writer.get(), options);
+	auto reader = own(writer-&gt;GetStreamReader());
+	Bytes bytes(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(bytes.size(), nullptr, bytes.data());
+	return std::string(bytes.begin(), bytes.end());
+}
+
+auto roundTrip(CEnvironmentFixture&amp; f, Table* table)
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;measurements.bin&quot;, &quot;application/amcf-datatable&quot;));
+	auto options = own(table-&gt;CreateWriteOptions());
+	table-&gt;WriteDataToStream(writer.get(), options.get());
+	auto reader = own(writer-&gt;GetStreamReader());
+	auto loaded = own(f.state.CreateDataTable());
+	loaded-&gt;LoadFromStream(reader.get());
+	return loaded;
+}
+
+auto axesFor(Table* table)
+{
+	auto axes = own(table-&gt;CreateScatterPlotOptions());
+	axes-&gt;SetXAxisColumn(&quot;x&quot;, 1, 0);
+	axes-&gt;SetYAxisColumn(&quot;y&quot;, 1, 0);
+	return axes;
+}
+
+bool point(Plot* plot, uint32_t index, double x, double y)
+{
+	double actualX = 0, actualY = 0;
+	plot-&gt;GetPointPosition(index, actualX, actualY);
+	return actualX == x &amp;&amp; actualY == y;
+}
+
+bool bounds(Plot* plot, double minX, double minY, double maxX, double maxY)
+{
+	double a = 0, b = 0, c = 0, d = 0;
+	plot-&gt;GetBoundaries(a, b, c, d);
+	return a == minX &amp;&amp; b == minY &amp;&amp; c == maxX &amp;&amp; d == maxY;
+}
+
+AMC::PScatterplot storedPlot(CEnvironmentFixture&amp; f, Plot* plot)
+{
+	return f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(plot-&gt;GetUUID(), true);
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

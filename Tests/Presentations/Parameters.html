@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="Parameters">
+<meta name="amcf-group-title" content="Parameter groups">
+<meta name="amcf-group-summary" content="Follow typed values through copying, configuration mapping, serialization and change tracking.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_parameters.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="578788d8a96f252aa84f5d7bc411f7f2d280a8d0">
+<meta name="amcf-source-state" content="committed">
+<title>Parameters · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">Parameters</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ParameterGroupBasics" data-line="52" data-description="Parameter group add/get/set operations" aria-labelledby="heading-ParameterGroupBasics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Parameters</b><span>01 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ParameterGroupBasics</div>
+          <h1 id="heading-ParameterGroupBasics">Track typed values and their origin</h1>
+          <p class="explain">A group receives six parameters. The fixture edits text, numbers, a flag and a UUID, then checks the change counter, the original path and invalid declarations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new values include updated, 2.5, 7 and false. The counter advances and the name retains the path instance.group.name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Parameter groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Parameter groups — 6 parameters → Update values → Counter rises. The new values include updated, 2.5, 7 and false. The counter advances and the name retains the path instance.group.name.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">6 parameters</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Update values</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Counter rises</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Parameters   ·   ParameterGroupBasics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(group.getDoubleParameterValueByName(&quot;dbl&quot;) == 2.5);</code>
+        <template>registerTest(&quot;ParameterGroupBasics&quot;, &quot;Parameter group add/get/set operations&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterGroupBasics, this));
+
+void testParameterGroupBasics()
+{
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	AMC::CParameterGroup group(&quot;group&quot;, &quot;desc&quot;, chrono);
+	group.setJournal(nullptr, &quot;instance&quot;);
+
+	assertFalse(group.hasParameter(&quot;name&quot;));
+	group.addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+	group.addNewDoubleParameter(&quot;dbl&quot;, &quot;Double&quot;, 1.5, 0.1);
+	group.addNewIntParameter(&quot;int&quot;, &quot;Int&quot;, 5);
+	group.addNewBoolParameter(&quot;flag&quot;, &quot;Flag&quot;, true);
+	group.addNewUUIDParameter(&quot;uuid&quot;, &quot;UUID&quot;, AMCCommon::CUtils::createUUID());
+	group.addNewTypedParameter(&quot;typed&quot;, &quot;bool&quot;, &quot;Typed&quot;, &quot;true&quot;, &quot;&quot;);
+
+	assertTrue(group.hasParameter(&quot;name&quot;));
+	assertTrue(group.getParameterCount() == 6);
+
+	std::string desc, defValue;
+	group.getParameterInfoByName(&quot;name&quot;, desc, defValue);
+	assertTrue(defValue == &quot;default&quot;);
+
+	assertTrue(group.getParameterValueByName(&quot;name&quot;) == &quot;default&quot;);
+	assertTrue(group.getDoubleParameterValueByName(&quot;dbl&quot;) == 1.5);
+	assertTrue(group.getIntParameterValueByName(&quot;int&quot;) == 5);
+	assertTrue(group.getBoolParameterValueByName(&quot;flag&quot;));
+
+	group.setParameterValueByName(&quot;name&quot;, &quot;updated&quot;);
+	group.setDoubleParameterValueByName(&quot;dbl&quot;, 2.5);
+	group.setIntParameterValueByName(&quot;int&quot;, 7);
+	group.setBoolParameterValueByName(&quot;flag&quot;, false);
+
+	assertTrue(group.getParameterValueByName(&quot;name&quot;) == &quot;updated&quot;);
+	assertTrue(group.getDoubleParameterValueByName(&quot;dbl&quot;) == 2.5);
+	assertTrue(group.getIntParameterValueByName(&quot;int&quot;) == 7);
+	assertFalse(group.getBoolParameterValueByName(&quot;flag&quot;));
+
+	std::string uuidValue = group.getUUIDParameterValueByName(&quot;uuid&quot;);
+	assertTrue(AMCCommon::CUtils::stringIsUUIDString(uuidValue));
+
+	group.setParameterValueByName(&quot;uuid&quot;, &quot;not-a-uuid&quot;);
+	assertTrue(group.getUUIDParameterValueByName(&quot;uuid&quot;) == AMCCommon::CUtils::createEmptyUUID());
+
+	uint64_t counterBefore = group.getChangeCounterOf(&quot;name&quot;);
+	group.setParameterValueByName(&quot;name&quot;, &quot;changed&quot;);
+	uint64_t counterAfter = group.getChangeCounterOf(&quot;name&quot;);
+	assertTrue(counterAfter &gt; counterBefore);
+
+	std::string localPath = group.getLocalParameterPath(&quot;name&quot;);
+	assertTrue(localPath == &quot;instance.group.name&quot;);
+	assertTrue(group.getOriginalParameterPath(&quot;name&quot;) == localPath);
+
+	group.removeValue(&quot;typed&quot;);
+	assertFalse(group.hasParameter(&quot;typed&quot;));
+
+	bool thrown = false;
+	try {
+		group.addNewStringParameter(&quot;_bad&quot;, &quot;Bad&quot;, &quot;x&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected addNewStringParameter to reject invalid name&quot;);
+
+	thrown = false;
+	try {
+		group.addNewTypedParameter(&quot;badtype&quot;, &quot;invalid&quot;, &quot;Bad&quot;, &quot;&quot;, &quot;&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected addNewTypedParameter to reject invalid type&quot;);
+
+	thrown = false;
+	try {
+		group.addNewTypedParameter(&quot;badunits&quot;, &quot;double&quot;, &quot;Bad&quot;, &quot;1.0&quot;, &quot;1e10&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected addNewTypedParameter to reject invalid units&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DerivedParameters" data-line="53" data-description="Derived parameter behavior and readonly checks" aria-labelledby="heading-DerivedParameters">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Parameters</b><span>02 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>DerivedParameters</div>
+          <h1 id="heading-DerivedParameters">Follow the source through a read-only alias</h1>
+          <p class="explain">The source changes from a to b before value_copy is created. The fixture changes the source again to c and then tries to write x through the derived name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The copy reads b then c, shares the original path and rejects direct assignment.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Parameter groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Parameter groups — Source b → Update to c → Copy reads c. The copy reads b then c, shares the original path and rejects direct assignment.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Source b</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Update to c</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Copy reads c</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Parameters   ·   DerivedParameters</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(derived.getParameterValueByName(&quot;value_copy&quot;) == &quot;c&quot;);</code>
+        <template>registerTest(&quot;DerivedParameters&quot;, &quot;Derived parameter behavior and readonly checks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testDerivedParameters, this));
+
+void testDerivedParameters()
+{
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	auto pSourceGroup = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;source&quot;, &quot;src&quot;, chrono);
+	pSourceGroup-&gt;setJournal(nullptr, &quot;instance&quot;);
+	pSourceGroup-&gt;addNewStringParameter(&quot;value&quot;, &quot;Value&quot;, &quot;a&quot;);
+	pSourceGroup-&gt;setParameterValueByName(&quot;value&quot;, &quot;b&quot;);
+
+	AMC::CParameterGroup derived(&quot;derived&quot;, &quot;drv&quot;, chrono);
+	derived.setJournal(nullptr, &quot;instance&quot;);
+	derived.addNewDerivedParameter(&quot;value_copy&quot;, pSourceGroup, &quot;value&quot;);
+
+	assertTrue(derived.getParameterValueByName(&quot;value_copy&quot;) == &quot;b&quot;);
+	pSourceGroup-&gt;setParameterValueByName(&quot;value&quot;, &quot;c&quot;);
+	assertTrue(derived.getParameterValueByName(&quot;value_copy&quot;) == &quot;c&quot;);
+
+	assertTrue(derived.getOriginalParameterPath(&quot;value_copy&quot;) == pSourceGroup-&gt;getOriginalParameterPath(&quot;value&quot;));
+
+	bool thrown = false;
+	try {
+		derived.setParameterValueByName(&quot;value_copy&quot;, &quot;x&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected derived parameter to be read-only&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ParameterSerialization" data-line="54" data-description="Parameter group JSON serialization" aria-labelledby="heading-ParameterSerialization">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Parameters</b><span>03 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ParameterSerialization</div>
+          <h1 id="heading-ParameterSerialization">Recover values from a JSON object</h1>
+          <p class="explain">A group serializes a name and a count. A second group loads the JSON over different defaults. The test also passes an array and an object with a numeric field value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The target reads “serialized” and 5. The array and non-string field are rejected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Parameter groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Parameter groups — Group → JSON → Restored group. The target reads “serialized” and 5. The array and non-string field are rejected.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Group</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">JSON</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Restored group</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Parameters   ·   ParameterSerialization</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(target.getParameterValueByName(&quot;name&quot;) == &quot;serialized&quot;);</code>
+        <template>registerTest(&quot;ParameterSerialization&quot;, &quot;Parameter group JSON serialization&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterSerialization, this));
+
+void testParameterSerialization()
+{
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	AMC::CParameterGroup group(&quot;group&quot;, &quot;desc&quot;, chrono);
+	group.setJournal(nullptr, &quot;instance&quot;);
+	group.addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+	group.addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 2);
+	group.setParameterValueByName(&quot;name&quot;, &quot;serialized&quot;);
+	group.setIntParameterValueByName(&quot;count&quot;, 5);
+
+	std::string json = group.serializeToJSON();
+
+	AMC::CParameterGroup target(&quot;group&quot;, &quot;desc&quot;, chrono);
+	target.setJournal(nullptr, &quot;instance&quot;);
+	target.addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+	target.addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 2);
+	target.deserializeJSON(json, 0);
+
+	assertTrue(target.getParameterValueByName(&quot;name&quot;) == &quot;serialized&quot;);
+	assertTrue(target.getIntParameterValueByName(&quot;count&quot;) == 5);
+
+	bool thrown = false;
+	try {
+		target.deserializeJSON(&quot;[]&quot;, 0);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected deserializeJSON to reject non-object&quot;);
+
+	thrown = false;
+	try {
+		target.deserializeJSON(&quot;{\&quot;name\&quot;:5}&quot;, 0);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected deserializeJSON to reject non-string values&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ParameterHandlerBasics" data-line="55" data-description="Parameter handler group management and duplication" aria-labelledby="heading-ParameterHandlerBasics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Parameters</b><span>04 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ParameterHandlerBasics</div>
+          <h1 id="heading-ParameterHandlerBasics">Separate copied values and share notifications</h1>
+          <p class="explain">The handler adds and locates a group, duplicates it and edits the original. It checks which writes notify the frontend and probes invalid names and indices.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The duplicate keeps its initial value. Unchanged writes leave the counter alone. Changes from either handler advance it.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Parameter groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Parameter groups — Duplicate → Edit separately → Shared counter. The duplicate keeps its initial value. Unchanged writes leave the counter alone. Changes from either handler advance it.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Duplicate</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="16">Edit separately</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Shared counter</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Parameters   ·   ParameterHandlerBasics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChangeCounter-&gt;get() == nCounter + 1, &quot;a changed value must bump the frontend change counter&quot;);</code>
+        <template>registerTest(&quot;ParameterHandlerBasics&quot;, &quot;Parameter handler group management and duplication&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterHandlerBasics, this));
+
+void testParameterHandlerBasics()
+{
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	auto pChangeCounter = std::make_shared&lt;AMC::CFrontendChangeCounter&gt;();
+	AMC::CParameterHandler handler(&quot;handler&quot;, chrono, pChangeCounter);
+
+	assertFalse(handler.hasGroup(&quot;group&quot;));
+	bool thrown = false;
+	try {
+		handler.addGroup(&quot;bad..name&quot;, &quot;desc&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected addGroup to reject invalid name&quot;);
+
+	auto pGroup = handler.addGroup(&quot;group&quot;, &quot;desc&quot;);
+	pGroup-&gt;setJournal(nullptr, &quot;instance&quot;);
+	pGroup-&gt;addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+	pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;value&quot;);
+
+	assertTrue(handler.getGroupCount() == 1);
+	assertTrue(handler.getGroup(0).get() == pGroup.get());
+	assertTrue(handler.findGroup(&quot;group&quot;, true).get() == pGroup.get());
+
+	thrown = false;
+	try {
+		handler.getGroup(2);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected getGroup to throw on invalid index&quot;);
+
+	auto duplicate = handler.duplicate();
+	auto dupGroup = duplicate-&gt;findGroup(&quot;group&quot;, true);
+	assertTrue(dupGroup-&gt;getParameterValueByName(&quot;name&quot;) == &quot;value&quot;);
+
+	pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;changed&quot;);
+	assertTrue(dupGroup-&gt;getParameterValueByName(&quot;name&quot;) == &quot;value&quot;);
+
+	duplicate-&gt;loadPersistentParameters(nullptr, 0);
+
+	uint64_t nCounter = pChangeCounter-&gt;get();
+	pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;changed&quot;);
+	assertTrue(pChangeCounter-&gt;get() == nCounter, &quot;an unchanged value must not bump the frontend change counter&quot;);
+	pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;changed again&quot;);
+	assertTrue(pChangeCounter-&gt;get() == nCounter + 1, &quot;a changed value must bump the frontend change counter&quot;);
+	dupGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;duplicate&quot;);
+	assertTrue(pChangeCounter-&gt;get() == nCounter + 2, &quot;groups of a duplicated handler must bump the frontend change counter&quot;);
+
+	auto pOwnGroup = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;own&quot;, &quot;desc&quot;, chrono);
+	pOwnGroup-&gt;setJournal(nullptr, &quot;instance&quot;);
+	pOwnGroup-&gt;addNewIntParameter(&quot;value&quot;, &quot;Value&quot;, 0);
+	handler.addGroup(pOwnGroup);
+	pOwnGroup-&gt;setIntParameterValueByName(&quot;value&quot;, 1);
+	assertTrue(pChangeCounter-&gt;get() == nCounter + 2, &quot;a group added by pointer must keep its own frontend change counter&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ParameterGroupEnumeration" data-line="56" data-description="Parameter group enumeration by index (count/name/description)" aria-labelledby="heading-ParameterGroupEnumeration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Parameters</b><span>05 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ParameterGroupEnumeration</div>
+          <h1 id="heading-ParameterGroupEnumeration">Enumerate in declaration order</h1>
+          <p class="explain">The group registers three sequence parameters in production order. The caller checks the identifier, description and default at each index, then tries an invalid index.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The list runs warmup, layerloop, cooldown with the matching sequence defaults. Out-of-range access throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Parameter groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Parameter groups — warmup → layerloop → cooldown. The list runs warmup, layerloop, cooldown with the matching sequence defaults. Out-of-range access throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">warmup</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">layerloop</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">cooldown</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Parameters   ·   ParameterGroupEnumeration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sName == expectedNames[nIndex], &quot;Unexpected parameter name during enumeration&quot;);</code>
+        <template>registerTest(&quot;ParameterGroupEnumeration&quot;, &quot;Parameter group enumeration by index (count/name/description)&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterGroupEnumeration, this));
+
+void testParameterGroupEnumeration()
+{
+	// Verifies index-based enumeration (getParameterCount / getParameterInfo), which backs the
+	// StateEnvironment / UIEnvironment parameter-group enumeration methods used for dynamic dropdowns.
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	AMC::CParameterGroup group(&quot;sequences&quot;, &quot;Selectable Operation Sequences&quot;, chrono);
+	group.setJournal(nullptr, &quot;main&quot;);
+
+	assertTrue(group.getParameterCount() == 0);
+
+	group.addNewStringParameter(&quot;warmup&quot;, &quot;Warmup Sequence&quot;, &quot;sequence_warmup&quot;);
+	group.addNewStringParameter(&quot;layerloop&quot;, &quot;Layer Loop Sequence&quot;, &quot;sequence_layerloop&quot;);
+	group.addNewStringParameter(&quot;cooldown&quot;, &quot;Cooldown Sequence&quot;, &quot;sequence_cooldown&quot;);
+
+	assertTrue(group.getParameterCount() == 3);
+
+	// Enumeration preserves insertion order and returns matching name/description/default triples.
+	const char* expectedNames[3] = { &quot;warmup&quot;, &quot;layerloop&quot;, &quot;cooldown&quot; };
+	const char* expectedDescriptions[3] = { &quot;Warmup Sequence&quot;, &quot;Layer Loop Sequence&quot;, &quot;Cooldown Sequence&quot; };
+	const char* expectedDefaults[3] = { &quot;sequence_warmup&quot;, &quot;sequence_layerloop&quot;, &quot;sequence_cooldown&quot; };
+
+	for (uint32_t nIndex = 0; nIndex &lt; group.getParameterCount(); nIndex++) {
+		std::string sName, sDescription, sDefaultValue;
+		group.getParameterInfo(nIndex, sName, sDescription, sDefaultValue);
+		assertTrue(sName == expectedNames[nIndex], &quot;Unexpected parameter name during enumeration&quot;);
+		assertTrue(sDescription == expectedDescriptions[nIndex], &quot;Unexpected parameter description during enumeration&quot;);
+		assertTrue(sDefaultValue == expectedDefaults[nIndex], &quot;Unexpected parameter default during enumeration&quot;);
+	}
+
+	// Out-of-range indices must be rejected.
+	bool thrown = false;
+	try {
+		std::string sName, sDescription, sDefaultValue;
+		group.getParameterInfo(group.getParameterCount(), sName, sDescription, sDefaultValue);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected getParameterInfo to throw on out-of-range index&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ParameterConfigurationMapping" data-line="57" data-description="Parameter configuration mapping metadata" aria-labelledby="heading-ParameterConfigurationMapping">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Parameters</b><span>06 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ParameterConfigurationMapping</div>
+          <h1 id="heading-ParameterConfigurationMapping">Keep a parameter’s configuration path</h1>
+          <p class="explain">A serial parameter maps to a scanner setting. The fixture checks the original and a duplicate, then reads an unmapped parameter to detect stale output strings.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both copies return com.autodesk.remotelpbf and ScannerCard/Serial. The unmapped query returns false with both strings empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Parameter groups</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Parameter groups — serial → Duplicate → Same mapping. Both copies return com.autodesk.remotelpbf and ScannerCard/Serial. The unmapped query returns false with both strings empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">serial</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Duplicate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same mapping</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Parameters   ·   ParameterConfigurationMapping</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sPath == &quot;ScannerCard/Serial&quot;);</code>
+        <template>registerTest(&quot;ParameterConfigurationMapping&quot;, &quot;Parameter configuration mapping metadata&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterConfigurationMapping, this));
+
+void testParameterConfigurationMapping()
+{
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	auto pChangeCounter = std::make_shared&lt;AMC::CFrontendChangeCounter&gt;();
+	AMC::CParameterHandler handler(&quot;handler&quot;, chrono, pChangeCounter);
+	auto pGroup = handler.addGroup(&quot;cardconfig&quot;, &quot;Scanner Card Config&quot;);
+	pGroup-&gt;setJournal(nullptr, &quot;main&quot;);
+	pGroup-&gt;addNewIntParameter(&quot;serial&quot;, &quot;Serial&quot;, 20065509);
+	pGroup-&gt;addNewStringParameter(&quot;unmapped&quot;, &quot;Unmapped&quot;, &quot;value&quot;);
+	pGroup-&gt;setParameterConfigurationMapping(&quot;serial&quot;, &quot;com.autodesk.remotelpbf&quot;, &quot;ScannerCard/Serial&quot;);
+
+	std::string sSchema, sPath;
+	assertTrue(pGroup-&gt;getParameterConfigurationMapping(&quot;serial&quot;, sSchema, sPath));
+	assertTrue(sSchema == &quot;com.autodesk.remotelpbf&quot;);
+	assertTrue(sPath == &quot;ScannerCard/Serial&quot;);
+	assertFalse(pGroup-&gt;getParameterConfigurationMapping(&quot;unmapped&quot;, sSchema, sPath));
+	assertTrue(sSchema.empty());
+	assertTrue(sPath.empty());
+
+	auto pDuplicate = handler.duplicate();
+	auto pDuplicateGroup = pDuplicate-&gt;findGroup(&quot;cardconfig&quot;, true);
+	assertTrue(pDuplicateGroup-&gt;getParameterConfigurationMapping(&quot;serial&quot;, sSchema, sPath));
+	assertTrue(sSchema == &quot;com.autodesk.remotelpbf&quot;);
+	assertTrue(sPath == &quot;ScannerCard/Serial&quot;);
+
+	bool bThrown = false;
+	try {
+		pGroup-&gt;setParameterConfigurationMapping(&quot;missing&quot;, &quot;schema&quot;, &quot;Path&quot;);
+	}
+	catch (...) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;Expected a mapping for a missing parameter to be rejected&quot;);
+
+	bThrown = false;
+	try {
+		pGroup-&gt;setParameterConfigurationMapping(&quot;serial&quot;, &quot;schema&quot;, &quot;Other/Path&quot;);
+	}
+	catch (...) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;Expected a duplicate parameter mapping to be rejected&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 6</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">Parameters · 6 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_parameters.hpp" data-file="Implementation/UnitTest/amc_unittests_parameters.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 578788d8a96f252aa84f5d7bc411f7f2d280a8d0">Source e852c313553c · Git blob 578788d8a96f</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_PARAMETERS
+#define __AMCTEST_UNITTEST_PARAMETERS
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_parameterhandler.hpp&quot;
+#include &quot;amc_parametergroup.hpp&quot;
+#include &quot;amc_frontendchangecounter.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_Parameters : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;Parameters&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;ParameterGroupBasics&quot;, &quot;Parameter group add/get/set operations&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterGroupBasics, this));
+			registerTest(&quot;DerivedParameters&quot;, &quot;Derived parameter behavior and readonly checks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testDerivedParameters, this));
+			registerTest(&quot;ParameterSerialization&quot;, &quot;Parameter group JSON serialization&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterSerialization, this));
+			registerTest(&quot;ParameterHandlerBasics&quot;, &quot;Parameter handler group management and duplication&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterHandlerBasics, this));
+			registerTest(&quot;ParameterGroupEnumeration&quot;, &quot;Parameter group enumeration by index (count/name/description)&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterGroupEnumeration, this));
+			registerTest(&quot;ParameterConfigurationMapping&quot;, &quot;Parameter configuration mapping metadata&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Parameters::testParameterConfigurationMapping, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		void testParameterGroupBasics()
+		{
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			AMC::CParameterGroup group(&quot;group&quot;, &quot;desc&quot;, chrono);
+			group.setJournal(nullptr, &quot;instance&quot;);
+
+			assertFalse(group.hasParameter(&quot;name&quot;));
+			group.addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+			group.addNewDoubleParameter(&quot;dbl&quot;, &quot;Double&quot;, 1.5, 0.1);
+			group.addNewIntParameter(&quot;int&quot;, &quot;Int&quot;, 5);
+			group.addNewBoolParameter(&quot;flag&quot;, &quot;Flag&quot;, true);
+			group.addNewUUIDParameter(&quot;uuid&quot;, &quot;UUID&quot;, AMCCommon::CUtils::createUUID());
+			group.addNewTypedParameter(&quot;typed&quot;, &quot;bool&quot;, &quot;Typed&quot;, &quot;true&quot;, &quot;&quot;);
+
+			assertTrue(group.hasParameter(&quot;name&quot;));
+			assertTrue(group.getParameterCount() == 6);
+
+			std::string desc, defValue;
+			group.getParameterInfoByName(&quot;name&quot;, desc, defValue);
+			assertTrue(defValue == &quot;default&quot;);
+
+			assertTrue(group.getParameterValueByName(&quot;name&quot;) == &quot;default&quot;);
+			assertTrue(group.getDoubleParameterValueByName(&quot;dbl&quot;) == 1.5);
+			assertTrue(group.getIntParameterValueByName(&quot;int&quot;) == 5);
+			assertTrue(group.getBoolParameterValueByName(&quot;flag&quot;));
+
+			group.setParameterValueByName(&quot;name&quot;, &quot;updated&quot;);
+			group.setDoubleParameterValueByName(&quot;dbl&quot;, 2.5);
+			group.setIntParameterValueByName(&quot;int&quot;, 7);
+			group.setBoolParameterValueByName(&quot;flag&quot;, false);
+
+			assertTrue(group.getParameterValueByName(&quot;name&quot;) == &quot;updated&quot;);
+			assertTrue(group.getDoubleParameterValueByName(&quot;dbl&quot;) == 2.5);
+			assertTrue(group.getIntParameterValueByName(&quot;int&quot;) == 7);
+			assertFalse(group.getBoolParameterValueByName(&quot;flag&quot;));
+
+			std::string uuidValue = group.getUUIDParameterValueByName(&quot;uuid&quot;);
+			assertTrue(AMCCommon::CUtils::stringIsUUIDString(uuidValue));
+
+			group.setParameterValueByName(&quot;uuid&quot;, &quot;not-a-uuid&quot;);
+			assertTrue(group.getUUIDParameterValueByName(&quot;uuid&quot;) == AMCCommon::CUtils::createEmptyUUID());
+
+			uint64_t counterBefore = group.getChangeCounterOf(&quot;name&quot;);
+			group.setParameterValueByName(&quot;name&quot;, &quot;changed&quot;);
+			uint64_t counterAfter = group.getChangeCounterOf(&quot;name&quot;);
+			assertTrue(counterAfter &gt; counterBefore);
+
+			std::string localPath = group.getLocalParameterPath(&quot;name&quot;);
+			assertTrue(localPath == &quot;instance.group.name&quot;);
+			assertTrue(group.getOriginalParameterPath(&quot;name&quot;) == localPath);
+
+			group.removeValue(&quot;typed&quot;);
+			assertFalse(group.hasParameter(&quot;typed&quot;));
+
+			bool thrown = false;
+			try {
+				group.addNewStringParameter(&quot;_bad&quot;, &quot;Bad&quot;, &quot;x&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected addNewStringParameter to reject invalid name&quot;);
+
+			thrown = false;
+			try {
+				group.addNewTypedParameter(&quot;badtype&quot;, &quot;invalid&quot;, &quot;Bad&quot;, &quot;&quot;, &quot;&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected addNewTypedParameter to reject invalid type&quot;);
+
+			thrown = false;
+			try {
+				group.addNewTypedParameter(&quot;badunits&quot;, &quot;double&quot;, &quot;Bad&quot;, &quot;1.0&quot;, &quot;1e10&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected addNewTypedParameter to reject invalid units&quot;);
+		}
+
+		void testDerivedParameters()
+		{
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			auto pSourceGroup = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;source&quot;, &quot;src&quot;, chrono);
+			pSourceGroup-&gt;setJournal(nullptr, &quot;instance&quot;);
+			pSourceGroup-&gt;addNewStringParameter(&quot;value&quot;, &quot;Value&quot;, &quot;a&quot;);
+			pSourceGroup-&gt;setParameterValueByName(&quot;value&quot;, &quot;b&quot;);
+
+			AMC::CParameterGroup derived(&quot;derived&quot;, &quot;drv&quot;, chrono);
+			derived.setJournal(nullptr, &quot;instance&quot;);
+			derived.addNewDerivedParameter(&quot;value_copy&quot;, pSourceGroup, &quot;value&quot;);
+
+			assertTrue(derived.getParameterValueByName(&quot;value_copy&quot;) == &quot;b&quot;);
+			pSourceGroup-&gt;setParameterValueByName(&quot;value&quot;, &quot;c&quot;);
+			assertTrue(derived.getParameterValueByName(&quot;value_copy&quot;) == &quot;c&quot;);
+
+			assertTrue(derived.getOriginalParameterPath(&quot;value_copy&quot;) == pSourceGroup-&gt;getOriginalParameterPath(&quot;value&quot;));
+
+			bool thrown = false;
+			try {
+				derived.setParameterValueByName(&quot;value_copy&quot;, &quot;x&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected derived parameter to be read-only&quot;);
+		}
+
+		void testParameterSerialization()
+		{
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			AMC::CParameterGroup group(&quot;group&quot;, &quot;desc&quot;, chrono);
+			group.setJournal(nullptr, &quot;instance&quot;);
+			group.addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+			group.addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 2);
+			group.setParameterValueByName(&quot;name&quot;, &quot;serialized&quot;);
+			group.setIntParameterValueByName(&quot;count&quot;, 5);
+
+			std::string json = group.serializeToJSON();
+
+			AMC::CParameterGroup target(&quot;group&quot;, &quot;desc&quot;, chrono);
+			target.setJournal(nullptr, &quot;instance&quot;);
+			target.addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+			target.addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 2);
+			target.deserializeJSON(json, 0);
+
+			assertTrue(target.getParameterValueByName(&quot;name&quot;) == &quot;serialized&quot;);
+			assertTrue(target.getIntParameterValueByName(&quot;count&quot;) == 5);
+
+			bool thrown = false;
+			try {
+				target.deserializeJSON(&quot;[]&quot;, 0);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected deserializeJSON to reject non-object&quot;);
+
+			thrown = false;
+			try {
+				target.deserializeJSON(&quot;{\&quot;name\&quot;:5}&quot;, 0);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected deserializeJSON to reject non-string values&quot;);
+		}
+
+		void testParameterHandlerBasics()
+		{
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			auto pChangeCounter = std::make_shared&lt;AMC::CFrontendChangeCounter&gt;();
+			AMC::CParameterHandler handler(&quot;handler&quot;, chrono, pChangeCounter);
+
+			assertFalse(handler.hasGroup(&quot;group&quot;));
+			bool thrown = false;
+			try {
+				handler.addGroup(&quot;bad..name&quot;, &quot;desc&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected addGroup to reject invalid name&quot;);
+
+			auto pGroup = handler.addGroup(&quot;group&quot;, &quot;desc&quot;);
+			pGroup-&gt;setJournal(nullptr, &quot;instance&quot;);
+			pGroup-&gt;addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;default&quot;);
+			pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;value&quot;);
+
+			assertTrue(handler.getGroupCount() == 1);
+			assertTrue(handler.getGroup(0).get() == pGroup.get());
+			assertTrue(handler.findGroup(&quot;group&quot;, true).get() == pGroup.get());
+
+			thrown = false;
+			try {
+				handler.getGroup(2);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected getGroup to throw on invalid index&quot;);
+
+			auto duplicate = handler.duplicate();
+			auto dupGroup = duplicate-&gt;findGroup(&quot;group&quot;, true);
+			assertTrue(dupGroup-&gt;getParameterValueByName(&quot;name&quot;) == &quot;value&quot;);
+
+			pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;changed&quot;);
+			assertTrue(dupGroup-&gt;getParameterValueByName(&quot;name&quot;) == &quot;value&quot;);
+
+			duplicate-&gt;loadPersistentParameters(nullptr, 0);
+
+			uint64_t nCounter = pChangeCounter-&gt;get();
+			pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;changed&quot;);
+			assertTrue(pChangeCounter-&gt;get() == nCounter, &quot;an unchanged value must not bump the frontend change counter&quot;);
+			pGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;changed again&quot;);
+			assertTrue(pChangeCounter-&gt;get() == nCounter + 1, &quot;a changed value must bump the frontend change counter&quot;);
+			dupGroup-&gt;setParameterValueByName(&quot;name&quot;, &quot;duplicate&quot;);
+			assertTrue(pChangeCounter-&gt;get() == nCounter + 2, &quot;groups of a duplicated handler must bump the frontend change counter&quot;);
+
+			auto pOwnGroup = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;own&quot;, &quot;desc&quot;, chrono);
+			pOwnGroup-&gt;setJournal(nullptr, &quot;instance&quot;);
+			pOwnGroup-&gt;addNewIntParameter(&quot;value&quot;, &quot;Value&quot;, 0);
+			handler.addGroup(pOwnGroup);
+			pOwnGroup-&gt;setIntParameterValueByName(&quot;value&quot;, 1);
+			assertTrue(pChangeCounter-&gt;get() == nCounter + 2, &quot;a group added by pointer must keep its own frontend change counter&quot;);
+		}
+
+		void testParameterGroupEnumeration()
+		{
+			// Verifies index-based enumeration (getParameterCount / getParameterInfo), which backs the
+			// StateEnvironment / UIEnvironment parameter-group enumeration methods used for dynamic dropdowns.
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			AMC::CParameterGroup group(&quot;sequences&quot;, &quot;Selectable Operation Sequences&quot;, chrono);
+			group.setJournal(nullptr, &quot;main&quot;);
+
+			assertTrue(group.getParameterCount() == 0);
+
+			group.addNewStringParameter(&quot;warmup&quot;, &quot;Warmup Sequence&quot;, &quot;sequence_warmup&quot;);
+			group.addNewStringParameter(&quot;layerloop&quot;, &quot;Layer Loop Sequence&quot;, &quot;sequence_layerloop&quot;);
+			group.addNewStringParameter(&quot;cooldown&quot;, &quot;Cooldown Sequence&quot;, &quot;sequence_cooldown&quot;);
+
+			assertTrue(group.getParameterCount() == 3);
+
+			// Enumeration preserves insertion order and returns matching name/description/default triples.
+			const char* expectedNames[3] = { &quot;warmup&quot;, &quot;layerloop&quot;, &quot;cooldown&quot; };
+			const char* expectedDescriptions[3] = { &quot;Warmup Sequence&quot;, &quot;Layer Loop Sequence&quot;, &quot;Cooldown Sequence&quot; };
+			const char* expectedDefaults[3] = { &quot;sequence_warmup&quot;, &quot;sequence_layerloop&quot;, &quot;sequence_cooldown&quot; };
+
+			for (uint32_t nIndex = 0; nIndex &lt; group.getParameterCount(); nIndex++) {
+				std::string sName, sDescription, sDefaultValue;
+				group.getParameterInfo(nIndex, sName, sDescription, sDefaultValue);
+				assertTrue(sName == expectedNames[nIndex], &quot;Unexpected parameter name during enumeration&quot;);
+				assertTrue(sDescription == expectedDescriptions[nIndex], &quot;Unexpected parameter description during enumeration&quot;);
+				assertTrue(sDefaultValue == expectedDefaults[nIndex], &quot;Unexpected parameter default during enumeration&quot;);
+			}
+
+			// Out-of-range indices must be rejected.
+			bool thrown = false;
+			try {
+				std::string sName, sDescription, sDefaultValue;
+				group.getParameterInfo(group.getParameterCount(), sName, sDescription, sDefaultValue);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected getParameterInfo to throw on out-of-range index&quot;);
+		}
+
+		void testParameterConfigurationMapping()
+		{
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			auto pChangeCounter = std::make_shared&lt;AMC::CFrontendChangeCounter&gt;();
+			AMC::CParameterHandler handler(&quot;handler&quot;, chrono, pChangeCounter);
+			auto pGroup = handler.addGroup(&quot;cardconfig&quot;, &quot;Scanner Card Config&quot;);
+			pGroup-&gt;setJournal(nullptr, &quot;main&quot;);
+			pGroup-&gt;addNewIntParameter(&quot;serial&quot;, &quot;Serial&quot;, 20065509);
+			pGroup-&gt;addNewStringParameter(&quot;unmapped&quot;, &quot;Unmapped&quot;, &quot;value&quot;);
+			pGroup-&gt;setParameterConfigurationMapping(&quot;serial&quot;, &quot;com.autodesk.remotelpbf&quot;, &quot;ScannerCard/Serial&quot;);
+
+			std::string sSchema, sPath;
+			assertTrue(pGroup-&gt;getParameterConfigurationMapping(&quot;serial&quot;, sSchema, sPath));
+			assertTrue(sSchema == &quot;com.autodesk.remotelpbf&quot;);
+			assertTrue(sPath == &quot;ScannerCard/Serial&quot;);
+			assertFalse(pGroup-&gt;getParameterConfigurationMapping(&quot;unmapped&quot;, sSchema, sPath));
+			assertTrue(sSchema.empty());
+			assertTrue(sPath.empty());
+
+			auto pDuplicate = handler.duplicate();
+			auto pDuplicateGroup = pDuplicate-&gt;findGroup(&quot;cardconfig&quot;, true);
+			assertTrue(pDuplicateGroup-&gt;getParameterConfigurationMapping(&quot;serial&quot;, sSchema, sPath));
+			assertTrue(sSchema == &quot;com.autodesk.remotelpbf&quot;);
+			assertTrue(sPath == &quot;ScannerCard/Serial&quot;);
+
+			bool bThrown = false;
+			try {
+				pGroup-&gt;setParameterConfigurationMapping(&quot;missing&quot;, &quot;schema&quot;, &quot;Path&quot;);
+			}
+			catch (...) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;Expected a mapping for a missing parameter to be rejected&quot;);
+
+			bThrown = false;
+			try {
+				pGroup-&gt;setParameterConfigurationMapping(&quot;serial&quot;, &quot;schema&quot;, &quot;Other/Path&quot;);
+			}
+			catch (...) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;Expected a duplicate parameter mapping to be rejected&quot;);
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_PARAMETERS</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

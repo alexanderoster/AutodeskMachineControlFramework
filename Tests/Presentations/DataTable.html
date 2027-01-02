@@ -1,0 +1,1590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="DataTable">
+<meta name="amcf-group-title" content="Data tables">
+<meta name="amcf-group-summary" content="Check typed columns, CSV output and compatibility with earlier binary tables.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_datatable.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="8a1bfad629b9dcd56f30a0d122c2b7c0eb15e32d">
+<meta name="amcf-source-state" content="committed">
+<title>DataTable · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">DataTable</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ColumnManagement" data-line="94" data-description="Adding, querying and removing columns of all types" aria-labelledby="heading-ColumnManagement">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>01 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ColumnManagement</div>
+          <h1 id="heading-ColumnManagement">Remove a column without losing its neighbors</h1>
+          <p class="explain">The test builds an eight-column table, queries its schema and removes one column. It checks which column takes the vacated position before clearing the table.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The removed identifier disappears, subsequent indices shift and clearing leaves zero columns.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — 8 columns → Remove one → Clear. The removed identifier disappears, subsequent indices shift and clearing leaves zero columns.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">8 columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove one</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Clear</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTable   ·   ColumnManagement</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pTable-&gt;GetColumnCount() == 0, &quot;clear removes all columns&quot;);</code>
+        <template>registerTest(&quot;ColumnManagement&quot;, &quot;Adding, querying and removing columns of all types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testColumnManagement, this));
+
+void testColumnManagement()
+{
+	auto fixture = createFixture(&quot;columns&quot;);
+	auto pTable = createTable(fixture);
+
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;new table has no columns&quot;);
+	assertTrue(pTable-&gt;GetRowCount() == 0, &quot;new table has no rows&quot;);
+	assertTrue(pTable-&gt;GetRowCount64() == 0, &quot;new table has no rows (64 bit)&quot;);
+
+	addAllColumnTypes(pTable.get());
+
+	assertTrue(pTable-&gt;GetColumnCount() == 8, &quot;eight columns added&quot;);
+	assertTrue(pTable-&gt;HasColumn(&quot;f&quot;), &quot;float column exists&quot;);
+	assertTrue(pTable-&gt;HasColumn(&quot;b&quot;), &quot;bool column exists&quot;);
+	assertTrue(pTable-&gt;HasColumn(&quot;t&quot;), &quot;timestamp column exists&quot;);
+	assertFalse(pTable-&gt;HasColumn(&quot;missing&quot;), &quot;unknown column does not exist&quot;);
+
+	assertTrue(pTable-&gt;GetColumnType(0) == LibMCEnv::eDataTableColumnType::DoubleColumn, &quot;column 0 is double&quot;);
+	assertTrue(pTable-&gt;GetColumnType(5) == LibMCEnv::eDataTableColumnType::FloatColumn, &quot;column 5 is float&quot;);
+	assertTrue(pTable-&gt;GetColumnType(6) == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;column 6 is bool&quot;);
+	assertTrue(pTable-&gt;GetColumnType(7) == LibMCEnv::eDataTableColumnType::TimestampColumn, &quot;column 7 is timestamp&quot;);
+	assertTrue(pTable-&gt;GetColumnIdentifier(7) == &quot;t&quot;, &quot;column 7 identifier&quot;);
+	assertTrue(pTable-&gt;GetColumnDescription(7) == &quot;Timestamp&quot;, &quot;column 7 description&quot;);
+
+	std::string sDescription;
+	LibMCEnv::eDataTableColumnType eType = LibMCEnv::eDataTableColumnType::Unknown;
+	pTable-&gt;GetColumnInformation(&quot;b&quot;, sDescription, eType);
+	assertTrue(sDescription == &quot;Bool&quot;, &quot;column information description&quot;);
+	assertTrue(eType == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;column information type&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;&quot;, &quot;empty&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn); }) == LIBMCENV_ERROR_COLUMNIDENTIFIEREMPTY, &quot;empty identifier rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;bad id!&quot;, &quot;invalid&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn); }) == LIBMCENV_ERROR_INVALIDCOLUMNIDENTIFIER, &quot;invalid identifier rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;d&quot;, &quot;duplicate&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn); }) == LIBMCENV_ERROR_DUPLICATECOLUMNIDENTIFIER, &quot;duplicate identifier rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;unknown&quot;, &quot;unknown type&quot;, (LibMCEnv::eDataTableColumnType)99); }) == LIBMCENV_ERROR_INVALIDCOLUMNDATATYPE, &quot;unknown column type rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetColumnIdentifier(99); }) == LIBMCENV_ERROR_INVALIDCOLUMNINDEX, &quot;column index out of range rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;RemoveColumn(&quot;missing&quot;); }) == LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, &quot;removing unknown column rejected&quot;);
+
+	pTable-&gt;RemoveColumn(&quot;i32&quot;);
+	assertTrue(pTable-&gt;GetColumnCount() == 7, &quot;column removed&quot;);
+	assertFalse(pTable-&gt;HasColumn(&quot;i32&quot;), &quot;removed column is gone&quot;);
+	assertTrue(pTable-&gt;GetColumnIdentifier(1) == &quot;u32&quot;, &quot;columns shift after removal&quot;);
+
+	pTable-&gt;Clear();
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;clear removes all columns&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ColumnValuesInMemory" data-line="95" data-description="Whole-column setters and getters, padding and type checks" aria-labelledby="heading-ColumnValuesInMemory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>02 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ColumnValuesInMemory</div>
+          <h1 id="heading-ColumnValuesInMemory">Pad short columns to the row count</h1>
+          <p class="explain">A three-row table receives a shorter float column and then four timestamps. The fixture checks typed reads, wrong setters and clearing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both row counters reach four. The float column ends in two zeros and invalid setters fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — 3 rows → 4 timestamps → 4 rows. Both row counters reach four. The float column ends in two zeros and invalid setters fail.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Rows</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Float values</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1 and 2</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">0.5  ·  100.25</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">3 and 4</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">0  ·  0</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The timestamp column sets the table length</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floatsOut[2] == 0.0f &amp;&amp; floatsOut[3] == 0.0f, &quot;missing float rows are padded with zero&quot;);</code>
+        <template>registerTest(&quot;ColumnValuesInMemory&quot;, &quot;Whole-column setters and getters, padding and type checks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testColumnValuesInMemory, this));
+
+void testColumnValuesInMemory()
+{
+	auto fixture = createFixture(&quot;values&quot;);
+	auto pTable = createTable(fixture);
+	addAllColumnTypes(pTable.get());
+
+	std::vector&lt;double&gt; doubles = { 1.5, -2.25, 3.0 };
+	std::vector&lt;float&gt; floats = { 0.5f, 100.25f };
+	std::vector&lt;uint8_t&gt; bools = { 0, 5, 1, 0 };
+	std::vector&lt;uint64_t&gt; timestamps = { 1000000ULL, 2000000ULL, 3000000ULL, 4000000ULL };
+	std::vector&lt;int32_t&gt; int32s = { -1, 2 };
+
+	pTable-&gt;SetDoubleColumnValues(&quot;d&quot;, doubles.size(), doubles.data());
+	assertTrue(pTable-&gt;GetRowCount() == 3, &quot;row count follows the longest column&quot;);
+	pTable-&gt;SetFloatColumnValues(&quot;f&quot;, floats.size(), floats.data());
+	assertTrue(pTable-&gt;GetRowCount() == 3, &quot;shorter column does not shrink the row count&quot;);
+	pTable-&gt;SetBoolColumnValues(&quot;b&quot;, bools.size(), bools.data());
+	pTable-&gt;SetTimestampColumnValues(&quot;t&quot;, timestamps.size(), timestamps.data());
+	pTable-&gt;SetInt32ColumnValues(&quot;i32&quot;, int32s.size(), int32s.data());
+	assertTrue(pTable-&gt;GetRowCount() == 4, &quot;row count grows with the longest column&quot;);
+	assertTrue(pTable-&gt;GetRowCount64() == 4, &quot;64 bit row count matches&quot;);
+
+	uint64_t nNeeded = 0;
+	pTable-&gt;GetFloatColumnValues(&quot;f&quot;, 0, &amp;nNeeded, nullptr);
+	assertTrue(nNeeded == 4, &quot;needed count is the table row count&quot;);
+
+	std::vector&lt;float&gt; floatsOut(4, -1.0f);
+	pTable-&gt;GetFloatColumnValues(&quot;f&quot;, floatsOut.size(), nullptr, floatsOut.data());
+	assertTrue(floatsOut[0] == 0.5f &amp;&amp; floatsOut[1] == 100.25f, &quot;float values round trip&quot;);
+	assertTrue(floatsOut[2] == 0.0f &amp;&amp; floatsOut[3] == 0.0f, &quot;missing float rows are padded with zero&quot;);
+
+	std::vector&lt;uint8_t&gt; boolsOut(4, 7);
+	pTable-&gt;GetBoolColumnValues(&quot;b&quot;, boolsOut.size(), nullptr, boolsOut.data());
+	assertTrue(boolsOut[0] == 0 &amp;&amp; boolsOut[1] == 1 &amp;&amp; boolsOut[2] == 1 &amp;&amp; boolsOut[3] == 0, &quot;bool values are normalised to 0 and 1&quot;);
+
+	std::vector&lt;uint64_t&gt; timestampsOut(4, 0);
+	pTable-&gt;GetTimestampColumnValues(&quot;t&quot;, timestampsOut.size(), nullptr, timestampsOut.data());
+	assertTrue(timestampsOut == timestamps, &quot;timestamp values round trip&quot;);
+
+	std::vector&lt;double&gt; doublesOut(4, -1.0);
+	pTable-&gt;GetDoubleColumnValues(&quot;d&quot;, doublesOut.size(), nullptr, doublesOut.data());
+	assertTrue(nearlyEqual(doublesOut[1], -2.25) &amp;&amp; nearlyEqual(doublesOut[3], 0.0), &quot;double values round trip with padding&quot;);
+
+	std::vector&lt;float&gt; tooSmall(2);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetFloatColumnValues(&quot;f&quot;, tooSmall.size(), nullptr, tooSmall.data()); }) == LIBMCENV_ERROR_BUFFERTOOSMALL, &quot;small buffer rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetFloatColumnValues(&quot;d&quot;, floatsOut.size(), nullptr, floatsOut.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT, &quot;float getter on double column rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetBoolColumnValues(&quot;d&quot;, boolsOut.size(), nullptr, boolsOut.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEBOOL, &quot;bool getter on double column rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetTimestampColumnValues(&quot;d&quot;, timestampsOut.size(), nullptr, timestampsOut.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPETIMESTAMP, &quot;timestamp getter on double column rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;SetDoubleColumnValues(&quot;f&quot;, doubles.size(), doubles.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEDOUBLE, &quot;double setter on float column rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;SetFloatColumnValues(&quot;t&quot;, floats.size(), floats.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT, &quot;float setter on timestamp column rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pTable-&gt;SetBoolColumnValues(&quot;missing&quot;, bools.size(), bools.data()); }) == LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, &quot;setter on unknown column rejected&quot;);
+
+	pTable-&gt;Clear();
+	assertTrue(pTable-&gt;GetRowCount64() == 0, &quot;clear resets the row count&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BinaryRoundTripAllTypes" data-line="96" data-description="Format version 1 round trip through a storage stream" aria-labelledby="heading-BinaryRoundTripAllTypes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>03 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>BinaryRoundTripAllTypes</div>
+          <h1 id="heading-BinaryRoundTripAllTypes">Read all types from a version 1 stream</h1>
+          <p class="explain">The table is written to storage. The test inspects the signature, version and column directory before reading the column values back.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The header identifies version 1 and the typed values survive the round trip.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Typed columns → v1 stream → Same values. The header identifies version 1 and the typed values survive the round trip.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Typed columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">v1 stream</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same values</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTable   ·   BinaryRoundTripAllTypes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(timestampsOut == timestamps, &quot;timestamp column round trip&quot;);</code>
+        <template>registerTest(&quot;BinaryRoundTripAllTypes&quot;, &quot;Format version 1 round trip through a storage stream&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testBinaryRoundTripAllTypes, this));
+
+void testBinaryRoundTripAllTypes()
+{
+	auto fixture = createFixture(&quot;roundtrip&quot;);
+	auto pTable = createTable(fixture);
+	addAllColumnTypes(pTable.get());
+
+	std::vector&lt;double&gt; doubles = { 1.5, -2.25, 3.0, 4.125, 1.0e6 };
+	std::vector&lt;int32_t&gt; int32s = { -1, 2, -3, 4, 5 };
+	std::vector&lt;uint32_t&gt; uint32s = { 1, 2, 3, 4, 4000000000U };
+	std::vector&lt;int64_t&gt; int64s = { -10, 20, -30, 40, 50 };
+	std::vector&lt;uint64_t&gt; uint64s = { 10, 20, 30, 40, 50 };
+	std::vector&lt;float&gt; floats = { 0.5f, 1.5f, 2.5f, 3.5f, 4.5f };
+	std::vector&lt;uint8_t&gt; bools = { 1, 0, 1, 1, 0 };
+	std::vector&lt;uint64_t&gt; timestamps = { 1000000ULL, 2000000ULL, 3000000ULL, 4000000ULL, 5000000ULL };
+
+	pTable-&gt;SetDoubleColumnValues(&quot;d&quot;, doubles.size(), doubles.data());
+	pTable-&gt;SetInt32ColumnValues(&quot;i32&quot;, int32s.size(), int32s.data());
+	pTable-&gt;SetUint32ColumnValues(&quot;u32&quot;, uint32s.size(), uint32s.data());
+	pTable-&gt;SetInt64ColumnValues(&quot;i64&quot;, int64s.size(), int64s.data());
+	pTable-&gt;SetUint64ColumnValues(&quot;u64&quot;, uint64s.size(), uint64s.data());
+	pTable-&gt;SetFloatColumnValues(&quot;f&quot;, floats.size(), floats.data());
+	pTable-&gt;SetBoolColumnValues(&quot;b&quot;, bools.size(), bools.data());
+	pTable-&gt;SetTimestampColumnValues(&quot;t&quot;, timestamps.size(), timestamps.data());
+
+	auto pWriter = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+	pTable-&gt;WriteDataToStream(pWriter.get(), nullptr);
+	pWriter-&gt;Finish();
+
+	std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader(pWriter-&gt;GetStreamReader());
+
+	// The writer populates the version field; the signature is unchanged for format version 1.
+	auto bytes = readAll(pReader.get());
+	assertTrue(bytes.size() &gt; sizeof(sDataTableTestStreamHeader), &quot;stream contains a header&quot;);
+	sDataTableTestStreamHeader header;
+	memcpy(&amp;header, bytes.data(), sizeof(header));
+	assertTrue(header.m_nSignature == DATATABLE_HEADERSIGNATURE, &quot;written signature is the v1 signature&quot;);
+	assertTrue(header.m_nVersion == DATATABLE_FORMATVERSION_1, &quot;written version field is 1&quot;);
+	assertTrue(header.m_nColumnCount == 8, &quot;written column count&quot;);
+	assertTrue(header.m_nColumnTableStart == sizeof(sDataTableTestStreamHeader), &quot;column table follows the header&quot;);
+
+	sDataTableTestColumnHeader firstColumn;
+	memcpy(&amp;firstColumn, bytes.data() + header.m_nColumnTableStart, sizeof(firstColumn));
+	assertTrue(firstColumn.m_nEncodingType == DATATABLE_ENCODINGTYPE_RAW, &quot;columns are written with RAW encoding&quot;);
+	assertTrue(firstColumn.m_nEntryCount == 5, &quot;first column entry count&quot;);
+
+	auto pLoaded = createTable(fixture);
+	pLoaded-&gt;LoadFromStream(pReader.get());
+
+	assertTrue(pLoaded-&gt;GetColumnCount() == 8, &quot;loaded column count&quot;);
+	assertTrue(pLoaded-&gt;GetRowCount64() == 5, &quot;loaded row count&quot;);
+	for (uint32_t nIndex = 0; nIndex &lt; 8; nIndex++) {
+		assertTrue(pLoaded-&gt;GetColumnIdentifier(nIndex) == pTable-&gt;GetColumnIdentifier(nIndex), &quot;loaded identifier &quot; + std::to_string(nIndex));
+		assertTrue(pLoaded-&gt;GetColumnDescription(nIndex) == pTable-&gt;GetColumnDescription(nIndex), &quot;loaded description &quot; + std::to_string(nIndex));
+		assertTrue(pLoaded-&gt;GetColumnType(nIndex) == pTable-&gt;GetColumnType(nIndex), &quot;loaded type &quot; + std::to_string(nIndex));
+	}
+
+	std::vector&lt;double&gt; doublesOut(5);
+	pLoaded-&gt;GetDoubleColumnValues(&quot;d&quot;, doublesOut.size(), nullptr, doublesOut.data());
+	assertTrue(doublesOut == doubles, &quot;double column round trip&quot;);
+	std::vector&lt;int32_t&gt; int32sOut(5);
+	pLoaded-&gt;GetInt32ColumnValues(&quot;i32&quot;, int32sOut.size(), nullptr, int32sOut.data());
+	assertTrue(int32sOut == int32s, &quot;int32 column round trip&quot;);
+	std::vector&lt;uint32_t&gt; uint32sOut(5);
+	pLoaded-&gt;GetUint32ColumnValues(&quot;u32&quot;, uint32sOut.size(), nullptr, uint32sOut.data());
+	assertTrue(uint32sOut == uint32s, &quot;uint32 column round trip&quot;);
+	std::vector&lt;int64_t&gt; int64sOut(5);
+	pLoaded-&gt;GetInt64ColumnValues(&quot;i64&quot;, int64sOut.size(), nullptr, int64sOut.data());
+	assertTrue(int64sOut == int64s, &quot;int64 column round trip&quot;);
+	std::vector&lt;uint64_t&gt; uint64sOut(5);
+	pLoaded-&gt;GetUint64ColumnValues(&quot;u64&quot;, uint64sOut.size(), nullptr, uint64sOut.data());
+	assertTrue(uint64sOut == uint64s, &quot;uint64 column round trip&quot;);
+	std::vector&lt;float&gt; floatsOut(5);
+	pLoaded-&gt;GetFloatColumnValues(&quot;f&quot;, floatsOut.size(), nullptr, floatsOut.data());
+	assertTrue(floatsOut == floats, &quot;float column round trip&quot;);
+	std::vector&lt;uint8_t&gt; boolsOut(5);
+	pLoaded-&gt;GetBoolColumnValues(&quot;b&quot;, boolsOut.size(), nullptr, boolsOut.data());
+	assertTrue(boolsOut == bools, &quot;bool column round trip&quot;);
+	std::vector&lt;uint64_t&gt; timestampsOut(5);
+	pLoaded-&gt;GetTimestampColumnValues(&quot;t&quot;, timestampsOut.size(), nullptr, timestampsOut.data());
+	assertTrue(timestampsOut == timestamps, &quot;timestamp column round trip&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LegacyUnversionedFileLoads" data-line="97" data-description="Streams with version field 0 still load" aria-labelledby="heading-LegacyUnversionedFileLoads">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>04 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>LegacyUnversionedFileLoads</div>
+          <h1 id="heading-LegacyUnversionedFileLoads">Open files written before versioning</h1>
+          <p class="explain">The reader receives a stream with zero in the version field, then an explicitly versioned file. This checks compatibility with the earlier layout.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Version 0 loads column X with three unchanged rows. Explicit version 1 also loads.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Version 0 → Read → X · 3 rows. Version 0 loads column X with three unchanged rows. Explicit version 1 also loads.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Version 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">X · 3 rows</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTable   ·   LegacyUnversionedFileLoads</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pTable-&gt;GetRowCount64() == 3, &quot;explicit version 1 stream loads&quot;);</code>
+        <template>registerTest(&quot;LegacyUnversionedFileLoads&quot;, &quot;Streams with version field 0 still load&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testLegacyUnversionedFileLoads, this));
+
+void testLegacyUnversionedFileLoads()
+{
+	auto fixture = createFixture(&quot;legacy&quot;);
+	std::vector&lt;double&gt; values = { 1.5, -2.25, 3.0 };
+
+	auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_UNVERSIONED, DATATABLE_ENCODINGTYPE_RAW, values);
+	auto pReader = writeBytes(fixture, bytes);
+
+	auto pTable = createTable(fixture);
+	pTable-&gt;LoadFromStream(pReader.get());
+
+	assertTrue(pTable-&gt;GetColumnCount() == 1, &quot;legacy stream has one column&quot;);
+	assertTrue(pTable-&gt;GetRowCount64() == 3, &quot;legacy stream has three rows&quot;);
+	assertTrue(pTable-&gt;GetColumnIdentifier(0) == &quot;x&quot;, &quot;legacy column identifier&quot;);
+	assertTrue(pTable-&gt;GetColumnDescription(0) == &quot;X value&quot;, &quot;legacy column description&quot;);
+	assertTrue(pTable-&gt;GetColumnType(0) == LibMCEnv::eDataTableColumnType::DoubleColumn, &quot;legacy column type&quot;);
+
+	std::vector&lt;double&gt; valuesOut(3);
+	pTable-&gt;GetDoubleColumnValues(&quot;x&quot;, valuesOut.size(), nullptr, valuesOut.data());
+	assertTrue(valuesOut == values, &quot;legacy values load unchanged&quot;);
+
+	// Version 1 with an explicit version field loads identically.
+	auto bytesV1 = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_1, DATATABLE_ENCODINGTYPE_RAW, values);
+	auto pReaderV1 = writeBytes(fixture, bytesV1);
+	pTable-&gt;LoadFromStream(pReaderV1.get());
+	assertTrue(pTable-&gt;GetRowCount64() == 3, &quot;explicit version 1 stream loads&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectsUnknownVersion" data-line="98" data-description="Reader rejects unknown format versions" aria-labelledby="heading-RejectsUnknownVersion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>05 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RejectsUnknownVersion</div>
+          <h1 id="heading-RejectsUnknownVersion">Clear stale data on a version error</h1>
+          <p class="explain">A table with an existing column receives an unsupported version. After capturing the error the fixture checks whether old data remains visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The load reports UNSUPPORTEDDATATABLEVERSION and leaves the table empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Stale data → Bad version → 0 columns. The load reports UNSUPPORTEDDATATABLEVERSION and leaves the table empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Stale data</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bad version</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 columns</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nErrorCode == <span class="fn">LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION</span>, &quot;unknown version rejected with UNSUPPORTEDDATATABLEVERSION, got &quot; + std::to_string(nErrorCode));</code>
+        <template>registerTest(&quot;RejectsUnknownVersion&quot;, &quot;Reader rejects unknown format versions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsUnknownVersion, this));
+
+void testRejectsUnknownVersion()
+{
+	auto fixture = createFixture(&quot;version&quot;);
+	std::vector&lt;double&gt; values = { 1.0, 2.0 };
+
+	auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, 7, DATATABLE_ENCODINGTYPE_RAW, values);
+	auto pReader = writeBytes(fixture, bytes);
+
+	auto pTable = createTable(fixture);
+	pTable-&gt;AddColumn(&quot;stale&quot;, &quot;Stale column&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+
+	int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReader.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION, &quot;unknown version rejected with UNSUPPORTEDDATATABLEVERSION, got &quot; + std::to_string(nErrorCode));
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table is empty after a rejected load&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectsUnknownEncoding" data-line="99" data-description="Reader rejects unknown column encodings" aria-labelledby="heading-RejectsUnknownEncoding">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>06 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>RejectsUnknownEncoding</div>
+          <h1 id="heading-RejectsUnknownEncoding">Reject an unknown column encoding</h1>
+          <p class="explain">The fixture changes the encoding field to an unsupported value. It checks the reader’s response and the destination schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>UNSUPPORTEDDATATABLEENCODING is reported and no partial columns remain.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Unknown ID → Decode → Rejected. UNSUPPORTEDDATATABLEENCODING is reported and no partial columns remain.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Decode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_UNSUPPORTEDDATATABLEENCODING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nErrorCode == <span class="fn">LIBMCENV_ERROR_UNSUPPORTEDDATATABLEENCODING</span>, &quot;unknown encoding rejected with UNSUPPORTEDDATATABLEENCODING, got &quot; + std::to_string(nErrorCode));</code>
+        <template>registerTest(&quot;RejectsUnknownEncoding&quot;, &quot;Reader rejects unknown column encodings&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsUnknownEncoding, this));
+
+void testRejectsUnknownEncoding()
+{
+	auto fixture = createFixture(&quot;encoding&quot;);
+	std::vector&lt;double&gt; values = { 1.0, 2.0 };
+
+	auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_1, 2, values);
+	auto pReader = writeBytes(fixture, bytes);
+
+	auto pTable = createTable(fixture);
+	int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReader.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_UNSUPPORTEDDATATABLEENCODING, &quot;unknown encoding rejected with UNSUPPORTEDDATATABLEENCODING, got &quot; + std::to_string(nErrorCode));
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;no partially loaded columns remain&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectsInvalidSignature" data-line="100" data-description="Reader rejects foreign signatures and invalid streams under the version 2 signature" aria-labelledby="heading-RejectsInvalidSignature">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>07 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RejectsInvalidSignature</div>
+          <h1 id="heading-RejectsInvalidSignature">Distinguish a bad signature from a bad layout</h1>
+          <p class="explain">The input varies among a foreign signature, a version 1 layout labeled as version 2 and a later unsupported version.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The errors distinguish invalid signature, invalid segment and unsupported version. The destination stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Signature → Layout → Version. The errors distinguish invalid signature, invalid segment and unsupported version. The destination stays empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Signature</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Layout</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Version</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDDATATABLESIGNATURE</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDDATATABLESEGMENT</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="13">UNSUPPORTEDDATATABLEVERSION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nErrorCode == <span class="fn">LIBMCENV_ERROR_INVALIDDATATABLESIGNATURE</span>, &quot;foreign signature rejected, got &quot; + std::to_string(nErrorCode));</code>
+        <template>registerTest(&quot;RejectsInvalidSignature&quot;, &quot;Reader rejects foreign signatures and invalid streams under the version 2 signature&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsInvalidSignature, this));
+
+void testRejectsInvalidSignature()
+{
+	auto fixture = createFixture(&quot;signature&quot;);
+	std::vector&lt;double&gt; values = { 1.0 };
+
+	auto bytesForeign = buildDoubleColumnStream(0x12345678, DATATABLE_FORMATVERSION_1, DATATABLE_ENCODINGTYPE_RAW, values);
+	auto pReaderForeign = writeBytes(fixture, bytesForeign);
+	auto pTable = createTable(fixture);
+	int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderForeign.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_INVALIDDATATABLESIGNATURE, &quot;foreign signature rejected, got &quot; + std::to_string(nErrorCode));
+
+	// The version 2 signature selects the chunked format. A stream that carries it with a version 1 layout
+	// is not a valid segment, and a later format version is reported as unsupported. Neither is read as garbage.
+	auto bytesV2 = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE_V2, 2, DATATABLE_ENCODINGTYPE_RAW, values);
+	auto pReaderV2 = writeBytes(fixture, bytesV2);
+	nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderV2.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_INVALIDDATATABLESEGMENT, &quot;version 1 layout under the version 2 signature is rejected as invalid segment, got &quot; + std::to_string(nErrorCode));
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table stays empty&quot;);
+
+	auto bytesV3 = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE_V2, 3, DATATABLE_ENCODINGTYPE_RAW, values);
+	auto pReaderV3 = writeBytes(fixture, bytesV3);
+	nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderV3.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION, &quot;later format version is rejected as unsupported version, got &quot; + std::to_string(nErrorCode));
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table stays empty&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectsTruncatedStream" data-line="101" data-description="Reader reports truncated column data cleanly" aria-labelledby="heading-RejectsTruncatedStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>08 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>RejectsTruncatedStream</div>
+          <h1 id="heading-RejectsTruncatedStream">Detect two kinds of truncated data</h1>
+          <p class="explain">One stream ends in column data and the other inside the column directory. The test compares the errors at these different read boundaries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The payload cut reports INVALIDDATATABLECOLUMNHEADER. The directory cut reports STREAMREADEXCEEDSSTREAMSIZE. Neither leaves columns.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Directory → Data → Cut short. The payload cut reports INVALIDDATATABLECOLUMNHEADER. The directory cut reports STREAMREADEXCEEDSSTREAMSIZE. Neither leaves columns.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Directory</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Data</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Cut short</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDATATABLECOLUMNHEADER</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nErrorCode == <span class="fn">LIBMCENV_ERROR_INVALIDDATATABLECOLUMNHEADER</span>, &quot;truncated column data rejected cleanly, got &quot; + std::to_string(nErrorCode));</code>
+        <template>registerTest(&quot;RejectsTruncatedStream&quot;, &quot;Reader reports truncated column data cleanly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsTruncatedStream, this));
+
+void testRejectsTruncatedStream()
+{
+	auto fixture = createFixture(&quot;truncated&quot;);
+	std::vector&lt;double&gt; values = { 1.0, 2.0, 3.0 };
+
+	// The column header claims far more entries than the payload holds.
+	auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_1, DATATABLE_ENCODINGTYPE_RAW, values, 1000);
+	auto pReader = writeBytes(fixture, bytes);
+
+	auto pTable = createTable(fixture);
+	int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReader.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_INVALIDDATATABLECOLUMNHEADER, &quot;truncated column data rejected cleanly, got &quot; + std::to_string(nErrorCode));
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;no partially loaded columns remain after truncation&quot;);
+
+	// A stream that ends inside the column table is rejected by the stream reader, not by reading garbage.
+	std::vector&lt;uint8_t&gt; cut(bytes.begin(), bytes.begin() + sizeof(sDataTableTestStreamHeader) + 10);
+	auto pReaderCut = writeBytes(fixture, cut);
+	nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderCut.get()); });
+	assertTrue(nErrorCode == LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE, &quot;stream cut inside the column table is rejected by the stream reader, got &quot; + std::to_string(nErrorCode));
+	assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table stays empty after a cut stream&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CSVExport" data-line="102" data-description="CSV export of all column types" aria-labelledby="heading-CSVExport">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>09 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>CSVExport</div>
+          <h1 id="heading-CSVExport">Check every character of a CSV export</h1>
+          <p class="explain">Five typed columns produce two data rows. The expected string fixes the header order, semicolon separators, numeric formatting and line endings.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first row contains 1.500, 2.250, 1, 1000000 and 7 in that order. The complete export must match.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — 5 columns → Format → 2 rows. The first row contains 1.500, 2.250, 1, 1000000 and 7 in that order. The complete export must match.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Format</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 rows</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTable   ·   CSVExport</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sCSV == sExpected, &quot;CSV export matches, got: &quot; + sCSV);</code>
+        <template>registerTest(&quot;CSVExport&quot;, &quot;CSV export of all column types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testCSVExport, this));
+
+void testCSVExport()
+{
+	auto fixture = createFixture(&quot;csv&quot;);
+	auto pTable = createTable(fixture);
+	pTable-&gt;AddColumn(&quot;d&quot;, &quot;Double&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+	pTable-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+	pTable-&gt;AddColumn(&quot;b&quot;, &quot;Bool&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+	pTable-&gt;AddColumn(&quot;t&quot;, &quot;Timestamp&quot;, LibMCEnv::eDataTableColumnType::TimestampColumn);
+	pTable-&gt;AddColumn(&quot;u&quot;, &quot;Uint32&quot;, LibMCEnv::eDataTableColumnType::Uint32Column);
+
+	std::vector&lt;double&gt; doubles = { 1.5, -0.5 };
+	std::vector&lt;float&gt; floats = { 2.25f, 0.125f };
+	std::vector&lt;uint8_t&gt; bools = { 1, 0 };
+	std::vector&lt;uint64_t&gt; timestamps = { 1000000ULL, 2000000ULL };
+	std::vector&lt;uint32_t&gt; uint32s = { 7, 8 };
+	pTable-&gt;SetDoubleColumnValues(&quot;d&quot;, doubles.size(), doubles.data());
+	pTable-&gt;SetFloatColumnValues(&quot;f&quot;, floats.size(), floats.data());
+	pTable-&gt;SetBoolColumnValues(&quot;b&quot;, bools.size(), bools.data());
+	pTable-&gt;SetTimestampColumnValues(&quot;t&quot;, timestamps.size(), timestamps.data());
+	pTable-&gt;SetUint32ColumnValues(&quot;u&quot;, uint32s.size(), uint32s.data());
+
+	auto pWriter = createWriter(fixture, &quot;text/csv&quot;);
+	pTable-&gt;WriteCSVToStream(pWriter.get(), nullptr);
+	pWriter-&gt;Finish();
+
+	std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader(pWriter-&gt;GetStreamReader());
+	auto bytes = readAll(pReader.get());
+	std::string sCSV(bytes.begin(), bytes.end());
+
+	std::string sExpected = &quot;Double;Float;Bool;Timestamp;Uint32\n1.500;2.250;1;1000000;7\n-0.500;0.125;0;2000000;8\n&quot;;
+	assertTrue(sCSV == sExpected, &quot;CSV export matches, got: &quot; + sCSV);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyTableRoundTrip" data-line="103" data-description="Round trip of tables without columns or without rows" aria-labelledby="heading-EmptyTableRoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>10 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>EmptyTableRoundTrip</div>
+          <h1 id="heading-EmptyTableRoundTrip">Distinguish no schema from no rows</h1>
+          <p class="explain">The first stream represents a table with no columns. The second keeps typed columns without any records. Both are loaded into a table.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A bare header clears stale data. The other stream keeps its float and Boolean columns at zero rows.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Empty table → Schema only → 0 rows. A bare header clears stale data. The other stream keeps its float and Boolean columns at zero rows.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty table</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Schema only</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 rows</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTable   ·   EmptyTableRoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pLoaded-&gt;GetColumnType(1) == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;bool column type survives&quot;);</code>
+        <template>registerTest(&quot;EmptyTableRoundTrip&quot;, &quot;Round trip of tables without columns or without rows&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testEmptyTableRoundTrip, this));
+
+void testEmptyTableRoundTrip()
+{
+	auto fixture = createFixture(&quot;empty&quot;);
+
+	auto pEmpty = createTable(fixture);
+	auto pWriter = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+	pEmpty-&gt;WriteDataToStream(pWriter.get(), nullptr);
+	pWriter-&gt;Finish();
+	std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader(pWriter-&gt;GetStreamReader());
+	assertTrue(pReader-&gt;GetSize() == sizeof(sDataTableTestStreamHeader), &quot;empty table is a bare header&quot;);
+
+	auto pLoaded = createTable(fixture);
+	pLoaded-&gt;AddColumn(&quot;stale&quot;, &quot;Stale column&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+	pLoaded-&gt;LoadFromStream(pReader.get());
+	assertTrue(pLoaded-&gt;GetColumnCount() == 0, &quot;loading an empty stream clears the table&quot;);
+	assertTrue(pLoaded-&gt;GetRowCount64() == 0, &quot;empty table has no rows&quot;);
+
+	auto pColumnsOnly = createTable(fixture);
+	pColumnsOnly-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+	pColumnsOnly-&gt;AddColumn(&quot;b&quot;, &quot;Bool&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+	auto pWriter2 = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+	pColumnsOnly-&gt;WriteDataToStream(pWriter2.get(), nullptr);
+	pWriter2-&gt;Finish();
+	std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader2(pWriter2-&gt;GetStreamReader());
+
+	pLoaded-&gt;LoadFromStream(pReader2.get());
+	assertTrue(pLoaded-&gt;GetColumnCount() == 2, &quot;columns without rows round trip&quot;);
+	assertTrue(pLoaded-&gt;GetRowCount64() == 0, &quot;columns without rows have zero rows&quot;);
+	assertTrue(pLoaded-&gt;GetColumnType(0) == LibMCEnv::eDataTableColumnType::FloatColumn, &quot;float column type survives&quot;);
+	assertTrue(pLoaded-&gt;GetColumnType(1) == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;bool column type survives&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LZ4RoundTrip" data-line="104" data-description="Vendored LZ4 is linked and compresses/decompresses correctly" aria-labelledby="heading-LZ4RoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTable</b><span>11 / 11</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>LZ4RoundTrip</div>
+          <h1 id="heading-LZ4RoundTrip">Check the bundled LZ4 codec</h1>
+          <p class="explain">A repetitive input is compressed using the bound advertised by the library. Decompression then checks the restored size and contents.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The compressed buffer is smaller and every restored byte matches the source.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Data tables</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Data tables — Pattern → LZ4 → Same bytes. The compressed buffer is smaller and every restored byte matches the source.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Pattern</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">LZ4</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTable   ·   LZ4RoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(output == input, &quot;LZ4 decompression restores the original bytes&quot;);</code>
+        <template>registerTest(&quot;LZ4RoundTrip&quot;, &quot;Vendored LZ4 is linked and compresses/decompresses correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testLZ4RoundTrip, this));
+
+void testLZ4RoundTrip()
+{
+	std::vector&lt;uint8_t&gt; input(64 * 1024);
+	for (size_t nIndex = 0; nIndex &lt; input.size(); nIndex++)
+		input[nIndex] = (uint8_t)((nIndex / 64) &amp; 0xff);
+
+	int nBound = LZ4_compressBound((int)input.size());
+	assertTrue(nBound &gt; 0, &quot;LZ4 compress bound is positive&quot;);
+
+	std::vector&lt;char&gt; compressed((size_t)nBound);
+	int nCompressedSize = LZ4_compress_default((const char*)input.data(), compressed.data(), (int)input.size(), nBound);
+	assertTrue(nCompressedSize &gt; 0, &quot;LZ4 compression succeeds&quot;);
+	assertTrue((size_t)nCompressedSize &lt; input.size(), &quot;LZ4 shrinks the repetitive input&quot;);
+
+	std::vector&lt;uint8_t&gt; output(input.size());
+	int nDecompressedSize = LZ4_decompress_safe(compressed.data(), (char*)output.data(), nCompressedSize, (int)output.size());
+	assertTrue(nDecompressedSize == (int)input.size(), &quot;LZ4 decompression restores the original size&quot;);
+	assertTrue(output == input, &quot;LZ4 decompression restores the original bytes&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 11</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">DataTable · 11 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_datatable.hpp" data-file="Implementation/UnitTest/amc_unittests_datatable.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 8a1bfad629b9dcd56f30a0d122c2b7c0eb15e32d">Source e852c313553c · Git blob 8a1bfad629b9</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2020 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the Autodesk Inc. nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_DATATABLE
+#define __AMCTEST_UNITTEST_DATATABLE
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;amc_constants.hpp&quot;
+#include &quot;amc_toolpathhandler.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+
+#include &quot;libmcenv_datatable.hpp&quot;
+#include &quot;libmcenv_tempstreamwriter.hpp&quot;
+#include &quot;libmcenv_streamreader.hpp&quot;
+#include &quot;libmcenv_interfaceexception.hpp&quot;
+
+#include &quot;lz4.h&quot;
+
+#include &lt;cmath&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+#pragma pack(push, 1)
+
+	// Byte-exact mirror of the version 1 stream layout. Used to hand-craft legacy (unversioned)
+	// and corrupted streams independently of the writer under test.
+	struct sDataTableTestStreamHeader {
+		uint32_t m_nSignature;
+		uint32_t m_nVersion;
+		uint64_t m_nColumnTableStart;
+		uint32_t m_nColumnCount;
+		uint32_t m_nReserved[8];
+	};
+
+	struct sDataTableTestColumnHeader {
+		uint32_t m_nColumnDataType;
+		uint32_t m_nEncodingType;
+		uint64_t m_nColumnDataStart;
+		uint64_t m_nIdentifierStart;
+		uint32_t m_nIdentifierLength;
+		uint64_t m_nDescriptionStart;
+		uint32_t m_nDescriptionLength;
+		uint64_t m_nEntryCount;
+		uint32_t m_nReserved[8];
+	};
+
+#pragma pack(pop)
+
+	static_assert(sizeof(sDataTableTestStreamHeader) == 52, &quot;datatable stream header must be 52 bytes&quot;);
+	static_assert(sizeof(sDataTableTestColumnHeader) == 80, &quot;datatable column header must be 80 bytes&quot;);
+
+	class CUnitTestGroup_DataTable : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;DataTable&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;ColumnManagement&quot;, &quot;Adding, querying and removing columns of all types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testColumnManagement, this));
+			registerTest(&quot;ColumnValuesInMemory&quot;, &quot;Whole-column setters and getters, padding and type checks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testColumnValuesInMemory, this));
+			registerTest(&quot;BinaryRoundTripAllTypes&quot;, &quot;Format version 1 round trip through a storage stream&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testBinaryRoundTripAllTypes, this));
+			registerTest(&quot;LegacyUnversionedFileLoads&quot;, &quot;Streams with version field 0 still load&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testLegacyUnversionedFileLoads, this));
+			registerTest(&quot;RejectsUnknownVersion&quot;, &quot;Reader rejects unknown format versions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsUnknownVersion, this));
+			registerTest(&quot;RejectsUnknownEncoding&quot;, &quot;Reader rejects unknown column encodings&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsUnknownEncoding, this));
+			registerTest(&quot;RejectsInvalidSignature&quot;, &quot;Reader rejects foreign signatures and invalid streams under the version 2 signature&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsInvalidSignature, this));
+			registerTest(&quot;RejectsTruncatedStream&quot;, &quot;Reader reports truncated column data cleanly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testRejectsTruncatedStream, this));
+			registerTest(&quot;CSVExport&quot;, &quot;CSV export of all column types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testCSVExport, this));
+			registerTest(&quot;EmptyTableRoundTrip&quot;, &quot;Round trip of tables without columns or without rows&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testEmptyTableRoundTrip, this));
+			registerTest(&quot;LZ4RoundTrip&quot;, &quot;Vendored LZ4 is linked and compresses/decompresses correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTable::testLZ4RoundTrip, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			AMC::PToolpathHandler m_pToolpathHandler;
+			AMCCommon::PChrono m_pChrono;
+			std::string m_sBasePath;
+		};
+
+		SFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/datatable_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/storage.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pToolpathHandler = std::make_shared&lt;AMC::CToolpathHandler&gt;(fixture.m_pDataModel);
+			fixture.m_pChrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+
+			return fixture;
+		}
+
+		std::unique_ptr&lt;LibMCEnv::Impl::CDataTable&gt; createTable(SFixture&amp; fixture)
+		{
+			return std::make_unique&lt;LibMCEnv::Impl::CDataTable&gt;(fixture.m_pToolpathHandler);
+		}
+
+		std::unique_ptr&lt;LibMCEnv::Impl::CTempStreamWriter&gt; createWriter(SFixture&amp; fixture, const std::string&amp; sMIMEType)
+		{
+			return std::make_unique&lt;LibMCEnv::Impl::CTempStreamWriter&gt;(fixture.m_pDataModel, &quot;datatable_test.dat&quot;, sMIMEType, AMCCommon::CUtils::createEmptyUUID(), fixture.m_pChrono);
+		}
+
+		std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; writeBytes(SFixture&amp; fixture, const std::vector&lt;uint8_t&gt;&amp; bytes)
+		{
+			auto pWriter = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+			if (!bytes.empty())
+				pWriter-&gt;WriteData(bytes.size(), bytes.data());
+			pWriter-&gt;Finish();
+			return std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt;(pWriter-&gt;GetStreamReader());
+		}
+
+		std::vector&lt;uint8_t&gt; readAll(LibMCEnv::Impl::IStreamReader* pReader)
+		{
+			std::vector&lt;uint8_t&gt; bytes;
+			uint64_t nSize = pReader-&gt;GetSize();
+			bytes.resize((size_t)nSize);
+			if (nSize &gt; 0) {
+				pReader-&gt;Seek(0);
+				pReader-&gt;ReadData(nSize, nSize, nullptr, bytes.data());
+			}
+			return bytes;
+		}
+
+		template &lt;typename F&gt;
+		int32_t errorCodeOf(F&amp;&amp; fn)
+		{
+			try {
+				fn();
+			}
+			catch (ELibMCEnvInterfaceException&amp; e) {
+				return e.getErrorCode();
+			}
+			return 0;
+		}
+
+		bool nearlyEqual(double a, double b, double epsilon = 1.0e-9)
+		{
+			return std::fabs(a - b) &lt; epsilon;
+		}
+
+		template &lt;typename T&gt;
+		void appendBytes(std::vector&lt;uint8_t&gt;&amp; bytes, const T&amp; value)
+		{
+			const uint8_t* pData = (const uint8_t*)&amp;value;
+			bytes.insert(bytes.end(), pData, pData + sizeof(T));
+		}
+
+		// Builds a single double column stream in the version 1 layout with arbitrary header fields,
+		// so that legacy and corrupted variants can be produced without going through the writer.
+		std::vector&lt;uint8_t&gt; buildDoubleColumnStream(uint32_t nSignature, uint32_t nVersion, uint32_t nEncoding, const std::vector&lt;double&gt;&amp; values, uint64_t nEntryCountOverride = UINT64_MAX)
+		{
+			std::string sIdentifier = &quot;x&quot;;
+			std::string sDescription = &quot;X value&quot;;
+
+			sDataTableTestStreamHeader header;
+			memset(&amp;header, 0, sizeof(header));
+			header.m_nSignature = nSignature;
+			header.m_nVersion = nVersion;
+			header.m_nColumnTableStart = sizeof(header);
+			header.m_nColumnCount = 1;
+
+			sDataTableTestColumnHeader column;
+			memset(&amp;column, 0, sizeof(column));
+			column.m_nColumnDataType = (uint32_t)LibMCEnv::eDataTableColumnType::DoubleColumn;
+			column.m_nEncodingType = nEncoding;
+
+			uint64_t nOffset = sizeof(header) + sizeof(column);
+			column.m_nIdentifierStart = nOffset;
+			column.m_nIdentifierLength = (uint32_t)sIdentifier.length();
+			nOffset += sIdentifier.length();
+			column.m_nDescriptionStart = nOffset;
+			column.m_nDescriptionLength = (uint32_t)sDescription.length();
+			nOffset += sDescription.length();
+			column.m_nColumnDataStart = nOffset;
+			column.m_nEntryCount = (nEntryCountOverride == UINT64_MAX) ? values.size() : nEntryCountOverride;
+
+			std::vector&lt;uint8_t&gt; bytes;
+			appendBytes(bytes, header);
+			appendBytes(bytes, column);
+			bytes.insert(bytes.end(), sIdentifier.begin(), sIdentifier.end());
+			bytes.insert(bytes.end(), sDescription.begin(), sDescription.end());
+			for (double dValue : values)
+				appendBytes(bytes, dValue);
+
+			return bytes;
+		}
+
+		void addAllColumnTypes(LibMCEnv::Impl::CDataTable* pTable)
+		{
+			pTable-&gt;AddColumn(&quot;d&quot;, &quot;Double&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+			pTable-&gt;AddColumn(&quot;i32&quot;, &quot;Int32&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+			pTable-&gt;AddColumn(&quot;u32&quot;, &quot;Uint32&quot;, LibMCEnv::eDataTableColumnType::Uint32Column);
+			pTable-&gt;AddColumn(&quot;i64&quot;, &quot;Int64&quot;, LibMCEnv::eDataTableColumnType::Int64Column);
+			pTable-&gt;AddColumn(&quot;u64&quot;, &quot;Uint64&quot;, LibMCEnv::eDataTableColumnType::Uint64Column);
+			pTable-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+			pTable-&gt;AddColumn(&quot;b&quot;, &quot;Bool&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+			pTable-&gt;AddColumn(&quot;t&quot;, &quot;Timestamp&quot;, LibMCEnv::eDataTableColumnType::TimestampColumn);
+		}
+
+		void testColumnManagement()
+		{
+			auto fixture = createFixture(&quot;columns&quot;);
+			auto pTable = createTable(fixture);
+
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;new table has no columns&quot;);
+			assertTrue(pTable-&gt;GetRowCount() == 0, &quot;new table has no rows&quot;);
+			assertTrue(pTable-&gt;GetRowCount64() == 0, &quot;new table has no rows (64 bit)&quot;);
+
+			addAllColumnTypes(pTable.get());
+
+			assertTrue(pTable-&gt;GetColumnCount() == 8, &quot;eight columns added&quot;);
+			assertTrue(pTable-&gt;HasColumn(&quot;f&quot;), &quot;float column exists&quot;);
+			assertTrue(pTable-&gt;HasColumn(&quot;b&quot;), &quot;bool column exists&quot;);
+			assertTrue(pTable-&gt;HasColumn(&quot;t&quot;), &quot;timestamp column exists&quot;);
+			assertFalse(pTable-&gt;HasColumn(&quot;missing&quot;), &quot;unknown column does not exist&quot;);
+
+			assertTrue(pTable-&gt;GetColumnType(0) == LibMCEnv::eDataTableColumnType::DoubleColumn, &quot;column 0 is double&quot;);
+			assertTrue(pTable-&gt;GetColumnType(5) == LibMCEnv::eDataTableColumnType::FloatColumn, &quot;column 5 is float&quot;);
+			assertTrue(pTable-&gt;GetColumnType(6) == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;column 6 is bool&quot;);
+			assertTrue(pTable-&gt;GetColumnType(7) == LibMCEnv::eDataTableColumnType::TimestampColumn, &quot;column 7 is timestamp&quot;);
+			assertTrue(pTable-&gt;GetColumnIdentifier(7) == &quot;t&quot;, &quot;column 7 identifier&quot;);
+			assertTrue(pTable-&gt;GetColumnDescription(7) == &quot;Timestamp&quot;, &quot;column 7 description&quot;);
+
+			std::string sDescription;
+			LibMCEnv::eDataTableColumnType eType = LibMCEnv::eDataTableColumnType::Unknown;
+			pTable-&gt;GetColumnInformation(&quot;b&quot;, sDescription, eType);
+			assertTrue(sDescription == &quot;Bool&quot;, &quot;column information description&quot;);
+			assertTrue(eType == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;column information type&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;&quot;, &quot;empty&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn); }) == LIBMCENV_ERROR_COLUMNIDENTIFIEREMPTY, &quot;empty identifier rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;bad id!&quot;, &quot;invalid&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn); }) == LIBMCENV_ERROR_INVALIDCOLUMNIDENTIFIER, &quot;invalid identifier rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;d&quot;, &quot;duplicate&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn); }) == LIBMCENV_ERROR_DUPLICATECOLUMNIDENTIFIER, &quot;duplicate identifier rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;AddColumn(&quot;unknown&quot;, &quot;unknown type&quot;, (LibMCEnv::eDataTableColumnType)99); }) == LIBMCENV_ERROR_INVALIDCOLUMNDATATYPE, &quot;unknown column type rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetColumnIdentifier(99); }) == LIBMCENV_ERROR_INVALIDCOLUMNINDEX, &quot;column index out of range rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;RemoveColumn(&quot;missing&quot;); }) == LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, &quot;removing unknown column rejected&quot;);
+
+			pTable-&gt;RemoveColumn(&quot;i32&quot;);
+			assertTrue(pTable-&gt;GetColumnCount() == 7, &quot;column removed&quot;);
+			assertFalse(pTable-&gt;HasColumn(&quot;i32&quot;), &quot;removed column is gone&quot;);
+			assertTrue(pTable-&gt;GetColumnIdentifier(1) == &quot;u32&quot;, &quot;columns shift after removal&quot;);
+
+			pTable-&gt;Clear();
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;clear removes all columns&quot;);
+		}
+
+		void testColumnValuesInMemory()
+		{
+			auto fixture = createFixture(&quot;values&quot;);
+			auto pTable = createTable(fixture);
+			addAllColumnTypes(pTable.get());
+
+			std::vector&lt;double&gt; doubles = { 1.5, -2.25, 3.0 };
+			std::vector&lt;float&gt; floats = { 0.5f, 100.25f };
+			std::vector&lt;uint8_t&gt; bools = { 0, 5, 1, 0 };
+			std::vector&lt;uint64_t&gt; timestamps = { 1000000ULL, 2000000ULL, 3000000ULL, 4000000ULL };
+			std::vector&lt;int32_t&gt; int32s = { -1, 2 };
+
+			pTable-&gt;SetDoubleColumnValues(&quot;d&quot;, doubles.size(), doubles.data());
+			assertTrue(pTable-&gt;GetRowCount() == 3, &quot;row count follows the longest column&quot;);
+			pTable-&gt;SetFloatColumnValues(&quot;f&quot;, floats.size(), floats.data());
+			assertTrue(pTable-&gt;GetRowCount() == 3, &quot;shorter column does not shrink the row count&quot;);
+			pTable-&gt;SetBoolColumnValues(&quot;b&quot;, bools.size(), bools.data());
+			pTable-&gt;SetTimestampColumnValues(&quot;t&quot;, timestamps.size(), timestamps.data());
+			pTable-&gt;SetInt32ColumnValues(&quot;i32&quot;, int32s.size(), int32s.data());
+			assertTrue(pTable-&gt;GetRowCount() == 4, &quot;row count grows with the longest column&quot;);
+			assertTrue(pTable-&gt;GetRowCount64() == 4, &quot;64 bit row count matches&quot;);
+
+			uint64_t nNeeded = 0;
+			pTable-&gt;GetFloatColumnValues(&quot;f&quot;, 0, &amp;nNeeded, nullptr);
+			assertTrue(nNeeded == 4, &quot;needed count is the table row count&quot;);
+
+			std::vector&lt;float&gt; floatsOut(4, -1.0f);
+			pTable-&gt;GetFloatColumnValues(&quot;f&quot;, floatsOut.size(), nullptr, floatsOut.data());
+			assertTrue(floatsOut[0] == 0.5f &amp;&amp; floatsOut[1] == 100.25f, &quot;float values round trip&quot;);
+			assertTrue(floatsOut[2] == 0.0f &amp;&amp; floatsOut[3] == 0.0f, &quot;missing float rows are padded with zero&quot;);
+
+			std::vector&lt;uint8_t&gt; boolsOut(4, 7);
+			pTable-&gt;GetBoolColumnValues(&quot;b&quot;, boolsOut.size(), nullptr, boolsOut.data());
+			assertTrue(boolsOut[0] == 0 &amp;&amp; boolsOut[1] == 1 &amp;&amp; boolsOut[2] == 1 &amp;&amp; boolsOut[3] == 0, &quot;bool values are normalised to 0 and 1&quot;);
+
+			std::vector&lt;uint64_t&gt; timestampsOut(4, 0);
+			pTable-&gt;GetTimestampColumnValues(&quot;t&quot;, timestampsOut.size(), nullptr, timestampsOut.data());
+			assertTrue(timestampsOut == timestamps, &quot;timestamp values round trip&quot;);
+
+			std::vector&lt;double&gt; doublesOut(4, -1.0);
+			pTable-&gt;GetDoubleColumnValues(&quot;d&quot;, doublesOut.size(), nullptr, doublesOut.data());
+			assertTrue(nearlyEqual(doublesOut[1], -2.25) &amp;&amp; nearlyEqual(doublesOut[3], 0.0), &quot;double values round trip with padding&quot;);
+
+			std::vector&lt;float&gt; tooSmall(2);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetFloatColumnValues(&quot;f&quot;, tooSmall.size(), nullptr, tooSmall.data()); }) == LIBMCENV_ERROR_BUFFERTOOSMALL, &quot;small buffer rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetFloatColumnValues(&quot;d&quot;, floatsOut.size(), nullptr, floatsOut.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT, &quot;float getter on double column rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetBoolColumnValues(&quot;d&quot;, boolsOut.size(), nullptr, boolsOut.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEBOOL, &quot;bool getter on double column rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;GetTimestampColumnValues(&quot;d&quot;, timestampsOut.size(), nullptr, timestampsOut.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPETIMESTAMP, &quot;timestamp getter on double column rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;SetDoubleColumnValues(&quot;f&quot;, doubles.size(), doubles.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEDOUBLE, &quot;double setter on float column rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;SetFloatColumnValues(&quot;t&quot;, floats.size(), floats.data()); }) == LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT, &quot;float setter on timestamp column rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pTable-&gt;SetBoolColumnValues(&quot;missing&quot;, bools.size(), bools.data()); }) == LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, &quot;setter on unknown column rejected&quot;);
+
+			pTable-&gt;Clear();
+			assertTrue(pTable-&gt;GetRowCount64() == 0, &quot;clear resets the row count&quot;);
+		}
+
+		void testBinaryRoundTripAllTypes()
+		{
+			auto fixture = createFixture(&quot;roundtrip&quot;);
+			auto pTable = createTable(fixture);
+			addAllColumnTypes(pTable.get());
+
+			std::vector&lt;double&gt; doubles = { 1.5, -2.25, 3.0, 4.125, 1.0e6 };
+			std::vector&lt;int32_t&gt; int32s = { -1, 2, -3, 4, 5 };
+			std::vector&lt;uint32_t&gt; uint32s = { 1, 2, 3, 4, 4000000000U };
+			std::vector&lt;int64_t&gt; int64s = { -10, 20, -30, 40, 50 };
+			std::vector&lt;uint64_t&gt; uint64s = { 10, 20, 30, 40, 50 };
+			std::vector&lt;float&gt; floats = { 0.5f, 1.5f, 2.5f, 3.5f, 4.5f };
+			std::vector&lt;uint8_t&gt; bools = { 1, 0, 1, 1, 0 };
+			std::vector&lt;uint64_t&gt; timestamps = { 1000000ULL, 2000000ULL, 3000000ULL, 4000000ULL, 5000000ULL };
+
+			pTable-&gt;SetDoubleColumnValues(&quot;d&quot;, doubles.size(), doubles.data());
+			pTable-&gt;SetInt32ColumnValues(&quot;i32&quot;, int32s.size(), int32s.data());
+			pTable-&gt;SetUint32ColumnValues(&quot;u32&quot;, uint32s.size(), uint32s.data());
+			pTable-&gt;SetInt64ColumnValues(&quot;i64&quot;, int64s.size(), int64s.data());
+			pTable-&gt;SetUint64ColumnValues(&quot;u64&quot;, uint64s.size(), uint64s.data());
+			pTable-&gt;SetFloatColumnValues(&quot;f&quot;, floats.size(), floats.data());
+			pTable-&gt;SetBoolColumnValues(&quot;b&quot;, bools.size(), bools.data());
+			pTable-&gt;SetTimestampColumnValues(&quot;t&quot;, timestamps.size(), timestamps.data());
+
+			auto pWriter = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+			pTable-&gt;WriteDataToStream(pWriter.get(), nullptr);
+			pWriter-&gt;Finish();
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader(pWriter-&gt;GetStreamReader());
+
+			// The writer populates the version field; the signature is unchanged for format version 1.
+			auto bytes = readAll(pReader.get());
+			assertTrue(bytes.size() &gt; sizeof(sDataTableTestStreamHeader), &quot;stream contains a header&quot;);
+			sDataTableTestStreamHeader header;
+			memcpy(&amp;header, bytes.data(), sizeof(header));
+			assertTrue(header.m_nSignature == DATATABLE_HEADERSIGNATURE, &quot;written signature is the v1 signature&quot;);
+			assertTrue(header.m_nVersion == DATATABLE_FORMATVERSION_1, &quot;written version field is 1&quot;);
+			assertTrue(header.m_nColumnCount == 8, &quot;written column count&quot;);
+			assertTrue(header.m_nColumnTableStart == sizeof(sDataTableTestStreamHeader), &quot;column table follows the header&quot;);
+
+			sDataTableTestColumnHeader firstColumn;
+			memcpy(&amp;firstColumn, bytes.data() + header.m_nColumnTableStart, sizeof(firstColumn));
+			assertTrue(firstColumn.m_nEncodingType == DATATABLE_ENCODINGTYPE_RAW, &quot;columns are written with RAW encoding&quot;);
+			assertTrue(firstColumn.m_nEntryCount == 5, &quot;first column entry count&quot;);
+
+			auto pLoaded = createTable(fixture);
+			pLoaded-&gt;LoadFromStream(pReader.get());
+
+			assertTrue(pLoaded-&gt;GetColumnCount() == 8, &quot;loaded column count&quot;);
+			assertTrue(pLoaded-&gt;GetRowCount64() == 5, &quot;loaded row count&quot;);
+			for (uint32_t nIndex = 0; nIndex &lt; 8; nIndex++) {
+				assertTrue(pLoaded-&gt;GetColumnIdentifier(nIndex) == pTable-&gt;GetColumnIdentifier(nIndex), &quot;loaded identifier &quot; + std::to_string(nIndex));
+				assertTrue(pLoaded-&gt;GetColumnDescription(nIndex) == pTable-&gt;GetColumnDescription(nIndex), &quot;loaded description &quot; + std::to_string(nIndex));
+				assertTrue(pLoaded-&gt;GetColumnType(nIndex) == pTable-&gt;GetColumnType(nIndex), &quot;loaded type &quot; + std::to_string(nIndex));
+			}
+
+			std::vector&lt;double&gt; doublesOut(5);
+			pLoaded-&gt;GetDoubleColumnValues(&quot;d&quot;, doublesOut.size(), nullptr, doublesOut.data());
+			assertTrue(doublesOut == doubles, &quot;double column round trip&quot;);
+			std::vector&lt;int32_t&gt; int32sOut(5);
+			pLoaded-&gt;GetInt32ColumnValues(&quot;i32&quot;, int32sOut.size(), nullptr, int32sOut.data());
+			assertTrue(int32sOut == int32s, &quot;int32 column round trip&quot;);
+			std::vector&lt;uint32_t&gt; uint32sOut(5);
+			pLoaded-&gt;GetUint32ColumnValues(&quot;u32&quot;, uint32sOut.size(), nullptr, uint32sOut.data());
+			assertTrue(uint32sOut == uint32s, &quot;uint32 column round trip&quot;);
+			std::vector&lt;int64_t&gt; int64sOut(5);
+			pLoaded-&gt;GetInt64ColumnValues(&quot;i64&quot;, int64sOut.size(), nullptr, int64sOut.data());
+			assertTrue(int64sOut == int64s, &quot;int64 column round trip&quot;);
+			std::vector&lt;uint64_t&gt; uint64sOut(5);
+			pLoaded-&gt;GetUint64ColumnValues(&quot;u64&quot;, uint64sOut.size(), nullptr, uint64sOut.data());
+			assertTrue(uint64sOut == uint64s, &quot;uint64 column round trip&quot;);
+			std::vector&lt;float&gt; floatsOut(5);
+			pLoaded-&gt;GetFloatColumnValues(&quot;f&quot;, floatsOut.size(), nullptr, floatsOut.data());
+			assertTrue(floatsOut == floats, &quot;float column round trip&quot;);
+			std::vector&lt;uint8_t&gt; boolsOut(5);
+			pLoaded-&gt;GetBoolColumnValues(&quot;b&quot;, boolsOut.size(), nullptr, boolsOut.data());
+			assertTrue(boolsOut == bools, &quot;bool column round trip&quot;);
+			std::vector&lt;uint64_t&gt; timestampsOut(5);
+			pLoaded-&gt;GetTimestampColumnValues(&quot;t&quot;, timestampsOut.size(), nullptr, timestampsOut.data());
+			assertTrue(timestampsOut == timestamps, &quot;timestamp column round trip&quot;);
+		}
+
+		void testLegacyUnversionedFileLoads()
+		{
+			auto fixture = createFixture(&quot;legacy&quot;);
+			std::vector&lt;double&gt; values = { 1.5, -2.25, 3.0 };
+
+			auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_UNVERSIONED, DATATABLE_ENCODINGTYPE_RAW, values);
+			auto pReader = writeBytes(fixture, bytes);
+
+			auto pTable = createTable(fixture);
+			pTable-&gt;LoadFromStream(pReader.get());
+
+			assertTrue(pTable-&gt;GetColumnCount() == 1, &quot;legacy stream has one column&quot;);
+			assertTrue(pTable-&gt;GetRowCount64() == 3, &quot;legacy stream has three rows&quot;);
+			assertTrue(pTable-&gt;GetColumnIdentifier(0) == &quot;x&quot;, &quot;legacy column identifier&quot;);
+			assertTrue(pTable-&gt;GetColumnDescription(0) == &quot;X value&quot;, &quot;legacy column description&quot;);
+			assertTrue(pTable-&gt;GetColumnType(0) == LibMCEnv::eDataTableColumnType::DoubleColumn, &quot;legacy column type&quot;);
+
+			std::vector&lt;double&gt; valuesOut(3);
+			pTable-&gt;GetDoubleColumnValues(&quot;x&quot;, valuesOut.size(), nullptr, valuesOut.data());
+			assertTrue(valuesOut == values, &quot;legacy values load unchanged&quot;);
+
+			// Version 1 with an explicit version field loads identically.
+			auto bytesV1 = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_1, DATATABLE_ENCODINGTYPE_RAW, values);
+			auto pReaderV1 = writeBytes(fixture, bytesV1);
+			pTable-&gt;LoadFromStream(pReaderV1.get());
+			assertTrue(pTable-&gt;GetRowCount64() == 3, &quot;explicit version 1 stream loads&quot;);
+		}
+
+		void testRejectsUnknownVersion()
+		{
+			auto fixture = createFixture(&quot;version&quot;);
+			std::vector&lt;double&gt; values = { 1.0, 2.0 };
+
+			auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, 7, DATATABLE_ENCODINGTYPE_RAW, values);
+			auto pReader = writeBytes(fixture, bytes);
+
+			auto pTable = createTable(fixture);
+			pTable-&gt;AddColumn(&quot;stale&quot;, &quot;Stale column&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+
+			int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReader.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION, &quot;unknown version rejected with UNSUPPORTEDDATATABLEVERSION, got &quot; + std::to_string(nErrorCode));
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table is empty after a rejected load&quot;);
+		}
+
+		void testRejectsUnknownEncoding()
+		{
+			auto fixture = createFixture(&quot;encoding&quot;);
+			std::vector&lt;double&gt; values = { 1.0, 2.0 };
+
+			auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_1, 2, values);
+			auto pReader = writeBytes(fixture, bytes);
+
+			auto pTable = createTable(fixture);
+			int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReader.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_UNSUPPORTEDDATATABLEENCODING, &quot;unknown encoding rejected with UNSUPPORTEDDATATABLEENCODING, got &quot; + std::to_string(nErrorCode));
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;no partially loaded columns remain&quot;);
+		}
+
+		void testRejectsInvalidSignature()
+		{
+			auto fixture = createFixture(&quot;signature&quot;);
+			std::vector&lt;double&gt; values = { 1.0 };
+
+			auto bytesForeign = buildDoubleColumnStream(0x12345678, DATATABLE_FORMATVERSION_1, DATATABLE_ENCODINGTYPE_RAW, values);
+			auto pReaderForeign = writeBytes(fixture, bytesForeign);
+			auto pTable = createTable(fixture);
+			int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderForeign.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_INVALIDDATATABLESIGNATURE, &quot;foreign signature rejected, got &quot; + std::to_string(nErrorCode));
+
+			// The version 2 signature selects the chunked format. A stream that carries it with a version 1 layout
+			// is not a valid segment, and a later format version is reported as unsupported. Neither is read as garbage.
+			auto bytesV2 = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE_V2, 2, DATATABLE_ENCODINGTYPE_RAW, values);
+			auto pReaderV2 = writeBytes(fixture, bytesV2);
+			nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderV2.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_INVALIDDATATABLESEGMENT, &quot;version 1 layout under the version 2 signature is rejected as invalid segment, got &quot; + std::to_string(nErrorCode));
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table stays empty&quot;);
+
+			auto bytesV3 = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE_V2, 3, DATATABLE_ENCODINGTYPE_RAW, values);
+			auto pReaderV3 = writeBytes(fixture, bytesV3);
+			nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderV3.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION, &quot;later format version is rejected as unsupported version, got &quot; + std::to_string(nErrorCode));
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table stays empty&quot;);
+		}
+
+		void testRejectsTruncatedStream()
+		{
+			auto fixture = createFixture(&quot;truncated&quot;);
+			std::vector&lt;double&gt; values = { 1.0, 2.0, 3.0 };
+
+			// The column header claims far more entries than the payload holds.
+			auto bytes = buildDoubleColumnStream(DATATABLE_HEADERSIGNATURE, DATATABLE_FORMATVERSION_1, DATATABLE_ENCODINGTYPE_RAW, values, 1000);
+			auto pReader = writeBytes(fixture, bytes);
+
+			auto pTable = createTable(fixture);
+			int32_t nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReader.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_INVALIDDATATABLECOLUMNHEADER, &quot;truncated column data rejected cleanly, got &quot; + std::to_string(nErrorCode));
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;no partially loaded columns remain after truncation&quot;);
+
+			// A stream that ends inside the column table is rejected by the stream reader, not by reading garbage.
+			std::vector&lt;uint8_t&gt; cut(bytes.begin(), bytes.begin() + sizeof(sDataTableTestStreamHeader) + 10);
+			auto pReaderCut = writeBytes(fixture, cut);
+			nErrorCode = errorCodeOf([&amp;]() { pTable-&gt;LoadFromStream(pReaderCut.get()); });
+			assertTrue(nErrorCode == LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE, &quot;stream cut inside the column table is rejected by the stream reader, got &quot; + std::to_string(nErrorCode));
+			assertTrue(pTable-&gt;GetColumnCount() == 0, &quot;table stays empty after a cut stream&quot;);
+		}
+
+		void testCSVExport()
+		{
+			auto fixture = createFixture(&quot;csv&quot;);
+			auto pTable = createTable(fixture);
+			pTable-&gt;AddColumn(&quot;d&quot;, &quot;Double&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+			pTable-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+			pTable-&gt;AddColumn(&quot;b&quot;, &quot;Bool&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+			pTable-&gt;AddColumn(&quot;t&quot;, &quot;Timestamp&quot;, LibMCEnv::eDataTableColumnType::TimestampColumn);
+			pTable-&gt;AddColumn(&quot;u&quot;, &quot;Uint32&quot;, LibMCEnv::eDataTableColumnType::Uint32Column);
+
+			std::vector&lt;double&gt; doubles = { 1.5, -0.5 };
+			std::vector&lt;float&gt; floats = { 2.25f, 0.125f };
+			std::vector&lt;uint8_t&gt; bools = { 1, 0 };
+			std::vector&lt;uint64_t&gt; timestamps = { 1000000ULL, 2000000ULL };
+			std::vector&lt;uint32_t&gt; uint32s = { 7, 8 };
+			pTable-&gt;SetDoubleColumnValues(&quot;d&quot;, doubles.size(), doubles.data());
+			pTable-&gt;SetFloatColumnValues(&quot;f&quot;, floats.size(), floats.data());
+			pTable-&gt;SetBoolColumnValues(&quot;b&quot;, bools.size(), bools.data());
+			pTable-&gt;SetTimestampColumnValues(&quot;t&quot;, timestamps.size(), timestamps.data());
+			pTable-&gt;SetUint32ColumnValues(&quot;u&quot;, uint32s.size(), uint32s.data());
+
+			auto pWriter = createWriter(fixture, &quot;text/csv&quot;);
+			pTable-&gt;WriteCSVToStream(pWriter.get(), nullptr);
+			pWriter-&gt;Finish();
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader(pWriter-&gt;GetStreamReader());
+			auto bytes = readAll(pReader.get());
+			std::string sCSV(bytes.begin(), bytes.end());
+
+			std::string sExpected = &quot;Double;Float;Bool;Timestamp;Uint32\n1.500;2.250;1;1000000;7\n-0.500;0.125;0;2000000;8\n&quot;;
+			assertTrue(sCSV == sExpected, &quot;CSV export matches, got: &quot; + sCSV);
+		}
+
+		void testEmptyTableRoundTrip()
+		{
+			auto fixture = createFixture(&quot;empty&quot;);
+
+			auto pEmpty = createTable(fixture);
+			auto pWriter = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+			pEmpty-&gt;WriteDataToStream(pWriter.get(), nullptr);
+			pWriter-&gt;Finish();
+			std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader(pWriter-&gt;GetStreamReader());
+			assertTrue(pReader-&gt;GetSize() == sizeof(sDataTableTestStreamHeader), &quot;empty table is a bare header&quot;);
+
+			auto pLoaded = createTable(fixture);
+			pLoaded-&gt;AddColumn(&quot;stale&quot;, &quot;Stale column&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+			pLoaded-&gt;LoadFromStream(pReader.get());
+			assertTrue(pLoaded-&gt;GetColumnCount() == 0, &quot;loading an empty stream clears the table&quot;);
+			assertTrue(pLoaded-&gt;GetRowCount64() == 0, &quot;empty table has no rows&quot;);
+
+			auto pColumnsOnly = createTable(fixture);
+			pColumnsOnly-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+			pColumnsOnly-&gt;AddColumn(&quot;b&quot;, &quot;Bool&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+			auto pWriter2 = createWriter(fixture, &quot;application/amcf-datatable&quot;);
+			pColumnsOnly-&gt;WriteDataToStream(pWriter2.get(), nullptr);
+			pWriter2-&gt;Finish();
+			std::unique_ptr&lt;LibMCEnv::Impl::IStreamReader&gt; pReader2(pWriter2-&gt;GetStreamReader());
+
+			pLoaded-&gt;LoadFromStream(pReader2.get());
+			assertTrue(pLoaded-&gt;GetColumnCount() == 2, &quot;columns without rows round trip&quot;);
+			assertTrue(pLoaded-&gt;GetRowCount64() == 0, &quot;columns without rows have zero rows&quot;);
+			assertTrue(pLoaded-&gt;GetColumnType(0) == LibMCEnv::eDataTableColumnType::FloatColumn, &quot;float column type survives&quot;);
+			assertTrue(pLoaded-&gt;GetColumnType(1) == LibMCEnv::eDataTableColumnType::BoolColumn, &quot;bool column type survives&quot;);
+		}
+
+		void testLZ4RoundTrip()
+		{
+			std::vector&lt;uint8_t&gt; input(64 * 1024);
+			for (size_t nIndex = 0; nIndex &lt; input.size(); nIndex++)
+				input[nIndex] = (uint8_t)((nIndex / 64) &amp; 0xff);
+
+			int nBound = LZ4_compressBound((int)input.size());
+			assertTrue(nBound &gt; 0, &quot;LZ4 compress bound is positive&quot;);
+
+			std::vector&lt;char&gt; compressed((size_t)nBound);
+			int nCompressedSize = LZ4_compress_default((const char*)input.data(), compressed.data(), (int)input.size(), nBound);
+			assertTrue(nCompressedSize &gt; 0, &quot;LZ4 compression succeeds&quot;);
+			assertTrue((size_t)nCompressedSize &lt; input.size(), &quot;LZ4 shrinks the repetitive input&quot;);
+
+			std::vector&lt;uint8_t&gt; output(input.size());
+			int nDecompressedSize = LZ4_decompress_safe(compressed.data(), (char*)output.data(), nCompressedSize, (int)output.size());
+			assertTrue(nDecompressedSize == (int)input.size(), &quot;LZ4 decompression restores the original size&quot;);
+			assertTrue(output == input, &quot;LZ4 decompression restores the original bytes&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_DATATABLE</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

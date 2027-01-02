@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="StreamDownload">
+<meta name="amcf-group-title" content="Stream downloads">
+<meta name="amcf-group-summary" content="Follow partial transfers, cancellation, connection counts and HTTP range boundaries.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_streamdownload.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="24a567a6d845a3c29c669c66c8b81be1bf38180a">
+<meta name="amcf-source-state" content="committed">
+<title>StreamDownload · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">StreamDownload</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="RegistryContiguousDelivery" data-line="56" data-description="Delivered bytes grow only without gaps and resume continues at the gap" aria-labelledby="heading-RegistryContiguousDelivery">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>01 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>RegistryContiguousDelivery</div>
+          <h1 id="heading-RegistryContiguousDelivery">Count bytes only up to the first gap</h1>
+          <p class="explain">A 10,000-byte download sends the first 4,000 bytes, skips 2,000 and sends the next 2,000. The client fills the gap, disconnects and resumes at byte 8,000.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Progress stays at 4,000 until the gap closes, jumps to 8,000 and reaches 10,000 on successful resume.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — 4,000 → 8,000 → 10,000. Progress stays at 4,000 until the gap closes, jumps to 8,000 and reaches 10,000 on successful resume.">
+            <text x="280" y="27" text-anchor="middle" fill="#c6dfeb" font-size="18">Contiguous delivery of 10,000 bytes</text><g class="step" style="--i:0"><text x="78" y="73" text-anchor="middle" fill="#c6dfeb" font-size="16">First block</text><rect x="150" y="55" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="180" y="55" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="210" y="55" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="240" y="55" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="270" y="55" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="300" y="55" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="330" y="55" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="360" y="55" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="390" y="55" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="420" y="55" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><text x="495" y="73" text-anchor="middle" fill="#61ead1" font-size="17">4,000</text></g><g class="step" style="--i:1"><text x="78" y="128" text-anchor="middle" fill="#c6dfeb" font-size="16">Gap at 4,000</text><rect x="150" y="110" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="180" y="110" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="210" y="110" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="240" y="110" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="270" y="110" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="300" y="110" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="330" y="110" width="26" height="25" rx="7" fill="#ffc27e" stroke="#ffc27e"/><rect x="360" y="110" width="26" height="25" rx="7" fill="#ffc27e" stroke="#ffc27e"/><rect x="390" y="110" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="420" y="110" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><text x="495" y="128" text-anchor="middle" fill="#61ead1" font-size="17">4,000</text></g><g class="step" style="--i:2"><text x="78" y="183" text-anchor="middle" fill="#c6dfeb" font-size="16">Gap filled</text><rect x="150" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="180" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="210" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="240" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="270" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="300" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="330" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="360" y="165" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="390" y="165" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><rect x="420" y="165" width="26" height="25" rx="7" fill="#254357" stroke="#254357"/><text x="495" y="183" text-anchor="middle" fill="#61ead1" font-size="17">8,000</text></g><g class="step" style="--i:3"><text x="78" y="238" text-anchor="middle" fill="#c6dfeb" font-size="16">Resume</text><rect x="150" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="180" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="210" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="240" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="270" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="300" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="330" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="360" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="390" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><rect x="420" y="220" width="26" height="25" rx="7" fill="#61ead1" stroke="#61ead1"/><text x="495" y="238" text-anchor="middle" fill="#61ead1" font-size="17">10,000</text></g><text x="280" y="280" text-anchor="middle" fill="#ffc27e" font-size="16">Amber bytes wait for the missing range</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(registry.getProgress(sUUID).m_nDeliveredBytes == 8000, &quot;Filled gap merges the ranges&quot;);</code>
+        <template>registerTest(&quot;RegistryContiguousDelivery&quot;, &quot;Delivered bytes grow only without gaps and resume continues at the gap&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryContiguousDelivery, this));
+
+void test_RegistryContiguousDelivery()
+{
+	AMC::CStreamDownloadRegistry registry(4);
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	const uint64_t nSize = 10000;
+
+	registry.prepareDownload(sUUID, nSize);
+	auto progress = registry.getProgress(sUUID);
+	assertTrue(progress.m_nTotalBytes == nSize, &quot;Total bytes should be set by prepareDownload&quot;);
+	assertTrue(progress.m_nDeliveredBytes == 0, &quot;Nothing delivered yet&quot;);
+	assertTrue(progress.m_nActiveConnections == 0, &quot;No connection yet&quot;);
+
+	registry.connectionStarted(sUUID, nSize);
+	assertTrue(registry.chunkSent(sUUID, 0, 4000), &quot;Chunk should be accepted&quot;);
+	assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 4000, &quot;First chunk delivered&quot;);
+
+	// A chunk after a gap does not count until the gap is filled.
+	assertTrue(registry.chunkSent(sUUID, 6000, 2000), &quot;Chunk after gap should be accepted&quot;);
+	assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 4000, &quot;Gap keeps the delivered bytes&quot;);
+
+	assertTrue(registry.chunkSent(sUUID, 4000, 2000), &quot;Gap filler should be accepted&quot;);
+	assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 8000, &quot;Filled gap merges the ranges&quot;);
+
+	registry.connectionEnded(sUUID, false);
+	progress = registry.getProgress(sUUID);
+	assertTrue(progress.m_nActiveConnections == 0, &quot;Connection ended&quot;);
+	assertFalse(progress.m_bCompleted, &quot;Not completed after an interrupted connection&quot;);
+
+	// Resume with a range request from the gap.
+	registry.connectionStarted(sUUID, nSize);
+	assertTrue(registry.chunkSent(sUUID, 8000, 2000), &quot;Resume chunk should be accepted&quot;);
+	registry.connectionEnded(sUUID, true);
+	progress = registry.getProgress(sUUID);
+	assertTrue(progress.m_nDeliveredBytes == nSize, &quot;All bytes delivered after resume&quot;);
+	assertTrue(progress.m_bCompleted, &quot;Completed after resume&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RegistryCompletion" data-line="57" data-description="Completion needs the last byte and a successful connection end" aria-labelledby="heading-RegistryCompletion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>02 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>RegistryCompletion</div>
+          <h1 id="heading-RegistryCompletion">Wait for a successful connection end</h1>
+          <p class="explain">All 100 bytes arrive but the first connection ends unsuccessfully. A second connection resends the last half and ends successfully. The fixture also probes an unknown stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first transfer stays incomplete until the successful end. An unknown ID reports zero total bytes and no completion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — 100 sent → Failed close → Retry completes. The first transfer stays incomplete until the successful end. An unknown ID reports zero total bytes and no completion.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Stage</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Bytes sent</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Complete</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">First send</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">100</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">No</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Failed end</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">100</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">No</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Successful end</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">100 + retry</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">Yes</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The final connection has to end successfully</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(registry.getProgress(sUUID).m_bCompleted, &quot;Successful end with all bytes completes the download&quot;);</code>
+        <template>registerTest(&quot;RegistryCompletion&quot;, &quot;Completion needs the last byte and a successful connection end&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryCompletion, this));
+
+void test_RegistryCompletion()
+{
+	AMC::CStreamDownloadRegistry registry(4);
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	const uint64_t nSize = 100;
+
+	registry.prepareDownload(sUUID, nSize);
+	registry.connectionStarted(sUUID, nSize);
+	registry.chunkSent(sUUID, 0, 100);
+	assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;The last byte alone does not complete the download&quot;);
+
+	registry.connectionEnded(sUUID, false);
+	assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;A failed connection end does not complete the download&quot;);
+
+	registry.connectionStarted(sUUID, nSize);
+	registry.chunkSent(sUUID, 50, 50);
+	registry.connectionEnded(sUUID, true);
+	assertTrue(registry.getProgress(sUUID).m_bCompleted, &quot;Successful end with all bytes completes the download&quot;);
+
+	// An unknown stream reports nothing.
+	auto unknown = registry.getProgress(AMCCommon::CUtils::createUUID());
+	assertTrue(unknown.m_nTotalBytes == 0, &quot;Unknown stream has no size&quot;);
+	assertFalse(unknown.m_bCompleted, &quot;Unknown stream is not completed&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RegistryCancel" data-line="58" data-description="Cancel stops chunks, is refused after completion and is cleared by a new delivery" aria-labelledby="heading-RegistryCancel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>03 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>RegistryCancel</div>
+          <h1 id="heading-RegistryCancel">Cancel and restart a download</h1>
+          <p class="explain">After the first 100 bytes the fixture cancels the download and tries sending more. It prepares the ID again, completes a transfer and tries to cancel it afterward.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A cancelled transfer refuses the next chunk. Preparation resets progress and cancellation. A completed transfer cannot be cancelled.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — Cancel → Reset → Complete. A cancelled transfer refuses the next chunk. Preparation resets progress and cancellation. A completed transfer cannot be cancelled.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Cancel</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reset</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Complete</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StreamDownload   ·   RegistryCancel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(registry.getProgress(sUUID).m_bCancelled, &quot;Progress reports the cancel&quot;);</code>
+        <template>registerTest(&quot;RegistryCancel&quot;, &quot;Cancel stops chunks, is refused after completion and is cleared by a new delivery&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryCancel, this));
+
+void test_RegistryCancel()
+{
+	AMC::CStreamDownloadRegistry registry(4);
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	const uint64_t nSize = 1000;
+
+	registry.prepareDownload(sUUID, nSize);
+	registry.connectionStarted(sUUID, nSize);
+	assertTrue(registry.chunkSent(sUUID, 0, 100), &quot;Chunk before cancel should be accepted&quot;);
+
+	assertTrue(registry.cancel(sUUID), &quot;Cancel of a running download succeeds&quot;);
+	assertTrue(registry.isCancelled(sUUID), &quot;Stream is cancelled&quot;);
+	assertFalse(registry.chunkSent(sUUID, 100, 100), &quot;Chunk after cancel is refused&quot;);
+	assertTrue(registry.getProgress(sUUID).m_bCancelled, &quot;Progress reports the cancel&quot;);
+
+	registry.connectionEnded(sUUID, true);
+	assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;A cancelled download never completes&quot;);
+
+	// A new delivery of the same stream starts clean.
+	registry.prepareDownload(sUUID, nSize);
+	assertFalse(registry.isCancelled(sUUID), &quot;prepareDownload clears the cancel&quot;);
+	assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 0, &quot;prepareDownload clears the delivered bytes&quot;);
+
+	registry.connectionStarted(sUUID, nSize);
+	registry.chunkSent(sUUID, 0, 1000);
+	registry.connectionEnded(sUUID, true);
+	assertTrue(registry.getProgress(sUUID).m_bCompleted, &quot;Completed&quot;);
+	assertFalse(registry.cancel(sUUID), &quot;Cancel after completion is refused&quot;);
+	assertFalse(registry.isCancelled(sUUID), &quot;Completed download stays uncancelled&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RegistryConnectionCounting" data-line="59" data-description="Connection ends without a start and double ends never make the count negative" aria-labelledby="heading-RegistryConnectionCounting">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>04 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>RegistryConnectionCounting</div>
+          <h1 id="heading-RegistryConnectionCounting">Count connections per stream</h1>
+          <p class="explain">The registry starts with no connections. The fixture opens two connections for one ID and closes them separately, checking count and activity along the way.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The active count falls from 2 to 1 to 0. The final activity check returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — 2 active → 1 active → 0 active. The active count falls from 2 to 1 to 0. The final activity check returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 active</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 active</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 active</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">StreamDownload   ·   RegistryConnectionCounting</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(registry.hasActiveConnections(sUUID), &quot;No active connections&quot;);</code>
+        <template>registerTest(&quot;RegistryConnectionCounting&quot;, &quot;Connection ends without a start and double ends never make the count negative&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryConnectionCounting, this));
+
+void test_RegistryConnectionCounting()
+{
+	AMC::CStreamDownloadRegistry registry(4);
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+
+	registry.prepareDownload(sUUID, 10);
+	// HEAD requests and failures before the first chunk report an end without a start.
+	registry.connectionEnded(sUUID, false);
+	registry.connectionEnded(sUUID, true);
+	assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 0, &quot;Ends without starts do not go negative&quot;);
+	assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;An end without data does not complete&quot;);
+
+	registry.connectionStarted(sUUID, 10);
+	registry.connectionStarted(sUUID, 10);
+	assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 2, &quot;Two connections&quot;);
+	assertTrue(registry.hasActiveConnections(sUUID), &quot;Has active connections&quot;);
+	registry.connectionEnded(sUUID, false);
+	assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 1, &quot;One connection left&quot;);
+	registry.connectionEnded(sUUID, false);
+	registry.connectionEnded(sUUID, false);
+	assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 0, &quot;Double end does not go negative&quot;);
+	assertFalse(registry.hasActiveConnections(sUUID), &quot;No active connections&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RegistrySlots" data-line="60" data-description="The number of concurrent downloads is limited" aria-labelledby="heading-RegistrySlots">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>05 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RegistrySlots</div>
+          <h1 id="heading-RegistrySlots">Enforce the download limit</h1>
+          <p class="explain">The registry has two download slots. The test reserves both, tries a third reservation, releases a slot and checks whether another download can start.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The third reservation fails at capacity. Reuse succeeds after release and the final active count is zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — 2 reserved → Third refused → Slot reused. The third reservation fails at capacity. Reuse succeeds after release and the final active count is zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 reserved</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Third refused</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Slot reused</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StreamDownload   ·   RegistrySlots</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(registry.getMaxDownloads() == 2, &quot;Max downloads&quot;);</code>
+        <template>registerTest(&quot;RegistrySlots&quot;, &quot;The number of concurrent downloads is limited&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistrySlots, this));
+
+void test_RegistrySlots()
+{
+	AMC::CStreamDownloadRegistry registry(2);
+	assertTrue(registry.getMaxDownloads() == 2, &quot;Max downloads&quot;);
+	assertTrue(registry.reserveSlot(), &quot;First slot&quot;);
+	assertTrue(registry.reserveSlot(), &quot;Second slot&quot;);
+	assertFalse(registry.reserveSlot(), &quot;Third slot is refused&quot;);
+	assertTrue(registry.getActiveDownloadCount() == 2, &quot;Two active downloads&quot;);
+	registry.releaseSlot();
+	assertTrue(registry.reserveSlot(), &quot;Slot available again after release&quot;);
+	registry.releaseSlot();
+	registry.releaseSlot();
+	registry.releaseSlot();
+	assertTrue(registry.getActiveDownloadCount() == 0, &quot;Release never goes negative&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RangeValidation" data-line="61" data-description="Single ranges are validated and clamped, everything else is unsatisfiable" aria-labelledby="heading-RangeValidation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>06 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>RangeValidation</div>
+          <h1 id="heading-RangeValidation">Keep a single range inside the body</h1>
+          <p class="explain">A 1,000-byte body receives closed, open-ended, suffix and full ranges. The test also tries multiple ranges, reversed bounds, an empty body and a start at the body size.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Oversized ends clamp to 999. Invalid starts, reversed or multiple ranges, a zero suffix and empty inputs fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — 1,000 bytes → Clamp end → Last byte 999. Oversized ends clamp to 999. Invalid starts, reversed or multiple ranges, a zero suffix and empty inputs fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1,000 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clamp end</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Last byte 999</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StreamDownload   ·   RangeValidation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(ranges[0].second == 999, &quot;End beyond the body is clamped to the last byte&quot;);</code>
+        <template>registerTest(&quot;RangeValidation&quot;, &quot;Single ranges are validated and clamped, everything else is unsatisfiable&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RangeValidation, this));
+
+void test_RangeValidation()
+{
+	typedef AMCCommon::CHTTPRange::Range Range;
+	const uint64_t nSize = 1000;
+
+	std::vector&lt;Range&gt; ranges;
+	ranges.push_back(Range(0, 99));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;0-99 is satisfiable&quot;);
+	assertTrue(ranges[0].second == 99, &quot;0-99 keeps its end&quot;);
+
+	ranges.assign(1, Range(500, -1));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Open end is satisfiable&quot;);
+
+	ranges.assign(1, Range(-1, -1));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Full range is satisfiable&quot;);
+
+	ranges.assign(1, Range(-1, 100));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Suffix range is satisfiable&quot;);
+
+	ranges.assign(1, Range(-1, 0));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Suffix range of zero length is unsatisfiable&quot;);
+
+	ranges.assign(1, Range(0, 999999));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;End beyond the body is satisfiable&quot;);
+	assertTrue(ranges[0].second == 999, &quot;End beyond the body is clamped to the last byte&quot;);
+
+	ranges.assign(1, Range(1000, -1));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Start at the end is unsatisfiable&quot;);
+
+	ranges.assign(1, Range(5000, 5010));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Start beyond the end is unsatisfiable&quot;);
+
+	ranges.assign(1, Range(100, 50));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;End before start is unsatisfiable&quot;);
+
+	ranges.clear();
+	ranges.push_back(Range(0, 99));
+	ranges.push_back(Range(200, 299));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Several ranges are unsatisfiable&quot;);
+
+	ranges.assign(1, Range(0, 0));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, 0), &quot;Any range of an empty body is unsatisfiable&quot;);
+
+	ranges.clear();
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;No range is not a range request&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RangeLargeOffsets" data-line="62" data-description="Ranges beyond 4 GiB keep their offsets" aria-labelledby="heading-RangeLargeOffsets">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>07 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RangeLargeOffsets</div>
+          <h1 id="heading-RangeLargeOffsets">Preserve offsets beyond four GiB</h1>
+          <p class="explain">The fixture normalizes ranges against a 10-billion-byte length. It requests 100 bytes at offset five billion and tests the final byte and the first offset beyond it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The 100-byte interval stays exact. The last valid offset is 9,999,999,999. A start at 10 billion fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — 5 billion → 100 bytes → No wrap. The 100-byte interval stays exact. The last valid offset is 9,999,999,999. A start at 10 billion fails.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 billion</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No wrap</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StreamDownload   ·   RangeLargeOffsets</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(ranges[0].first == 5000000000LL, &quot;Start beyond 4 GiB is kept&quot;);</code>
+        <template>registerTest(&quot;RangeLargeOffsets&quot;, &quot;Ranges beyond 4 GiB keep their offsets&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RangeLargeOffsets, this));
+
+void test_RangeLargeOffsets()
+{
+	typedef AMCCommon::CHTTPRange::Range Range;
+	const uint64_t nSize = 10000000000ULL;
+
+	std::vector&lt;Range&gt; ranges;
+	ranges.push_back(Range(5000000000LL, 5000000099LL));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Range beyond 4 GiB is satisfiable&quot;);
+	assertTrue(ranges[0].first == 5000000000LL, &quot;Start beyond 4 GiB is kept&quot;);
+	assertTrue(ranges[0].second == 5000000099LL, &quot;End beyond 4 GiB is kept&quot;);
+
+	ranges.assign(1, Range(9999999999LL, 20000000000LL));
+	assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Last byte is satisfiable&quot;);
+	assertTrue(ranges[0].second == 9999999999LL, &quot;End is clamped to the last byte&quot;);
+
+	ranges.assign(1, Range(10000000000LL, -1));
+	assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Start at the size is unsatisfiable&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="IfRangeAndHTTPDate" data-line="63" data-description="If-Range matching and HTTP date formatting" aria-labelledby="heading-IfRangeAndHTTPDate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; StreamDownload</b><span>08 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>IfRangeAndHTTPDate</div>
+          <h1 id="heading-IfRangeAndHTTPDate">Match a resume request to its resource</h1>
+          <p class="explain">The caller compares If-Range values with a known entity tag and modification date. It also converts an epoch timestamp to a fixed HTTP date in GMT.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An empty value, matching quoted tag and matching date pass. Other tags or dates fail. The timestamp formats as 6 November 1994 in GMT.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stream downloads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stream downloads — Tag or date → Compare → Resume decision. An empty value, matching quoted tag and matching date pass. Other tags or dates fail. The timestamp formats as 6 November 1994 in GMT.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M0 -15v19l-7 -7 M0 4l7 -7 M-14 4v9h28v-9" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Tag or date</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Compare</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">Resume decision</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">StreamDownload   ·   IfRangeAndHTTPDate</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sFormatted == sDate, &quot;HTTP date formatting: &quot; + sFormatted);</code>
+        <template>registerTest(&quot;IfRangeAndHTTPDate&quot;, &quot;If-Range matching and HTTP date formatting&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_IfRangeAndHTTPDate, this));
+
+void test_IfRangeAndHTTPDate()
+{
+	std::string sETag = &quot;abcdef0123456789&quot;;
+	std::string sDate = &quot;Sun, 06 Nov 1994 08:49:37 GMT&quot;;
+	assertTrue(AMCCommon::CHTTPRange::ifRangeMatches(&quot;&quot;, sETag, sDate), &quot;Empty If-Range matches&quot;);
+	assertTrue(AMCCommon::CHTTPRange::ifRangeMatches(&quot;\&quot;abcdef0123456789\&quot;&quot;, sETag, sDate), &quot;Quoted entity tag matches&quot;);
+	assertTrue(AMCCommon::CHTTPRange::ifRangeMatches(sDate, sETag, sDate), &quot;Date matches&quot;);
+	assertFalse(AMCCommon::CHTTPRange::ifRangeMatches(&quot;\&quot;other\&quot;&quot;, sETag, sDate), &quot;Other entity tag does not match&quot;);
+	assertFalse(AMCCommon::CHTTPRange::ifRangeMatches(&quot;Mon, 07 Nov 1994 08:49:37 GMT&quot;, sETag, sDate), &quot;Other date does not match&quot;);
+
+	// 784111777 seconds since 1970 is Sun, 06 Nov 1994 08:49:37 GMT (the RFC 7231 example).
+	std::string sFormatted = AMCCommon::CHTTPRange::formatHTTPDate(784111777ULL * 1000000ULL);
+	assertTrue(sFormatted == sDate, &quot;HTTP date formatting: &quot; + sFormatted);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 8</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">StreamDownload · 8 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_streamdownload.hpp" data-file="Implementation/UnitTest/amc_unittests_streamdownload.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 24a567a6d845a3c29c669c66c8b81be1bf38180a">Source e852c313553c · Git blob 24a567a6d845</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_STREAMDOWNLOAD
+#define __AMCTEST_UNITTEST_STREAMDOWNLOAD
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_streamdownloadregistry.hpp&quot;
+#include &quot;common_httprange.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	// Tests of the download registry (contiguous delivery, cancel, connection counting) and of the
+	// HTTP range validation that the server applies before it streams a storage stream.
+	class CUnitTestGroup_StreamDownload : public CUnitTestGroup {
+	public:
+		CUnitTestGroup_StreamDownload() = default;
+		virtual ~CUnitTestGroup_StreamDownload() = default;
+
+		std::string getTestGroupName() override {
+			return &quot;StreamDownload&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;RegistryContiguousDelivery&quot;, &quot;Delivered bytes grow only without gaps and resume continues at the gap&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryContiguousDelivery, this));
+			registerTest(&quot;RegistryCompletion&quot;, &quot;Completion needs the last byte and a successful connection end&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryCompletion, this));
+			registerTest(&quot;RegistryCancel&quot;, &quot;Cancel stops chunks, is refused after completion and is cleared by a new delivery&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryCancel, this));
+			registerTest(&quot;RegistryConnectionCounting&quot;, &quot;Connection ends without a start and double ends never make the count negative&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistryConnectionCounting, this));
+			registerTest(&quot;RegistrySlots&quot;, &quot;The number of concurrent downloads is limited&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RegistrySlots, this));
+			registerTest(&quot;RangeValidation&quot;, &quot;Single ranges are validated and clamped, everything else is unsatisfiable&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RangeValidation, this));
+			registerTest(&quot;RangeLargeOffsets&quot;, &quot;Ranges beyond 4 GiB keep their offsets&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_RangeLargeOffsets, this));
+			registerTest(&quot;IfRangeAndHTTPDate&quot;, &quot;If-Range matching and HTTP date formatting&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_StreamDownload::test_IfRangeAndHTTPDate, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		void test_RegistryContiguousDelivery()
+		{
+			AMC::CStreamDownloadRegistry registry(4);
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			const uint64_t nSize = 10000;
+
+			registry.prepareDownload(sUUID, nSize);
+			auto progress = registry.getProgress(sUUID);
+			assertTrue(progress.m_nTotalBytes == nSize, &quot;Total bytes should be set by prepareDownload&quot;);
+			assertTrue(progress.m_nDeliveredBytes == 0, &quot;Nothing delivered yet&quot;);
+			assertTrue(progress.m_nActiveConnections == 0, &quot;No connection yet&quot;);
+
+			registry.connectionStarted(sUUID, nSize);
+			assertTrue(registry.chunkSent(sUUID, 0, 4000), &quot;Chunk should be accepted&quot;);
+			assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 4000, &quot;First chunk delivered&quot;);
+
+			// A chunk after a gap does not count until the gap is filled.
+			assertTrue(registry.chunkSent(sUUID, 6000, 2000), &quot;Chunk after gap should be accepted&quot;);
+			assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 4000, &quot;Gap keeps the delivered bytes&quot;);
+
+			assertTrue(registry.chunkSent(sUUID, 4000, 2000), &quot;Gap filler should be accepted&quot;);
+			assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 8000, &quot;Filled gap merges the ranges&quot;);
+
+			registry.connectionEnded(sUUID, false);
+			progress = registry.getProgress(sUUID);
+			assertTrue(progress.m_nActiveConnections == 0, &quot;Connection ended&quot;);
+			assertFalse(progress.m_bCompleted, &quot;Not completed after an interrupted connection&quot;);
+
+			// Resume with a range request from the gap.
+			registry.connectionStarted(sUUID, nSize);
+			assertTrue(registry.chunkSent(sUUID, 8000, 2000), &quot;Resume chunk should be accepted&quot;);
+			registry.connectionEnded(sUUID, true);
+			progress = registry.getProgress(sUUID);
+			assertTrue(progress.m_nDeliveredBytes == nSize, &quot;All bytes delivered after resume&quot;);
+			assertTrue(progress.m_bCompleted, &quot;Completed after resume&quot;);
+		}
+
+		void test_RegistryCompletion()
+		{
+			AMC::CStreamDownloadRegistry registry(4);
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			const uint64_t nSize = 100;
+
+			registry.prepareDownload(sUUID, nSize);
+			registry.connectionStarted(sUUID, nSize);
+			registry.chunkSent(sUUID, 0, 100);
+			assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;The last byte alone does not complete the download&quot;);
+
+			registry.connectionEnded(sUUID, false);
+			assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;A failed connection end does not complete the download&quot;);
+
+			registry.connectionStarted(sUUID, nSize);
+			registry.chunkSent(sUUID, 50, 50);
+			registry.connectionEnded(sUUID, true);
+			assertTrue(registry.getProgress(sUUID).m_bCompleted, &quot;Successful end with all bytes completes the download&quot;);
+
+			// An unknown stream reports nothing.
+			auto unknown = registry.getProgress(AMCCommon::CUtils::createUUID());
+			assertTrue(unknown.m_nTotalBytes == 0, &quot;Unknown stream has no size&quot;);
+			assertFalse(unknown.m_bCompleted, &quot;Unknown stream is not completed&quot;);
+		}
+
+		void test_RegistryCancel()
+		{
+			AMC::CStreamDownloadRegistry registry(4);
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			const uint64_t nSize = 1000;
+
+			registry.prepareDownload(sUUID, nSize);
+			registry.connectionStarted(sUUID, nSize);
+			assertTrue(registry.chunkSent(sUUID, 0, 100), &quot;Chunk before cancel should be accepted&quot;);
+
+			assertTrue(registry.cancel(sUUID), &quot;Cancel of a running download succeeds&quot;);
+			assertTrue(registry.isCancelled(sUUID), &quot;Stream is cancelled&quot;);
+			assertFalse(registry.chunkSent(sUUID, 100, 100), &quot;Chunk after cancel is refused&quot;);
+			assertTrue(registry.getProgress(sUUID).m_bCancelled, &quot;Progress reports the cancel&quot;);
+
+			registry.connectionEnded(sUUID, true);
+			assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;A cancelled download never completes&quot;);
+
+			// A new delivery of the same stream starts clean.
+			registry.prepareDownload(sUUID, nSize);
+			assertFalse(registry.isCancelled(sUUID), &quot;prepareDownload clears the cancel&quot;);
+			assertTrue(registry.getProgress(sUUID).m_nDeliveredBytes == 0, &quot;prepareDownload clears the delivered bytes&quot;);
+
+			registry.connectionStarted(sUUID, nSize);
+			registry.chunkSent(sUUID, 0, 1000);
+			registry.connectionEnded(sUUID, true);
+			assertTrue(registry.getProgress(sUUID).m_bCompleted, &quot;Completed&quot;);
+			assertFalse(registry.cancel(sUUID), &quot;Cancel after completion is refused&quot;);
+			assertFalse(registry.isCancelled(sUUID), &quot;Completed download stays uncancelled&quot;);
+		}
+
+		void test_RegistryConnectionCounting()
+		{
+			AMC::CStreamDownloadRegistry registry(4);
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+
+			registry.prepareDownload(sUUID, 10);
+			// HEAD requests and failures before the first chunk report an end without a start.
+			registry.connectionEnded(sUUID, false);
+			registry.connectionEnded(sUUID, true);
+			assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 0, &quot;Ends without starts do not go negative&quot;);
+			assertFalse(registry.getProgress(sUUID).m_bCompleted, &quot;An end without data does not complete&quot;);
+
+			registry.connectionStarted(sUUID, 10);
+			registry.connectionStarted(sUUID, 10);
+			assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 2, &quot;Two connections&quot;);
+			assertTrue(registry.hasActiveConnections(sUUID), &quot;Has active connections&quot;);
+			registry.connectionEnded(sUUID, false);
+			assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 1, &quot;One connection left&quot;);
+			registry.connectionEnded(sUUID, false);
+			registry.connectionEnded(sUUID, false);
+			assertTrue(registry.getProgress(sUUID).m_nActiveConnections == 0, &quot;Double end does not go negative&quot;);
+			assertFalse(registry.hasActiveConnections(sUUID), &quot;No active connections&quot;);
+		}
+
+		void test_RegistrySlots()
+		{
+			AMC::CStreamDownloadRegistry registry(2);
+			assertTrue(registry.getMaxDownloads() == 2, &quot;Max downloads&quot;);
+			assertTrue(registry.reserveSlot(), &quot;First slot&quot;);
+			assertTrue(registry.reserveSlot(), &quot;Second slot&quot;);
+			assertFalse(registry.reserveSlot(), &quot;Third slot is refused&quot;);
+			assertTrue(registry.getActiveDownloadCount() == 2, &quot;Two active downloads&quot;);
+			registry.releaseSlot();
+			assertTrue(registry.reserveSlot(), &quot;Slot available again after release&quot;);
+			registry.releaseSlot();
+			registry.releaseSlot();
+			registry.releaseSlot();
+			assertTrue(registry.getActiveDownloadCount() == 0, &quot;Release never goes negative&quot;);
+		}
+
+		void test_RangeValidation()
+		{
+			typedef AMCCommon::CHTTPRange::Range Range;
+			const uint64_t nSize = 1000;
+
+			std::vector&lt;Range&gt; ranges;
+			ranges.push_back(Range(0, 99));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;0-99 is satisfiable&quot;);
+			assertTrue(ranges[0].second == 99, &quot;0-99 keeps its end&quot;);
+
+			ranges.assign(1, Range(500, -1));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Open end is satisfiable&quot;);
+
+			ranges.assign(1, Range(-1, -1));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Full range is satisfiable&quot;);
+
+			ranges.assign(1, Range(-1, 100));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Suffix range is satisfiable&quot;);
+
+			ranges.assign(1, Range(-1, 0));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Suffix range of zero length is unsatisfiable&quot;);
+
+			ranges.assign(1, Range(0, 999999));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;End beyond the body is satisfiable&quot;);
+			assertTrue(ranges[0].second == 999, &quot;End beyond the body is clamped to the last byte&quot;);
+
+			ranges.assign(1, Range(1000, -1));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Start at the end is unsatisfiable&quot;);
+
+			ranges.assign(1, Range(5000, 5010));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Start beyond the end is unsatisfiable&quot;);
+
+			ranges.assign(1, Range(100, 50));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;End before start is unsatisfiable&quot;);
+
+			ranges.clear();
+			ranges.push_back(Range(0, 99));
+			ranges.push_back(Range(200, 299));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Several ranges are unsatisfiable&quot;);
+
+			ranges.assign(1, Range(0, 0));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, 0), &quot;Any range of an empty body is unsatisfiable&quot;);
+
+			ranges.clear();
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;No range is not a range request&quot;);
+		}
+
+		void test_RangeLargeOffsets()
+		{
+			typedef AMCCommon::CHTTPRange::Range Range;
+			const uint64_t nSize = 10000000000ULL;
+
+			std::vector&lt;Range&gt; ranges;
+			ranges.push_back(Range(5000000000LL, 5000000099LL));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Range beyond 4 GiB is satisfiable&quot;);
+			assertTrue(ranges[0].first == 5000000000LL, &quot;Start beyond 4 GiB is kept&quot;);
+			assertTrue(ranges[0].second == 5000000099LL, &quot;End beyond 4 GiB is kept&quot;);
+
+			ranges.assign(1, Range(9999999999LL, 20000000000LL));
+			assertTrue(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Last byte is satisfiable&quot;);
+			assertTrue(ranges[0].second == 9999999999LL, &quot;End is clamped to the last byte&quot;);
+
+			ranges.assign(1, Range(10000000000LL, -1));
+			assertFalse(AMCCommon::CHTTPRange::normalizeRanges(ranges, nSize), &quot;Start at the size is unsatisfiable&quot;);
+		}
+
+		void test_IfRangeAndHTTPDate()
+		{
+			std::string sETag = &quot;abcdef0123456789&quot;;
+			std::string sDate = &quot;Sun, 06 Nov 1994 08:49:37 GMT&quot;;
+			assertTrue(AMCCommon::CHTTPRange::ifRangeMatches(&quot;&quot;, sETag, sDate), &quot;Empty If-Range matches&quot;);
+			assertTrue(AMCCommon::CHTTPRange::ifRangeMatches(&quot;\&quot;abcdef0123456789\&quot;&quot;, sETag, sDate), &quot;Quoted entity tag matches&quot;);
+			assertTrue(AMCCommon::CHTTPRange::ifRangeMatches(sDate, sETag, sDate), &quot;Date matches&quot;);
+			assertFalse(AMCCommon::CHTTPRange::ifRangeMatches(&quot;\&quot;other\&quot;&quot;, sETag, sDate), &quot;Other entity tag does not match&quot;);
+			assertFalse(AMCCommon::CHTTPRange::ifRangeMatches(&quot;Mon, 07 Nov 1994 08:49:37 GMT&quot;, sETag, sDate), &quot;Other date does not match&quot;);
+
+			// 784111777 seconds since 1970 is Sun, 06 Nov 1994 08:49:37 GMT (the RFC 7231 example).
+			std::string sFormatted = AMCCommon::CHTTPRange::formatHTTPDate(784111777ULL * 1000000ULL);
+			assertTrue(sFormatted == sDate, &quot;HTTP date formatting: &quot; + sFormatted);
+		}
+
+	};
+
+}
+
+#endif //__AMCTEST_UNITTEST_STREAMDOWNLOAD</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

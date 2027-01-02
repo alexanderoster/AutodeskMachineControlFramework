@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UserManagementPolicy">
+<meta name="amcf-group-title" content="User management policy">
+<meta name="amcf-group-summary" content="Compare self-service capabilities, permission gates, role migration and language choices.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_usermanagementpolicy.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="fce4b24b20ae4012e6328c5d3336934f39004e74">
+<meta name="amcf-source-state" content="committed">
+<title>UserManagementPolicy · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UserManagementPolicy</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SecureDefaults" data-line="50" data-description="Without configuration only self service is allowed" aria-labelledby="heading-SecureDefaults">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>01 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SecureDefaults</div>
+          <h1 id="heading-SecureDefaults">Check every default capability</h1>
+          <p class="explain">A new operator role has no configured grants. The test compares each capability with its self-service classification and then checks password changes with no role.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only self-service capabilities match for the operator. A null role cannot change its own password.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — Operator → Default policy → Self-service. Only self-service capabilities match for the operator. A null role cannot change its own password.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Operator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Default policy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Self-service</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UserManagementPolicy   ·   SecureDefaults</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(pPolicy-&gt;roleHasCapability(nullptr, AMC::eUserManagementCapability::ChangeOwnPassword), &quot;No role means no capability&quot;);</code>
+        <template>registerTest(&quot;SecureDefaults&quot;, &quot;Without configuration only self service is allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testSecureDefaults, this));
+
+void testSecureDefaults() {
+	AMC::CAccessControl control;
+	auto pRole = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+	auto pPolicy = control.getUserManagementPolicy();
+
+	for (auto capability : AMC::CUserManagementPolicy::getAllCapabilities()) {
+		bool bExpected = AMC::CUserManagementPolicy::capabilityIsSelfService(capability);
+		assertTrue(pPolicy-&gt;roleHasCapability(pRole.get(), capability) == bExpected, AMC::CUserManagementPolicy::capabilityToString(capability));
+	}
+
+	assertFalse(pPolicy-&gt;roleHasCapability(nullptr, AMC::eUserManagementCapability::ChangeOwnPassword), &quot;No role means no capability&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CapabilityNames" data-line="51" data-description="Capability names round-trip and unknown names throw" aria-labelledby="heading-CapabilityNames">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>02 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CapabilityNames</div>
+          <h1 id="heading-CapabilityNames">Translate capability names</h1>
+          <p class="explain">Every known capability is converted to text and parsed back. The caller also tries a mixed-case name padded with spaces and the unknown name becomeadmin.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All names round-trip. The padded name resolves to ViewUsers and becomeadmin throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — Names → Trim and parse → ViewUsers. All names round-trip. The padded name resolves to ViewUsers and becomeadmin throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Names</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Trim and parse</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ViewUsers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UserManagementPolicy   ·   CapabilityNames</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMC::CUserManagementPolicy::stringToCapability(sName) == capability, sName);</code>
+        <template>registerTest(&quot;CapabilityNames&quot;, &quot;Capability names round-trip and unknown names throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testCapabilityNames, this));
+
+void testCapabilityNames() {
+	for (auto capability : AMC::CUserManagementPolicy::getAllCapabilities()) {
+		std::string sName = AMC::CUserManagementPolicy::capabilityToString(capability);
+		assertTrue(AMC::CUserManagementPolicy::stringToCapability(sName) == capability, sName);
+	}
+
+	assertTrue(AMC::CUserManagementPolicy::stringToCapability(&quot; ViewUsers &quot;) == AMC::eUserManagementCapability::ViewUsers, &quot;Names are trimmed and case insensitive&quot;);
+
+	bool bThrown = false;
+	try {
+		AMC::CUserManagementPolicy::stringToCapability(&quot;becomeadmin&quot;);
+	}
+	catch (...) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;Unknown capability must throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CapabilityPermissionMapping" data-line="52" data-description="Capabilities follow the mapped permission" aria-labelledby="heading-CapabilityPermissionMapping">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>03 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>CapabilityPermissionMapping</div>
+          <h1 id="heading-CapabilityPermissionMapping">Gate user creation on a grant</h1>
+          <p class="explain">Only admin receives perm_users. The policy enables CreateUser through that permission. The fixture compares admin with operator and checks a separate unconfigured capability.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Admin can create users and operator cannot. Admin still lacks DeleteUser.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — perm_users → CreateUser → Admin only. Admin can create users and operator cannot. Admin still lacks DeleteUser.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Role</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">CreateUser</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">DeleteUser</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Admin</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Yes</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">Off</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Operator</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">No</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">Unchecked</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Only admin holds perm_users</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(pPolicy-&gt;roleHasCapability(pOperator.get(), AMC::eUserManagementCapability::CreateUser), &quot;Operator lacks the permission&quot;);</code>
+        <template>registerTest(&quot;CapabilityPermissionMapping&quot;, &quot;Capabilities follow the mapped permission&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testCapabilityPermissionMapping, this));
+
+void testCapabilityPermissionMapping() {
+	AMC::CAccessControl control;
+	auto pPermission = control.addPermission(&quot;perm_users&quot;, makeString(&quot;Users&quot;), makeString(&quot;&quot;));
+	auto pAdmin = control.addRole(&quot;admin&quot;, makeString(&quot;Admin&quot;), makeString(&quot;&quot;));
+	auto pOperator = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+	pAdmin-&gt;addPermission(pPermission);
+
+	auto pPolicy = control.getUserManagementPolicy();
+	pPolicy-&gt;setCapability(AMC::eUserManagementCapability::CreateUser, true, &quot;perm_users&quot;);
+
+	assertTrue(pPolicy-&gt;roleHasCapability(pAdmin.get(), AMC::eUserManagementCapability::CreateUser), &quot;Admin holds the permission&quot;);
+	assertFalse(pPolicy-&gt;roleHasCapability(pOperator.get(), AMC::eUserManagementCapability::CreateUser), &quot;Operator lacks the permission&quot;);
+	assertFalse(pPolicy-&gt;roleHasCapability(pAdmin.get(), AMC::eUserManagementCapability::DeleteUser), &quot;Unconfigured capability stays off&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DisabledCapability" data-line="53" data-description="A disabled capability is never granted" aria-labelledby="heading-DisabledCapability">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>04 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>DisabledCapability</div>
+          <h1 id="heading-DisabledCapability">Turn off self-service password changes</h1>
+          <p class="explain">The policy explicitly disables ChangeOwnPassword without naming a permission. The test checks whether the operator still gets the usual self-service behavior.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The capability check returns false for operator.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — Operator → Disable change → False. The capability check returns false for operator.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Operator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Disable change</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">False</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">UserManagementPolicy   ·   DisabledCapability</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(pPolicy-&gt;roleHasCapability(pRole.get(), AMC::eUserManagementCapability::ChangeOwnPassword));</code>
+        <template>registerTest(&quot;DisabledCapability&quot;, &quot;A disabled capability is never granted&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testDisabledCapability, this));
+
+void testDisabledCapability() {
+	AMC::CAccessControl control;
+	auto pRole = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+	auto pPolicy = control.getUserManagementPolicy();
+
+	pPolicy-&gt;setCapability(AMC::eUserManagementCapability::ChangeOwnPassword, false, &quot;&quot;);
+	assertFalse(pPolicy-&gt;roleHasCapability(pRole.get(), AMC::eUserManagementCapability::ChangeOwnPassword));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RoleSubset" data-line="54" data-description="Role subset check used against escalation" aria-labelledby="heading-RoleSubset">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>05 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RoleSubset</div>
+          <h1 id="heading-RoleSubset">Compare roles by their permissions</h1>
+          <p class="explain">Guest has no permissions, observer has read and operator has read and write. The caller compares these roles in both directions and checks a role against itself.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Guest is a subset of observer. Observer is a subset of operator. The reverse fails and operator includes itself.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — Guest · none → Observer · read → Operator · both. Guest is a subset of observer. Observer is a subset of operator. The reverse fails and operator includes itself.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Role</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Read</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Write</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Guest</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">—</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">—</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Observer</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Yes</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">—</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Operator</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Yes</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">Yes</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Compare the grants in each row</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(control.roleIsSubsetOf(&quot;observer&quot;, &quot;operator&quot;), &quot;Observer is below operator&quot;);</code>
+        <template>registerTest(&quot;RoleSubset&quot;, &quot;Role subset check used against escalation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testRoleSubset, this));
+
+void testRoleSubset() {
+	AMC::CAccessControl control;
+	auto pRead = control.addPermission(&quot;perm_read&quot;, makeString(&quot;Read&quot;), makeString(&quot;&quot;));
+	auto pWrite = control.addPermission(&quot;perm_write&quot;, makeString(&quot;Write&quot;), makeString(&quot;&quot;));
+
+	auto pObserver = control.addRole(&quot;observer&quot;, makeString(&quot;Observer&quot;), makeString(&quot;&quot;));
+	auto pOperator = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+	auto pGuest = control.addRole(&quot;guest&quot;, makeString(&quot;Guest&quot;), makeString(&quot;&quot;));
+	pObserver-&gt;addPermission(pRead);
+	pOperator-&gt;addPermission(pRead);
+	pOperator-&gt;addPermission(pWrite);
+
+	assertTrue(control.roleIsSubsetOf(&quot;observer&quot;, &quot;operator&quot;), &quot;Observer is below operator&quot;);
+	assertFalse(control.roleIsSubsetOf(&quot;operator&quot;, &quot;observer&quot;), &quot;Operator is not below observer&quot;);
+	assertTrue(control.roleIsSubsetOf(&quot;operator&quot;, &quot;operator&quot;), &quot;A role is a subset of itself&quot;);
+	assertTrue(control.roleIsSubsetOf(&quot;guest&quot;, &quot;observer&quot;), &quot;A role without permissions is below every role&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AssignableRoles" data-line="55" data-description="Assignable role list narrows the roles" aria-labelledby="heading-AssignableRoles">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>06 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>AssignableRoles</div>
+          <h1 id="heading-AssignableRoles">Restrict the list of assignable roles</h1>
+          <p class="explain">A new policy initially allows an arbitrary role name through the list check. The caller limits assignments to observer and operator, then checks two names.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The restriction is active. Operator passes the list check and administrator fails it.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — Any role → Set list → 2 allowed. The restriction is active. Operator passes the list check and administrator fails it.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Any role</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set list</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 allowed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UserManagementPolicy   ·   AssignableRoles</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(policy.roleIsInAssignableList(&quot;administrator&quot;));</code>
+        <template>registerTest(&quot;AssignableRoles&quot;, &quot;Assignable role list narrows the roles&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testAssignableRoles, this));
+
+void testAssignableRoles() {
+	AMC::CUserManagementPolicy policy;
+	assertTrue(policy.roleIsInAssignableList(&quot;anything&quot;), &quot;Without a list every role passes&quot;);
+
+	policy.restrictAssignableRoles({ &quot;observer&quot;, &quot;operator&quot; });
+	assertTrue(policy.isAssignableRolesRestricted());
+	assertTrue(policy.roleIsInAssignableList(&quot;operator&quot;));
+	assertFalse(policy.roleIsInAssignableList(&quot;administrator&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RoleMigration" data-line="56" data-description="Deprecated roles resolve to their replacement" aria-labelledby="heading-RoleMigration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>07 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RoleMigration</div>
+          <h1 id="heading-RoleMigration">Resolve a chain of retired roles</h1>
+          <p class="explain">The old role points to a middle role which points to operator. The fixture resolves the chain, probes active and unknown names and attempts a self-reference.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old role is deprecated and resolves to operator. Active and unknown names stay unchanged. A self-reference throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — oldrole → middlerole → operator. The old role is deprecated and resolves to operator. Active and unknown names stay unchanged. A self-reference throws.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Role</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Resolves to</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">oldrole</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">operator</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">operator</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">operator</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">unknownrole</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">unknownrole</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">oldrole → middlerole → operator</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(control.resolveMigratedRole(&quot;oldrole&quot;) == &quot;operator&quot;, &quot;Migration chains are followed&quot;);</code>
+        <template>registerTest(&quot;RoleMigration&quot;, &quot;Deprecated roles resolve to their replacement&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testRoleMigration, this));
+
+void testRoleMigration() {
+	AMC::CAccessControl control;
+	auto pOld = control.addRole(&quot;oldrole&quot;, makeString(&quot;Old&quot;), makeString(&quot;&quot;));
+	auto pMiddle = control.addRole(&quot;middlerole&quot;, makeString(&quot;Middle&quot;), makeString(&quot;&quot;));
+	control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+
+	pOld-&gt;setMigrateTo(&quot;middlerole&quot;);
+	pMiddle-&gt;setMigrateTo(&quot;operator&quot;);
+
+	assertTrue(pOld-&gt;isDeprecated());
+	assertTrue(control.resolveMigratedRole(&quot;oldrole&quot;) == &quot;operator&quot;, &quot;Migration chains are followed&quot;);
+	assertTrue(control.resolveMigratedRole(&quot;operator&quot;) == &quot;operator&quot;, &quot;Active roles stay unchanged&quot;);
+	assertTrue(control.resolveMigratedRole(&quot;unknownrole&quot;) == &quot;unknownrole&quot;, &quot;Unknown roles stay unchanged&quot;);
+
+	bool bThrown = false;
+	try {
+		pOld-&gt;setMigrateTo(&quot;oldrole&quot;);
+	}
+	catch (...) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;A role can not migrate to itself&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CyclicRoleMigrationThrows" data-line="57" data-description="Cyclic role migration is detected" aria-labelledby="heading-CyclicRoleMigrationThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>08 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>CyclicRoleMigrationThrows</div>
+          <h1 id="heading-CyclicRoleMigrationThrows">Stop a circular role migration</h1>
+          <p class="explain">Role A points to B and B points back to A. Resolving A must stop before repeatedly following the same pair of names.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Migration resolution throws an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — rolea → roleb → Back to rolea. Migration resolution throws an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">rolea</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">roleb</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Back to rolea</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">UserManagementPolicy   ·   CyclicRoleMigrationThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bThrown, &quot;Cyclic migration must throw&quot;);</code>
+        <template>registerTest(&quot;CyclicRoleMigrationThrows&quot;, &quot;Cyclic role migration is detected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testCyclicRoleMigrationThrows, this));
+
+void testCyclicRoleMigrationThrows() {
+	AMC::CAccessControl control;
+	auto pA = control.addRole(&quot;rolea&quot;, makeString(&quot;A&quot;), makeString(&quot;&quot;));
+	auto pB = control.addRole(&quot;roleb&quot;, makeString(&quot;B&quot;), makeString(&quot;&quot;));
+	pA-&gt;setMigrateTo(&quot;roleb&quot;);
+	pB-&gt;setMigrateTo(&quot;rolea&quot;);
+
+	bool bThrown = false;
+	try {
+		control.resolveMigratedRole(&quot;rolea&quot;);
+	}
+	catch (...) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;Cyclic migration must throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Languages" data-line="58" data-description="Language list ignores duplicates and empty identifiers" aria-labelledby="heading-Languages">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserManagementPolicy</b><span>09 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Languages</div>
+          <h1 id="heading-Languages">Keep the first language label</h1>
+          <p class="explain">The policy receives English, German with no display name, another English entry and an empty ID. The test checks the resulting names and available languages.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two entries remain in order, English and de. German is available and French is absent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User management policy</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User management policy — 4 additions → Filter → English · de. Two entries remain in order, English and de. German is available and French is absent.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 additions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Filter</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">English · de</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UserManagementPolicy   ·   Languages</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(policy.hasLanguage(&quot;fr&quot;));</code>
+        <template>registerTest(&quot;Languages&quot;, &quot;Language list ignores duplicates and empty identifiers&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testLanguages, this));
+
+void testLanguages() {
+	AMC::CUserManagementPolicy policy;
+	policy.addLanguage(&quot;en&quot;, &quot;English&quot;);
+	policy.addLanguage(&quot;de&quot;, &quot;&quot;);
+	policy.addLanguage(&quot;en&quot;, &quot;Duplicate&quot;);
+	policy.addLanguage(&quot;&quot;, &quot;Empty&quot;);
+
+	auto languages = policy.getLanguages();
+	assertTrue(languages.size() == 2, &quot;Two languages expected&quot;);
+	assertTrue(languages.at(0).m_sDisplayName == &quot;English&quot;);
+	assertTrue(languages.at(1).m_sDisplayName == &quot;de&quot;, &quot;Missing name falls back to the identifier&quot;);
+	assertTrue(policy.hasLanguage(&quot;de&quot;));
+	assertFalse(policy.hasLanguage(&quot;fr&quot;));
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 9</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UserManagementPolicy · 9 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_usermanagementpolicy.hpp" data-file="Implementation/UnitTest/amc_unittests_usermanagementpolicy.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · fce4b24b20ae4012e6328c5d3336934f39004e74">Source e852c313553c · Git blob fce4b24b20ae</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_USERMANAGEMENTPOLICY
+#define __AMCTEST_UNITTEST_USERMANAGEMENTPOLICY
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_accesscontrol.hpp&quot;
+#include &quot;amc_accessrole.hpp&quot;
+#include &quot;amc_usermanagementpolicy.hpp&quot;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_UserManagementPolicy : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;UserManagementPolicy&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;SecureDefaults&quot;, &quot;Without configuration only self service is allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testSecureDefaults, this));
+			registerTest(&quot;CapabilityNames&quot;, &quot;Capability names round-trip and unknown names throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testCapabilityNames, this));
+			registerTest(&quot;CapabilityPermissionMapping&quot;, &quot;Capabilities follow the mapped permission&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testCapabilityPermissionMapping, this));
+			registerTest(&quot;DisabledCapability&quot;, &quot;A disabled capability is never granted&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testDisabledCapability, this));
+			registerTest(&quot;RoleSubset&quot;, &quot;Role subset check used against escalation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testRoleSubset, this));
+			registerTest(&quot;AssignableRoles&quot;, &quot;Assignable role list narrows the roles&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testAssignableRoles, this));
+			registerTest(&quot;RoleMigration&quot;, &quot;Deprecated roles resolve to their replacement&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testRoleMigration, this));
+			registerTest(&quot;CyclicRoleMigrationThrows&quot;, &quot;Cyclic role migration is detected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testCyclicRoleMigrationThrows, this));
+			registerTest(&quot;Languages&quot;, &quot;Language list ignores duplicates and empty identifiers&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UserManagementPolicy::testLanguages, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		AMC::CLanguageString makeString(const std::string&amp; s) {
+			return AMC::CLanguageString(&quot;&quot;, s);
+		}
+
+		void testSecureDefaults() {
+			AMC::CAccessControl control;
+			auto pRole = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+			auto pPolicy = control.getUserManagementPolicy();
+
+			for (auto capability : AMC::CUserManagementPolicy::getAllCapabilities()) {
+				bool bExpected = AMC::CUserManagementPolicy::capabilityIsSelfService(capability);
+				assertTrue(pPolicy-&gt;roleHasCapability(pRole.get(), capability) == bExpected, AMC::CUserManagementPolicy::capabilityToString(capability));
+			}
+
+			assertFalse(pPolicy-&gt;roleHasCapability(nullptr, AMC::eUserManagementCapability::ChangeOwnPassword), &quot;No role means no capability&quot;);
+		}
+
+		void testCapabilityNames() {
+			for (auto capability : AMC::CUserManagementPolicy::getAllCapabilities()) {
+				std::string sName = AMC::CUserManagementPolicy::capabilityToString(capability);
+				assertTrue(AMC::CUserManagementPolicy::stringToCapability(sName) == capability, sName);
+			}
+
+			assertTrue(AMC::CUserManagementPolicy::stringToCapability(&quot; ViewUsers &quot;) == AMC::eUserManagementCapability::ViewUsers, &quot;Names are trimmed and case insensitive&quot;);
+
+			bool bThrown = false;
+			try {
+				AMC::CUserManagementPolicy::stringToCapability(&quot;becomeadmin&quot;);
+			}
+			catch (...) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;Unknown capability must throw&quot;);
+		}
+
+		void testCapabilityPermissionMapping() {
+			AMC::CAccessControl control;
+			auto pPermission = control.addPermission(&quot;perm_users&quot;, makeString(&quot;Users&quot;), makeString(&quot;&quot;));
+			auto pAdmin = control.addRole(&quot;admin&quot;, makeString(&quot;Admin&quot;), makeString(&quot;&quot;));
+			auto pOperator = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+			pAdmin-&gt;addPermission(pPermission);
+
+			auto pPolicy = control.getUserManagementPolicy();
+			pPolicy-&gt;setCapability(AMC::eUserManagementCapability::CreateUser, true, &quot;perm_users&quot;);
+
+			assertTrue(pPolicy-&gt;roleHasCapability(pAdmin.get(), AMC::eUserManagementCapability::CreateUser), &quot;Admin holds the permission&quot;);
+			assertFalse(pPolicy-&gt;roleHasCapability(pOperator.get(), AMC::eUserManagementCapability::CreateUser), &quot;Operator lacks the permission&quot;);
+			assertFalse(pPolicy-&gt;roleHasCapability(pAdmin.get(), AMC::eUserManagementCapability::DeleteUser), &quot;Unconfigured capability stays off&quot;);
+		}
+
+		void testDisabledCapability() {
+			AMC::CAccessControl control;
+			auto pRole = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+			auto pPolicy = control.getUserManagementPolicy();
+
+			pPolicy-&gt;setCapability(AMC::eUserManagementCapability::ChangeOwnPassword, false, &quot;&quot;);
+			assertFalse(pPolicy-&gt;roleHasCapability(pRole.get(), AMC::eUserManagementCapability::ChangeOwnPassword));
+		}
+
+		void testRoleSubset() {
+			AMC::CAccessControl control;
+			auto pRead = control.addPermission(&quot;perm_read&quot;, makeString(&quot;Read&quot;), makeString(&quot;&quot;));
+			auto pWrite = control.addPermission(&quot;perm_write&quot;, makeString(&quot;Write&quot;), makeString(&quot;&quot;));
+
+			auto pObserver = control.addRole(&quot;observer&quot;, makeString(&quot;Observer&quot;), makeString(&quot;&quot;));
+			auto pOperator = control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+			auto pGuest = control.addRole(&quot;guest&quot;, makeString(&quot;Guest&quot;), makeString(&quot;&quot;));
+			pObserver-&gt;addPermission(pRead);
+			pOperator-&gt;addPermission(pRead);
+			pOperator-&gt;addPermission(pWrite);
+
+			assertTrue(control.roleIsSubsetOf(&quot;observer&quot;, &quot;operator&quot;), &quot;Observer is below operator&quot;);
+			assertFalse(control.roleIsSubsetOf(&quot;operator&quot;, &quot;observer&quot;), &quot;Operator is not below observer&quot;);
+			assertTrue(control.roleIsSubsetOf(&quot;operator&quot;, &quot;operator&quot;), &quot;A role is a subset of itself&quot;);
+			assertTrue(control.roleIsSubsetOf(&quot;guest&quot;, &quot;observer&quot;), &quot;A role without permissions is below every role&quot;);
+		}
+
+		void testAssignableRoles() {
+			AMC::CUserManagementPolicy policy;
+			assertTrue(policy.roleIsInAssignableList(&quot;anything&quot;), &quot;Without a list every role passes&quot;);
+
+			policy.restrictAssignableRoles({ &quot;observer&quot;, &quot;operator&quot; });
+			assertTrue(policy.isAssignableRolesRestricted());
+			assertTrue(policy.roleIsInAssignableList(&quot;operator&quot;));
+			assertFalse(policy.roleIsInAssignableList(&quot;administrator&quot;));
+		}
+
+		void testRoleMigration() {
+			AMC::CAccessControl control;
+			auto pOld = control.addRole(&quot;oldrole&quot;, makeString(&quot;Old&quot;), makeString(&quot;&quot;));
+			auto pMiddle = control.addRole(&quot;middlerole&quot;, makeString(&quot;Middle&quot;), makeString(&quot;&quot;));
+			control.addRole(&quot;operator&quot;, makeString(&quot;Operator&quot;), makeString(&quot;&quot;));
+
+			pOld-&gt;setMigrateTo(&quot;middlerole&quot;);
+			pMiddle-&gt;setMigrateTo(&quot;operator&quot;);
+
+			assertTrue(pOld-&gt;isDeprecated());
+			assertTrue(control.resolveMigratedRole(&quot;oldrole&quot;) == &quot;operator&quot;, &quot;Migration chains are followed&quot;);
+			assertTrue(control.resolveMigratedRole(&quot;operator&quot;) == &quot;operator&quot;, &quot;Active roles stay unchanged&quot;);
+			assertTrue(control.resolveMigratedRole(&quot;unknownrole&quot;) == &quot;unknownrole&quot;, &quot;Unknown roles stay unchanged&quot;);
+
+			bool bThrown = false;
+			try {
+				pOld-&gt;setMigrateTo(&quot;oldrole&quot;);
+			}
+			catch (...) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;A role can not migrate to itself&quot;);
+		}
+
+		void testCyclicRoleMigrationThrows() {
+			AMC::CAccessControl control;
+			auto pA = control.addRole(&quot;rolea&quot;, makeString(&quot;A&quot;), makeString(&quot;&quot;));
+			auto pB = control.addRole(&quot;roleb&quot;, makeString(&quot;B&quot;), makeString(&quot;&quot;));
+			pA-&gt;setMigrateTo(&quot;roleb&quot;);
+			pB-&gt;setMigrateTo(&quot;rolea&quot;);
+
+			bool bThrown = false;
+			try {
+				control.resolveMigratedRole(&quot;rolea&quot;);
+			}
+			catch (...) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;Cyclic migration must throw&quot;);
+		}
+
+		void testLanguages() {
+			AMC::CUserManagementPolicy policy;
+			policy.addLanguage(&quot;en&quot;, &quot;English&quot;);
+			policy.addLanguage(&quot;de&quot;, &quot;&quot;);
+			policy.addLanguage(&quot;en&quot;, &quot;Duplicate&quot;);
+			policy.addLanguage(&quot;&quot;, &quot;Empty&quot;);
+
+			auto languages = policy.getLanguages();
+			assertTrue(languages.size() == 2, &quot;Two languages expected&quot;);
+			assertTrue(languages.at(0).m_sDisplayName == &quot;English&quot;);
+			assertTrue(languages.at(1).m_sDisplayName == &quot;de&quot;, &quot;Missing name falls back to the identifier&quot;);
+			assertTrue(policy.hasLanguage(&quot;de&quot;));
+			assertFalse(policy.hasLanguage(&quot;fr&quot;));
+		}
+
+	};
+
+}
+
+#endif //__AMCTEST_UNITTEST_USERMANAGEMENTPOLICY</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

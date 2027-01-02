@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="WorkingFiles">
+<meta name="amcf-group-title" content="Working files">
+<meta name="amcf-group-summary" content="Follow file ownership, buffered writes, temporary names and cleanup in an isolated working directory.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_fileio.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="12cefc99edaf5299769304454210951334c2c5cb">
+<meta name="amcf-source-state" content="committed">
+<title>WorkingFiles · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">WorkingFiles</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="WriteAfterFinish" data-line="101" data-description="Reject writes after finishing without corrupting the output" aria-labelledby="heading-WriteAfterFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>01 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>WriteAfterFinish</div>
+          <h1 id="heading-WriteAfterFinish">Seal a finished file</h1>
+          <p class="explain">A buffered writer saves x and returns the finished file. A later write of y tests whether a caller can still change the published content.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The writer raises CANNOTWRITETOFINISHEDFILE and the file still contains only x.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Write x → Finish → Reject y. The writer raises CANNOTWRITETOFINISHEDFILE and the file still contains only x.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Reject y</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_CANNOTWRITETOFINISHEDFILE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_CANNOTWRITETOFINISHEDFILE</span>, [&amp;]() { writer-&gt;WriteString(&quot;y&quot;); });</code>
+        <template>registerTest(&quot;WriteAfterFinish&quot;, &quot;Reject writes after finishing without corrupting the output&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteString(&quot;x&quot;);
+	auto file = own(writer-&gt;Finish());
+	expectError(LIBMC_ERROR_CANNOTWRITETOFINISHEDFILE, [&amp;]() { writer-&gt;WriteString(&quot;y&quot;); });
+	assertTrue(fileBytes(file.get()) == Bytes{&#x27;x&#x27;});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidPrecision" data-line="109" data-description="Reject excessive precision before writing" aria-labelledby="heading-InvalidPrecision">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>02 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>InvalidPrecision</div>
+          <h1 id="heading-InvalidPrecision">Reject excessive precision</h1>
+          <p class="explain">The writer receives 1.0 with the largest unsigned 32-bit precision. Checking its size afterward reveals whether formatting left any partial text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises INVALIDPARAM and the writer size stays zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 1.0 → 4,294,967,295 → 0 bytes. The SDK raises INVALIDPARAM and the writer size stays zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1.0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">4,294,967,295</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(writer-&gt;GetSize() == 0);</code>
+        <template>registerTest(&quot;InvalidPrecision&quot;, &quot;Reject excessive precision before writing&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { writer-&gt;WriteFixedFloat(1.0, 0xffffffffu); });
+	assertTrue(writer-&gt;GetSize() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StoreBinary" data-line="115" data-description="Round-trip binary data with embedded zero bytes and check its digest" aria-labelledby="heading-StoreBinary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>03 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>StoreBinary</div>
+          <h1 id="heading-StoreBinary">Round-trip a binary pattern</h1>
+          <p class="explain">The fixture writes 2,053 generated bytes to raw.bin. It reads the managed file back and compares its digest with an independent calculation over the input.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The file exists, is managed and preserves every byte. The SHA-256 values match.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 2,053 bytes → raw.bin → Matching bytes. The file exists, is managed and preserves every byte. The SHA-256 values match.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2,053 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">raw.bin</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Matching bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   StoreBinary</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(file-&gt;IsManaged() &amp;&amp; file-&gt;FileExists() &amp;&amp; fileBytes(file.get()) == data);</code>
+        <template>registerTest(&quot;StoreBinary&quot;, &quot;Round-trip binary data with embedded zero bytes and check its digest&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto data = pattern(2053);
+	auto file = own(f.dir-&gt;StoreCustomData(&quot;raw.bin&quot;, data.size(), data.data()));
+	assertTrue(file-&gt;IsManaged() &amp;&amp; file-&gt;FileExists() &amp;&amp; fileBytes(file.get()) == data);
+	assertTrue(file-&gt;CalculateSHA2() == Utils::calculateSHA256FromData(data.data(), data.size()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyText" data-line="122" data-description="Create and read an empty managed file" aria-labelledby="heading-EmptyText">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>04 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>EmptyText</div>
+          <h1 id="heading-EmptyText">Create a real empty file</h1>
+          <p class="explain">The fixture stores an empty string and probes the required read size with no destination buffer. The existence check distinguishes an empty file from an absent one.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The file exists. Both the reported size and the required capacity are zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Empty string → Store → 0 bytes. The file exists. Both the reported size and the required capacity are zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty string</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   EmptyText</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(file-&gt;FileExists() &amp;&amp; needed == 0 &amp;&amp; file-&gt;GetSize() == 0);</code>
+        <template>registerTest(&quot;EmptyText&quot;, &quot;Create and read an empty managed file&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto file = own(f.dir-&gt;StoreCustomString(&quot;empty.txt&quot;, &quot;&quot;));
+	uint64_t needed = 1;
+	file-&gt;ReadContent(0, &amp;needed, nullptr);
+	assertTrue(file-&gt;FileExists() &amp;&amp; needed == 0 &amp;&amp; file-&gt;GetSize() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortRead" data-line="129" data-description="Report the required file size without touching a short destination" aria-labelledby="heading-ShortRead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>05 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ShortRead</div>
+          <h1 id="heading-ShortRead">Preserve a short destination</h1>
+          <p class="explain">A file contains the five characters in “parts”. The caller supplies one byte initialized to 17 and checks that a failed read reports the required capacity safely.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>BUFFERTOOSMALL reports five bytes. The destination byte stays 17.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 1 byte → Need 5 → Guard 17. BUFFERTOOSMALL reports five bytes. The destination byte stays 17.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 byte</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Need 5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Guard 17</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 5 &amp;&amp; guard == 17);</code>
+        <template>registerTest(&quot;ShortRead&quot;, &quot;Report the required file size without touching a short destination&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto file = own(f.dir-&gt;StoreCustomString(&quot;job.txt&quot;, &quot;parts&quot;));
+	uint64_t needed = 0;
+	uint8_t guard = 17;
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { file-&gt;ReadContent(1, &amp;needed, &amp;guard); });
+	assertTrue(needed == 5 &amp;&amp; guard == 17);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingFile" data-line="137" data-description="Distinguish a registered path from an existing file" aria-labelledby="heading-MissingFile">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>06 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>MissingFile</div>
+          <h1 id="heading-MissingFile">Register before creating a file</h1>
+          <p class="explain">The fixture reserves future.txt as a managed file without writing it. The handle can report its state, but reading requires an actual file on disk.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The file is managed, absent and size zero. Reading raises WORKINGFILEDOESNOTEXIST.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Register → No file → Read rejected. The file is managed, absent and size zero. Reading raises WORKINGFILEDOESNOTEXIST.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No file</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">Read rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_WORKINGFILEDOESNOTEXIST</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_WORKINGFILEDOESNOTEXIST</span>, [&amp;]() { file-&gt;ReadContent(0, nullptr, nullptr); });</code>
+        <template>registerTest(&quot;MissingFile&quot;, &quot;Distinguish a registered path from an existing file&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto file = own(f.dir-&gt;AddManagedFile(&quot;future.txt&quot;));
+	assertTrue(file-&gt;IsManaged() &amp;&amp; !file-&gt;FileExists() &amp;&amp; file-&gt;GetSize() == 0);
+	expectSDKError(LIBMCENV_ERROR_WORKINGFILEDOESNOTEXIST, [&amp;]() { file-&gt;ReadContent(0, nullptr, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DeleteFile" data-line="143" data-description="Deleting a working file makes old handles report it missing" aria-labelledby="heading-DeleteFile">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>07 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>DeleteFile</div>
+          <h1 id="heading-DeleteFile">Delete the same file twice</h1>
+          <p class="explain">The fixture stores remove.txt and calls DeleteFromDisk twice. Repeated cleanup should work even after the first call removed the file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls succeed and the file is absent after the first deletion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Delete → Absent → Delete again. Both calls succeed and the file is absent after the first deletion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Delete</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Absent</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Delete again</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   DeleteFile</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(file-&gt;DeleteFromDisk() &amp;&amp; !file-&gt;FileExists() &amp;&amp; file-&gt;DeleteFromDisk());</code>
+        <template>registerTest(&quot;DeleteFile&quot;, &quot;Deleting a working file makes old handles report it missing&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto file = own(f.dir-&gt;StoreCustomString(&quot;remove.txt&quot;, &quot;obsolete&quot;));
+	assertTrue(file-&gt;DeleteFromDisk() &amp;&amp; !file-&gt;FileExists() &amp;&amp; file-&gt;DeleteFromDisk());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NewTempFiles" data-line="148" data-description="Generate independent temporary filenames with the requested extension" aria-labelledby="heading-NewTempFiles">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>08 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>NewTempFiles</div>
+          <h1 id="heading-NewTempFiles">Generate separate temporary names</h1>
+          <p class="explain">Two short strings use the same txt extension. The test compares the generated paths, reads the first file again and inspects the second suffix.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The paths differ, the first file contains a and the second ends in .txt.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — a · b → Generate names → 2 paths. The paths differ, the first file contains a and the second ends in .txt.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">a · b</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Generate names</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 paths</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   NewTempFiles</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::filesystem::path(b-&gt;GetAbsoluteFileName()).extension() == &quot;.txt&quot;);</code>
+        <template>registerTest(&quot;NewTempFiles&quot;, &quot;Generate independent temporary filenames with the requested extension&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto a = own(f.dir-&gt;StoreCustomStringInTempFile(&quot;txt&quot;, &quot;a&quot;));
+	auto b = own(f.dir-&gt;StoreCustomStringInTempFile(&quot;txt&quot;, &quot;b&quot;));
+	assertTrue(a-&gt;GetAbsoluteFileName() != b-&gt;GetAbsoluteFileName() &amp;&amp; fileBytes(a.get()) == Bytes{&#x27;a&#x27;});
+	assertTrue(std::filesystem::path(b-&gt;GetAbsoluteFileName()).extension() == &quot;.txt&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TempBinary" data-line="155" data-description="Preserve raw bytes when generating the filename" aria-labelledby="heading-TempBinary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>09 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>TempBinary</div>
+          <h1 id="heading-TempBinary">Keep temporary binary data intact</h1>
+          <p class="explain">A 17-byte pattern is saved to a new temporary bin file. Reading it back checks the content and the directory’s ownership of the file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All 17 bytes match and the temporary file is managed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 17 bytes → Temporary file → Managed. All 17 bytes match and the temporary file is managed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">17 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Temporary file</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Managed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   TempBinary</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fileBytes(file.get()) == data &amp;&amp; file-&gt;IsManaged());</code>
+        <template>registerTest(&quot;TempBinary&quot;, &quot;Preserve raw bytes when generating the filename&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto data = pattern(17);
+	auto file = own(f.dir-&gt;StoreCustomDataInTempFile(&quot;bin&quot;, data.size(), data.data()));
+	assertTrue(fileBytes(file.get()) == data &amp;&amp; file-&gt;IsManaged());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TempExtension" data-line="161" data-description="Permit a blank extension and enforce the 64 character limit" aria-labelledby="heading-TempExtension">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>10 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>TempExtension</div>
+          <h1 id="heading-TempExtension">Validate temporary extensions</h1>
+          <p class="explain">The fixture first requests a name without an extension. It then tries a 65-character extension and one containing a space to separate the two validation rules.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty extension stays empty. The other attempts report the length and invalid-character errors shown here.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Empty allowed → 65 characters → Space rejected. The empty extension stays empty. The other attempts report the length and invalid-character errors shown here.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Empty allowed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">65 characters</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">Space rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMCENV_ERROR_TEMPFILEEXTENSIONEXCEEDS64CHARACTERS</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="13">LIBMCENV_ERROR_TEMPFILEEXTENSIONCONTAINSINVALIDCHARACTERS</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_TEMPFILEEXTENSIONEXCEEDS64CHARACTERS</span>, [&amp;]() { own(f.dir-&gt;AddManagedTempFile(std::string(65, &#x27;x&#x27;))); });</code>
+        <template>registerTest(&quot;TempExtension&quot;, &quot;Permit a blank extension and enforce the 64 character limit&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto file = own(f.dir-&gt;AddManagedTempFile(&quot;&quot;));
+	assertTrue(std::filesystem::path(file-&gt;GetAbsoluteFileName()).extension().empty());
+	expectSDKError(LIBMCENV_ERROR_TEMPFILEEXTENSIONEXCEEDS64CHARACTERS, [&amp;]() { own(f.dir-&gt;AddManagedTempFile(std::string(65, &#x27;x&#x27;))); });
+	expectSDKError(LIBMCENV_ERROR_TEMPFILEEXTENSIONCONTAINSINVALIDCHARACTERS, [&amp;]() { own(f.dir-&gt;AddManagedTempFile(&quot;bad name&quot;)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FilenameRules" data-line="168" data-description="Reject reserved filename characters before creating a managed file" aria-labelledby="heading-FilenameRules">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>11 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>FilenameRules</div>
+          <h1 id="heading-FilenameRules">Reject invalid file names early</h1>
+          <p class="explain">Ten names contain punctuation, path separators or consecutive dots. Each store attempt targets the same working directory so a stray registration would remain visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each attempt raises INVALIDCHARACTERINFILENAME. The managed file list stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 10 names → Validate → 0 files. Each attempt raises INVALIDCHARACTERINFILENAME. The managed file list stays empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">10 names</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Validate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 files</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDCHARACTERINFILENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.dir-&gt;RetrieveManagedFiles())-&gt;Count() == 0);</code>
+        <template>registerTest(&quot;FilenameRules&quot;, &quot;Reject reserved filename characters before creating a managed file&quot;, mandatory, [this]() {
+	CFileFixture f;
+	for (auto name : {&quot;a:b&quot;, &quot;a?b&quot;, &quot;a*b&quot;, &quot;a/b&quot;, &quot;a\\b&quot;, &quot;a&gt;b&quot;, &quot;a&lt;b&quot;, &quot;a\&quot;b&quot;, &quot;a|b&quot;, &quot;a..b&quot;})
+		expectError(LIBMC_ERROR_INVALIDCHARACTERINFILENAME, [&amp;]() { own(f.dir-&gt;StoreCustomString(name, &quot;data&quot;)); });
+	assertTrue(own(f.dir-&gt;RetrieveManagedFiles())-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoResources" data-line="174" data-description="Report absent driver and machine packages on a state directory" aria-labelledby="heading-NoResources">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>12 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>NoResources</div>
+          <h1 id="heading-NoResources">Fail cleanly on missing resources</h1>
+          <p class="explain">The fixture tries to store missing driver data and a missing machine resource. The directory is inspected for partial output afterward.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls raise INVALIDPARAM. The directory lists zero files.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Driver data → Machine data → 0 files. Both calls raise INVALIDPARAM. The directory lists zero files.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Driver data</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Machine data</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 files</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.dir-&gt;RetrieveAllFiles())-&gt;Count() == 0);</code>
+        <template>registerTest(&quot;NoResources&quot;, &quot;Report absent driver and machine packages on a state directory&quot;, mandatory, [this]() {
+	CFileFixture f;
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(f.dir-&gt;StoreDriverData(&quot;file&quot;, &quot;missing&quot;)); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(f.dir-&gt;StoreMachineResourceData(&quot;file&quot;, &quot;missing&quot;)); });
+	assertTrue(own(f.dir-&gt;RetrieveAllFiles())-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SeparateFolders" data-line="180" data-description="Store the same filename in two isolated directories" aria-labelledby="heading-SeparateFolders">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>13 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>SeparateFolders</div>
+          <h1 id="heading-SeparateFolders">Reuse a name in a subdirectory</h1>
+          <p class="explain">The fixture writes a.txt in the root and in results with different text. It then tries to create the results directory a second time.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Paths and contents differ. Recreating results raises DIRECTORYALREADYEXISTS.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Root a.txt → Child a.txt → Separate files. Paths and contents differ. Recreating results raises DIRECTORYALREADYEXISTS.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Root a.txt</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Child a.txt</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">Separate files</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_DIRECTORYALREADYEXISTS</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_DIRECTORYALREADYEXISTS</span>, [&amp;]() { own(f.dir-&gt;CreateSubDirectory(&quot;results&quot;)); });</code>
+        <template>registerTest(&quot;SeparateFolders&quot;, &quot;Store the same filename in two isolated directories&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto child = own(f.dir-&gt;CreateSubDirectory(&quot;results&quot;));
+	auto a = own(f.dir-&gt;StoreCustomString(&quot;a.txt&quot;, &quot;first&quot;));
+	auto b = own(child-&gt;StoreCustomString(&quot;a.txt&quot;, &quot;other&quot;));
+	assertTrue(a-&gt;GetAbsoluteFileName() != b-&gt;GetAbsoluteFileName() &amp;&amp; fileBytes(a.get()) != fileBytes(b.get()));
+	expectError(LIBMC_ERROR_DIRECTORYALREADYEXISTS, [&amp;]() { own(f.dir-&gt;CreateSubDirectory(&quot;results&quot;)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Ownership" data-line="188" data-description="List external and managed files separately and adopt external output" aria-labelledby="heading-Ownership">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>14 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Ownership</div>
+          <h1 id="heading-Ownership">Adopt an external file</h1>
+          <p class="explain">The fixture writes external.txt directly to disk and stores job.txt through the SDK. It enumerates the unmanaged eight-byte file and asks the SDK to manage it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The initial two files include one unmanaged file. After adoption both are managed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 1 managed → Adopt external → 2 managed. The initial two files include one unmanaged file. After adoption both are managed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 managed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Adopt external</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 managed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   Ownership</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(external-&gt;IsManaged() &amp;&amp; !f.dir-&gt;HasUnmanagedFiles() &amp;&amp; own(f.dir-&gt;RetrieveManagedFiles())-&gt;Count() == 2);</code>
+        <template>registerTest(&quot;Ownership&quot;, &quot;List external and managed files separately and adopt external output&quot;, mandatory, [this]() {
+	CFileFixture f;
+	f.addUnmanaged();
+	own(f.dir-&gt;StoreCustomString(&quot;job.txt&quot;, &quot;data&quot;));
+	auto files = own(f.dir-&gt;RetrieveUnmanagedFiles());
+	assertTrue(f.dir-&gt;HasUnmanagedFiles() &amp;&amp; files-&gt;Count() == 1 &amp;&amp; files-&gt;MoveNext());
+	assertTrue(own(f.dir-&gt;RetrieveAllFiles())-&gt;Count() == 2 &amp;&amp; own(f.dir-&gt;RetrieveManagedFiles())-&gt;Count() == 1);
+	auto external = own(files-&gt;GetCurrentFile());
+	assertTrue(!external-&gt;IsManaged() &amp;&amp; external-&gt;GetSize() == 8);
+	external-&gt;MakeManaged();
+	assertTrue(external-&gt;IsManaged() &amp;&amp; !f.dir-&gt;HasUnmanagedFiles() &amp;&amp; own(f.dir-&gt;RetrieveManagedFiles())-&gt;Count() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ListSnapshot" data-line="200" data-description="Clone the working file list independently of later registrations" aria-labelledby="heading-ListSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>15 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>ListSnapshot</div>
+          <h1 id="heading-ListSnapshot">Freeze the file list when retrieved</h1>
+          <p class="explain">The test gets an iterator for file a, checks access before moving, clones it and adds file b. The two cursors then traverse their earlier view.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Early access raises INVALIDITERATOR. The clone contains just a and the original stops after one entry.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — List a → Clone · add b → 1 per cursor. Early access raises INVALIDITERATOR. The clone contains just a and the original stops after one entry.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">List a</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Clone · add b</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">1 per cursor</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDITERATOR</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy-&gt;Count() == 1 &amp;&amp; copy-&gt;MoveNext() &amp;&amp; list-&gt;MoveNext());</code>
+        <template>registerTest(&quot;ListSnapshot&quot;, &quot;Clone the working file list independently of later registrations&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto a = own(f.dir-&gt;StoreCustomString(&quot;a&quot;, &quot;1&quot;));
+	auto list = own(f.dir-&gt;RetrieveManagedFiles());
+	expectSDKError(LIBMCENV_ERROR_INVALIDITERATOR, [&amp;]() { own(list-&gt;GetCurrentFile()); });
+	auto copy = own(list-&gt;Clone());
+	own(f.dir-&gt;StoreCustomString(&quot;b&quot;, &quot;2&quot;));
+	assertTrue(copy-&gt;Count() == 1 &amp;&amp; copy-&gt;MoveNext() &amp;&amp; list-&gt;MoveNext());
+	auto item = own(copy-&gt;GetCurrent());
+	auto file = dynamic_cast&lt;LibMCEnv::Impl::IWorkingFile*&gt;(item.get());
+	assertTrue(file &amp;&amp; file-&gt;GetAbsoluteFileName() == a-&gt;GetAbsoluteFileName() &amp;&amp; !list-&gt;MoveNext());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Cleanup" data-line="212" data-description="Remove managed data and deactivate the directory" aria-labelledby="heading-Cleanup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>16 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>Cleanup</div>
+          <h1 id="heading-Cleanup">Retire a working directory</h1>
+          <p class="explain">The directory starts active with a.txt on disk. Cleanup removes the file and the fixture then tries to store b.txt through the same directory handle.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Cleanup succeeds and the directory becomes inactive. The write raises WORKINGDIRECTORYHASBEENCLEANED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Active → Clean up → Inactive. Cleanup succeeds and the directory becomes inactive. The write raises WORKINGDIRECTORYHASBEENCLEANED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Active</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clean up</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Inactive</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED</span>, [&amp;]() { own(f.dir-&gt;StoreCustomString(&quot;b.txt&quot;, &quot;new&quot;)); });</code>
+        <template>registerTest(&quot;Cleanup&quot;, &quot;Remove managed data and deactivate the directory&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto file = own(f.dir-&gt;StoreCustomString(&quot;a.txt&quot;, &quot;test&quot;));
+	assertTrue(f.dir-&gt;IsActive());
+	assertTrue(f.dir-&gt;CleanUp() &amp;&amp; !file-&gt;FileExists() &amp;&amp; !f.dir-&gt;IsActive());
+	expectError(LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED, [&amp;]() { own(f.dir-&gt;StoreCustomString(&quot;b.txt&quot;, &quot;new&quot;)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BufferSize" data-line="219" data-description="Reject zero and excessively large writer buffers before allocation" aria-labelledby="heading-BufferSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>17 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>BufferSize</div>
+          <h1 id="heading-BufferSize">Check the buffer limits</h1>
+          <p class="explain">The caller requests buffered writers with sizes zero and 1,048,577. The test looks for files left behind by either invalid request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls raise INVALIDWRITEBUFFERSIZE. The directory remains empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 0 → 1,048,577 → 0 files. Both calls raise INVALIDWRITEBUFFERSIZE. The directory remains empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1,048,577</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 files</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDWRITEBUFFERSIZE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDWRITEBUFFERSIZE</span>, [&amp;]() { own(f.dir-&gt;AddBufferedWriter(&quot;small.txt&quot;, 0)); });</code>
+        <template>registerTest(&quot;BufferSize&quot;, &quot;Reject zero and excessively large writer buffers before allocation&quot;, mandatory, [this]() {
+	CFileFixture f;
+	expectError(LIBMC_ERROR_INVALIDWRITEBUFFERSIZE, [&amp;]() { own(f.dir-&gt;AddBufferedWriter(&quot;small.txt&quot;, 0)); });
+	expectError(LIBMC_ERROR_INVALIDWRITEBUFFERSIZE, [&amp;]() { own(f.dir-&gt;AddBufferedWriter(&quot;large.txt&quot;, 1048577)); });
+	assertTrue(own(f.dir-&gt;RetrieveAllFiles())-&gt;Count() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WriterIdentity" data-line="225" data-description="Report the same path on the writer and its finished file" aria-labelledby="heading-WriterIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>18 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>WriterIdentity</div>
+          <h1 id="heading-WriterIdentity">Keep the writer and file in sync</h1>
+          <p class="explain">The writer saves abc to output.txt and returns a file handle. The test compares the writer’s name and absolute path with the finished file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name is output.txt, the paths agree and the managed file has three bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — output.txt → Write abc → 3 bytes. The name is output.txt, the paths agree and the managed file has three bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">output.txt</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Write abc</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   WriterIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(writer-&gt;GetFileName() == &quot;output.txt&quot; &amp;&amp; writer-&gt;GetAbsoluteFileName() == file-&gt;GetAbsoluteFileName());</code>
+        <template>registerTest(&quot;WriterIdentity&quot;, &quot;Report the same path on the writer and its finished file&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteString(&quot;abc&quot;);
+	auto file = own(writer-&gt;Finish());
+	assertTrue(writer-&gt;GetFileName() == &quot;output.txt&quot; &amp;&amp; writer-&gt;GetAbsoluteFileName() == file-&gt;GetAbsoluteFileName());
+	assertTrue(file-&gt;IsManaged() &amp;&amp; file-&gt;GetSize() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BufferedSize" data-line="233" data-description="Include pending bytes before and after each flush" aria-labelledby="heading-BufferedSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>19 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>BufferedSize</div>
+          <h1 id="heading-BufferedSize">Count buffered and flushed bytes</h1>
+          <p class="explain">The writer reports its size after abc, flushes the buffer and writes x with a two-byte line ending. The test compares sizes across Finish.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The initial size is three. The writer and finished file both report six bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 3 bytes → Flush · add line → 6 bytes. The initial size is three. The writer and finished file both report six bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="15">Flush · add line</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">6 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   BufferedSize</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(writer-&gt;GetSize() == 6 &amp;&amp; own(writer-&gt;Finish())-&gt;GetSize() == 6 &amp;&amp; writer-&gt;GetSize() == 6);</code>
+        <template>registerTest(&quot;BufferedSize&quot;, &quot;Include pending bytes before and after each flush&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteString(&quot;abc&quot;);
+	assertTrue(writer-&gt;GetSize() == 3);
+	writer-&gt;FlushBuffer();
+	writer-&gt;WriteLine(&quot;x&quot;, false);
+	assertTrue(writer-&gt;GetSize() == 6 &amp;&amp; own(writer-&gt;Finish())-&gt;GetSize() == 6 &amp;&amp; writer-&gt;GetSize() == 6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BufferBoundary" data-line="242" data-description="Cross multiple one KiB blocks in a single write and append a tail" aria-labelledby="heading-BufferBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>20 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>BufferBoundary</div>
+          <h1 id="heading-BufferBoundary">Cross a buffer boundary mid-write</h1>
+          <p class="explain">A 3,077-byte pattern is split after byte 1,023. The next 2,054 bytes cross buffer boundaries, exposing duplication or gaps during flushing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored bytes match the pattern and the writer reports 3,077 bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 1,023 bytes → +2,054 bytes → 3,077 bytes. The stored bytes match the pattern and the writer reports 3,077 bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1,023 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+2,054 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3,077 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   BufferBoundary</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fileBytes(file.get()) == data &amp;&amp; writer-&gt;GetSize() == data.size());</code>
+        <template>registerTest(&quot;BufferBoundary&quot;, &quot;Cross multiple one KiB blocks in a single write and append a tail&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	auto data = pattern(3077);
+	writer-&gt;WriteData(1023, data.data());
+	writer-&gt;WriteData(2054, data.data() + 1023);
+	auto file = own(writer-&gt;Finish());
+	assertTrue(fileBytes(file.get()) == data &amp;&amp; writer-&gt;GetSize() == data.size());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RepeatedFlush" data-line="251" data-description="Repeated empty flushes neither lose nor duplicate bytes" aria-labelledby="heading-RepeatedFlush">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>21 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>RepeatedFlush</div>
+          <h1 id="heading-RepeatedFlush">Flush an empty buffer safely</h1>
+          <p class="explain">The fixture writes a, flushes twice and then writes b. A second flush must leave the already written prefix alone.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The complete text is exactly ab.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Write a → Flush twice → Append b. The complete text is exactly ab.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write a</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Flush twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Append b</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   RepeatedFlush</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(finishText(writer.get()) == &quot;ab&quot;);</code>
+        <template>registerTest(&quot;RepeatedFlush&quot;, &quot;Repeated empty flushes neither lose nor duplicate bytes&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteString(&quot;a&quot;);
+	writer-&gt;FlushBuffer();
+	writer-&gt;FlushBuffer();
+	writer-&gt;WriteString(&quot;b&quot;);
+	assertTrue(finishText(writer.get()) == &quot;ab&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LineEndings" data-line="260" data-description="Preserve Unix and Windows separators including blank lines" aria-labelledby="heading-LineEndings">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>22 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>LineEndings</div>
+          <h1 id="heading-LineEndings">Mix LF and CRLF deliberately</h1>
+          <p class="explain">The first line uses LF. The next line is empty and the last contains b, both using CRLF. Comparing the complete text detects extra or missing separators.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The bytes spell a, LF, CRLF, b, CRLF in that order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — a + LF → Blank CRLF → b + CRLF. The bytes spell a, LF, CRLF, b, CRLF in that order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">a + LF</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Blank CRLF</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">b + CRLF</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   LineEndings</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(finishText(writer.get()) == &quot;a\n\r\nb\r\n&quot;);</code>
+        <template>registerTest(&quot;LineEndings&quot;, &quot;Preserve Unix and Windows separators including blank lines&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteLine(&quot;a&quot;, true);
+	writer-&gt;WriteLine(&quot;&quot;, false);
+	writer-&gt;WriteLine(&quot;b&quot;, false);
+	assertTrue(finishText(writer.get()) == &quot;a\n\r\nb\r\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FixedDecimals" data-line="268" data-description="Honor requested fractional precision and trailing zeros" aria-labelledby="heading-FixedDecimals">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>23 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>FixedDecimals</div>
+          <h1 id="heading-FixedDecimals">Pad and round decimal values</h1>
+          <p class="explain">The caller formats 1.25 with four decimals and −2.375 with two, separated by a comma. The two values exercise both trailing zeros and rounding.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resulting string is exactly 1.2500,-2.38.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 1.25 → −2.375 → 1.2500,-2.38. The resulting string is exactly 1.2500,-2.38.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1.25</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">−2.375</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1.2500,-2.38</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   FixedDecimals</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(finishText(writer.get()) == &quot;1.2500,-2.38&quot;);</code>
+        <template>registerTest(&quot;FixedDecimals&quot;, &quot;Honor requested fractional precision and trailing zeros&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteFixedFloat(1.25, 4);
+	writer-&gt;WriteString(&quot;,&quot;);
+	writer-&gt;WriteFixedFloat(-2.375, 2);
+	assertTrue(finishText(writer.get()) == &quot;1.2500,-2.38&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FixedLines" data-line="276" data-description="Respect precision and line endings together" aria-labelledby="heading-FixedLines">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>24 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>FixedLines</div>
+          <h1 id="heading-FixedLines">Combine rounding with line endings</h1>
+          <p class="explain">One line formats 12.125 to three places and uses LF. The next rounds 6.75 to zero places and uses CRLF.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The writer produces 12.125 followed by LF and 7 followed by CRLF.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — 12.125 + LF → 6.75 rounds → 7 + CRLF. The writer produces 12.125 followed by LF and 7 followed by CRLF.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">12.125 + LF</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">6.75 rounds</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">7 + CRLF</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   FixedLines</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(finishText(writer.get()) == &quot;12.125\n7\r\n&quot;);</code>
+        <template>registerTest(&quot;FixedLines&quot;, &quot;Respect precision and line endings together&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;output.txt&quot;, 1));
+	writer-&gt;WriteFixedFloatLine(12.125, 3, true);
+	writer-&gt;WriteFixedFloatLine(6.75, 0, false);
+	assertTrue(finishText(writer.get()) == &quot;12.125\n7\r\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TemporaryWriter" data-line="283" data-description="Create a managed temporary output from a buffered writer" aria-labelledby="heading-TemporaryWriter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>25 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>TemporaryWriter</div>
+          <h1 id="heading-TemporaryWriter">Save a temporary CSV line</h1>
+          <p class="explain">The fixture asks for a temporary buffered writer with a csv extension and writes the header a,b as one line.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The filename ends in .csv. The content is a,b followed by one LF.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Temporary name → .csv → a,b + LF. The filename ends in .csv. The content is a,b followed by one LF.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Temporary name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">.csv</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">a,b + LF</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   TemporaryWriter</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(finishText(writer.get()) == &quot;a,b\n&quot;);</code>
+        <template>registerTest(&quot;TemporaryWriter&quot;, &quot;Create a managed temporary output from a buffered writer&quot;, mandatory, [this]() {
+	CFileFixture f;
+	auto writer = own(f.dir-&gt;AddBufferedWriterTempFile(&quot;csv&quot;, 1));
+	writer-&gt;WriteLine(&quot;a,b&quot;, true);
+	assertTrue(std::filesystem::path(writer-&gt;GetFileName()).extension() == &quot;.csv&quot;);
+	assertTrue(finishText(writer.get()) == &quot;a,b\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WriterLifetime" data-line="290" data-description="Flush a partial block when the last SDK writer handle goes out of scope" aria-labelledby="heading-WriterLifetime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; WorkingFiles</b><span>26 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>WriterLifetime</div>
+          <h1 id="heading-WriterLifetime">Flush the tail on destruction</h1>
+          <p class="explain">The writer buffers the text tail and goes out of scope without an explicit Finish call. The test looks up the resulting managed file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The managed list yields a file of four bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Working files</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Working files — Write tail → Leave scope → 4 bytes. The managed list yields a file of four bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-11 -15h14l9 9v21h-23z M3 -15v9h9 M-5 1h11 M-5 8h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write tail</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Leave scope</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">WorkingFiles   ·   WriterLifetime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(files-&gt;MoveNext() &amp;&amp; own(files-&gt;GetCurrentFile())-&gt;GetSize() == 4);</code>
+        <template>registerTest(&quot;WriterLifetime&quot;, &quot;Flush a partial block when the last SDK writer handle goes out of scope&quot;, mandatory, [this]() {
+	CFileFixture f;
+	{
+		auto writer = own(f.dir-&gt;AddBufferedWriter(&quot;tail.bin&quot;, 1));
+		writer-&gt;WriteString(&quot;tail&quot;);
+	}
+	auto files = own(f.dir-&gt;RetrieveManagedFiles());
+	assertTrue(files-&gt;MoveNext() &amp;&amp; own(files-&gt;GetCurrentFile())-&gt;GetSize() == 4);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 26</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">WorkingFiles · 26 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_fileio.cpp" data-file="Implementation/UnitTest/amc_unittests_fileio.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 12cefc99edaf5299769304454210951334c2c5cb">Source e852c313553c · Git blob 12cefc99edaf</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>struct CFileFixture : CEnvironmentFixture {
+	std::unique_ptr&lt;LibMCEnv::Impl::IWorkingDirectory&gt; dir;
+
+	CFileFixture()
+	{
+		system()-&gt;driverHandler()-&gt;setTempBasePath(database.path().string());
+		dir = own(state.CreateWorkingDirectory());
+	}
+
+	void addUnmanaged()
+	{
+		std::ofstream out(std::filesystem::path(dir-&gt;GetAbsoluteFilePath()) / &quot;external.txt&quot;, std::ios::binary);
+		out &lt;&lt; &quot;external&quot;;
+		out.close();
+		if (!out.good())
+			throw std::runtime_error(&quot;Could not write unmanaged test file&quot;);
+	}
+};
+
+Bytes fileBytes(LibMCEnv::Impl::IWorkingFile* file)
+{
+	Bytes bytes(file-&gt;GetSize());
+	file-&gt;ReadContent(bytes.size(), nullptr, bytes.data());
+	return bytes;
+}
+
+std::string finishText(LibMCEnv::Impl::IWorkingFileWriter* writer)
+{
+	auto data = fileBytes(own(writer-&gt;Finish()).get());
+	return std::string(data.begin(), data.end());
+}
+
+Bytes streamBytes(LibMCEnv::Impl::IStreamReader* reader)
+{
+	Bytes data(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(data.size(), nullptr, data.data());
+	return data;
+}
+
+auto sampleReader(CEnvironmentFixture&amp; f, const Bytes&amp; bytes = {1, 0, 3, 255, 5})
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;input.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteData(bytes.size(), bytes.data());
+	return own(writer-&gt;GetStreamReader());
+}
+
+Bytes pattern(size_t length)
+{
+	Bytes data(length);
+	for (size_t i = 0; i &lt; length; ++i)
+		data[i] = static_cast&lt;uint8_t&gt;((i * 13 + i / 251) % 256);
+	return data;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

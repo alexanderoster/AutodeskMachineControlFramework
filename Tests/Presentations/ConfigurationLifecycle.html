@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ConfigurationLifecycle">
+<meta name="amcf-group-title" content="Configuration lifecycle">
+<meta name="amcf-group-summary" content="Trace configuration versions as installations open, update and recover.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_recipes.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="10c7d421d3eaf5008450be7a563c8366638c1e0c">
+<meta name="amcf-source-state" content="committed">
+<title>ConfigurationLifecycle · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ConfigurationLifecycle</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SnapshotIdentity" data-line="536" data-description="Capture exact calibration and loaded recipe revision IDs" aria-labelledby="heading-SnapshotIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SnapshotIdentity</div>
+          <h1 id="heading-SnapshotIdentity">Capture exact calibration and loaded recipe revision IDs</h1>
+          <p class="explain">A snapshot is taken while stored calibration and a particular recipe revision are loaded.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The snapshot identifies the recorded calibration and the exact recipe version UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Calibration → Snapshot → Recipe ID. The snapshot identifies the recorded calibration and the exact recipe version UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Calibration</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Snapshot</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Recipe ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ConfigurationLifecycle   ·   SnapshotIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(recipes.Size() == 1 &amp;&amp; textField(recipes[0], &quot;versionuuid&quot;) == disk.versionID);</code>
+        <template>registerTest(&quot;SnapshotIdentity&quot;, &quot;Capture exact calibration and loaded recipe revision IDs&quot;, mandatory, [this]() {
+	CInstallation disk;
+	rapidjson::Document doc;
+	doc.Parse(disk.snapshot.c_str());
+	assertTrue(doc.IsObject());
+	auto&amp; configs = field(doc, &quot;configurations&quot;, rapidjson::kArrayType);
+	auto&amp; recipes = field(doc, &quot;library&quot;, rapidjson::kArrayType);
+	assertTrue(configs.Size() == 1 &amp;&amp; textField(configs[0], &quot;versionuuid&quot;) == disk.configID);
+	assertTrue(recipes.Size() == 1 &amp;&amp; textField(recipes[0], &quot;versionuuid&quot;) == disk.versionID);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenCalibration" data-line="546" data-description="Reopen the original type and synchronize exact calibrated values" aria-labelledby="heading-ReopenCalibration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ReopenCalibration</div>
+          <h1 class="compact" id="heading-ReopenCalibration">Reopen the original type and synchronize exact calibrated values</h1>
+          <p class="explain">The installation reopens and synchronizes stored values into laser parameters.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Power returns as 225 and speed as 0.8 within tolerance.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Reopen → Power 225 → Speed 0.8. Power returns as 225 and speed as 0.8 within tolerance.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reopen</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Power 225</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Speed 0.8</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ConfigurationLifecycle   ·   ReopenCalibration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225 &amp;&amp; std::abs(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) - 0.8) &lt; 1e-6);</code>
+        <template>registerTest(&quot;ReopenCalibration&quot;, &quot;Reopen the original type and synchronize exact calibrated values&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	assertTrue(f.type-&gt;GetUUID() == disk.typeID &amp;&amp; f.active()-&gt;GetVersionUUID() == disk.configID);
+	assertTrue(f.type-&gt;SynchronizeParameters() == 2 &amp;&amp; f.type-&gt;GetSynchronizedVersionUUID() == disk.configID);
+	assertTrue(f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225 &amp;&amp; std::abs(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) - 0.8) &lt; 1e-6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenCurve" data-line="554" data-description="Restore a nonlinear calibration curve from the stored document" aria-labelledby="heading-ReopenCurve">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ReopenCurve</div>
+          <h1 class="compact" id="heading-ReopenCurve">Restore a nonlinear calibration curve from the stored document</h1>
+          <p class="explain">A persisted nonlinear function is read from the reopened calibration document.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The curve retains three points and evaluates to 10 at 1.5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — 3 points → x = 1.5 → 10. The curve retains three points and evaluates to 10 at 1.5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 points</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">x = 1.5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">10</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLifecycle   ·   ReopenCurve</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;GetPointCount() == 3 &amp;&amp; curve-&gt;Evaluate(1.5) == 10);</code>
+        <template>registerTest(&quot;ReopenCurve&quot;, &quot;Restore a nonlinear calibration curve from the stored document&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	auto curve = own(f.edit()-&gt;GetScalarFunction(&quot;Curve&quot;));
+	assertTrue(curve-&gt;GetPointCount() == 3 &amp;&amp; curve-&gt;Evaluate(1.5) == 10);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenUUIDs" data-line="561" data-description="Preserve the order of calibration identifiers across a restart" aria-labelledby="heading-ReopenUUIDs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ReopenUUIDs</div>
+          <h1 class="compact" id="heading-ReopenUUIDs">Preserve the order of calibration identifiers across a restart</h1>
+          <p class="explain">The fixture saves two different identifiers and inspects the list after reopening.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The asset UUID still precedes the type UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Asset → Type → Same order. The asset UUID still precedes the type UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Asset</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Type</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same order</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLifecycle   ·   ReopenUUIDs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(ids-&gt;GetCount() == 2 &amp;&amp; ids-&gt;GetUUID(0) == disk.assetID &amp;&amp; ids-&gt;GetUUID(1) == disk.typeID);</code>
+        <template>registerTest(&quot;ReopenUUIDs&quot;, &quot;Preserve the order of calibration identifiers across a restart&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	auto ids = own(f.edit()-&gt;GetUUIDList(&quot;CalibrationIDs&quot;));
+	assertTrue(ids-&gt;GetCount() == 2 &amp;&amp; ids-&gt;GetUUID(0) == disk.assetID &amp;&amp; ids-&gt;GetUUID(1) == disk.typeID);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenFile" data-line="568" data-description="Resolve the recorded calibration file and verify its bytes" aria-labelledby="heading-ReopenFile">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ReopenFile</div>
+          <h1 class="compact" id="heading-ReopenFile">Resolve the recorded calibration file and verify its bytes</h1>
+          <p class="explain">The reopened calibration resolves its lens asset and reads the stored stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lens UUID and every payload byte match the original.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Lens → Resolve → Same bytes. The lens UUID and every payload byte match the original.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Lens</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Resolve</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLifecycle   ·   ReopenFile</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(lens-&gt;GetUUID() == disk.assetID &amp;&amp; data == f.payload());</code>
+        <template>registerTest(&quot;ReopenFile&quot;, &quot;Resolve the recorded calibration file and verify its bytes&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	auto lens = own(f.edit()-&gt;GetAsset(&quot;Lens&quot;));
+	Bytes data(lens-&gt;GetSize());
+	lens-&gt;ReadData(data.size(), nullptr, data.data());
+	assertTrue(lens-&gt;GetUUID() == disk.assetID &amp;&amp; data == f.payload());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenReferences" data-line="577" data-description="Retain historical asset references across a schema change" aria-labelledby="heading-ReopenReferences">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ReopenReferences</div>
+          <h1 class="compact" id="heading-ReopenReferences">Retain historical asset references across a schema change</h1>
+          <p class="explain">An asset attached to an older calibration is queried after a schema upgrade.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The historical reference remains and the asset still has its original size.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Asset → Upgrade → Retained. The historical reference remains and the asset still has its original size.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Asset</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Upgrade</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Retained</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ConfigurationLifecycle   ·   ReopenReferences</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(refs-&gt;MoveNext() &amp;&amp; own(refs-&gt;GetCurrent())-&gt;GetVersionUUID() == disk.configID);</code>
+        <template>registerTest(&quot;ReopenReferences&quot;, &quot;Retain historical asset references across a schema change&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	auto refs = own(f.type-&gt;ListVersionsReferencingAsset(disk.assetID));
+	assertTrue(refs-&gt;MoveNext() &amp;&amp; own(refs-&gt;GetCurrent())-&gt;GetVersionUUID() == disk.configID);
+	assertTrue(!f.edit()-&gt;HasAsset(&quot;Lens&quot;) &amp;&amp; own(f.type-&gt;FindAssetByUUID(disk.assetID))-&gt;GetSize() == f.payload().size());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenSelection" data-line="586" data-description="Retain the selected recipe while starting with no loaded state" aria-labelledby="heading-ReopenSelection">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ReopenSelection</div>
+          <h1 class="compact" id="heading-ReopenSelection">Retain the selected recipe while starting with no loaded state</h1>
+          <p class="explain">The saved selection is inspected before the runtime loads any recipe.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Loading restores the recorded revision with three passes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Selected → Load → 3 passes. Loading restores the recorded revision with three passes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Selected</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 passes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ConfigurationLifecycle   ·   ReopenSelection</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);</code>
+        <template>registerTest(&quot;ReopenSelection&quot;, &quot;Retain the selected recipe while starting with no loaded state&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	assertTrue(f.kind-&gt;GetSelectedEntryUUID() == disk.recipeID &amp;&amp; !f.kind-&gt;IsEntryLoaded());
+	assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.kind-&gt;GetLoadedVersionUUID() == disk.versionID);
+	assertTrue(f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenCustom" data-line="594" data-description="Restore custom recipe parameters and version ancestry" aria-labelledby="heading-ReopenCustom">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ReopenCustom</div>
+          <h1 id="heading-ReopenCustom">Restore custom recipe parameters and version ancestry</h1>
+          <p class="explain">A custom recipe is reopened and a working copy is checked against its stored ancestry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The copy refers to the saved base UUID and history contains two versions.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Custom edit → Reopen → 2 versions. The copy refers to the saved base UUID and history contains two versions.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Custom edit</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 versions</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLifecycle   ·   ReopenCustom</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(entry-&gt;ListVersions())-&gt;Count() == 2);</code>
+        <template>registerTest(&quot;ReopenCustom&quot;, &quot;Restore custom recipe parameters and version ancestry&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+	auto edit = own(entry-&gt;CreateWorkingCopy());
+	assertTrue(edit-&gt;GetCustomParameter(&quot;grade&quot;) == &quot;316L&quot; &amp;&amp; edit-&gt;GetBaseVersionUUID() == disk.versionID);
+	assertTrue(own(entry-&gt;ListVersions())-&gt;Count() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UpgradeBoth" data-line="603" data-description="Migrate independent machine and recipe settings into one runtime" aria-labelledby="heading-UpgradeBoth">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>UpgradeBoth</div>
+          <h1 class="compact" id="heading-UpgradeBoth">Migrate independent machine and recipe settings into one runtime</h1>
+          <p class="explain">Machine calibration and recipe values migrate together into the newer schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Laser speed is 800 and recipe speed is 700. Flow is 15 and Heat is 150.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Upgrade → Laser 800 → Recipe 700. Laser speed is 800 and recipe speed is 700. Flow is 15 and Heat is 150.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Source</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Speed</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Value</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Laser</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">800</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">Power 225</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Recipe</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">700</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">Passes 3</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Both configurations load into one runtime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800 &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);</code>
+        <template>registerTest(&quot;UpgradeBoth&quot;, &quot;Migrate independent machine and recipe settings into one runtime&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	f.type-&gt;SynchronizeParameters();
+	assertTrue(f.kind-&gt;LoadSelectedEntry());
+	assertTrue(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800 &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);
+	assertTrue(f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225 &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+	assertTrue(f.edit()-&gt;GetIntegerParameter(&quot;Flow&quot;, 0, 100) == 15 &amp;&amp; f.edit()-&gt;GetIntegerParameter(&quot;Heat&quot;, 0, 500) == 150);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MigratedSnapshot" data-line="614" data-description="Identify transient recipe migration and persisted machine migration separately" aria-labelledby="heading-MigratedSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>MigratedSnapshot</div>
+          <h1 class="compact" id="heading-MigratedSnapshot">Identify transient recipe migration and persisted machine migration separately</h1>
+          <p class="explain">The fixture compares configuration and recipe entries in a snapshot after migration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Configuration reports schema 3. The recipe keeps its original UUID and flags migration in memory.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Schema 3 → Recipe → In memory. Configuration reports schema 3. The recipe keeps its original UUID and flags migration in memory.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Schema 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Recipe</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">In memory</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ConfigurationLifecycle   ·   MigratedSnapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>field(recipes[0], &quot;migratedinmemory&quot;, rapidjson::kTrueType);</code>
+        <template>registerTest(&quot;MigratedSnapshot&quot;, &quot;Identify transient recipe migration and persisted machine migration separately&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	f.type-&gt;SynchronizeParameters();
+	assertTrue(f.kind-&gt;LoadSelectedEntry());
+	auto doc = f.snapshot();
+	auto&amp; recipes = field(doc, &quot;library&quot;, rapidjson::kArrayType);
+	auto&amp; configs = field(doc, &quot;configurations&quot;, rapidjson::kArrayType);
+	assertTrue(configs.Size() == 1 &amp;&amp; numberField(configs[0], &quot;schemaversion&quot;) == 3);
+	assertTrue(recipes.Size() == 1 &amp;&amp; textField(recipes[0], &quot;versionuuid&quot;) == disk.versionID);
+	field(recipes[0], &quot;migratedinmemory&quot;, rapidjson::kTrueType);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TransientMigration" data-line="628" data-description="Loading an older recipe must not create a persistent edit" aria-labelledby="heading-TransientMigration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>TransientMigration</div>
+          <h1 class="compact" id="heading-TransientMigration">Loading an older recipe must not create a persistent edit</h1>
+          <p class="explain">An older selected recipe is loaded and its version count is compared before and after.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Speed becomes 700 while the persisted revision count stays fixed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Old recipe → Load 700 → No new edit. Speed becomes 700 while the persisted revision count stays fixed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Old recipe</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load 700</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No new edit</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ConfigurationLifecycle   ·   TransientMigration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700 &amp;&amp; own(entry-&gt;ListVersions())-&gt;Count() == before);</code>
+        <template>registerTest(&quot;TransientMigration&quot;, &quot;Loading an older recipe must not create a persistent edit&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+	auto before = own(entry-&gt;ListVersions())-&gt;Count();
+	f.kind-&gt;LoadEntryVersion(disk.recipeID, disk.versionID);
+	assertTrue(f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700 &amp;&amp; own(entry-&gt;ListVersions())-&gt;Count() == before);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PersistMigration" data-line="638" data-description="Opening a working copy migrates once and keeps the original recipe revision" aria-labelledby="heading-PersistMigration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>PersistMigration</div>
+          <h1 class="compact" id="heading-PersistMigration">Opening a working copy migrates once and keeps the original recipe revision</h1>
+          <p class="explain">The caller creates multiple working copies of an older recipe under the new schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Migration creates a persistent base once. Subsequent copies reuse its UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Old base → Migrate → Reuse. Migration creates a persistent base once. Subsequent copies reuse its UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Old base</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Migrate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Reuse</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ConfigurationLifecycle   ·   PersistMigration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(entry-&gt;CreateWorkingCopy())-&gt;GetBaseVersionUUID() == copy-&gt;GetBaseVersionUUID());</code>
+        <template>registerTest(&quot;PersistMigration&quot;, &quot;Opening a working copy migrates once and keeps the original recipe revision&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+	auto copy = own(entry-&gt;CreateWorkingCopy());
+	assertTrue(copy-&gt;GetSchemaVersion() == 3 &amp;&amp; copy-&gt;GetDoubleParameter(&quot;Velocity&quot;) == 700);
+	assertTrue(own(entry-&gt;FindVersion(copy-&gt;GetBaseVersionUUID()))-&gt;GetParentUUID() == disk.versionID);
+	assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetBaseVersionUUID() == copy-&gt;GetBaseVersionUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RestoreCalibration" data-line="649" data-description="Restore old settings into the new schema without discarding its added values" aria-labelledby="heading-RestoreCalibration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>RestoreCalibration</div>
+          <h1 class="compact" id="heading-RestoreCalibration">Restore old settings into the new schema without discarding its added values</h1>
+          <p class="explain">A previous calibration is restored after editing a field introduced in the new schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Power returns to 225 and speed to 800 while the new Heat setting stays 180.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Restore → Power 225 → Heat 180. Power returns to 225 and speed to 800 while the new Heat setting stays 180.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Restore</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Power 225</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Heat 180</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ConfigurationLifecycle   ·   RestoreCalibration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(restored-&gt;GetRestoredFromUUID() == disk.configID &amp;&amp; f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225);</code>
+        <template>registerTest(&quot;RestoreCalibration&quot;, &quot;Restore old settings into the new schema without discarding its added values&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	auto edit = f.edit();
+	edit-&gt;SetIntegerParameter(&quot;Power&quot;, 150);
+	edit-&gt;SetIntegerParameter(&quot;Heat&quot;, 180);
+	own(edit-&gt;CommitAndActivate(f.operatorID, &quot;Tune&quot;));
+	auto restored = own(f.type-&gt;RestoreVersion(disk.configID, f.operatorID));
+	f.type-&gt;SynchronizeParameters();
+	assertTrue(restored-&gt;GetRestoredFromUUID() == disk.configID &amp;&amp; f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225);
+	assertTrue(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800 &amp;&amp; f.edit()-&gt;GetIntegerParameter(&quot;Heat&quot;, 0, 500) == 180);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RestoreRecipe" data-line="663" data-description="Restore a historical recipe onto the currently registered schema" aria-labelledby="heading-RestoreRecipe">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>RestoreRecipe</div>
+          <h1 class="compact" id="heading-RestoreRecipe">Restore a historical recipe onto the currently registered schema</h1>
+          <p class="explain">A saved recipe revision is restored under the current schema and selected for loading.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The restored selection loads with recipe speed 700.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — History → Restore → 700. The restored selection loads with recipe speed 700.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">History</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Restore</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">700</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLifecycle   ·   RestoreRecipe</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);</code>
+        <template>registerTest(&quot;RestoreRecipe&quot;, &quot;Restore a historical recipe onto the currently registered schema&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+	auto edit = own(entry-&gt;CreateWorkingCopy());
+	edit-&gt;SetDoubleParameter(&quot;Velocity&quot;, 900);
+	own(edit-&gt;Commit(f.operatorID, &quot;Faster&quot;));
+	auto restored = own(entry-&gt;RestoreVersion(disk.versionID, f.operatorID));
+	assertTrue(restored-&gt;GetSchemaVersion() == 3 &amp;&amp; restored-&gt;GetRestoredFromUUID() == disk.versionID);
+	assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SecondRestart" data-line="676" data-description="An already migrated installation does not reapply unit conversions" aria-labelledby="heading-SecondRestart">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>SecondRestart</div>
+          <h1 class="compact" id="heading-SecondRestart">An already migrated installation does not reapply unit conversions</h1>
+          <p class="explain">An installation that already migrated is opened again to detect duplicate unit conversion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The recipe still loads at speed 700 after the second restart.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — 700 → Reopen → 700. The recipe still loads at speed 700 after the second restart.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">700</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">700</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLifecycle   ·   SecondRestart</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);</code>
+        <template>registerTest(&quot;SecondRestart&quot;, &quot;An already migrated installation does not reapply unit conversions&quot;, mandatory, [this]() {
+	CInstallation disk;
+	std::string head;
+	{
+		CRecipeFixture upgrade(disk.database, 3);
+		upgrade.migrations();
+		upgrade.ensure(3);
+		head = upgrade.active()-&gt;GetVersionUUID();
+		own(own(upgrade.kind-&gt;FindEntry(disk.recipeID))-&gt;CreateWorkingCopy());
+	}
+	CRecipeFixture f(disk.database, 3);
+	f.migrations();
+	f.ensure(3);
+	f.type-&gt;SynchronizeParameters();
+	assertTrue(head == f.active()-&gt;GetVersionUUID() &amp;&amp; f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800);
+	assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedLoad" data-line="693" data-description="Keep the previous recipe and parameters after a required slot fails to load" aria-labelledby="heading-FailedLoad">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>FailedLoad</div>
+          <h1 class="compact" id="heading-FailedLoad">Keep the previous recipe and parameters after a required slot fails to load</h1>
+          <p class="explain">A required slot fails during loading while a prior recipe is active.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The prior version remains loaded with three passes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — 3 passes → Load fails → 3 passes. The prior version remains loaded with three passes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 passes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load fails</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 passes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.kind-&gt;GetLoadedVersionUUID() == disk.versionID &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);</code>
+        <template>registerTest(&quot;FailedLoad&quot;, &quot;Keep the previous recipe and parameters after a required slot fails to load&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f(disk.database);
+	f.ensure();
+	assertTrue(f.kind-&gt;LoadSelectedEntry());
+	f.slot(true);
+	auto next = f.create(&quot;Other&quot;);
+	expectSDKError(LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND, [&amp;]() { f.kind-&gt;LoadEntry(next-&gt;GetUUID()); });
+	assertTrue(f.kind-&gt;GetLoadedVersionUUID() == disk.versionID &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DatabaseIsolation" data-line="703" data-description="Opening a new database must not inherit another installation&#x27;s IDs" aria-labelledby="heading-DatabaseIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLifecycle</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>DatabaseIsolation</div>
+          <h1 class="compact" id="heading-DatabaseIsolation">Opening a new database must not inherit another installation&#x27;s IDs</h1>
+          <p class="explain">The fixture opens an independent database and looks for IDs from the original installation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old asset and recipe are absent and no previous selection loads.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lifecycle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lifecycle — Database A → Database B → Isolated. The old asset and recipe are absent and no previous selection loads.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Database A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Database B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Isolated</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ConfigurationLifecycle   ·   DatabaseIsolation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.kind-&gt;FindEntry(disk.recipeID) &amp;&amp; !f.kind-&gt;LoadSelectedEntry());</code>
+        <template>registerTest(&quot;DatabaseIsolation&quot;, &quot;Opening a new database must not inherit another installation&#x27;s IDs&quot;, mandatory, [this]() {
+	CInstallation disk;
+	CRecipeFixture f;
+	f.ensure();
+	assertTrue(f.type-&gt;GetUUID() != disk.typeID &amp;&amp; !f.type-&gt;FindAssetByUUID(disk.assetID));
+	assertTrue(!f.kind-&gt;FindEntry(disk.recipeID) &amp;&amp; !f.kind-&gt;LoadSelectedEntry());
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ConfigurationLifecycle · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_recipes.cpp" data-file="Implementation/UnitTest/amc_unittests_recipes.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 10c7d421d3eaf5008450be7a563c8366638c1e0c">Source e852c313553c · Git blob 10c7d421d3ea</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_configurationfixture.hpp&quot;
+
+#include &quot;amc_operationsequencehandler.hpp&quot;
+
+namespace AMCUnitTest {
+	namespace {
+		struct CRecipeFixture : CConfigurationFixture {
+			static constexpr const char* material = &quot;com.autodesk.unittest.material&quot;;
+			static constexpr const char* sequence = R&quot;(&lt;operationsequence xmlns=&quot;http://schemas.autodesk.com/amc/operationsequence/2026/11&quot; name=&quot;path&quot;&gt;&lt;operation type=&quot;travel&quot;/&gt;&lt;/operationsequence&gt;)&quot;;
+			std::unique_ptr&lt;LibMCEnv::Impl::ILibraryHandler&gt; library = own(state.CreateLibraryHandler());
+			std::unique_ptr&lt;LibMCEnv::Impl::ILibraryKind&gt; kind = own(library-&gt;RegisterKind(material, &quot;Materials&quot;));
+
+			CRecipeFixture() { configure(); }
+			explicit CRecipeFixture(CTemporaryDatabase&amp; db, unsigned version = 1) : CConfigurationFixture(db) { configure(version); }
+
+			void configure(unsigned version = 1)
+			{
+				auto group = parameters-&gt;addGroup(&quot;recipe&quot;, &quot;Recipe&quot;);
+				group-&gt;setJournal(nullptr, &quot;main&quot;);
+				group-&gt;addNewIntParameter(&quot;passes&quot;, &quot;Passes&quot;, 1);
+				group-&gt;addNewDoubleParameter(&quot;speed&quot;, &quot;Speed&quot;, 0.1, 0.001);
+				group-&gt;addNewStringParameter(&quot;gas&quot;, &quot;Gas&quot;, &quot;argon&quot;);
+				group-&gt;addNewBoolParameter(&quot;purge&quot;, &quot;Purge&quot;, false);
+				group-&gt;setParameterConfigurationMapping(&quot;passes&quot;, material, &quot;Passes&quot;);
+				group-&gt;setParameterConfigurationMapping(&quot;speed&quot;, material, version == 1 ? &quot;Speed&quot; : &quot;Velocity&quot;);
+				group-&gt;setParameterConfigurationMapping(&quot;gas&quot;, material, &quot;Gas&quot;);
+				group-&gt;setParameterConfigurationMapping(&quot;purge&quot;, material, &quot;Purge&quot;);
+				mapParameters(version == 3 ? &quot;Scan/Velocity&quot; : &quot;Speed&quot;);
+				kind-&gt;AddLinearConversionMigrationStep(2, &quot;Speed&quot;, 1000, 0);
+				kind-&gt;AddMoveMigrationStep(2, &quot;Speed&quot;, &quot;Velocity&quot;);
+				kind-&gt;EnsureXSDVersionFromParameterDefaults(xsd, version);
+			}
+
+			auto create(const std::string&amp; name = &quot;Steel&quot;)
+			{
+				return own(kind-&gt;CreateEntry(name, &quot;Powder&quot;, &quot;&quot;, operatorID));
+			}
+
+			auto tune(LibMCEnv::Impl::ILibraryEntry* entry)
+			{
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetDoubleParameter(&quot;Speed&quot;, 0.7);
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 3);
+				edit-&gt;SetStringParameter(&quot;Gas&quot;, &quot;nitrogen&quot;);
+				edit-&gt;SetBoolParameter(&quot;Purge&quot;, true);
+				edit-&gt;SetCustomParameter(&quot;grade&quot;, &quot;316L&quot;);
+				return own(edit-&gt;Commit(operatorID, &quot;Production&quot;));
+			}
+
+			auto slot(bool required)
+			{
+				auto registry = system()-&gt;operationSequenceHandler()-&gt;createRegistry(&quot;cell&quot;);
+				registry-&gt;registerState(&quot;move&quot;, {});
+				registry-&gt;registerOperationType(&quot;travel&quot;, &quot;move&quot;);
+				kind-&gt;RegisterSlot(&quot;path&quot;, &quot;cell&quot;, required, &quot;&quot;);
+				return registry;
+			}
+
+			rapidjson::Document snapshot()
+			{
+				rapidjson::Document doc;
+				doc.Parse(library-&gt;CreateConfigurationSnapshot().c_str());
+				if (doc.HasParseError() || !doc.IsObject())
+					throw std::runtime_error(&quot;Invalid configuration snapshot&quot;);
+				return doc;
+			}
+		};
+
+		// The first installation owns no handles after construction. A second
+		// fixture opens the same database with an independently registered schema.
+		struct CInstallation {
+			CTemporaryDatabase database;
+			std::string typeID, configID, recipeID, versionID, assetID, snapshot;
+
+			CInstallation()
+			{
+				CRecipeFixture first(database);
+				first.ensure();
+				typeID = first.type-&gt;GetUUID();
+				auto asset = first.asset();
+				assetID = asset-&gt;GetUUID();
+				auto ids = own(first.state.CreateUUIDList());
+				ids-&gt;Add(assetID);
+				ids-&gt;Add(typeID);
+				auto edit = first.edit();
+				edit-&gt;SetAsset(&quot;Lens&quot;, assetID);
+				edit-&gt;SetScalarFunction(&quot;Curve&quot;, first.curve().get());
+				edit-&gt;SetUUIDList(&quot;CalibrationIDs&quot;, ids.get());
+				edit-&gt;SetDoubleParameter(&quot;Speed&quot;, 0.8);
+				edit-&gt;SetIntegerParameter(&quot;Power&quot;, 225);
+				configID = own(edit-&gt;CommitAndActivate(first.operatorID, &quot;Calibration&quot;))-&gt;GetVersionUUID();
+				first.type-&gt;SynchronizeParameters();
+				auto entry = first.create();
+				recipeID = entry-&gt;GetUUID();
+				versionID = first.tune(entry.get())-&gt;GetUUID();
+				first.kind-&gt;SelectEntry(recipeID);
+				first.kind-&gt;LoadEntry(recipeID);
+				snapshot = first.library-&gt;CreateConfigurationSnapshot();
+			}
+		};
+
+		std::string replaceAttribute(std::string xml, const std::string&amp; key, const std::string&amp; value)
+		{
+			auto start = xml.find(key + &quot;=\&quot;&quot;);
+			if (start == std::string::npos)
+				throw std::runtime_error(&quot;Missing export attribute &quot; + key);
+			start += key.size() + 2;
+			xml.replace(start, xml.find(&#x27;&quot;&#x27;, start) - start, value);
+			return xml;
+		}
+	}
+
+	class CRecipeSDKTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;RecipeSDK&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;KindRegistration&quot;, &quot;Expose material schema identity and stable registration&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto copy = own(f.library-&gt;RegisterKind(f.material, &quot;Materials&quot;));
+				assertTrue(copy-&gt;GetUUID() == f.kind-&gt;GetUUID() &amp;&amp; copy-&gt;GetName() == &quot;Materials&quot;);
+				assertTrue(f.kind-&gt;GetSchemaType() == f.material &amp;&amp; f.kind-&gt;GetRuntimeSchemaVersion() == 1);
+			});
+			registerTest(&quot;KindIterator&quot;, &quot;Enumerate both registered kinds through a cloned iterator&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				own(f.library-&gt;RegisterKind(&quot;com.autodesk.other&quot;, &quot;Other&quot;));
+				auto list = own(f.library-&gt;ListKinds());
+				auto clone = own(list-&gt;Clone());
+				assertTrue(list-&gt;Count() == 2 &amp;&amp; clone-&gt;Count() == 2 &amp;&amp; list-&gt;MoveNext() &amp;&amp; clone-&gt;MoveNext());
+				assertTrue(!own(list-&gt;GetCurrent())-&gt;GetSchemaType().empty());
+			});
+			registerTest(&quot;NoSchema&quot;, &quot;Require a registered schema before creating entries&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto kind = own(f.library-&gt;RegisterKind(&quot;com.autodesk.other&quot;, &quot;Other&quot;));
+				expectSDKError(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED, [&amp;]() { own(kind-&gt;CreateEntry(&quot;Test&quot;, &quot;&quot;, &quot;&quot;, f.operatorID)); });
+			});
+			registerTest(&quot;SchemaZero&quot;, &quot;Reject an invalid library schema without changing the registered version&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { f.kind-&gt;EnsureXSDVersion(f.xsd, 0, f.xml(1)); });
+				assertTrue(f.kind-&gt;GetRuntimeSchemaVersion() == 1);
+			});
+			registerTest(&quot;GroupLifecycle&quot;, &quot;Rename reorder and delete a group&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto id = f.kind-&gt;CreateGroup(&quot;First&quot;, 1);
+				f.kind-&gt;UpdateGroup(id, &quot;Metal&quot;, 5);
+				auto groups = own(f.kind-&gt;ListGroups());
+				assertTrue(groups-&gt;Count() == 1 &amp;&amp; groups-&gt;MoveNext());
+				auto group = own(groups-&gt;GetCurrent());
+				assertTrue(group-&gt;GetUUID() == id &amp;&amp; group-&gt;GetName() == &quot;Metal&quot; &amp;&amp; group-&gt;GetSortOrder() == 5);
+				f.kind-&gt;DeleteGroup(id);
+				assertTrue(own(f.kind-&gt;ListGroups())-&gt;Count() == 0);
+			});
+			registerTest(&quot;EntryMetadata&quot;, &quot;Update entry metadata without changing recipe content&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto id = f.kind-&gt;CreateGroup(&quot;Metal&quot;, 2);
+				auto v = entry-&gt;GetCurrentVersionUUID();
+				entry-&gt;Update(&quot;Ti&quot;, &quot;Test&quot;, id, false);
+				auto stored = own(f.kind-&gt;FindEntry(entry-&gt;GetUUID()));
+				assertTrue(stored-&gt;GetName() == &quot;Ti&quot; &amp;&amp; stored-&gt;GetDescription() == &quot;Test&quot; &amp;&amp; stored-&gt;GetGroupUUID() == id);
+				assertTrue(stored-&gt;GetCurrentVersionUUID() == v &amp;&amp; !stored-&gt;GetTimestamp().empty());
+			});
+			registerTest(&quot;Archive&quot;, &quot;Filter archived entries and prevent their selection and load&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				entry-&gt;Update(&quot;Steel&quot;, &quot;Powder&quot;, &quot;&quot;, true);
+				assertTrue(own(f.kind-&gt;ListEntries(false))-&gt;Count() == 0 &amp;&amp; own(f.kind-&gt;ListEntries(true))-&gt;Count() == 1);
+				expectSDKError(LIBMCENV_ERROR_LIBRARYENTRYARCHIVED, [&amp;]() { f.kind-&gt;SelectEntry(entry-&gt;GetUUID()); });
+				expectSDKError(LIBMCENV_ERROR_LIBRARYENTRYARCHIVED, [&amp;]() { f.kind-&gt;LoadEntry(entry-&gt;GetUUID()); });
+				assertTrue(!f.kind-&gt;IsEntryLoaded());
+			});
+			registerTest(&quot;MissingEntry&quot;, &quot;Resolve absent entries and reject loading invalid IDs&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				assertTrue(!f.kind-&gt;FindEntry(&quot;invalid&quot;) &amp;&amp; !f.kind-&gt;FindEntry(Utils::createUUID()));
+				expectSDKError(LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND, [&amp;]() { f.kind-&gt;LoadEntry(Utils::createUUID()); });
+			});
+			registerTest(&quot;DefaultValues&quot;, &quot;Seed typed recipe settings from mapped parameter defaults&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				assertTrue(edit-&gt;GetEntryUUID() == entry-&gt;GetUUID() &amp;&amp; edit-&gt;GetSchemaVersion() == 1 &amp;&amp; !edit-&gt;HasChanges());
+				assertTrue(edit-&gt;GetIntegerParameter(&quot;Passes&quot;) == 1 &amp;&amp; !edit-&gt;GetBoolParameter(&quot;Purge&quot;));
+				assertTrue(edit-&gt;GetStringParameter(&quot;Gas&quot;) == &quot;argon&quot; &amp;&amp; std::abs(edit-&gt;GetDoubleParameter(&quot;Speed&quot;) - 0.1) &lt; 1e-6);
+			});
+			registerTest(&quot;TypedEdits&quot;, &quot;Read all four parameter types from a committed recipe&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				assertTrue(edit-&gt;GetBaseVersionUUID() == version-&gt;GetUUID() &amp;&amp; edit-&gt;GetIntegerParameter(&quot;Passes&quot;) == 3);
+				assertTrue(edit-&gt;GetBoolParameter(&quot;Purge&quot;) &amp;&amp; edit-&gt;GetStringParameter(&quot;Gas&quot;) == &quot;nitrogen&quot;);
+				assertTrue(std::abs(edit-&gt;GetDoubleParameter(&quot;Speed&quot;) - 0.7) &lt; 1e-6);
+			});
+			registerTest(&quot;MissingParameter&quot;, &quot;Reject writes to an unknown schema path&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				assertTrue(!edit-&gt;HasParameter(&quot;Other&quot;));
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { edit-&gt;SetStringParameter(&quot;Other&quot;, &quot;test&quot;); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { edit-&gt;SetIntegerParameter(&quot;Other&quot;, 2); });
+				assertTrue(!edit-&gt;HasChanges());
+			});
+			registerTest(&quot;Isolation&quot;, &quot;Keep a draft local until committed&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetStringParameter(&quot;Gas&quot;, &quot;air&quot;);
+				assertTrue(edit-&gt;HasChanges() &amp;&amp; own(entry-&gt;CreateWorkingCopy())-&gt;GetStringParameter(&quot;Gas&quot;) == &quot;argon&quot;);
+			});
+			registerTest(&quot;WorkingCopyRebase&quot;, &quot;Continue editing the same copy after a successful commit&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 2);
+				auto first = own(edit-&gt;Commit(f.operatorID, &quot;First&quot;));
+				assertTrue(!edit-&gt;HasChanges() &amp;&amp; edit-&gt;GetBaseVersionUUID() == first-&gt;GetUUID());
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 4);
+				assertTrue(own(edit-&gt;Commit(f.operatorID, &quot;Next&quot;))-&gt;GetParentUUID() == first-&gt;GetUUID());
+			});
+			registerTest(&quot;ConcurrentEdit&quot;, &quot;Keep the successful editor&#x27;s version on a stale commit&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				auto winner = f.tune(entry.get());
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 8);
+				expectSDKError(LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT, [&amp;]() { own(edit-&gt;Commit(f.operatorID, &quot;Stale&quot;)); });
+				assertTrue(edit-&gt;HasChanges() &amp;&amp; entry-&gt;GetCurrentVersionUUID() == winner-&gt;GetUUID());
+			});
+			registerTest(&quot;VersionMetadata&quot;, &quot;Retrieve the author and version payload by ID&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto read = own(entry-&gt;FindVersion(version-&gt;GetUUID()));
+				assertTrue(read-&gt;GetEntryUUID() == entry-&gt;GetUUID() &amp;&amp; read-&gt;GetUserUUID() == f.operatorID &amp;&amp; read-&gt;GetVersionNumber() == 2);
+				assertTrue(read-&gt;GetSchemaVersion() == 1 &amp;&amp; read-&gt;GetName() == &quot;Production&quot; &amp;&amp; !read-&gt;GetTimestamp().empty());
+				assertTrue(read-&gt;GetSettingsXML() == version-&gt;GetSettingsXML() &amp;&amp; read-&gt;GetSequencesXML() == version-&gt;GetSequencesXML());
+			});
+			registerTest(&quot;VersionList&quot;, &quot;Read both revisions through a typed history iterator&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto list = own(entry-&gt;ListVersions());
+				assertTrue(list-&gt;Count() == 2 &amp;&amp; list-&gt;MoveNext());
+				auto first = own(list-&gt;GetCurrent())-&gt;GetUUID();
+				assertTrue(list-&gt;MoveNext() &amp;&amp; own(list-&gt;GetCurrent())-&gt;GetUUID() != first &amp;&amp; !list-&gt;MoveNext());
+			});
+			registerTest(&quot;VersionNames&quot;, &quot;Validate long names and generate a name for an unnamed revision&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 2);
+				expectSDKError(LIBMCENV_ERROR_INVALIDCONFIGURATIONVERSIONNAME, [&amp;]() { own(edit-&gt;Commit(f.operatorID, std::string(257, &#x27;x&#x27;))); });
+				assertTrue(!own(edit-&gt;Commit(f.operatorID, &quot;&quot;))-&gt;GetName().empty());
+			});
+			registerTest(&quot;Restore&quot;, &quot;Restore a previous recipe as a child of the current head&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto restored = own(entry-&gt;RestoreVersion(version-&gt;GetParentUUID(), f.operatorID));
+				assertTrue(restored-&gt;GetParentUUID() == version-&gt;GetUUID() &amp;&amp; restored-&gt;GetRestoredFromUUID() == version-&gt;GetParentUUID());
+				assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Passes&quot;) == 1 &amp;&amp; restored-&gt;GetVersionNumber() == 3);
+			});
+			registerTest(&quot;ForeignHistory&quot;, &quot;Reject a version belonging to a different entry&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto other = f.create(&quot;Other&quot;);
+				assertTrue(!other-&gt;FindVersion(version-&gt;GetUUID()));
+				expectSDKError(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, [&amp;]() { own(other-&gt;RestoreVersion(version-&gt;GetUUID(), f.operatorID)); });
+				expectSDKError(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, [&amp;]() { f.kind-&gt;LoadEntryVersion(other-&gt;GetUUID(), version-&gt;GetUUID()); });
+			});
+			registerTest(&quot;Duplicate&quot;, &quot;Editing a duplicate does not mutate the source&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto copy = own(f.kind-&gt;DuplicateEntry(entry-&gt;GetUUID(), &quot;Copy&quot;, f.operatorID));
+				auto edit = own(copy-&gt;CreateWorkingCopy());
+				assertTrue(edit-&gt;GetIntegerParameter(&quot;Passes&quot;) == 3 &amp;&amp; edit-&gt;GetCustomParameter(&quot;grade&quot;) == &quot;316L&quot;);
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 6);
+				own(edit-&gt;Commit(f.operatorID, &quot;Duplicate&quot;));
+				assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Passes&quot;) == 3);
+			});
+			registerTest(&quot;CustomFields&quot;, &quot;List update and remove recipe custom values&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetCustomParameter(&quot;vendor&quot;, &quot;A&quot;);
+				edit-&gt;SetCustomParameter(&quot;vendor&quot;, &quot;B&quot;);
+				assertTrue(edit-&gt;GetCustomParameterCount() == 1 &amp;&amp; edit-&gt;GetCustomParameterName(0) == &quot;vendor&quot;);
+				assertTrue(edit-&gt;GetCustomParameter(&quot;vendor&quot;) == &quot;B&quot;);
+				edit-&gt;RemoveCustomParameter(&quot;vendor&quot;);
+				assertTrue(!edit-&gt;HasCustomParameter(&quot;vendor&quot;) &amp;&amp; edit-&gt;GetCustomParameterCount() == 0);
+			});
+			registerTest(&quot;CustomErrors&quot;, &quot;Reject invalid custom names offsets and absent keys&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME, [&amp;]() { edit-&gt;SetCustomParameter(&quot;bad key&quot;, &quot;A&quot;); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME, [&amp;]() { edit-&gt;GetCustomParameter(&quot;missing&quot;); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { edit-&gt;GetCustomParameterName(0); });
+			});
+			registerTest(&quot;EmptySelection&quot;, &quot;Keep a new library unloaded until an entry is selected&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				assertTrue(!f.kind-&gt;LoadSelectedEntry() &amp;&amp; !f.kind-&gt;IsEntryLoaded());
+				expectSDKError(LIBMCENV_ERROR_LIBRARYNOENTRYLOADED, [&amp;]() { f.kind-&gt;GetLoadedEntryUUID(); });
+				expectSDKError(LIBMCENV_ERROR_LIBRARYNOENTRYLOADED, [&amp;]() { f.kind-&gt;GetLoadedVersionUUID(); });
+			});
+			registerTest(&quot;SelectLoad&quot;, &quot;Separate selected and loaded entry identity&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				f.kind-&gt;SelectEntry(entry-&gt;GetUUID());
+				assertTrue(!f.kind-&gt;IsEntryLoaded() &amp;&amp; f.kind-&gt;LoadSelectedEntry());
+				assertTrue(f.kind-&gt;GetLoadedEntryUUID() == entry-&gt;GetUUID() &amp;&amp; f.kind-&gt;GetLoadedVersionUUID() == version-&gt;GetUUID());
+			});
+			registerTest(&quot;StateBinding&quot;, &quot;Load calibrated typed values into machine parameters&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				f.kind-&gt;LoadEntry(entry-&gt;GetUUID());
+				assertTrue(f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3 &amp;&amp; f.state.GetBoolParameter(&quot;recipe&quot;, &quot;purge&quot;));
+				assertTrue(f.state.GetStringParameter(&quot;recipe&quot;, &quot;gas&quot;) == &quot;nitrogen&quot; &amp;&amp; std::abs(f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) - 0.7) &lt; 1e-6);
+			});
+			registerTest(&quot;HistoricalLoad&quot;, &quot;Load a pinned version without rewriting the entry head&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				f.kind-&gt;LoadEntryVersion(entry-&gt;GetUUID(), version-&gt;GetParentUUID());
+				assertTrue(f.kind-&gt;GetLoadedVersionUUID() == version-&gt;GetParentUUID() &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 1);
+				assertTrue(entry-&gt;GetCurrentVersionUUID() == version-&gt;GetUUID());
+			});
+			registerTest(&quot;Unload&quot;, &quot;Unloading clears runtime identity and keeps the selected entry&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				f.kind-&gt;SelectEntry(entry-&gt;GetUUID());
+				f.kind-&gt;LoadSelectedEntry();
+				f.kind-&gt;UnloadEntry();
+				assertTrue(!f.kind-&gt;IsEntryLoaded() &amp;&amp; f.kind-&gt;GetSelectedEntryUUID() == entry-&gt;GetUUID());
+			});
+			registerTest(&quot;SwitchSelection&quot;, &quot;A new selection does not silently replace the running recipe&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				f.kind-&gt;LoadEntry(entry-&gt;GetUUID());
+				auto other = f.create(&quot;Other&quot;);
+				f.kind-&gt;SelectEntry(other-&gt;GetUUID());
+				assertTrue(f.kind-&gt;GetLoadedEntryUUID() == entry-&gt;GetUUID() &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+				assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 1);
+			});
+			registerTest(&quot;SlotCatalog&quot;, &quot;Look up registered operation sequence slots and reject invalid indices&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto registry = f.slot(true);
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				assertTrue(f.kind-&gt;GetSlotCount() == 1 &amp;&amp; f.kind-&gt;GetSlotName(0) == &quot;path&quot; &amp;&amp; f.kind-&gt;GetSlotStateMachine(&quot;path&quot;) == &quot;cell&quot;);
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { f.kind-&gt;GetSlotName(1); });
+				expectSDKError(LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND, [&amp;]() { f.kind-&gt;GetSlotStateMachine(&quot;missing&quot;); });
+			});
+			registerTest(&quot;BadSlot&quot;, &quot;Reject invalid slot and state machine names&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { f.kind-&gt;RegisterSlot(&quot;bad name&quot;, &quot;cell&quot;, false, &quot;&quot;); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { f.kind-&gt;RegisterSlot(&quot;path&quot;, &quot;bad name&quot;, false, &quot;&quot;); });
+				assertTrue(f.kind-&gt;GetSlotCount() == 0);
+			});
+			registerTest(&quot;MissingSequence&quot;, &quot;Keep machine parameters unchanged if a required slot is empty&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto registry = f.slot(true);
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetIntegerParameter(&quot;Passes&quot;, 4);
+				own(edit-&gt;Commit(f.operatorID, &quot;Missing&quot;));
+				expectSDKError(LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND, [&amp;]() { f.kind-&gt;LoadEntry(entry-&gt;GetUUID()); });
+				assertTrue(!f.kind-&gt;IsEntryLoaded() &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 1);
+			});
+			registerTest(&quot;OptionalSlot&quot;, &quot;Allow an absent optional sequence&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto registry = f.slot(false);
+				auto entry = f.create();
+				f.kind-&gt;LoadEntry(entry-&gt;GetUUID());
+				assertTrue(f.kind-&gt;IsEntryLoaded() &amp;&amp; !registry-&gt;isSequencePinned(&quot;path&quot;));
+			});
+			registerTest(&quot;InvalidSequence&quot;, &quot;Reject an invalid operation sequence before editing the slot&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto registry = f.slot(true);
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				expectSDKError(LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND, [&amp;]() { edit-&gt;SetSlotSequenceXML(&quot;missing&quot;, f.sequence); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { edit-&gt;SetSlotSequenceXML(&quot;path&quot;, &quot;&lt;invalid/&gt;&quot;); });
+				assertTrue(!edit-&gt;HasSlotSequence(&quot;path&quot;) &amp;&amp; !edit-&gt;HasChanges());
+			});
+			registerTest(&quot;PinSequence&quot;, &quot;Load a validated operation and expose its custom values&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto registry = f.slot(true);
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetSlotSequenceXML(&quot;path&quot;, f.sequence);
+				edit-&gt;SetCustomParameter(&quot;grade&quot;, &quot;316L&quot;);
+				own(edit-&gt;Commit(f.operatorID, &quot;Path&quot;));
+				f.kind-&gt;LoadEntry(entry-&gt;GetUUID());
+				std::string value;
+				assertTrue(registry-&gt;isSequencePinned(&quot;path&quot;) &amp;&amp; registry-&gt;getCustomValue(&quot;grade&quot;, value) &amp;&amp; value == &quot;316L&quot;);
+				assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetSlotSequenceXML(&quot;path&quot;).find(&quot;travel&quot;) != std::string::npos);
+			});
+			registerTest(&quot;ReleaseSequence&quot;, &quot;Clear pinned operations and custom values on unload&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto registry = f.slot(true);
+				auto entry = f.create();
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetSlotSequenceXML(&quot;path&quot;, f.sequence);
+				edit-&gt;SetCustomParameter(&quot;grade&quot;, &quot;316L&quot;);
+				own(edit-&gt;Commit(f.operatorID, &quot;Path&quot;));
+				f.kind-&gt;LoadEntry(entry-&gt;GetUUID());
+				f.kind-&gt;UnloadEntry();
+				assertTrue(!registry-&gt;isSequencePinned(&quot;path&quot;) &amp;&amp; !registry-&gt;hasCustomValue(&quot;grade&quot;));
+			});
+			registerTest(&quot;PackageRoundTrip&quot;, &quot;Transfer typed and custom settings between independent databases&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto package = entry-&gt;Export(version-&gt;GetUUID());
+				CRecipeFixture target;
+				auto imported = own(target.kind-&gt;ImportEntry(package, target.operatorID));
+				assertTrue(imported-&gt;GetUUID() == entry-&gt;GetUUID() &amp;&amp; imported-&gt;GetName() == entry-&gt;GetName());
+				auto edit = own(imported-&gt;CreateWorkingCopy());
+				assertTrue(edit-&gt;GetIntegerParameter(&quot;Passes&quot;) == 3 &amp;&amp; edit-&gt;GetCustomParameter(&quot;grade&quot;) == &quot;316L&quot;);
+			});
+			registerTest(&quot;PackageUpdate&quot;, &quot;Reimport a historical package as a new child revision&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto package = entry-&gt;Export(version-&gt;GetParentUUID());
+				auto imported = own(f.kind-&gt;ImportEntry(package, f.operatorID));
+				auto head = own(imported-&gt;FindVersion(imported-&gt;GetCurrentVersionUUID()));
+				assertTrue(head-&gt;GetParentUUID() == version-&gt;GetUUID() &amp;&amp; own(imported-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Passes&quot;) == 1);
+			});
+			registerTest(&quot;WrongPackage&quot;, &quot;Reject a package of the wrong kind or with an invalid entry ID&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto package = entry-&gt;Export(version-&gt;GetUUID());
+				expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { own(f.kind-&gt;ImportEntry(replaceAttribute(package, &quot;schematype&quot;, &quot;other&quot;), f.operatorID)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { own(f.kind-&gt;ImportEntry(replaceAttribute(package, &quot;entryuuid&quot;, &quot;bad&quot;), f.operatorID)); });
+				assertTrue(entry-&gt;GetCurrentVersionUUID() == version-&gt;GetUUID());
+			});
+			registerTest(&quot;FuturePackage&quot;, &quot;Reject import from a newer schema without creating a revision&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto package = entry-&gt;Export(version-&gt;GetUUID());
+				expectSDKError(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, [&amp;]() { own(f.kind-&gt;ImportEntry(replaceAttribute(package, &quot;schemaversion&quot;, &quot;2&quot;), f.operatorID)); });
+				assertTrue(entry-&gt;GetCurrentVersionUUID() == version-&gt;GetUUID());
+			});
+			registerTest(&quot;PackageNumbers&quot;, &quot;Reject malformed version numbers without accepting numeric prefixes&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto package = entry-&gt;Export(version-&gt;GetUUID());
+				for (auto value : {&quot;0&quot;, &quot;-1&quot;, &quot;1junk&quot;, &quot;4294967297&quot;}) {
+					auto invalid = replaceAttribute(package, &quot;schemaversion&quot;, value);
+					expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { own(f.kind-&gt;ImportEntry(invalid, f.operatorID)); });
+				}
+				expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { own(f.kind-&gt;ImportEntry(replaceAttribute(package, &quot;versionnumber&quot;, &quot;1.5&quot;), f.operatorID)); });
+				assertTrue(entry-&gt;GetCurrentVersionUUID() == version-&gt;GetUUID());
+			});
+			registerTest(&quot;LibraryUpgrade&quot;, &quot;Convert units and rename a setting during package migration&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto version = f.tune(entry.get());
+				auto package = entry-&gt;Export(version-&gt;GetUUID());
+				CTemporaryDatabase database;
+				CRecipeFixture target(database, 2);
+				auto migrated = own(target.kind-&gt;ImportEntry(package, target.operatorID));
+				auto edit = own(migrated-&gt;CreateWorkingCopy());
+				assertTrue(edit-&gt;GetSchemaVersion() == 2 &amp;&amp; edit-&gt;GetDoubleParameter(&quot;Velocity&quot;) == 700 &amp;&amp; !edit-&gt;HasParameter(&quot;Speed&quot;));
+			});
+			registerTest(&quot;EmptySnapshot&quot;, &quot;Keep unloaded entries out of the machine snapshot&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				f.kind-&gt;SelectEntry(entry-&gt;GetUUID());
+				auto doc = f.snapshot();
+				assertTrue(field(doc, &quot;library&quot;, rapidjson::kArrayType).Empty() &amp;&amp; !textField(doc, &quot;timestamp&quot;).empty());
+			});
+			registerTest(&quot;LoadedSnapshot&quot;, &quot;Record the loaded revision even after a new revision is committed&quot;, mandatory, [this]() {
+				CRecipeFixture f;
+				auto entry = f.create();
+				auto initial = entry-&gt;GetCurrentVersionUUID();
+				f.kind-&gt;LoadEntry(entry-&gt;GetUUID());
+				f.tune(entry.get());
+				auto doc = f.snapshot();
+				auto&amp; items = field(doc, &quot;library&quot;, rapidjson::kArrayType);
+				assertTrue(items.Size() == 1 &amp;&amp; textField(items[0], &quot;versionuuid&quot;) == initial);
+				assertTrue(textField(items[0], &quot;entryuuid&quot;) == entry-&gt;GetUUID() &amp;&amp; numberField(items[0], &quot;schemaversion&quot;) == 1);
+			});
+		}
+	};
+
+	class CConfigurationLifecycleTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ConfigurationLifecycle&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;SnapshotIdentity&quot;, &quot;Capture exact calibration and loaded recipe revision IDs&quot;, mandatory, [this]() {
+				CInstallation disk;
+				rapidjson::Document doc;
+				doc.Parse(disk.snapshot.c_str());
+				assertTrue(doc.IsObject());
+				auto&amp; configs = field(doc, &quot;configurations&quot;, rapidjson::kArrayType);
+				auto&amp; recipes = field(doc, &quot;library&quot;, rapidjson::kArrayType);
+				assertTrue(configs.Size() == 1 &amp;&amp; textField(configs[0], &quot;versionuuid&quot;) == disk.configID);
+				assertTrue(recipes.Size() == 1 &amp;&amp; textField(recipes[0], &quot;versionuuid&quot;) == disk.versionID);
+			});
+			registerTest(&quot;ReopenCalibration&quot;, &quot;Reopen the original type and synchronize exact calibrated values&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				assertTrue(f.type-&gt;GetUUID() == disk.typeID &amp;&amp; f.active()-&gt;GetVersionUUID() == disk.configID);
+				assertTrue(f.type-&gt;SynchronizeParameters() == 2 &amp;&amp; f.type-&gt;GetSynchronizedVersionUUID() == disk.configID);
+				assertTrue(f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225 &amp;&amp; std::abs(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) - 0.8) &lt; 1e-6);
+			});
+			registerTest(&quot;ReopenCurve&quot;, &quot;Restore a nonlinear calibration curve from the stored document&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				auto curve = own(f.edit()-&gt;GetScalarFunction(&quot;Curve&quot;));
+				assertTrue(curve-&gt;GetPointCount() == 3 &amp;&amp; curve-&gt;Evaluate(1.5) == 10);
+			});
+			registerTest(&quot;ReopenUUIDs&quot;, &quot;Preserve the order of calibration identifiers across a restart&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				auto ids = own(f.edit()-&gt;GetUUIDList(&quot;CalibrationIDs&quot;));
+				assertTrue(ids-&gt;GetCount() == 2 &amp;&amp; ids-&gt;GetUUID(0) == disk.assetID &amp;&amp; ids-&gt;GetUUID(1) == disk.typeID);
+			});
+			registerTest(&quot;ReopenFile&quot;, &quot;Resolve the recorded calibration file and verify its bytes&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				auto lens = own(f.edit()-&gt;GetAsset(&quot;Lens&quot;));
+				Bytes data(lens-&gt;GetSize());
+				lens-&gt;ReadData(data.size(), nullptr, data.data());
+				assertTrue(lens-&gt;GetUUID() == disk.assetID &amp;&amp; data == f.payload());
+			});
+			registerTest(&quot;ReopenReferences&quot;, &quot;Retain historical asset references across a schema change&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				auto refs = own(f.type-&gt;ListVersionsReferencingAsset(disk.assetID));
+				assertTrue(refs-&gt;MoveNext() &amp;&amp; own(refs-&gt;GetCurrent())-&gt;GetVersionUUID() == disk.configID);
+				assertTrue(!f.edit()-&gt;HasAsset(&quot;Lens&quot;) &amp;&amp; own(f.type-&gt;FindAssetByUUID(disk.assetID))-&gt;GetSize() == f.payload().size());
+			});
+			registerTest(&quot;ReopenSelection&quot;, &quot;Retain the selected recipe while starting with no loaded state&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				assertTrue(f.kind-&gt;GetSelectedEntryUUID() == disk.recipeID &amp;&amp; !f.kind-&gt;IsEntryLoaded());
+				assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.kind-&gt;GetLoadedVersionUUID() == disk.versionID);
+				assertTrue(f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+			});
+			registerTest(&quot;ReopenCustom&quot;, &quot;Restore custom recipe parameters and version ancestry&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				assertTrue(edit-&gt;GetCustomParameter(&quot;grade&quot;) == &quot;316L&quot; &amp;&amp; edit-&gt;GetBaseVersionUUID() == disk.versionID);
+				assertTrue(own(entry-&gt;ListVersions())-&gt;Count() == 2);
+			});
+			registerTest(&quot;UpgradeBoth&quot;, &quot;Migrate independent machine and recipe settings into one runtime&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				f.type-&gt;SynchronizeParameters();
+				assertTrue(f.kind-&gt;LoadSelectedEntry());
+				assertTrue(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800 &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);
+				assertTrue(f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225 &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+				assertTrue(f.edit()-&gt;GetIntegerParameter(&quot;Flow&quot;, 0, 100) == 15 &amp;&amp; f.edit()-&gt;GetIntegerParameter(&quot;Heat&quot;, 0, 500) == 150);
+			});
+			registerTest(&quot;MigratedSnapshot&quot;, &quot;Identify transient recipe migration and persisted machine migration separately&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				f.type-&gt;SynchronizeParameters();
+				assertTrue(f.kind-&gt;LoadSelectedEntry());
+				auto doc = f.snapshot();
+				auto&amp; recipes = field(doc, &quot;library&quot;, rapidjson::kArrayType);
+				auto&amp; configs = field(doc, &quot;configurations&quot;, rapidjson::kArrayType);
+				assertTrue(configs.Size() == 1 &amp;&amp; numberField(configs[0], &quot;schemaversion&quot;) == 3);
+				assertTrue(recipes.Size() == 1 &amp;&amp; textField(recipes[0], &quot;versionuuid&quot;) == disk.versionID);
+				field(recipes[0], &quot;migratedinmemory&quot;, rapidjson::kTrueType);
+			});
+			registerTest(&quot;TransientMigration&quot;, &quot;Loading an older recipe must not create a persistent edit&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+				auto before = own(entry-&gt;ListVersions())-&gt;Count();
+				f.kind-&gt;LoadEntryVersion(disk.recipeID, disk.versionID);
+				assertTrue(f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700 &amp;&amp; own(entry-&gt;ListVersions())-&gt;Count() == before);
+			});
+			registerTest(&quot;PersistMigration&quot;, &quot;Opening a working copy migrates once and keeps the original recipe revision&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+				auto copy = own(entry-&gt;CreateWorkingCopy());
+				assertTrue(copy-&gt;GetSchemaVersion() == 3 &amp;&amp; copy-&gt;GetDoubleParameter(&quot;Velocity&quot;) == 700);
+				assertTrue(own(entry-&gt;FindVersion(copy-&gt;GetBaseVersionUUID()))-&gt;GetParentUUID() == disk.versionID);
+				assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetBaseVersionUUID() == copy-&gt;GetBaseVersionUUID());
+			});
+			registerTest(&quot;RestoreCalibration&quot;, &quot;Restore old settings into the new schema without discarding its added values&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				auto edit = f.edit();
+				edit-&gt;SetIntegerParameter(&quot;Power&quot;, 150);
+				edit-&gt;SetIntegerParameter(&quot;Heat&quot;, 180);
+				own(edit-&gt;CommitAndActivate(f.operatorID, &quot;Tune&quot;));
+				auto restored = own(f.type-&gt;RestoreVersion(disk.configID, f.operatorID));
+				f.type-&gt;SynchronizeParameters();
+				assertTrue(restored-&gt;GetRestoredFromUUID() == disk.configID &amp;&amp; f.state.GetIntegerParameter(&quot;laser&quot;, &quot;power&quot;) == 225);
+				assertTrue(f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800 &amp;&amp; f.edit()-&gt;GetIntegerParameter(&quot;Heat&quot;, 0, 500) == 180);
+			});
+			registerTest(&quot;RestoreRecipe&quot;, &quot;Restore a historical recipe onto the currently registered schema&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				auto entry = own(f.kind-&gt;FindEntry(disk.recipeID));
+				auto edit = own(entry-&gt;CreateWorkingCopy());
+				edit-&gt;SetDoubleParameter(&quot;Velocity&quot;, 900);
+				own(edit-&gt;Commit(f.operatorID, &quot;Faster&quot;));
+				auto restored = own(entry-&gt;RestoreVersion(disk.versionID, f.operatorID));
+				assertTrue(restored-&gt;GetSchemaVersion() == 3 &amp;&amp; restored-&gt;GetRestoredFromUUID() == disk.versionID);
+				assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);
+			});
+			registerTest(&quot;SecondRestart&quot;, &quot;An already migrated installation does not reapply unit conversions&quot;, mandatory, [this]() {
+				CInstallation disk;
+				std::string head;
+				{
+					CRecipeFixture upgrade(disk.database, 3);
+					upgrade.migrations();
+					upgrade.ensure(3);
+					head = upgrade.active()-&gt;GetVersionUUID();
+					own(own(upgrade.kind-&gt;FindEntry(disk.recipeID))-&gt;CreateWorkingCopy());
+				}
+				CRecipeFixture f(disk.database, 3);
+				f.migrations();
+				f.ensure(3);
+				f.type-&gt;SynchronizeParameters();
+				assertTrue(head == f.active()-&gt;GetVersionUUID() &amp;&amp; f.state.GetDoubleParameter(&quot;laser&quot;, &quot;speed&quot;) == 800);
+				assertTrue(f.kind-&gt;LoadSelectedEntry() &amp;&amp; f.state.GetDoubleParameter(&quot;recipe&quot;, &quot;speed&quot;) == 700);
+			});
+			registerTest(&quot;FailedLoad&quot;, &quot;Keep the previous recipe and parameters after a required slot fails to load&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f(disk.database);
+				f.ensure();
+				assertTrue(f.kind-&gt;LoadSelectedEntry());
+				f.slot(true);
+				auto next = f.create(&quot;Other&quot;);
+				expectSDKError(LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND, [&amp;]() { f.kind-&gt;LoadEntry(next-&gt;GetUUID()); });
+				assertTrue(f.kind-&gt;GetLoadedVersionUUID() == disk.versionID &amp;&amp; f.state.GetIntegerParameter(&quot;recipe&quot;, &quot;passes&quot;) == 3);
+			});
+			registerTest(&quot;DatabaseIsolation&quot;, &quot;Opening a new database must not inherit another installation&#x27;s IDs&quot;, mandatory, [this]() {
+				CInstallation disk;
+				CRecipeFixture f;
+				f.ensure();
+				assertTrue(f.type-&gt;GetUUID() != disk.typeID &amp;&amp; !f.type-&gt;FindAssetByUUID(disk.assetID));
+				assertTrue(!f.kind-&gt;FindEntry(disk.recipeID) &amp;&amp; !f.kind-&gt;LoadSelectedEntry());
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerRecipeSDKTests()
+{
+	registerTestGroup(std::make_shared&lt;CRecipeSDKTests&gt;());
+	registerTestGroup(std::make_shared&lt;CConfigurationLifecycleTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

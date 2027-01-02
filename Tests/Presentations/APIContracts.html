@@ -1,0 +1,1969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="APIContracts">
+<meta name="amcf-group-title" content="API contracts">
+<meta name="amcf-group-summary" content="Check the response data and persistent changes behind API requests.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_api.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="b50030be02c45f0f5ff15e60a8a44febae851a0b">
+<meta name="amcf-source-state" content="committed">
+<title>APIContracts · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">APIContracts</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SessionLifecycle" data-line="616" data-description="Bearer login, session ownership and logout" aria-labelledby="heading-SessionLifecycle">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>01 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SessionLifecycle</div>
+          <h1 id="heading-SessionLifecycle">Bearer login, session ownership and logout</h1>
+          <p class="explain">An operator signs in, queries the current account and logs out before reusing the authorization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The account owns one session. After logout the same credentials receive HTTP 403.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Login → Logout → 403. The account owns one session. After logout the same credentials receive HTTP 403.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Login</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Logout</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">403</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDAUTHORIZATION</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SESSIONNOTAUTHORIZED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(account, &quot;sessioncount&quot;) == 1);</code>
+        <template>registerTest(&quot;SessionLifecycle&quot;, &quot;Bearer login, session ownership and logout&quot;, mandatory, [this]() { sessionLifecycle(); });
+
+void sessionLifecycle()
+{
+	CAPIClient f;
+	expectError(LIBMC_ERROR_INVALIDAUTHORIZATION, [&amp;]() { f.open(&quot;users/me&quot;, &quot;GET&quot;); });
+	f.login();
+	auto me = f.send(&quot;users/me&quot;);
+	auto&amp; account = field(me, &quot;user&quot;, rapidjson::kObjectType);
+	assertTrue(textField(account, &quot;uuid&quot;) == f.user-&gt;getUUID());
+	assertTrue(textField(account, &quot;role&quot;) == &quot;operator&quot;);
+	assertTrue(numberField(account, &quot;sessioncount&quot;) == 1);
+	error(f.send(&quot;auth/&quot; + Utils::createUUID() + &quot;/logout&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+	assertTrue(f.system()-&gt;getSessionHandler()-&gt;sessionIsAuthenticated(f.session));
+	field(f.send(&quot;auth/&quot; + f.session + &quot;/logout&quot;, &quot;{}&quot;), &quot;success&quot;, rapidjson::kTrueType);
+	error(f.send(&quot;users/me&quot;, &quot;&quot;, 403), LIBMC_ERROR_INVALIDAUTHORIZATION);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UserLifecycle" data-line="617" data-description="Create, validate, edit and deactivate an account" aria-labelledby="heading-UserLifecycle">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>02 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>UserLifecycle</div>
+          <h1 id="heading-UserLifecycle">Create, validate, edit and deactivate an account</h1>
+          <p class="explain">The API creates worker, exercises validation and editing, then deactivates the account.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The login store no longer finds worker and the list returns to one user.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Create → Edit → Deactivate. The login store no longer finds worker and the list returns to one user.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Create</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Deactivate</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDLANGUAGEIDENTIFIER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(f.send(&quot;users&quot;), &quot;users&quot;, rapidjson::kArrayType).Size() == 1);</code>
+        <template>registerTest(&quot;UserLifecycle&quot;, &quot;Create, validate, edit and deactivate an account&quot;, mandatory, [this]() { userLifecycle(); });
+
+void userLifecycle()
+{
+	CAPIClient f;
+	f.login();
+	auto meta = f.send(&quot;users/meta&quot;);
+	assertTrue(field(meta, &quot;roles&quot;, rapidjson::kArrayType).Size() == 2);
+	assertTrue(field(meta, &quot;permissions&quot;, rapidjson::kArrayType).Size() == 1);
+	auto id = f.createAccount();
+	auto path = &quot;users/&quot; + id;
+	auto login = f.model-&gt;CreateLoginHandler();
+	assertTrue(login-&gt;UserExists(&quot;worker&quot;));
+	assertTrue(field(f.send(&quot;users&quot;), &quot;users&quot;, rapidjson::kArrayType).Size() == 2);
+	error(f.send(path, R&quot;({&quot;description&quot;:&quot;partial&quot;,&quot;language&quot;:&quot;!!!&quot;})&quot;, 400), LIBMC_ERROR_INVALIDLANGUAGEIDENTIFIER);
+	auto readName = [&amp;]() { return textField(field(f.send(path), &quot;user&quot;, rapidjson::kObjectType), &quot;description&quot;); };
+	assertTrue(readName() == &quot;Worker&quot;);
+	field(f.send(path, R&quot;({&quot;description&quot;:&quot;Revised&quot;})&quot;), &quot;success&quot;, rapidjson::kTrueType);
+	assertTrue(readName() == &quot;Revised&quot;);
+	field(f.send(path + &quot;/delete&quot;, &quot;{}&quot;), &quot;success&quot;, rapidjson::kTrueType);
+	assertFalse(login-&gt;UserExists(&quot;worker&quot;));
+	assertTrue(field(f.send(&quot;users&quot;), &quot;users&quot;, rapidjson::kArrayType).Size() == 1);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PermissionBoundary" data-line="618" data-description="An ordinary user may only edit their own profile" aria-labelledby="heading-PermissionBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>03 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>PermissionBoundary</div>
+          <h1 id="heading-PermissionBoundary">An ordinary user may only edit their own profile</h1>
+          <p class="explain">A normal user edits their own description while testing restrictions on privileged changes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>My profile is stored and the account retains the default role.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — User → Edit → Same role. My profile is stored and the account retains the default role.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">User</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same role</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textField(account, &quot;role&quot;) == &quot;default&quot;);</code>
+        <template>registerTest(&quot;PermissionBoundary&quot;, &quot;An ordinary user may only edit their own profile&quot;, mandatory, [this]() { permissionBoundary(); });
+
+void permissionBoundary()
+{
+	CAPIClient f;
+	f.login();
+	auto worker = f.createAccount();
+	f.login(&quot;worker&quot;);
+	error(f.send(&quot;users&quot;, &quot;&quot;, 403), LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED);
+	auto manager = &quot;users/&quot; + f.user-&gt;getUUID();
+	error(f.send(manager + &quot;/delete&quot;, &quot;{}&quot;, 403), LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED);
+	assertTrue(f.model-&gt;CreateLoginHandler()-&gt;UserExists(&quot;tester&quot;));
+	field(f.send(&quot;users/me&quot;, R&quot;({&quot;description&quot;:&quot;My profile&quot;})&quot;), &quot;success&quot;, rapidjson::kTrueType);
+	auto me = f.send(&quot;users/me&quot;);
+	auto&amp; account = field(me, &quot;user&quot;, rapidjson::kObjectType);
+	assertTrue(textField(account, &quot;uuid&quot;) == worker &amp;&amp; textField(account, &quot;description&quot;) == &quot;My profile&quot;);
+	assertTrue(textField(account, &quot;role&quot;) == &quot;default&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RevokeSessions" data-line="619" data-description="Revoke another account without exposing session IDs" aria-labelledby="heading-RevokeSessions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>04 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>RevokeSessions</div>
+          <h1 id="heading-RevokeSessions">Revoke another account without exposing session IDs</h1>
+          <p class="explain">The caller inspects and revokes another user’s sessions, then retries with that user’s old authorization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The target session list empties and the old authorization receives HTTP 403.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Target → Revoke → 403. The target session list empties and the old authorization receives HTTP 403.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Target</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Revoke</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">403</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDAUTHORIZATION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(f.send(path), &quot;sessions&quot;, rapidjson::kArrayType).Empty());</code>
+        <template>registerTest(&quot;RevokeSessions&quot;, &quot;Revoke another account without exposing session IDs&quot;, mandatory, [this]() { revoke(); });
+
+void revoke()
+{
+	CAPIClient f;
+	f.login();
+	auto manager = f.authorization;
+	auto path = &quot;users/&quot; + f.createAccount() + &quot;/sessions&quot;;
+	f.login(&quot;worker&quot;);
+	auto worker = f.authorization;
+	f.authorization = manager;
+	auto list = f.send(path);
+	auto&amp; sessions = field(list, &quot;sessions&quot;, rapidjson::kArrayType);
+	assertTrue(sessions.Size() == 1 &amp;&amp; sessions[0].IsObject() &amp;&amp; !sessions[0].HasMember(&quot;sessionuuid&quot;));
+	field(sessions[0], &quot;isself&quot;, rapidjson::kFalseType);
+	assertTrue(numberField(f.send(path + &quot;/revoke&quot;, &quot;{}&quot;), &quot;revoked&quot;) == 1);
+	assertTrue(field(f.send(path), &quot;sessions&quot;, rapidjson::kArrayType).Empty());
+	f.authorization = worker;
+	error(f.send(&quot;users/me&quot;, &quot;&quot;, 403), LIBMC_ERROR_INVALIDAUTHORIZATION);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Preferences" data-line="620" data-description="Preferences are isolated by user and can be removed" aria-labelledby="heading-Preferences">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>05 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Preferences</div>
+          <h1 id="heading-Preferences">Preferences are isolated by user and can be removed</h1>
+          <p class="explain">Two accounts use the same preference key. The test removes theme and reads it again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The accounts remain isolated and the deleted preference reports exists false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — theme → Remove → Absent. The accounts remain isolated and the deleted preference reports exists false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">theme</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Absent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">APIContracts   ·   Preferences</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>field(read(), &quot;exists&quot;, rapidjson::kFalseType);</code>
+        <template>registerTest(&quot;Preferences&quot;, &quot;Preferences are isolated by user and can be removed&quot;, mandatory, [this]() { preferences(); });
+
+void preferences()
+{
+	CAPIClient f;
+	f.login();
+	f.createAccount();
+	auto manager = f.authorization;
+	CAPIClient::Parameters keys{{&quot;domain&quot;, &quot;main&quot;}, {&quot;key&quot;, &quot;theme&quot;}};
+	auto read = [&amp;]() { return f.send(&quot;userpreferences&quot;, &quot;&quot;, 200, keys); };
+	field(read(), &quot;exists&quot;, rapidjson::kFalseType);
+	f.send(&quot;userpreferences&quot;, R&quot;({&quot;domain&quot;:&quot;main&quot;,&quot;key&quot;:&quot;theme&quot;,&quot;value&quot;:&quot;dark&quot;})&quot;);
+	f.login(&quot;worker&quot;);
+	field(read(), &quot;exists&quot;, rapidjson::kFalseType);
+	f.authorization = manager;
+	assertTrue(textField(read(), &quot;value&quot;) == &quot;dark&quot;);
+	field(f.send(&quot;userpreferences/delete&quot;, R&quot;({&quot;domain&quot;:&quot;main&quot;,&quot;key&quot;:&quot;theme&quot;})&quot;), &quot;exists&quot;, rapidjson::kTrueType);
+	field(read(), &quot;exists&quot;, rapidjson::kFalseType);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ConfigurationHistory" data-line="621" data-description="Distinguish active and applied configuration versions" aria-labelledby="heading-ConfigurationHistory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>06 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ConfigurationHistory</div>
+          <h1 id="heading-ConfigurationHistory">Distinguish active and applied configuration versions</h1>
+          <p class="explain">A saved configuration version appears in history before it is applied. The fixture also tries an invalid request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>History identifies schema 1 and system. The applied list is empty and the active UUID survives.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Active → History → Not applied. History identifies schema 1 and system. The applied list is empty and the active UUID survives.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Active</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">History</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Not applied</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(type-&gt;GetActiveConfigurationVersion()-&gt;GetVersionUUID() == version-&gt;GetVersionUUID());</code>
+        <template>registerTest(&quot;ConfigurationHistory&quot;, &quot;Distinguish active and applied configuration versions&quot;, mandatory, [this]() { configurationHistory(); });
+
+void configurationHistory()
+{
+	CAPIClient f;
+	f.login();
+	const std::string schema = &quot;com.autodesk.unittest.history&quot;;
+	CAPIClient::Parameters parameters{{&quot;schema&quot;, schema}};
+	auto type = f.model-&gt;CreateConfigurationType(schema, &quot;History&quot;);
+	auto xsd = type-&gt;RegisterNewXSD(R&quot;(&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;&lt;xs:element name=&quot;count&quot; type=&quot;xs:integer&quot;/&gt;&lt;/xs:schema&gt;)&quot;, 1);
+	auto version = type-&gt;CreateDefaultConfiguration(xsd-&gt;GetUUID(), &quot;&lt;count&gt;12&lt;/count&gt;&quot;, &quot;2025-01-15T12:00:00Z&quot;);
+	type-&gt;SetActiveConfigurationVersion(version-&gt;GetVersionUUID());
+	auto result = f.send(&quot;configurations/&quot;, &quot;&quot;, 200, parameters);
+	auto&amp; entries = field(result, &quot;configurations&quot;, rapidjson::kArrayType);
+	assertTrue(entries.Size() == 1 &amp;&amp; textField(entries[0], &quot;configurationuuid&quot;) == version-&gt;GetVersionUUID());
+	assertTrue(numberField(entries[0], &quot;schemaversion&quot;) == 1 &amp;&amp; textField(entries[0], &quot;username&quot;) == &quot;system&quot;);
+	field(entries[0], &quot;configurationactive&quot;, rapidjson::kTrueType);
+	field(entries[0], &quot;configurationapplied&quot;, rapidjson::kFalseType);
+	assertTrue(field(f.send(&quot;configurations&quot;), &quot;configurations&quot;, rapidjson::kArrayType).Empty());
+	parameters[&quot;asset&quot;] = &quot;invalid&quot;;
+	error(f.send(&quot;configurations/assetdownload&quot;, &quot;&quot;, 400, parameters), LIBMC_ERROR_INVALIDPARAM);
+	assertTrue(type-&gt;GetActiveConfigurationVersion()-&gt;GetVersionUUID() == version-&gt;GetVersionUUID());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectedBuildUpdate" data-line="622" data-description="Invalid status leaves the original job name intact" aria-labelledby="heading-RejectedBuildUpdate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>07 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RejectedBuildUpdate</div>
+          <h1 id="heading-RejectedBuildUpdate">Invalid status leaves the original job name intact</h1>
+          <p class="explain">One update combines a new name with an invalid build status.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The request fails and storage retains the original job name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Rename → Bad status → Unchanged. The request fails and storage retains the original job name.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Rename</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bad status</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unchanged</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDNEWBUILDSTATUS</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(jobs-&gt;RetrieveJob(id)-&gt;GetName() == name, &quot;A rejected status must not persist a rename&quot;);</code>
+        <template>registerTest(&quot;RejectedBuildUpdate&quot;, &quot;Invalid status leaves the original job name intact&quot;, mandatory, [this]() { rejectedBuildUpdate(); });
+
+void rejectedBuildUpdate()
+{
+	CAPIClient f;
+	f.login();
+	auto id = f.createBuild();
+	auto jobs = f.model-&gt;CreateBuildJobHandler();
+	auto name = jobs-&gt;RetrieveJob(id)-&gt;GetName();
+	error(f.send(&quot;build/&quot; + id, R&quot;({&quot;name&quot;:&quot;partial&quot;,&quot;status&quot;:&quot;unknown&quot;})&quot;, 400), LIBMC_ERROR_INVALIDNEWBUILDSTATUS);
+	assertTrue(jobs-&gt;RetrieveJob(id)-&gt;GetName() == name, &quot;A rejected status must not persist a rename&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildArchive" data-line="623" data-description="Rename, archive and restore a job with list deltas" aria-labelledby="heading-BuildArchive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>08 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>BuildArchive</div>
+          <h1 id="heading-BuildArchive">Rename, archive and restore a job with list deltas</h1>
+          <p class="explain">A job is renamed and archived, then restored while the client checks list changes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The final API response and stored job both report validated.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Rename → Archive → Restore. The final API response and stored job both report validated.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Rename</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Archive</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Restore</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">APIContracts   ·   BuildArchive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(jobs-&gt;RetrieveJob(id)-&gt;GetStatusString() == &quot;validated&quot;);</code>
+        <template>registerTest(&quot;BuildArchive&quot;, &quot;Rename, archive and restore a job with list deltas&quot;, mandatory, [this]() { buildArchive(); });
+
+void buildArchive()
+{
+	CAPIClient f;
+	f.login();
+	auto id = f.createBuild();
+	auto path = &quot;build/&quot; + id;
+	auto jobs = f.model-&gt;CreateBuildJobHandler();
+	auto original = f.send(&quot;build&quot;);
+	auto head = numberField(original, &quot;buildlistheadid&quot;);
+	auto updated = f.send(path, R&quot;({&quot;name&quot;:&quot;Part 42&quot;,&quot;status&quot;:&quot;archived&quot;})&quot;);
+	assertTrue(textField(updated, &quot;status&quot;) == &quot;archived&quot; &amp;&amp; jobs-&gt;RetrieveJob(id)-&gt;GetName() == &quot;Part 42&quot;);
+	auto changes = f.send(&quot;build&quot;, &quot;&quot;, 200, {{&quot;since&quot;, std::to_string(head)}});
+	assertTrue(numberField(changes, &quot;buildlistheadid&quot;) &gt; head);
+	field(changes, &quot;delta&quot;, rapidjson::kTrueType);
+	assertTrue(textField(f.send(path, R&quot;({&quot;status&quot;:&quot;validated&quot;})&quot;), &quot;status&quot;) == &quot;validated&quot;);
+	assertTrue(jobs-&gt;RetrieveJob(id)-&gt;GetStatusString() == &quot;validated&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LayerGeometry" data-line="624" data-description="Retrieve 3MF layer geometry and reject out of range requests" aria-labelledby="heading-LayerGeometry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>09 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>LayerGeometry</div>
+          <h1 class="compact" id="heading-LayerGeometry">Retrieve 3MF layer geometry and reject out of range requests</h1>
+          <p class="explain">The client requests geometry for an uploaded model and then asks for layer 2.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The valid response has one segment and one part. The other returns HTTP 400 with INVALIDLAYERINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Model → 1 layer → 2 rejected. The valid response has one segment and one part. The other returns HTTP 400 with INVALIDLAYERINDEX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Model</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 layer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDLAYERINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(result, &quot;parts&quot;, rapidjson::kArrayType).Size() == 1);</code>
+        <template>registerTest(&quot;LayerGeometry&quot;, &quot;Retrieve 3MF layer geometry and reject out of range requests&quot;, mandatory, [this]() { layerGeometry(); });
+
+void layerGeometry()
+{
+	CAPIClient f;
+	f.login();
+	auto id = f.createBuild();
+	auto prefix = R&quot;({&quot;builduuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;layerindex&quot;:)&quot;;
+	auto result = f.send(&quot;build/toolpath&quot;, prefix + &quot;0}&quot;);
+	assertTrue(field(result, &quot;segments&quot;, rapidjson::kArrayType).Size() == 1);
+	assertTrue(field(result, &quot;parts&quot;, rapidjson::kArrayType).Size() == 1);
+	error(f.send(&quot;build/toolpath&quot;, prefix + &quot;2}&quot;, 400), LIBMC_ERROR_INVALIDLAYERINDEX);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FrontendUpdates" data-line="625" data-description="Snapshot revisions, empty patches and invalid events" aria-labelledby="heading-FrontendUpdates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>10 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>FrontendUpdates</div>
+          <h1 id="heading-FrontendUpdates">Snapshot revisions, empty patches and invalid events</h1>
+          <p class="explain">A frontend snapshot is polled again without changes. Invalid form values and malformed event JSON follow.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The unchanged revision yields an empty patch. The invalid requests return distinct HTTP 400 errors.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Snapshot → Poll → No changes. The unchanged revision yields an empty patch. The invalid requests return distinct HTTP 400 errors.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Snapshot</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Poll</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No changes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDFORMVALUES</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_COULDNOTPARSEJSONREQUEST</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(full.HasMember(&quot;base&quot;));</code>
+        <template>registerTest(&quot;FrontendUpdates&quot;, &quot;Snapshot revisions, empty patches and invalid events&quot;, mandatory, [this]() { frontendUpdates(); });
+
+void frontendUpdates()
+{
+	CAPIClient f;
+	f.login();
+	auto initial = f.send(&quot;frontend&quot;);
+	auto revision = numberField(initial, &quot;revision&quot;);
+	assertTrue(revision &gt; 0);
+	auto next = f.send(&quot;frontend&quot;, &quot;&quot;, 200, {{&quot;since&quot;, std::to_string(revision)}});
+	assertTrue(numberField(next, &quot;base&quot;) == revision);
+	assertTrue(field(next, &quot;changed&quot;, rapidjson::kObjectType).ObjectEmpty());
+	auto full = f.send(&quot;frontend&quot;, &quot;&quot;, 200, {{&quot;since&quot;, &quot;invalid&quot;}});
+	assertFalse(full.HasMember(&quot;base&quot;));
+	error(f.send(&quot;event&quot;, R&quot;({&quot;eventname&quot;:&quot;clicked&quot;,&quot;formvalues&quot;:1})&quot;, 400), LIBMC_ERROR_INVALIDFORMVALUES);
+	error(f.send(&quot;event&quot;, &quot;invalid&quot;, 400), LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StreamTickets" data-line="626" data-description="Scoped frontend tickets are single use" aria-labelledby="heading-StreamTickets">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>11 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>StreamTickets</div>
+          <h1 id="heading-StreamTickets">Scoped frontend tickets are single use</h1>
+          <p class="explain">A scoped ticket opens an event stream. The fixture tries to reuse it, repeats an unchanged notification and switches the page scope to settings.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Redemption works once. The unchanged snapshot is suppressed and the new scope produces a new revision.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Ticket → New scope → Snapshot. Redemption works once. The unchanged snapshot is suppressed and the new scope produces a new revision.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Ticket</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">New scope</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Snapshot</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(bool(streams-&gt;redeemStreamTicket(ticket, now, redeemed)));</code>
+        <template>registerTest(&quot;StreamTickets&quot;, &quot;Scoped frontend tickets are single use&quot;, mandatory, [this]() { streamTickets(); });
+
+void streamTickets()
+{
+	CAPIClient f;
+	f.login();
+	auto client = Utils::createUUID();
+	auto body = R&quot;({&quot;client&quot;:&quot;)&quot; + client + R&quot;(&quot;,&quot;pages&quot;:&quot;build,build,home&quot;,&quot;dialogs&quot;:&quot;settings&quot;})&quot;;
+	auto response = f.send(&quot;frontend/streamticket&quot;, body);
+	assertTrue(numberField(response, &quot;lifetime&quot;) &gt; 0);
+	auto ticket = textField(response, &quot;ticket&quot;);
+	f.send(&quot;frontend/streamscope&quot;, body);
+	error(f.send(&quot;frontend/streamscope&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_INVALIDPARAM);
+	auto system = f.system();
+	auto streams = system-&gt;getStreamRegistryInstance();
+	auto now = system-&gt;globalChrono()-&gt;getUTCTimeStampInMicrosecondsSince1970();
+	std::string redeemed;
+	auto stream = streams-&gt;redeemStreamTicket(ticket, now, redeemed);
+	assertTrue(stream &amp;&amp; redeemed == client);
+	AMC::sJSONEventStreamCursor cursor;
+	cursor.m_sClientID = redeemed;
+	assertFalse(bool(streams-&gt;redeemStreamTicket(ticket, now, redeemed)));
+	auto events = std::dynamic_pointer_cast&lt;AMC::CJSONEventStreamInstance&gt;(stream);
+	assertTrue(events != nullptr);
+	auto first = events-&gt;waitForNextEvent(cursor);
+	auto revision = cursor.m_nLastEventID;
+	assertTrue(revision != 0 &amp;&amp; first.find(&quot;event: snapshot\nid: &quot; + std::to_string(revision) + &quot;\n&quot;) == 0);
+	events-&gt;notifyChange();
+	assertTrue(events-&gt;waitForNextEvent(cursor).empty(), &quot;An unchanged snapshot must not be sent twice&quot;);
+	f.send(&quot;frontend/streamscope&quot;, R&quot;({&quot;client&quot;:&quot;)&quot; + client + R&quot;(&quot;,&quot;pages&quot;:&quot;settings&quot;})&quot;);
+	events-&gt;notifyChange();
+	auto changed = events-&gt;waitForNextEvent(cursor);
+	assertTrue(changed.find(&quot;event: snapshot\n&quot;) == 0 &amp;&amp; cursor.m_nLastEventID != revision);
+	events-&gt;endStream();
+	assertFalse(events-&gt;isActive());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FrontendMetrics" data-line="627" data-description="Validate polling metrics before recording them" aria-labelledby="heading-FrontendMetrics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>12 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>FrontendMetrics</div>
+          <h1 id="heading-FrontendMetrics">Validate polling metrics before recording them</h1>
+          <p class="explain">An empty metrics object precedes a poll report with two requests totaling five duration units.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty object returns HTTP 400. The valid response sets recorded to true.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Empty → 2 requests → Recorded. The empty object returns HTTP 400. The valid response sets recorded to true.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Requests</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Duration</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">2</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">2</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">3</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Total</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">5</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The sum of squared durations is 13</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>field(response, &quot;recorded&quot;, rapidjson::kTrueType);</code>
+        <template>registerTest(&quot;FrontendMetrics&quot;, &quot;Validate polling metrics before recording them&quot;, mandatory, [this]() { frontendMetrics(); });
+
+void frontendMetrics()
+{
+	CAPIClient f;
+	f.login();
+	error(f.send(&quot;frontend/metrics&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_INVALIDPARAM);
+	auto response = f.send(&quot;frontend/metrics&quot;, R&quot;({&quot;label&quot;:&quot;poll&quot;,&quot;intervalstart&quot;:100,&quot;intervalend&quot;:200,
+		&quot;requestcount&quot;:2,&quot;sumduration&quot;:5.0,&quot;minduration&quot;:2.0,&quot;maxduration&quot;:3.0,&quot;sumsqduration&quot;:13.0,
+		&quot;payloadsum&quot;:400,&quot;payloadmax&quot;:250,&quot;serverbuildsum&quot;:1.0})&quot;);
+	field(response, &quot;recorded&quot;, rapidjson::kTrueType);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChangePassword" data-line="628" data-description="A single-use password challenge revokes other sessions" aria-labelledby="heading-ChangePassword">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>13 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ChangePassword</div>
+          <h1 id="heading-ChangePassword">A single-use password challenge revokes other sessions</h1>
+          <p class="explain">The client changes a password through a challenge, retries the challenge and uses a previous session.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Challenge reuse fails. One session remains and the older session gets HTTP 403.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Challenge → Change → 1 session. Challenge reuse fails. One session remains and the older session gets HTTP 403.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Challenge</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Change</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 session</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDAUTHORIZATION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(field(f.send(&quot;users/me&quot;), &quot;user&quot;, rapidjson::kObjectType), &quot;sessioncount&quot;) == 1);</code>
+        <template>registerTest(&quot;ChangePassword&quot;, &quot;A single-use password challenge revokes other sessions&quot;, mandatory, [this]() { changePassword(); });
+
+void changePassword()
+{
+	CAPIClient f;
+	f.login();
+	auto oldSession = f.authorization;
+	f.login();
+	auto challenge = f.send(&quot;users/me/passwordchallenge&quot;, &quot;{}&quot;);
+	auto proof = Utils::calculateSHA256FromString(textField(challenge, &quot;nonce&quot;) + std::string(64, &#x27;b&#x27;));
+	auto body = R&quot;({&quot;challengeuuid&quot;:&quot;)&quot; + textField(challenge, &quot;challengeuuid&quot;) + R&quot;(&quot;,&quot;proof&quot;:&quot;)&quot; + proof +
+		R&quot;(&quot;,&quot;salt&quot;:&quot;)&quot; + std::string(64, &#x27;d&#x27;) + R&quot;(&quot;,&quot;passwordhash&quot;:&quot;)&quot; + std::string(64, &#x27;e&#x27;) + R&quot;(&quot;})&quot;;
+	field(f.send(&quot;users/me/password&quot;, body), &quot;success&quot;, rapidjson::kTrueType);
+	error(f.send(&quot;users/me/password&quot;, body, 400), LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND);
+	std::string salt, hash;
+	f.model-&gt;CreateLoginHandler()-&gt;GetUserDetails(&quot;tester&quot;, salt, hash);
+	assertTrue(salt == std::string(64, &#x27;d&#x27;) &amp;&amp; hash == std::string(64, &#x27;e&#x27;));
+	assertTrue(numberField(field(f.send(&quot;users/me&quot;), &quot;user&quot;, rapidjson::kObjectType), &quot;sessioncount&quot;) == 1);
+	f.authorization = oldSession;
+	error(f.send(&quot;users/me&quot;, &quot;&quot;, 403), LIBMC_ERROR_INVALIDAUTHORIZATION);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PublicSetup" data-line="629" data-description="A configured machine does not expose first-run setup" aria-labelledby="heading-PublicSetup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>14 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>PublicSetup</div>
+          <h1 id="heading-PublicSetup">A configured machine does not expose first-run setup</h1>
+          <p class="explain">An already configured machine receives a first-run administrator request and a public setup query.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>First-run details omit adminrole and account creation reports FIRSTRUNALREADYCOMPLETED. Setup still returns its protocol.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Configured → First run → Rejected. First-run details omit adminrole and account creation reports FIRSTRUNALREADYCOMPLETED. Setup still returns its protocol.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Configured</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">First run</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">APIContracts   ·   PublicSetup</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(f.send(&quot;alerts&quot;), &quot;alerts&quot;, rapidjson::kArrayType).Empty());</code>
+        <template>registerTest(&quot;PublicSetup&quot;, &quot;A configured machine does not expose first-run setup&quot;, mandatory, [this]() { publicSetup(); });
+
+void publicSetup()
+{
+	CAPIClient f;
+	auto info = f.send(&quot;firstrun&quot;);
+	field(info, &quot;firstrun&quot;, rapidjson::kFalseType);
+	assertFalse(info.HasMember(&quot;adminrole&quot;));
+	error(f.send(&quot;firstrun/admin&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED);
+	f.login();
+	field(f.send(&quot;config&quot;), &quot;firstrun&quot;, rapidjson::kFalseType);
+	assertTrue(textField(f.send(&quot;setup&quot;), &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.setup&quot;);
+	assertTrue(field(f.send(&quot;statemachines&quot;), &quot;instances&quot;, rapidjson::kArrayType).Empty());
+	assertTrue(field(f.send(&quot;alerts&quot;), &quot;alerts&quot;, rapidjson::kArrayType).Empty());
+	error(f.send(&quot;statemachines/bad name&quot;, &quot;&quot;, 400), LIBMC_ERROR_INVALIDSTATEMACHINENAME);
+	error(f.send(&quot;validate&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_EVENTNAMENOTFOUND);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Journal" data-line="630" data-description="Journal queries preserve unavailable series and normalize time windows" aria-labelledby="heading-Journal">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>15 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>Journal</div>
+          <h1 class="compact" id="heading-Journal">Journal queries preserve unavailable series and normalize time windows</h1>
+          <p class="explain">A journal query asks for an unavailable series in a window that needs adjustment.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result spans 20 to 21, retains absent as the second series and returns empty buckets.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — 20 → Normalize → 21. The result spans 20 to 21, retains absent as the second series and returns empty buckets.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">20</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Normalize</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">21</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_URLNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(field(entry, &quot;buckets&quot;, rapidjson::kArrayType).Empty());</code>
+        <template>registerTest(&quot;Journal&quot;, &quot;Journal queries preserve unavailable series and normalize time windows&quot;, mandatory, [this]() { journal(); });
+
+void journal()
+{
+	CAPIClient f;
+	f.login();
+	auto current = f.send(&quot;journal/current&quot;);
+	assertFalse(textField(current, &quot;starttime&quot;).empty());
+	field(current, &quot;currenttime&quot;, rapidjson::kNumberType);
+	field(f.send(&quot;journal/variables&quot;), &quot;variables&quot;, rapidjson::kArrayType);
+	auto result = f.send(&quot;journal/envelope&quot;, &quot;&quot;, 200, {{&quot;starttimestamp&quot;, &quot;20&quot;}, {&quot;endtimestamp&quot;, &quot;10&quot;},
+		{&quot;variables&quot;, &quot;missing, absent&quot;}, {&quot;count&quot;, &quot;bad&quot;}});
+	assertTrue(numberField(result, &quot;starttimestamp&quot;) == 20 &amp;&amp; numberField(result, &quot;endtimestamp&quot;) == 21);
+	auto&amp; series = field(result, &quot;series&quot;, rapidjson::kArrayType);
+	assertTrue(series.Size() == 2 &amp;&amp; textField(series[1], &quot;name&quot;) == &quot;absent&quot;);
+	for (const auto&amp; entry : series.GetArray()) {
+		field(entry, &quot;available&quot;, rapidjson::kFalseType);
+		assertTrue(field(entry, &quot;buckets&quot;, rapidjson::kArrayType).Empty());
+	}
+	error(f.send(&quot;journal/unknown&quot;, &quot;&quot;, 404), LIBMC_ERROR_URLNOTFOUND);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ExecutionHistory" data-line="631" data-description="Execution deltas resolve the stored configuration snapshot" aria-labelledby="heading-ExecutionHistory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>16 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ExecutionHistory</div>
+          <h1 class="compact" id="heading-ExecutionHistory">Execution deltas resolve the stored configuration snapshot</h1>
+          <p class="explain">The client follows a changed execution record to its saved configuration snapshot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The snapshot matches the requested identifier, contains snapshot1 and has empty overrides.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Execution → Lookup → snapshot1. The snapshot matches the requested identifier, contains snapshot1 and has empty overrides.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Execution</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">snapshot1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">APIContracts   ·   ExecutionHistory</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textField(snapshot, &quot;overrides&quot;).empty());</code>
+        <template>registerTest(&quot;ExecutionHistory&quot;, &quot;Execution deltas resolve the stored configuration snapshot&quot;, mandatory, [this]() { executionHistory(); });
+
+void executionHistory()
+{
+	CAPIClient f;
+	f.login();
+	auto initial = f.send(&quot;executions&quot;);
+	assertTrue(field(initial, &quot;executions&quot;, rapidjson::kArrayType).Empty());
+	auto job = f.model-&gt;CreateBuildJobHandler()-&gt;RetrieveJob(f.createBuild());
+	auto now = f.system()-&gt;globalChrono()-&gt;getUTCTimeStampInMicrosecondsSince1970();
+	auto execution = job-&gt;CreateBuildJobExecution(&quot;Test&quot;, f.user-&gt;getUUID(), now);
+	execution-&gt;StoreMetaDataString(&quot;configurationsnapshot&quot;, &quot;snapshot1&quot;, now);
+	auto delta = f.send(&quot;executions&quot;, &quot;&quot;, 200, {{&quot;since&quot;, std::to_string(numberField(initial, &quot;executionlistheadid&quot;))}});
+	field(delta, &quot;delta&quot;, rapidjson::kTrueType);
+	assertTrue(field(delta, &quot;executions&quot;, rapidjson::kArrayType).Size() == 1);
+	assertTrue(field(delta, &quot;removed&quot;, rapidjson::kArrayType).Empty());
+	auto id = execution-&gt;GetExecutionUUID();
+	auto snapshot = f.send(&quot;executions/configurationsnapshot&quot;, &quot;&quot;, 200, {{&quot;execution&quot;, id}});
+	assertTrue(textField(snapshot, &quot;executionuuid&quot;) == id &amp;&amp; textField(snapshot, &quot;snapshot&quot;) == &quot;snapshot1&quot;);
+	assertTrue(textField(snapshot, &quot;overrides&quot;).empty());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildDownload" data-line="632" data-description="Fixed responses preserve uploaded build bytes and enforce buffer sizes" aria-labelledby="heading-BuildDownload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>17 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>BuildDownload</div>
+          <h1 class="compact" id="heading-BuildDownload">Fixed responses preserve uploaded build bytes and enforce buffer sizes</h1>
+          <p class="explain">An uploaded build is downloaded through a fixed response. The fixture probes capacity and attempts duplicate handling.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The complete buffer matches the upload and a second Handle call raises APIREQUESTALREADYHANDLED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Upload → Download → Same bytes. The complete buffer matches the upload and a second Handle call raises APIREQUESTALREADYHANDLED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Upload</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Download</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">APIContracts   ·   BuildDownload</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy == data);</code>
+        <template>registerTest(&quot;BuildDownload&quot;, &quot;Fixed responses preserve uploaded build bytes and enforce buffer sizes&quot;, mandatory, [this]() { buildDownload(); });
+
+void buildDownload()
+{
+	CAPIClient f;
+	f.login();
+	auto data = f.toolpath();
+	auto job = textField(f.finish(f.upload(data, &quot;build&quot;), data, &quot;build&quot;), &quot;contextuuid&quot;);
+	auto items = f.model-&gt;CreateBuildJobHandler()-&gt;RetrieveJob(job)-&gt;ListJobData();
+	assertTrue(items-&gt;MoveNext());
+	auto handler = f.open(&quot;build/data/&quot; + items-&gt;GetCurrentJobData()-&gt;GetDataUUID(), &quot;GET&quot;);
+	uint64_t size = 0;
+	expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { handler-&gt;GetResultData(0, &amp;size, nullptr); });
+	std::string type;
+	uint32_t code = 0;
+	handler-&gt;Handle(0, nullptr, type, code);
+	assertTrue(code == 200 &amp;&amp; !handler-&gt;HasStreamResult());
+	handler-&gt;GetResultData(0, &amp;size, nullptr);
+	assertTrue(size == data.size());
+	Bytes copy(size);
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { handler-&gt;GetResultData(size - 1, nullptr, copy.data()); });
+	handler-&gt;GetResultData(size, nullptr, copy.data());
+	assertTrue(copy == data);
+	expectError(LIBMC_ERROR_APIREQUESTALREADYHANDLED, [&amp;]() { handler-&gt;Handle(0, nullptr, type, code); });
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DownloadTickets" data-line="633" data-description="HEAD, ranged reads and ticket revocation" aria-labelledby="heading-DownloadTickets">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>18 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>DownloadTickets</div>
+          <h1 id="heading-DownloadTickets">HEAD, ranged reads and ticket revocation</h1>
+          <p class="explain">The client requests headers and a range from job.bin, then revokes the stream ticket.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The range returns bytes 2 and 0. After revocation the link returns HTTP 410.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — HEAD → Range → 410. The range returns bytes 2 and 0. After revocation the link returns HTTP 410.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">HEAD</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Range</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">410</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSTREAMCHUNK</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_DOWNLOADTICKETEXPIRED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.storage-&gt;RevokeDownloadTicketsOfStream(id) == 1);</code>
+        <template>registerTest(&quot;DownloadTickets&quot;, &quot;HEAD, ranged reads and ticket revocation&quot;, mandatory, [this]() { downloadTickets(); });
+
+void downloadTickets()
+{
+	CAPIClient f;
+	f.login();
+	Bytes data{1, 2, 0, 4};
+	auto id = f.upload(data, &quot;file&quot;);
+	f.finish(id, data, &quot;file&quot;);
+	auto ticket = Utils::createUUID();
+	f.storage-&gt;CreateDownloadTicket(ticket, id, &quot;job.bin&quot;, f.session, f.user-&gt;getUUID(),
+		f.system()-&gt;globalChrono()-&gt;getUTCTimeStampInMicrosecondsSince1970());
+	for (const std::string method : {&quot;HEAD&quot;, &quot;GET&quot;}) {
+		auto handler = f.open(&quot;download/&quot; + ticket, method);
+		std::string type, tag, modified;
+		uint32_t code = 0;
+		handler-&gt;SetClientAddress(&quot;127.0.0.1&quot;);
+		handler-&gt;Handle(0, nullptr, type, code);
+		assertTrue(code == 200 &amp;&amp; handler-&gt;HasStreamResult() &amp;&amp; handler-&gt;GetContentDispositionName() == &quot;job.bin&quot;);
+		uint64_t size = 0, count = 0;
+		handler-&gt;GetResultStreamInfo(size, tag, modified);
+		assertTrue(size == data.size() &amp;&amp; !tag.empty());
+		auto query = [&amp;]() { handler-&gt;ReadResultStreamChunk(1, 2, 0, &amp;count, nullptr); };
+		if (method == &quot;HEAD&quot;) {
+			expectError(LIBMC_ERROR_INVALIDSTREAMCHUNK, query);
+		} else {
+			query();
+			assertTrue(count == 2);
+			Bytes chunk(count);
+			handler-&gt;ReadResultStreamChunk(1, 2, count, nullptr, chunk.data());
+			assertTrue(chunk[0] == 2 &amp;&amp; chunk[1] == 0);
+			expectError(LIBMC_ERROR_INVALIDSTREAMCHUNK, [&amp;]() { handler-&gt;ReadResultStreamChunk(size, 1, 0, &amp;count, nullptr); });
+		}
+		handler-&gt;FinishStreamResult(true);
+	}
+	assertTrue(f.storage-&gt;RevokeDownloadTicketsOfStream(id) == 1);
+	error(f.send(&quot;download/&quot; + ticket, &quot;&quot;, 410), LIBMC_ERROR_DOWNLOADTICKETEXPIRED);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ConfigurationAssets" data-line="634" data-description="Check mapped file limits, deduplication and download tickets" aria-labelledby="heading-ConfigurationAssets">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>19 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ConfigurationAssets</div>
+          <h1 class="compact" id="heading-ConfigurationAssets">Check mapped file limits, deduplication and download tickets</h1>
+          <p class="explain">The fixture checks configuration asset limits and duplicate uploads before requesting a download link.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The link names table.ct5 and contains a valid ticket UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Upload → Link → table.ct5. The link names table.ct5 and contains a valid ticket UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Upload</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Link</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">table.ct5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textField(link, &quot;filename&quot;) == &quot;table.ct5&quot; &amp;&amp; Utils::stringIsUUIDString(textField(link, &quot;downloadticket&quot;)));</code>
+        <template>registerTest(&quot;ConfigurationAssets&quot;, &quot;Check mapped file limits, deduplication and download tickets&quot;, mandatory, [this]() { configurationAssets(); });
+
+void configurationAssets()
+{
+	CAPIClient f;
+	f.login();
+	const std::string schema = &quot;com.autodesk.unittest.calibration&quot;;
+	auto model = f.system()-&gt;getStateMachineData();
+	auto clock = f.system()-&gt;getGlobalChronoInstance();
+	auto parameters = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;laser&quot;, clock, model-&gt;getFrontendChangeCounter());
+	auto group = parameters-&gt;addGroup(&quot;calibration&quot;, &quot;Calibration&quot;);
+	group-&gt;setJournal(nullptr, &quot;laser&quot;);
+	group-&gt;addNewAssetParameter(&quot;file&quot;, &quot;Correction&quot;, std::make_shared&lt;AMC::CAssetDefinition&gt;(&quot;correction&quot;, &quot;.ct5&quot;, 4, &quot;&quot;));
+	group-&gt;setParameterConfigurationMapping(&quot;file&quot;, schema, &quot;Laser/File&quot;);
+	model-&gt;registerParameterHandler(&quot;laser&quot;, parameters, clock);
+	auto kind = f.model-&gt;CreateConfigurationType(schema, &quot;Calibration&quot;);
+
+	const Bytes bytes{0, 1, 2, 3};
+	auto info = R&quot;(&quot;context&quot;:&quot;machineconfigurationasset&quot;,&quot;schema&quot;:&quot;)&quot; + schema + R&quot;(&quot;,&quot;path&quot;:&quot;Laser/File&quot;)&quot;;
+	auto start = [&amp;](const std::string&amp; name, uint32_t size, uint32_t code) {
+		return f.send(&quot;upload&quot;, &quot;{&quot; + info + R&quot;(,&quot;name&quot;:&quot;)&quot; + name + R&quot;(&quot;,&quot;mimetype&quot;:&quot;application/octet-stream&quot;,&quot;size&quot;:)&quot; +
+			std::to_string(size) + &quot;}&quot;, code);
+	};
+	error(start(&quot;table.xml&quot;, 4, 400), LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+	error(start(&quot;table.ct5&quot;, 5, 400), LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+	auto checksum = Utils::calculateSHA256FromData(bytes.data(), bytes.size());
+	auto upload = [&amp;]() {
+		auto stream = textField(start(&quot;table.ct5&quot;, 4, 200), &quot;streamuuid&quot;);
+		auto handler = f.open(&quot;upload/&quot; + stream, &quot;PUT&quot;);
+		uint32_t count = 0, code = 0;
+		assertTrue(handler-&gt;ExpectsFormData(count) &amp;&amp; count == 3);
+		handler-&gt;SetFormStringField(&quot;size&quot;, &quot;4&quot;);
+		handler-&gt;SetFormDataField(&quot;data&quot;, bytes.size(), bytes.data());
+		std::string type;
+		handler-&gt;Handle(0, nullptr, type, code);
+		assertTrue(code == 200);
+		return f.send(&quot;upload/finish&quot;, &quot;{&quot; + info + R&quot;(,&quot;streamuuid&quot;:&quot;)&quot; + stream + R&quot;(&quot;,&quot;sha256&quot;:&quot;)&quot; + checksum + R&quot;(&quot;})&quot;);
+	};
+	auto initial = upload();
+	auto id = textField(initial, &quot;assetuuid&quot;);
+	field(initial, &quot;deduplicated&quot;, rapidjson::kFalseType);
+	auto again = upload();
+	field(again, &quot;deduplicated&quot;, rapidjson::kTrueType);
+	assertTrue(textField(again, &quot;assetuuid&quot;) == id);
+	auto stored = kind-&gt;FindAssetBySHA256(checksum);
+	assertTrue(stored &amp;&amp; stored-&gt;GetUUID() == id);
+	auto result = f.send(&quot;configurations/assets&quot;, &quot;&quot;, 200, {{&quot;schema&quot;, schema}, {&quot;path&quot;, &quot;Laser/File&quot;}});
+	auto&amp; assets = field(result, &quot;assets&quot;, rapidjson::kArrayType);
+	assertTrue(assets.Size() == 1 &amp;&amp; textField(assets[0], &quot;uuid&quot;) == id);
+	auto link = f.send(&quot;configurations/assetdownload&quot;, &quot;&quot;, 200, {{&quot;schema&quot;, schema}, {&quot;asset&quot;, id}});
+	assertTrue(textField(link, &quot;filename&quot;) == &quot;table.ct5&quot; &amp;&amp; Utils::stringIsUUIDString(textField(link, &quot;downloadticket&quot;)));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScalarHistory" data-line="635" data-description="Read active calibration points from persisted version XML" aria-labelledby="heading-ScalarHistory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>20 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ScalarHistory</div>
+          <h1 class="compact" id="heading-ScalarHistory">Read active calibration points from persisted version XML</h1>
+          <p class="explain">The endpoint reads calibration history from stored XML and receives an unknown parameter path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The active version has two points. The missing path fails with INVALIDSCALARFUNCTIONDEFINITION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Stored XML → History → 2 points. The active version has two points. The missing path fails with INVALIDSCALARFUNCTIONDEFINITION.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Stored XML</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">History</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 points</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(points[1][1].GetDouble() == 45);</code>
+        <template>registerTest(&quot;ScalarHistory&quot;, &quot;Read active calibration points from persisted version XML&quot;, mandatory, [this]() { scalarHistory(); });
+
+void scalarHistory()
+{
+	CAPIClient f;
+	f.login();
+	const std::string schema = &quot;com.autodesk.unittest.power&quot;;
+	auto model = f.system()-&gt;getStateMachineData();
+	auto clock = f.system()-&gt;getGlobalChronoInstance();
+	auto parameters = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;laser&quot;, clock, model-&gt;getFrontendChangeCounter());
+	auto group = parameters-&gt;addGroup(&quot;calibration&quot;, &quot;Calibration&quot;);
+	group-&gt;setJournal(nullptr, &quot;laser&quot;);
+	auto definition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+	definition-&gt;setDefaultPoints({{0, 0}, {100, 25}});
+	group-&gt;addNewScalarFunctionParameter(&quot;power&quot;, &quot;Power&quot;, definition);
+	group-&gt;setParameterConfigurationMapping(&quot;power&quot;, schema, &quot;Laser/Power&quot;);
+	model-&gt;registerParameterHandler(&quot;laser&quot;, parameters, clock);
+	auto kind = f.model-&gt;CreateConfigurationType(schema, &quot;Power&quot;);
+	auto xsd = kind-&gt;RegisterNewXSD(R&quot;(&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;&lt;xs:element name=&quot;Configuration&quot;/&gt;&lt;/xs:schema&gt;)&quot;, 1);
+	auto version = kind-&gt;CreateDefaultConfiguration(xsd-&gt;GetUUID(),
+		R&quot;(&lt;Configuration xmlns=&quot;com.autodesk.unittest.power&quot;&gt;&lt;Laser&gt;&lt;Power&gt;&lt;Point x=&quot;0&quot; y=&quot;0&quot;/&gt;&lt;Point x=&quot;100&quot; y=&quot;45&quot;/&gt;&lt;/Power&gt;&lt;/Laser&gt;&lt;/Configuration&gt;)&quot;, &quot;2025-01-15T12:00:00Z&quot;);
+	kind-&gt;SetActiveConfigurationVersion(version-&gt;GetVersionUUID());
+	auto result = f.send(&quot;configurations/scalarfunction&quot;, &quot;&quot;, 200, {{&quot;schema&quot;, schema}, {&quot;path&quot;, &quot;Laser/Power&quot;}});
+	auto&amp; versions = field(result, &quot;versions&quot;, rapidjson::kArrayType);
+	assertTrue(versions.Size() == 1 &amp;&amp; textField(versions[0], &quot;uuid&quot;) == version-&gt;GetVersionUUID(), &quot;Expected the active scalar function version&quot;);
+	auto&amp; points = field(versions[0], &quot;points&quot;, rapidjson::kArrayType);
+	assertTrue(points.Size() == 2 &amp;&amp; points[1].IsArray() &amp;&amp; points[1].Size() == 2 &amp;&amp; points[1][1].IsNumber());
+	assertTrue(points[1][1].GetDouble() == 45);
+	error(f.send(&quot;configurations/scalarfunction&quot;, &quot;&quot;, 400, {{&quot;schema&quot;, schema}, {&quot;path&quot;, &quot;Missing&quot;}}),
+		LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MachineStatus" data-line="636" data-description="Setup declares transitions and status reports current parameter values" aria-labelledby="heading-MachineStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; APIContracts</b><span>21 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>MachineStatus</div>
+          <h1 class="compact" id="heading-MachineStatus">Setup declares transitions and status reports current parameter values</h1>
+          <p class="explain">The client reads setup transitions and then queries current machine parameters.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned parameter list contains count with the string value 7.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">API contracts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="API contracts — Setup → Status → count = 7. The returned parameter list contains count with the string value 7.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Setup</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Status</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">count = 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">APIContracts   ·   MachineStatus</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values.Size() == 1 &amp;&amp; textField(values[0], &quot;name&quot;) == &quot;count&quot; &amp;&amp; textField(values[0], &quot;value&quot;) == &quot;7&quot;);</code>
+        <template>registerTest(&quot;MachineStatus&quot;, &quot;Setup declares transitions and status reports current parameter values&quot;, mandatory, [this]() { machineStatus(); });
+
+void machineStatus()
+{
+	CSystemFixture f;
+	auto machine = std::make_shared&lt;AMC::CStateMachineInstance&gt;(&quot;controller&quot;, &quot;Controller&quot;, f.environment, f.system, f.journal);
+	auto idle = machine-&gt;addState(&quot;idle&quot;, 1);
+	auto run = machine-&gt;addState(&quot;run&quot;, 1);
+	idle-&gt;addOutState(run);
+	machine-&gt;setInitState(&quot;idle&quot;);
+	auto group = machine-&gt;getParameterHandler()-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+	group-&gt;setJournal(nullptr, &quot;controller&quot;);
+	group-&gt;addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 3);
+	std::vector&lt;AMC::PStateMachineInstance&gt; instances{machine};
+	AMC::CAPI api(f.clock, f.model);
+	api.registerHandler(std::make_shared&lt;AMC::CAPIHandler_Setup&gt;(instances, &quot;test&quot;));
+	api.registerHandler(std::make_shared&lt;AMC::CAPIHandler_Status&gt;(instances, f.system-&gt;getStateMachineData(), &quot;test&quot;));
+	auto user = std::make_shared&lt;AMC::CUserInformation&gt;(Utils::createUUID(), &quot;test&quot;, &quot;Test&quot;, &quot;default&quot;, &quot;&quot;);
+	auto auth = std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;a&#x27;), user, true, nullptr);
+	auto get = [&amp;](const std::string&amp; path) {
+		AMC::CAPIFormFields fields;
+		auto response = api.handleRequest(path, Request::rtGet, nullptr, 0, fields, auth, nullptr);
+		assertTrue(response-&gt;getHTTPCode() == 200, path);
+		rapidjson::Document json;
+		json.Parse(reinterpret_cast&lt;const char*&gt;(response-&gt;getStreamData()), response-&gt;getStreamSize());
+		return json;
+	};
+	auto setup = get(&quot;api/setup&quot;);
+	auto&amp; definitions = field(setup, &quot;instances&quot;, rapidjson::kArrayType);
+	assertTrue(definitions.Size() == 1 &amp;&amp; textField(definitions[0], &quot;name&quot;) == &quot;controller&quot;);
+	auto&amp; states = field(definitions[0], &quot;states&quot;, rapidjson::kArrayType);
+	assertTrue(states.Size() == 2 &amp;&amp; textField(states[0], &quot;name&quot;) == &quot;idle&quot;);
+	auto&amp; out = field(states[0], &quot;outstates&quot;, rapidjson::kArrayType);
+	assertTrue(out.Size() == 1 &amp;&amp; out[0].IsString() &amp;&amp; std::string(out[0].GetString()) == &quot;run&quot;);
+	auto summary = get(&quot;api/statemachines&quot;);
+	auto&amp; machines = field(summary, &quot;instances&quot;, rapidjson::kArrayType);
+	assertTrue(machines.Size() == 1 &amp;&amp; textField(machines[0], &quot;state&quot;) == &quot;idle&quot;);
+	group-&gt;setIntParameterValueByName(&quot;count&quot;, 7);
+	auto detail = get(&quot;api/statemachines/controller/&quot;);
+	auto&amp; groups = field(field(detail, &quot;instance&quot;, rapidjson::kObjectType), &quot;parametergroups&quot;, rapidjson::kArrayType);
+	assertTrue(groups.Size() == 1 &amp;&amp; textField(groups[0], &quot;name&quot;) == &quot;job&quot;);
+	auto&amp; values = field(groups[0], &quot;parameters&quot;, rapidjson::kArrayType);
+	assertTrue(values.Size() == 1 &amp;&amp; textField(values[0], &quot;name&quot;) == &quot;count&quot; &amp;&amp; textField(values[0], &quot;value&quot;) == &quot;7&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 21</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">APIContracts · 21 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_api.cpp" data-file="Implementation/UnitTest/amc_unittests_api.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · b50030be02c45f0f5ff15e60a8a44febae851a0b">Source e852c313553c · Git blob b50030be02c4</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_apifixture.hpp&quot;
+#include &quot;amc_accesscontrol.hpp&quot;
+#include &quot;amc_accessrole.hpp&quot;
+#include &quot;amc_api_sessionhandler.hpp&quot;
+#include &quot;amc_jsoneventstreaminstance.hpp&quot;
+#include &quot;amc_streamregistry.hpp&quot;
+
+#include &quot;amc_assetdefinition.hpp&quot;
+#include &quot;amc_parameterhandler.hpp&quot;
+#include &quot;amc_parametergroup.hpp&quot;
+#include &quot;amc_scalarfunction.hpp&quot;
+#include &quot;amc_statemachinedata.hpp&quot;
+
+#include &quot;amc_api_handler_setup.hpp&quot;
+#include &quot;amc_api_handler_status.hpp&quot;
+#include &quot;amc_statemachineinstance.hpp&quot;
+#include &quot;amc_statemachinestate.hpp&quot;
+
+namespace AMCUnitTest {
+
+	// Drive the same request and bearer-session path used by the server.
+	struct CAPIClient : CConfiguredAPI {
+		std::string authorization;
+		std::string session;
+
+		CAPIClient()
+		{
+			auto access = system()-&gt;accessControl();
+			AMC::CLanguageString label(&quot;&quot;, &quot;Test&quot;);
+			auto manage = access-&gt;addPermission(&quot;manage&quot;, label, label);
+			access-&gt;addRole(&quot;operator&quot;, label, label)-&gt;addPermission(manage);
+			auto policy = access-&gt;getUserManagementPolicy();
+			for (auto capability : AMC::CUserManagementPolicy::getAllCapabilities())
+				policy-&gt;setCapability(capability, true, &quot;manage&quot;);
+			policy-&gt;setCapability(AMC::eUserManagementCapability::EditOwnProfile, true, &quot;&quot;);
+		}
+
+		using Parameters = std::map&lt;std::string, std::string&gt;;
+		using Handler = std::unique_ptr&lt;LibMC::Impl::IAPIRequestHandler&gt;;
+
+		Handler open(const std::string&amp; path, const std::string&amp; method)
+		{
+			return Handler(context.CreateAPIRequestHandler(&quot;/api/&quot; + path, method, authorization));
+		}
+
+		rapidjson::Document send(const std::string&amp; path, const std::string&amp; body = &quot;&quot;,
+			uint32_t expected = 200, const Parameters&amp; parameters = {})
+		{
+			auto handler = open(path, body.empty() ? &quot;GET&quot; : &quot;POST&quot;);
+			for (auto&amp; pair : parameters)
+				handler-&gt;SetRequestParameter(pair.first, pair.second);
+			std::string type;
+			uint32_t code = 0;
+			handler-&gt;Handle(body.size(), reinterpret_cast&lt;const uint8_t*&gt;(body.data()), type, code);
+			uint64_t size = 0;
+			handler-&gt;GetResultData(0, &amp;size, nullptr);
+			Bytes bytes(size);
+			handler-&gt;GetResultData(size, nullptr, bytes.data());
+			rapidjson::Document doc;
+			if (size)
+				doc.Parse(reinterpret_cast&lt;const char*&gt;(bytes.data()), bytes.size());
+			if (code != expected || !doc.IsObject())
+				throw std::runtime_error(path + &quot; returned &quot; + std::to_string(code) + &quot; &quot; + std::string(bytes.begin(), bytes.end()));
+			return doc;
+		}
+
+		void login(const std::string&amp; name = &quot;tester&quot;)
+		{
+			authorization.clear();
+			auto challenge = send(&quot;auth&quot;, R&quot;({&quot;username&quot;:&quot;)&quot; + name + R&quot;(&quot;})&quot;);
+			session = textField(challenge, &quot;sessionuuid&quot;);
+			const std::string clientKey(64, &#x27;c&#x27;);
+			auto hash = Utils::calculateSHA256FromString(clientKey + std::string(64, &#x27;b&#x27;));
+			auto proof = Utils::calculateSHA256FromString(textField(challenge, &quot;sessionkey&quot;) + hash);
+			auto token = send(&quot;auth/&quot; + session, R&quot;({&quot;password&quot;:&quot;)&quot; + proof + R&quot;(&quot;,&quot;clientkey&quot;:&quot;)&quot; + clientKey + R&quot;(&quot;})&quot;);
+			if (textField(token, &quot;userlogin&quot;) != name)
+				throw std::runtime_error(&quot;Login returned the wrong user&quot;);
+			authorization = &quot;Bearer &quot; + textField(token, &quot;token&quot;);
+		}
+
+		std::string createAccount()
+		{
+			std::string body = R&quot;({&quot;login&quot;:&quot;worker&quot;,&quot;role&quot;:&quot;default&quot;,&quot;description&quot;:&quot;Worker&quot;,&quot;salt&quot;:&quot;)&quot; +
+				std::string(64, &#x27;a&#x27;) + R&quot;(&quot;,&quot;passwordhash&quot;:&quot;)&quot; + std::string(64, &#x27;b&#x27;) + R&quot;(&quot;})&quot;;
+			return textField(send(&quot;users&quot;, body), &quot;uuid&quot;);
+		}
+
+		std::string createBuild()
+		{
+			auto data = toolpath();
+			return textField(finish(upload(data, &quot;build&quot;), data, &quot;build&quot;), &quot;contextuuid&quot;);
+		}
+	};
+
+	class CAPITests : public CBehaviorTests {
+		void error(const rapidjson::Value&amp; reply, uint32_t expected)
+		{
+			auto code = numberField(reply, &quot;errorcode&quot;);
+			assertTrue(code == expected, &quot;Expected API error &quot; + std::to_string(expected) + &quot;, got &quot; + std::to_string(code));
+		}
+
+		void sessionLifecycle()
+		{
+			CAPIClient f;
+			expectError(LIBMC_ERROR_INVALIDAUTHORIZATION, [&amp;]() { f.open(&quot;users/me&quot;, &quot;GET&quot;); });
+			f.login();
+			auto me = f.send(&quot;users/me&quot;);
+			auto&amp; account = field(me, &quot;user&quot;, rapidjson::kObjectType);
+			assertTrue(textField(account, &quot;uuid&quot;) == f.user-&gt;getUUID());
+			assertTrue(textField(account, &quot;role&quot;) == &quot;operator&quot;);
+			assertTrue(numberField(account, &quot;sessioncount&quot;) == 1);
+			error(f.send(&quot;auth/&quot; + Utils::createUUID() + &quot;/logout&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+			assertTrue(f.system()-&gt;getSessionHandler()-&gt;sessionIsAuthenticated(f.session));
+			field(f.send(&quot;auth/&quot; + f.session + &quot;/logout&quot;, &quot;{}&quot;), &quot;success&quot;, rapidjson::kTrueType);
+			error(f.send(&quot;users/me&quot;, &quot;&quot;, 403), LIBMC_ERROR_INVALIDAUTHORIZATION);
+		}
+
+		void userLifecycle()
+		{
+			CAPIClient f;
+			f.login();
+			auto meta = f.send(&quot;users/meta&quot;);
+			assertTrue(field(meta, &quot;roles&quot;, rapidjson::kArrayType).Size() == 2);
+			assertTrue(field(meta, &quot;permissions&quot;, rapidjson::kArrayType).Size() == 1);
+			auto id = f.createAccount();
+			auto path = &quot;users/&quot; + id;
+			auto login = f.model-&gt;CreateLoginHandler();
+			assertTrue(login-&gt;UserExists(&quot;worker&quot;));
+			assertTrue(field(f.send(&quot;users&quot;), &quot;users&quot;, rapidjson::kArrayType).Size() == 2);
+			error(f.send(path, R&quot;({&quot;description&quot;:&quot;partial&quot;,&quot;language&quot;:&quot;!!!&quot;})&quot;, 400), LIBMC_ERROR_INVALIDLANGUAGEIDENTIFIER);
+			auto readName = [&amp;]() { return textField(field(f.send(path), &quot;user&quot;, rapidjson::kObjectType), &quot;description&quot;); };
+			assertTrue(readName() == &quot;Worker&quot;);
+			field(f.send(path, R&quot;({&quot;description&quot;:&quot;Revised&quot;})&quot;), &quot;success&quot;, rapidjson::kTrueType);
+			assertTrue(readName() == &quot;Revised&quot;);
+			field(f.send(path + &quot;/delete&quot;, &quot;{}&quot;), &quot;success&quot;, rapidjson::kTrueType);
+			assertFalse(login-&gt;UserExists(&quot;worker&quot;));
+			assertTrue(field(f.send(&quot;users&quot;), &quot;users&quot;, rapidjson::kArrayType).Size() == 1);
+		}
+
+		void permissionBoundary()
+		{
+			CAPIClient f;
+			f.login();
+			auto worker = f.createAccount();
+			f.login(&quot;worker&quot;);
+			error(f.send(&quot;users&quot;, &quot;&quot;, 403), LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED);
+			auto manager = &quot;users/&quot; + f.user-&gt;getUUID();
+			error(f.send(manager + &quot;/delete&quot;, &quot;{}&quot;, 403), LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED);
+			assertTrue(f.model-&gt;CreateLoginHandler()-&gt;UserExists(&quot;tester&quot;));
+			field(f.send(&quot;users/me&quot;, R&quot;({&quot;description&quot;:&quot;My profile&quot;})&quot;), &quot;success&quot;, rapidjson::kTrueType);
+			auto me = f.send(&quot;users/me&quot;);
+			auto&amp; account = field(me, &quot;user&quot;, rapidjson::kObjectType);
+			assertTrue(textField(account, &quot;uuid&quot;) == worker &amp;&amp; textField(account, &quot;description&quot;) == &quot;My profile&quot;);
+			assertTrue(textField(account, &quot;role&quot;) == &quot;default&quot;);
+		}
+
+		void revoke()
+		{
+			CAPIClient f;
+			f.login();
+			auto manager = f.authorization;
+			auto path = &quot;users/&quot; + f.createAccount() + &quot;/sessions&quot;;
+			f.login(&quot;worker&quot;);
+			auto worker = f.authorization;
+			f.authorization = manager;
+			auto list = f.send(path);
+			auto&amp; sessions = field(list, &quot;sessions&quot;, rapidjson::kArrayType);
+			assertTrue(sessions.Size() == 1 &amp;&amp; sessions[0].IsObject() &amp;&amp; !sessions[0].HasMember(&quot;sessionuuid&quot;));
+			field(sessions[0], &quot;isself&quot;, rapidjson::kFalseType);
+			assertTrue(numberField(f.send(path + &quot;/revoke&quot;, &quot;{}&quot;), &quot;revoked&quot;) == 1);
+			assertTrue(field(f.send(path), &quot;sessions&quot;, rapidjson::kArrayType).Empty());
+			f.authorization = worker;
+			error(f.send(&quot;users/me&quot;, &quot;&quot;, 403), LIBMC_ERROR_INVALIDAUTHORIZATION);
+		}
+
+		void preferences()
+		{
+			CAPIClient f;
+			f.login();
+			f.createAccount();
+			auto manager = f.authorization;
+			CAPIClient::Parameters keys{{&quot;domain&quot;, &quot;main&quot;}, {&quot;key&quot;, &quot;theme&quot;}};
+			auto read = [&amp;]() { return f.send(&quot;userpreferences&quot;, &quot;&quot;, 200, keys); };
+			field(read(), &quot;exists&quot;, rapidjson::kFalseType);
+			f.send(&quot;userpreferences&quot;, R&quot;({&quot;domain&quot;:&quot;main&quot;,&quot;key&quot;:&quot;theme&quot;,&quot;value&quot;:&quot;dark&quot;})&quot;);
+			f.login(&quot;worker&quot;);
+			field(read(), &quot;exists&quot;, rapidjson::kFalseType);
+			f.authorization = manager;
+			assertTrue(textField(read(), &quot;value&quot;) == &quot;dark&quot;);
+			field(f.send(&quot;userpreferences/delete&quot;, R&quot;({&quot;domain&quot;:&quot;main&quot;,&quot;key&quot;:&quot;theme&quot;})&quot;), &quot;exists&quot;, rapidjson::kTrueType);
+			field(read(), &quot;exists&quot;, rapidjson::kFalseType);
+		}
+
+		void configurationHistory()
+		{
+			CAPIClient f;
+			f.login();
+			const std::string schema = &quot;com.autodesk.unittest.history&quot;;
+			CAPIClient::Parameters parameters{{&quot;schema&quot;, schema}};
+			auto type = f.model-&gt;CreateConfigurationType(schema, &quot;History&quot;);
+			auto xsd = type-&gt;RegisterNewXSD(R&quot;(&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;&lt;xs:element name=&quot;count&quot; type=&quot;xs:integer&quot;/&gt;&lt;/xs:schema&gt;)&quot;, 1);
+			auto version = type-&gt;CreateDefaultConfiguration(xsd-&gt;GetUUID(), &quot;&lt;count&gt;12&lt;/count&gt;&quot;, &quot;2025-01-15T12:00:00Z&quot;);
+			type-&gt;SetActiveConfigurationVersion(version-&gt;GetVersionUUID());
+			auto result = f.send(&quot;configurations/&quot;, &quot;&quot;, 200, parameters);
+			auto&amp; entries = field(result, &quot;configurations&quot;, rapidjson::kArrayType);
+			assertTrue(entries.Size() == 1 &amp;&amp; textField(entries[0], &quot;configurationuuid&quot;) == version-&gt;GetVersionUUID());
+			assertTrue(numberField(entries[0], &quot;schemaversion&quot;) == 1 &amp;&amp; textField(entries[0], &quot;username&quot;) == &quot;system&quot;);
+			field(entries[0], &quot;configurationactive&quot;, rapidjson::kTrueType);
+			field(entries[0], &quot;configurationapplied&quot;, rapidjson::kFalseType);
+			assertTrue(field(f.send(&quot;configurations&quot;), &quot;configurations&quot;, rapidjson::kArrayType).Empty());
+			parameters[&quot;asset&quot;] = &quot;invalid&quot;;
+			error(f.send(&quot;configurations/assetdownload&quot;, &quot;&quot;, 400, parameters), LIBMC_ERROR_INVALIDPARAM);
+			assertTrue(type-&gt;GetActiveConfigurationVersion()-&gt;GetVersionUUID() == version-&gt;GetVersionUUID());
+		}
+
+		void rejectedBuildUpdate()
+		{
+			CAPIClient f;
+			f.login();
+			auto id = f.createBuild();
+			auto jobs = f.model-&gt;CreateBuildJobHandler();
+			auto name = jobs-&gt;RetrieveJob(id)-&gt;GetName();
+			error(f.send(&quot;build/&quot; + id, R&quot;({&quot;name&quot;:&quot;partial&quot;,&quot;status&quot;:&quot;unknown&quot;})&quot;, 400), LIBMC_ERROR_INVALIDNEWBUILDSTATUS);
+			assertTrue(jobs-&gt;RetrieveJob(id)-&gt;GetName() == name, &quot;A rejected status must not persist a rename&quot;);
+		}
+
+		void buildArchive()
+		{
+			CAPIClient f;
+			f.login();
+			auto id = f.createBuild();
+			auto path = &quot;build/&quot; + id;
+			auto jobs = f.model-&gt;CreateBuildJobHandler();
+			auto original = f.send(&quot;build&quot;);
+			auto head = numberField(original, &quot;buildlistheadid&quot;);
+			auto updated = f.send(path, R&quot;({&quot;name&quot;:&quot;Part 42&quot;,&quot;status&quot;:&quot;archived&quot;})&quot;);
+			assertTrue(textField(updated, &quot;status&quot;) == &quot;archived&quot; &amp;&amp; jobs-&gt;RetrieveJob(id)-&gt;GetName() == &quot;Part 42&quot;);
+			auto changes = f.send(&quot;build&quot;, &quot;&quot;, 200, {{&quot;since&quot;, std::to_string(head)}});
+			assertTrue(numberField(changes, &quot;buildlistheadid&quot;) &gt; head);
+			field(changes, &quot;delta&quot;, rapidjson::kTrueType);
+			assertTrue(textField(f.send(path, R&quot;({&quot;status&quot;:&quot;validated&quot;})&quot;), &quot;status&quot;) == &quot;validated&quot;);
+			assertTrue(jobs-&gt;RetrieveJob(id)-&gt;GetStatusString() == &quot;validated&quot;);
+		}
+
+		void layerGeometry()
+		{
+			CAPIClient f;
+			f.login();
+			auto id = f.createBuild();
+			auto prefix = R&quot;({&quot;builduuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;layerindex&quot;:)&quot;;
+			auto result = f.send(&quot;build/toolpath&quot;, prefix + &quot;0}&quot;);
+			assertTrue(field(result, &quot;segments&quot;, rapidjson::kArrayType).Size() == 1);
+			assertTrue(field(result, &quot;parts&quot;, rapidjson::kArrayType).Size() == 1);
+			error(f.send(&quot;build/toolpath&quot;, prefix + &quot;2}&quot;, 400), LIBMC_ERROR_INVALIDLAYERINDEX);
+		}
+
+		void frontendUpdates()
+		{
+			CAPIClient f;
+			f.login();
+			auto initial = f.send(&quot;frontend&quot;);
+			auto revision = numberField(initial, &quot;revision&quot;);
+			assertTrue(revision &gt; 0);
+			auto next = f.send(&quot;frontend&quot;, &quot;&quot;, 200, {{&quot;since&quot;, std::to_string(revision)}});
+			assertTrue(numberField(next, &quot;base&quot;) == revision);
+			assertTrue(field(next, &quot;changed&quot;, rapidjson::kObjectType).ObjectEmpty());
+			auto full = f.send(&quot;frontend&quot;, &quot;&quot;, 200, {{&quot;since&quot;, &quot;invalid&quot;}});
+			assertFalse(full.HasMember(&quot;base&quot;));
+			error(f.send(&quot;event&quot;, R&quot;({&quot;eventname&quot;:&quot;clicked&quot;,&quot;formvalues&quot;:1})&quot;, 400), LIBMC_ERROR_INVALIDFORMVALUES);
+			error(f.send(&quot;event&quot;, &quot;invalid&quot;, 400), LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
+		}
+
+		void streamTickets()
+		{
+			CAPIClient f;
+			f.login();
+			auto client = Utils::createUUID();
+			auto body = R&quot;({&quot;client&quot;:&quot;)&quot; + client + R&quot;(&quot;,&quot;pages&quot;:&quot;build,build,home&quot;,&quot;dialogs&quot;:&quot;settings&quot;})&quot;;
+			auto response = f.send(&quot;frontend/streamticket&quot;, body);
+			assertTrue(numberField(response, &quot;lifetime&quot;) &gt; 0);
+			auto ticket = textField(response, &quot;ticket&quot;);
+			f.send(&quot;frontend/streamscope&quot;, body);
+			error(f.send(&quot;frontend/streamscope&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_INVALIDPARAM);
+			auto system = f.system();
+			auto streams = system-&gt;getStreamRegistryInstance();
+			auto now = system-&gt;globalChrono()-&gt;getUTCTimeStampInMicrosecondsSince1970();
+			std::string redeemed;
+			auto stream = streams-&gt;redeemStreamTicket(ticket, now, redeemed);
+			assertTrue(stream &amp;&amp; redeemed == client);
+			AMC::sJSONEventStreamCursor cursor;
+			cursor.m_sClientID = redeemed;
+			assertFalse(bool(streams-&gt;redeemStreamTicket(ticket, now, redeemed)));
+			auto events = std::dynamic_pointer_cast&lt;AMC::CJSONEventStreamInstance&gt;(stream);
+			assertTrue(events != nullptr);
+			auto first = events-&gt;waitForNextEvent(cursor);
+			auto revision = cursor.m_nLastEventID;
+			assertTrue(revision != 0 &amp;&amp; first.find(&quot;event: snapshot\nid: &quot; + std::to_string(revision) + &quot;\n&quot;) == 0);
+			events-&gt;notifyChange();
+			assertTrue(events-&gt;waitForNextEvent(cursor).empty(), &quot;An unchanged snapshot must not be sent twice&quot;);
+			f.send(&quot;frontend/streamscope&quot;, R&quot;({&quot;client&quot;:&quot;)&quot; + client + R&quot;(&quot;,&quot;pages&quot;:&quot;settings&quot;})&quot;);
+			events-&gt;notifyChange();
+			auto changed = events-&gt;waitForNextEvent(cursor);
+			assertTrue(changed.find(&quot;event: snapshot\n&quot;) == 0 &amp;&amp; cursor.m_nLastEventID != revision);
+			events-&gt;endStream();
+			assertFalse(events-&gt;isActive());
+		}
+
+		void frontendMetrics()
+		{
+			CAPIClient f;
+			f.login();
+			error(f.send(&quot;frontend/metrics&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_INVALIDPARAM);
+			auto response = f.send(&quot;frontend/metrics&quot;, R&quot;({&quot;label&quot;:&quot;poll&quot;,&quot;intervalstart&quot;:100,&quot;intervalend&quot;:200,
+				&quot;requestcount&quot;:2,&quot;sumduration&quot;:5.0,&quot;minduration&quot;:2.0,&quot;maxduration&quot;:3.0,&quot;sumsqduration&quot;:13.0,
+				&quot;payloadsum&quot;:400,&quot;payloadmax&quot;:250,&quot;serverbuildsum&quot;:1.0})&quot;);
+			field(response, &quot;recorded&quot;, rapidjson::kTrueType);
+		}
+
+		void changePassword()
+		{
+			CAPIClient f;
+			f.login();
+			auto oldSession = f.authorization;
+			f.login();
+			auto challenge = f.send(&quot;users/me/passwordchallenge&quot;, &quot;{}&quot;);
+			auto proof = Utils::calculateSHA256FromString(textField(challenge, &quot;nonce&quot;) + std::string(64, &#x27;b&#x27;));
+			auto body = R&quot;({&quot;challengeuuid&quot;:&quot;)&quot; + textField(challenge, &quot;challengeuuid&quot;) + R&quot;(&quot;,&quot;proof&quot;:&quot;)&quot; + proof +
+				R&quot;(&quot;,&quot;salt&quot;:&quot;)&quot; + std::string(64, &#x27;d&#x27;) + R&quot;(&quot;,&quot;passwordhash&quot;:&quot;)&quot; + std::string(64, &#x27;e&#x27;) + R&quot;(&quot;})&quot;;
+			field(f.send(&quot;users/me/password&quot;, body), &quot;success&quot;, rapidjson::kTrueType);
+			error(f.send(&quot;users/me/password&quot;, body, 400), LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND);
+			std::string salt, hash;
+			f.model-&gt;CreateLoginHandler()-&gt;GetUserDetails(&quot;tester&quot;, salt, hash);
+			assertTrue(salt == std::string(64, &#x27;d&#x27;) &amp;&amp; hash == std::string(64, &#x27;e&#x27;));
+			assertTrue(numberField(field(f.send(&quot;users/me&quot;), &quot;user&quot;, rapidjson::kObjectType), &quot;sessioncount&quot;) == 1);
+			f.authorization = oldSession;
+			error(f.send(&quot;users/me&quot;, &quot;&quot;, 403), LIBMC_ERROR_INVALIDAUTHORIZATION);
+		}
+
+		void publicSetup()
+		{
+			CAPIClient f;
+			auto info = f.send(&quot;firstrun&quot;);
+			field(info, &quot;firstrun&quot;, rapidjson::kFalseType);
+			assertFalse(info.HasMember(&quot;adminrole&quot;));
+			error(f.send(&quot;firstrun/admin&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED);
+			f.login();
+			field(f.send(&quot;config&quot;), &quot;firstrun&quot;, rapidjson::kFalseType);
+			assertTrue(textField(f.send(&quot;setup&quot;), &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.setup&quot;);
+			assertTrue(field(f.send(&quot;statemachines&quot;), &quot;instances&quot;, rapidjson::kArrayType).Empty());
+			assertTrue(field(f.send(&quot;alerts&quot;), &quot;alerts&quot;, rapidjson::kArrayType).Empty());
+			error(f.send(&quot;statemachines/bad name&quot;, &quot;&quot;, 400), LIBMC_ERROR_INVALIDSTATEMACHINENAME);
+			error(f.send(&quot;validate&quot;, &quot;{}&quot;, 400), LIBMC_ERROR_EVENTNAMENOTFOUND);
+		}
+
+		void journal()
+		{
+			CAPIClient f;
+			f.login();
+			auto current = f.send(&quot;journal/current&quot;);
+			assertFalse(textField(current, &quot;starttime&quot;).empty());
+			field(current, &quot;currenttime&quot;, rapidjson::kNumberType);
+			field(f.send(&quot;journal/variables&quot;), &quot;variables&quot;, rapidjson::kArrayType);
+			auto result = f.send(&quot;journal/envelope&quot;, &quot;&quot;, 200, {{&quot;starttimestamp&quot;, &quot;20&quot;}, {&quot;endtimestamp&quot;, &quot;10&quot;},
+				{&quot;variables&quot;, &quot;missing, absent&quot;}, {&quot;count&quot;, &quot;bad&quot;}});
+			assertTrue(numberField(result, &quot;starttimestamp&quot;) == 20 &amp;&amp; numberField(result, &quot;endtimestamp&quot;) == 21);
+			auto&amp; series = field(result, &quot;series&quot;, rapidjson::kArrayType);
+			assertTrue(series.Size() == 2 &amp;&amp; textField(series[1], &quot;name&quot;) == &quot;absent&quot;);
+			for (const auto&amp; entry : series.GetArray()) {
+				field(entry, &quot;available&quot;, rapidjson::kFalseType);
+				assertTrue(field(entry, &quot;buckets&quot;, rapidjson::kArrayType).Empty());
+			}
+			error(f.send(&quot;journal/unknown&quot;, &quot;&quot;, 404), LIBMC_ERROR_URLNOTFOUND);
+		}
+
+		void executionHistory()
+		{
+			CAPIClient f;
+			f.login();
+			auto initial = f.send(&quot;executions&quot;);
+			assertTrue(field(initial, &quot;executions&quot;, rapidjson::kArrayType).Empty());
+			auto job = f.model-&gt;CreateBuildJobHandler()-&gt;RetrieveJob(f.createBuild());
+			auto now = f.system()-&gt;globalChrono()-&gt;getUTCTimeStampInMicrosecondsSince1970();
+			auto execution = job-&gt;CreateBuildJobExecution(&quot;Test&quot;, f.user-&gt;getUUID(), now);
+			execution-&gt;StoreMetaDataString(&quot;configurationsnapshot&quot;, &quot;snapshot1&quot;, now);
+			auto delta = f.send(&quot;executions&quot;, &quot;&quot;, 200, {{&quot;since&quot;, std::to_string(numberField(initial, &quot;executionlistheadid&quot;))}});
+			field(delta, &quot;delta&quot;, rapidjson::kTrueType);
+			assertTrue(field(delta, &quot;executions&quot;, rapidjson::kArrayType).Size() == 1);
+			assertTrue(field(delta, &quot;removed&quot;, rapidjson::kArrayType).Empty());
+			auto id = execution-&gt;GetExecutionUUID();
+			auto snapshot = f.send(&quot;executions/configurationsnapshot&quot;, &quot;&quot;, 200, {{&quot;execution&quot;, id}});
+			assertTrue(textField(snapshot, &quot;executionuuid&quot;) == id &amp;&amp; textField(snapshot, &quot;snapshot&quot;) == &quot;snapshot1&quot;);
+			assertTrue(textField(snapshot, &quot;overrides&quot;).empty());
+		}
+
+		void buildDownload()
+		{
+			CAPIClient f;
+			f.login();
+			auto data = f.toolpath();
+			auto job = textField(f.finish(f.upload(data, &quot;build&quot;), data, &quot;build&quot;), &quot;contextuuid&quot;);
+			auto items = f.model-&gt;CreateBuildJobHandler()-&gt;RetrieveJob(job)-&gt;ListJobData();
+			assertTrue(items-&gt;MoveNext());
+			auto handler = f.open(&quot;build/data/&quot; + items-&gt;GetCurrentJobData()-&gt;GetDataUUID(), &quot;GET&quot;);
+			uint64_t size = 0;
+			expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { handler-&gt;GetResultData(0, &amp;size, nullptr); });
+			std::string type;
+			uint32_t code = 0;
+			handler-&gt;Handle(0, nullptr, type, code);
+			assertTrue(code == 200 &amp;&amp; !handler-&gt;HasStreamResult());
+			handler-&gt;GetResultData(0, &amp;size, nullptr);
+			assertTrue(size == data.size());
+			Bytes copy(size);
+			expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { handler-&gt;GetResultData(size - 1, nullptr, copy.data()); });
+			handler-&gt;GetResultData(size, nullptr, copy.data());
+			assertTrue(copy == data);
+			expectError(LIBMC_ERROR_APIREQUESTALREADYHANDLED, [&amp;]() { handler-&gt;Handle(0, nullptr, type, code); });
+		}
+
+		void downloadTickets()
+		{
+			CAPIClient f;
+			f.login();
+			Bytes data{1, 2, 0, 4};
+			auto id = f.upload(data, &quot;file&quot;);
+			f.finish(id, data, &quot;file&quot;);
+			auto ticket = Utils::createUUID();
+			f.storage-&gt;CreateDownloadTicket(ticket, id, &quot;job.bin&quot;, f.session, f.user-&gt;getUUID(),
+				f.system()-&gt;globalChrono()-&gt;getUTCTimeStampInMicrosecondsSince1970());
+			for (const std::string method : {&quot;HEAD&quot;, &quot;GET&quot;}) {
+				auto handler = f.open(&quot;download/&quot; + ticket, method);
+				std::string type, tag, modified;
+				uint32_t code = 0;
+				handler-&gt;SetClientAddress(&quot;127.0.0.1&quot;);
+				handler-&gt;Handle(0, nullptr, type, code);
+				assertTrue(code == 200 &amp;&amp; handler-&gt;HasStreamResult() &amp;&amp; handler-&gt;GetContentDispositionName() == &quot;job.bin&quot;);
+				uint64_t size = 0, count = 0;
+				handler-&gt;GetResultStreamInfo(size, tag, modified);
+				assertTrue(size == data.size() &amp;&amp; !tag.empty());
+				auto query = [&amp;]() { handler-&gt;ReadResultStreamChunk(1, 2, 0, &amp;count, nullptr); };
+				if (method == &quot;HEAD&quot;) {
+					expectError(LIBMC_ERROR_INVALIDSTREAMCHUNK, query);
+				} else {
+					query();
+					assertTrue(count == 2);
+					Bytes chunk(count);
+					handler-&gt;ReadResultStreamChunk(1, 2, count, nullptr, chunk.data());
+					assertTrue(chunk[0] == 2 &amp;&amp; chunk[1] == 0);
+					expectError(LIBMC_ERROR_INVALIDSTREAMCHUNK, [&amp;]() { handler-&gt;ReadResultStreamChunk(size, 1, 0, &amp;count, nullptr); });
+				}
+				handler-&gt;FinishStreamResult(true);
+			}
+			assertTrue(f.storage-&gt;RevokeDownloadTicketsOfStream(id) == 1);
+			error(f.send(&quot;download/&quot; + ticket, &quot;&quot;, 410), LIBMC_ERROR_DOWNLOADTICKETEXPIRED);
+		}
+
+		void configurationAssets()
+		{
+			CAPIClient f;
+			f.login();
+			const std::string schema = &quot;com.autodesk.unittest.calibration&quot;;
+			auto model = f.system()-&gt;getStateMachineData();
+			auto clock = f.system()-&gt;getGlobalChronoInstance();
+			auto parameters = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;laser&quot;, clock, model-&gt;getFrontendChangeCounter());
+			auto group = parameters-&gt;addGroup(&quot;calibration&quot;, &quot;Calibration&quot;);
+			group-&gt;setJournal(nullptr, &quot;laser&quot;);
+			group-&gt;addNewAssetParameter(&quot;file&quot;, &quot;Correction&quot;, std::make_shared&lt;AMC::CAssetDefinition&gt;(&quot;correction&quot;, &quot;.ct5&quot;, 4, &quot;&quot;));
+			group-&gt;setParameterConfigurationMapping(&quot;file&quot;, schema, &quot;Laser/File&quot;);
+			model-&gt;registerParameterHandler(&quot;laser&quot;, parameters, clock);
+			auto kind = f.model-&gt;CreateConfigurationType(schema, &quot;Calibration&quot;);
+
+			const Bytes bytes{0, 1, 2, 3};
+			auto info = R&quot;(&quot;context&quot;:&quot;machineconfigurationasset&quot;,&quot;schema&quot;:&quot;)&quot; + schema + R&quot;(&quot;,&quot;path&quot;:&quot;Laser/File&quot;)&quot;;
+			auto start = [&amp;](const std::string&amp; name, uint32_t size, uint32_t code) {
+				return f.send(&quot;upload&quot;, &quot;{&quot; + info + R&quot;(,&quot;name&quot;:&quot;)&quot; + name + R&quot;(&quot;,&quot;mimetype&quot;:&quot;application/octet-stream&quot;,&quot;size&quot;:)&quot; +
+					std::to_string(size) + &quot;}&quot;, code);
+			};
+			error(start(&quot;table.xml&quot;, 4, 400), LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+			error(start(&quot;table.ct5&quot;, 5, 400), LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD);
+			auto checksum = Utils::calculateSHA256FromData(bytes.data(), bytes.size());
+			auto upload = [&amp;]() {
+				auto stream = textField(start(&quot;table.ct5&quot;, 4, 200), &quot;streamuuid&quot;);
+				auto handler = f.open(&quot;upload/&quot; + stream, &quot;PUT&quot;);
+				uint32_t count = 0, code = 0;
+				assertTrue(handler-&gt;ExpectsFormData(count) &amp;&amp; count == 3);
+				handler-&gt;SetFormStringField(&quot;size&quot;, &quot;4&quot;);
+				handler-&gt;SetFormDataField(&quot;data&quot;, bytes.size(), bytes.data());
+				std::string type;
+				handler-&gt;Handle(0, nullptr, type, code);
+				assertTrue(code == 200);
+				return f.send(&quot;upload/finish&quot;, &quot;{&quot; + info + R&quot;(,&quot;streamuuid&quot;:&quot;)&quot; + stream + R&quot;(&quot;,&quot;sha256&quot;:&quot;)&quot; + checksum + R&quot;(&quot;})&quot;);
+			};
+			auto initial = upload();
+			auto id = textField(initial, &quot;assetuuid&quot;);
+			field(initial, &quot;deduplicated&quot;, rapidjson::kFalseType);
+			auto again = upload();
+			field(again, &quot;deduplicated&quot;, rapidjson::kTrueType);
+			assertTrue(textField(again, &quot;assetuuid&quot;) == id);
+			auto stored = kind-&gt;FindAssetBySHA256(checksum);
+			assertTrue(stored &amp;&amp; stored-&gt;GetUUID() == id);
+			auto result = f.send(&quot;configurations/assets&quot;, &quot;&quot;, 200, {{&quot;schema&quot;, schema}, {&quot;path&quot;, &quot;Laser/File&quot;}});
+			auto&amp; assets = field(result, &quot;assets&quot;, rapidjson::kArrayType);
+			assertTrue(assets.Size() == 1 &amp;&amp; textField(assets[0], &quot;uuid&quot;) == id);
+			auto link = f.send(&quot;configurations/assetdownload&quot;, &quot;&quot;, 200, {{&quot;schema&quot;, schema}, {&quot;asset&quot;, id}});
+			assertTrue(textField(link, &quot;filename&quot;) == &quot;table.ct5&quot; &amp;&amp; Utils::stringIsUUIDString(textField(link, &quot;downloadticket&quot;)));
+		}
+
+		void scalarHistory()
+		{
+			CAPIClient f;
+			f.login();
+			const std::string schema = &quot;com.autodesk.unittest.power&quot;;
+			auto model = f.system()-&gt;getStateMachineData();
+			auto clock = f.system()-&gt;getGlobalChronoInstance();
+			auto parameters = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;laser&quot;, clock, model-&gt;getFrontendChangeCounter());
+			auto group = parameters-&gt;addGroup(&quot;calibration&quot;, &quot;Calibration&quot;);
+			group-&gt;setJournal(nullptr, &quot;laser&quot;);
+			auto definition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+			definition-&gt;setDefaultPoints({{0, 0}, {100, 25}});
+			group-&gt;addNewScalarFunctionParameter(&quot;power&quot;, &quot;Power&quot;, definition);
+			group-&gt;setParameterConfigurationMapping(&quot;power&quot;, schema, &quot;Laser/Power&quot;);
+			model-&gt;registerParameterHandler(&quot;laser&quot;, parameters, clock);
+			auto kind = f.model-&gt;CreateConfigurationType(schema, &quot;Power&quot;);
+			auto xsd = kind-&gt;RegisterNewXSD(R&quot;(&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;&lt;xs:element name=&quot;Configuration&quot;/&gt;&lt;/xs:schema&gt;)&quot;, 1);
+			auto version = kind-&gt;CreateDefaultConfiguration(xsd-&gt;GetUUID(),
+				R&quot;(&lt;Configuration xmlns=&quot;com.autodesk.unittest.power&quot;&gt;&lt;Laser&gt;&lt;Power&gt;&lt;Point x=&quot;0&quot; y=&quot;0&quot;/&gt;&lt;Point x=&quot;100&quot; y=&quot;45&quot;/&gt;&lt;/Power&gt;&lt;/Laser&gt;&lt;/Configuration&gt;)&quot;, &quot;2025-01-15T12:00:00Z&quot;);
+			kind-&gt;SetActiveConfigurationVersion(version-&gt;GetVersionUUID());
+			auto result = f.send(&quot;configurations/scalarfunction&quot;, &quot;&quot;, 200, {{&quot;schema&quot;, schema}, {&quot;path&quot;, &quot;Laser/Power&quot;}});
+			auto&amp; versions = field(result, &quot;versions&quot;, rapidjson::kArrayType);
+			assertTrue(versions.Size() == 1 &amp;&amp; textField(versions[0], &quot;uuid&quot;) == version-&gt;GetVersionUUID(), &quot;Expected the active scalar function version&quot;);
+			auto&amp; points = field(versions[0], &quot;points&quot;, rapidjson::kArrayType);
+			assertTrue(points.Size() == 2 &amp;&amp; points[1].IsArray() &amp;&amp; points[1].Size() == 2 &amp;&amp; points[1][1].IsNumber());
+			assertTrue(points[1][1].GetDouble() == 45);
+			error(f.send(&quot;configurations/scalarfunction&quot;, &quot;&quot;, 400, {{&quot;schema&quot;, schema}, {&quot;path&quot;, &quot;Missing&quot;}}),
+				LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION);
+		}
+
+		void machineStatus()
+		{
+			CSystemFixture f;
+			auto machine = std::make_shared&lt;AMC::CStateMachineInstance&gt;(&quot;controller&quot;, &quot;Controller&quot;, f.environment, f.system, f.journal);
+			auto idle = machine-&gt;addState(&quot;idle&quot;, 1);
+			auto run = machine-&gt;addState(&quot;run&quot;, 1);
+			idle-&gt;addOutState(run);
+			machine-&gt;setInitState(&quot;idle&quot;);
+			auto group = machine-&gt;getParameterHandler()-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+			group-&gt;setJournal(nullptr, &quot;controller&quot;);
+			group-&gt;addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 3);
+			std::vector&lt;AMC::PStateMachineInstance&gt; instances{machine};
+			AMC::CAPI api(f.clock, f.model);
+			api.registerHandler(std::make_shared&lt;AMC::CAPIHandler_Setup&gt;(instances, &quot;test&quot;));
+			api.registerHandler(std::make_shared&lt;AMC::CAPIHandler_Status&gt;(instances, f.system-&gt;getStateMachineData(), &quot;test&quot;));
+			auto user = std::make_shared&lt;AMC::CUserInformation&gt;(Utils::createUUID(), &quot;test&quot;, &quot;Test&quot;, &quot;default&quot;, &quot;&quot;);
+			auto auth = std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;a&#x27;), user, true, nullptr);
+			auto get = [&amp;](const std::string&amp; path) {
+				AMC::CAPIFormFields fields;
+				auto response = api.handleRequest(path, Request::rtGet, nullptr, 0, fields, auth, nullptr);
+				assertTrue(response-&gt;getHTTPCode() == 200, path);
+				rapidjson::Document json;
+				json.Parse(reinterpret_cast&lt;const char*&gt;(response-&gt;getStreamData()), response-&gt;getStreamSize());
+				return json;
+			};
+			auto setup = get(&quot;api/setup&quot;);
+			auto&amp; definitions = field(setup, &quot;instances&quot;, rapidjson::kArrayType);
+			assertTrue(definitions.Size() == 1 &amp;&amp; textField(definitions[0], &quot;name&quot;) == &quot;controller&quot;);
+			auto&amp; states = field(definitions[0], &quot;states&quot;, rapidjson::kArrayType);
+			assertTrue(states.Size() == 2 &amp;&amp; textField(states[0], &quot;name&quot;) == &quot;idle&quot;);
+			auto&amp; out = field(states[0], &quot;outstates&quot;, rapidjson::kArrayType);
+			assertTrue(out.Size() == 1 &amp;&amp; out[0].IsString() &amp;&amp; std::string(out[0].GetString()) == &quot;run&quot;);
+			auto summary = get(&quot;api/statemachines&quot;);
+			auto&amp; machines = field(summary, &quot;instances&quot;, rapidjson::kArrayType);
+			assertTrue(machines.Size() == 1 &amp;&amp; textField(machines[0], &quot;state&quot;) == &quot;idle&quot;);
+			group-&gt;setIntParameterValueByName(&quot;count&quot;, 7);
+			auto detail = get(&quot;api/statemachines/controller/&quot;);
+			auto&amp; groups = field(field(detail, &quot;instance&quot;, rapidjson::kObjectType), &quot;parametergroups&quot;, rapidjson::kArrayType);
+			assertTrue(groups.Size() == 1 &amp;&amp; textField(groups[0], &quot;name&quot;) == &quot;job&quot;);
+			auto&amp; values = field(groups[0], &quot;parameters&quot;, rapidjson::kArrayType);
+			assertTrue(values.Size() == 1 &amp;&amp; textField(values[0], &quot;name&quot;) == &quot;count&quot; &amp;&amp; textField(values[0], &quot;value&quot;) == &quot;7&quot;);
+		}
+
+	public:
+		std::string getTestGroupName() override { return &quot;APIContracts&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;SessionLifecycle&quot;, &quot;Bearer login, session ownership and logout&quot;, mandatory, [this]() { sessionLifecycle(); });
+			registerTest(&quot;UserLifecycle&quot;, &quot;Create, validate, edit and deactivate an account&quot;, mandatory, [this]() { userLifecycle(); });
+			registerTest(&quot;PermissionBoundary&quot;, &quot;An ordinary user may only edit their own profile&quot;, mandatory, [this]() { permissionBoundary(); });
+			registerTest(&quot;RevokeSessions&quot;, &quot;Revoke another account without exposing session IDs&quot;, mandatory, [this]() { revoke(); });
+			registerTest(&quot;Preferences&quot;, &quot;Preferences are isolated by user and can be removed&quot;, mandatory, [this]() { preferences(); });
+			registerTest(&quot;ConfigurationHistory&quot;, &quot;Distinguish active and applied configuration versions&quot;, mandatory, [this]() { configurationHistory(); });
+			registerTest(&quot;RejectedBuildUpdate&quot;, &quot;Invalid status leaves the original job name intact&quot;, mandatory, [this]() { rejectedBuildUpdate(); });
+			registerTest(&quot;BuildArchive&quot;, &quot;Rename, archive and restore a job with list deltas&quot;, mandatory, [this]() { buildArchive(); });
+			registerTest(&quot;LayerGeometry&quot;, &quot;Retrieve 3MF layer geometry and reject out of range requests&quot;, mandatory, [this]() { layerGeometry(); });
+			registerTest(&quot;FrontendUpdates&quot;, &quot;Snapshot revisions, empty patches and invalid events&quot;, mandatory, [this]() { frontendUpdates(); });
+			registerTest(&quot;StreamTickets&quot;, &quot;Scoped frontend tickets are single use&quot;, mandatory, [this]() { streamTickets(); });
+			registerTest(&quot;FrontendMetrics&quot;, &quot;Validate polling metrics before recording them&quot;, mandatory, [this]() { frontendMetrics(); });
+			registerTest(&quot;ChangePassword&quot;, &quot;A single-use password challenge revokes other sessions&quot;, mandatory, [this]() { changePassword(); });
+			registerTest(&quot;PublicSetup&quot;, &quot;A configured machine does not expose first-run setup&quot;, mandatory, [this]() { publicSetup(); });
+			registerTest(&quot;Journal&quot;, &quot;Journal queries preserve unavailable series and normalize time windows&quot;, mandatory, [this]() { journal(); });
+			registerTest(&quot;ExecutionHistory&quot;, &quot;Execution deltas resolve the stored configuration snapshot&quot;, mandatory, [this]() { executionHistory(); });
+			registerTest(&quot;BuildDownload&quot;, &quot;Fixed responses preserve uploaded build bytes and enforce buffer sizes&quot;, mandatory, [this]() { buildDownload(); });
+			registerTest(&quot;DownloadTickets&quot;, &quot;HEAD, ranged reads and ticket revocation&quot;, mandatory, [this]() { downloadTickets(); });
+			registerTest(&quot;ConfigurationAssets&quot;, &quot;Check mapped file limits, deduplication and download tickets&quot;, mandatory, [this]() { configurationAssets(); });
+			registerTest(&quot;ScalarHistory&quot;, &quot;Read active calibration points from persisted version XML&quot;, mandatory, [this]() { scalarHistory(); });
+			registerTest(&quot;MachineStatus&quot;, &quot;Setup declares transitions and status reports current parameter values&quot;, mandatory, [this]() { machineStatus(); });
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerAPITests()
+{
+	registerTestGroup(std::make_shared&lt;CAPITests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="XMLDocumentNode">
+<meta name="amcf-group-title" content="XML nodes">
+<meta name="amcf-group-summary" content="Inspect navigation, attributes, namespaces and document structure through node operations.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_xmldocumentnode.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="11c39484076a11d5095a668223aedbf3dc860f1e">
+<meta name="amcf-source-state" content="committed">
+<title>XMLDocumentNode · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">XMLDocumentNode</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="AddAndFindAttribute" data-line="54" data-description="Add attribute and retrieve it" aria-labelledby="heading-AddAndFindAttribute">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>01 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>AddAndFindAttribute</div>
+          <h1 id="heading-AddAndFindAttribute">Add attribute and retrieve it</h1>
+          <p class="explain">The root gains an id attribute in its default namespace. A required lookup reads it back.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned value is 123.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — id → Lookup → 123. The returned value is 123.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">id</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">123</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   AddAndFindAttribute</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == &quot;123&quot;, &quot;Attribute value mismatch&quot;);</code>
+        <template>registerTest(&quot;AddAndFindAttribute&quot;, &quot;Add attribute and retrieve it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddAndFindAttribute, this));
+
+void testAddAndFindAttribute() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;123&quot;);
+    auto attr = root-&gt;FindAttribute(ns.get(), &quot;id&quot;, true);
+    assertTrue(attr-&gt;getValue() == &quot;123&quot;, &quot;Attribute value mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AddAndRemoveAttribute" data-line="55" data-description="Add and remove attribute" aria-labelledby="heading-AddAndRemoveAttribute">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>02 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>AddAndRemoveAttribute</div>
+          <h1 id="heading-AddAndRemoveAttribute">Add and remove attribute</h1>
+          <p class="explain">The fixture checks the version attribute before and after removal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HasAttribute changes from true to false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — version → Remove → Absent. HasAttribute changes from true to false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">version</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Absent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   AddAndRemoveAttribute</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(root-&gt;HasAttribute(ns.get(), &quot;version&quot;));</code>
+        <template>registerTest(&quot;AddAndRemoveAttribute&quot;, &quot;Add and remove attribute&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddAndRemoveAttribute, this));
+
+void testAddAndRemoveAttribute() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;version&quot;, &quot;1.0&quot;);
+    assertTrue(root-&gt;HasAttribute(ns.get(), &quot;version&quot;));
+    root-&gt;RemoveAttribute(ns.get(), &quot;version&quot;);
+    assertFalse(root-&gt;HasAttribute(ns.get(), &quot;version&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetTextContentSuccess" data-line="56" data-description="Set text content successfully" aria-labelledby="heading-SetTextContentSuccess">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>03 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>SetTextContentSuccess</div>
+          <h1 id="heading-SetTextContentSuccess">Set text content successfully</h1>
+          <p class="explain">A root without children receives the string Hello, world!</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The text getter returns the exact string including punctuation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Root → Set text → Read back. The text getter returns the exact string including punctuation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Root</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set text</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read back</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   SetTextContentSuccess</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;GetTextContent() == &quot;Hello, world!&quot;);</code>
+        <template>registerTest(&quot;SetTextContentSuccess&quot;, &quot;Set text content successfully&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testSetTextContentSuccess, this));
+
+void testSetTextContentSuccess() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    root-&gt;SetTextContent(&quot;Hello, world!&quot;);
+    assertTrue(root-&gt;GetTextContent() == &quot;Hello, world!&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetTextContentFailWithChildren" data-line="57" data-description="Text setting fails if node has children" aria-labelledby="heading-SetTextContentFailWithChildren">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>04 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SetTextContentFailWithChildren</div>
+          <h1 id="heading-SetTextContentFailWithChildren">Text setting fails if node has children</h1>
+          <p class="explain">A child node already occupies the parent when the caller tries to write text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The setter throws and blocks the mixed-content request.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Child → Set text → Rejected. The setter throws and blocks the mixed-content request.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Child</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set text</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentNode   ·   SetTextContentFailWithChildren</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exceptionThrown, &quot;Setting text on node with children should fail&quot;);</code>
+        <template>registerTest(&quot;SetTextContentFailWithChildren&quot;, &quot;Text setting fails if node has children&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testSetTextContentFailWithChildren, this));
+
+void testSetTextContentFailWithChildren() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddChild(ns, &quot;child&quot;);
+    bool exceptionThrown = false;
+    try {
+        root-&gt;SetTextContent(&quot;This should fail&quot;);
+    }
+    catch (std::exception&amp;) {
+        exceptionThrown = true;
+    }
+    assertTrue(exceptionThrown, &quot;Setting text on node with children should fail&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AddAndFindChildNode" data-line="58" data-description="Add and retrieve a child node" aria-labelledby="heading-AddAndFindChildNode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>05 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>AddAndFindChildNode</div>
+          <h1 id="heading-AddAndFindChildNode">Add and retrieve a child node</h1>
+          <p class="explain">A single child is added under the default namespace and queried by name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The child is present and unique and the required lookup resolves it.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Add child → Find → Unique. The child is present and unique and the required lookup resolves it.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Add child</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Find</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unique</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   AddAndFindChildNode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;HasUniqueChild(ns.get(), &quot;child&quot;));</code>
+        <template>registerTest(&quot;AddAndFindChildNode&quot;, &quot;Add and retrieve a child node&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddAndFindChildNode, this));
+
+void testAddAndFindChildNode() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto child = root-&gt;AddChild(ns, &quot;child&quot;);
+    assertTrue(root-&gt;HasChild(ns.get(), &quot;child&quot;));
+    assertTrue(root-&gt;HasUniqueChild(ns.get(), &quot;child&quot;));
+    auto found = root-&gt;FindChild(ns.get(), &quot;child&quot;, true);
+    assertAssigned(found.get());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CopyNodeContent" data-line="59" data-description="Copy all content from one node to another" aria-labelledby="heading-CopyNodeContent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>06 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>CopyNodeContent</div>
+          <h1 id="heading-CopyNodeContent">Copy all content from one node to another</h1>
+          <p class="explain">The destination node copies a source containing text and a type attribute.</p>
+          <div class="outcome"><span class="kicker">Expected result · Optional test</span>It reads text and exposes the copied type attribute.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Text + type → Copy → Both kept. It reads text and exposes the copied type attribute.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Text + type</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Both kept</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   CopyNodeContent</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(node2-&gt;HasAttribute(ns.get(), &quot;type&quot;), &quot;Copied attribute missing&quot;);</code>
+        <template>registerTest(&quot;CopyNodeContent&quot;, &quot;Copy all content from one node to another&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCopyNodeContent, this));
+
+void testCopyNodeContent() {
+    auto doc = createBaseDocument();
+    auto ns = doc-&gt;GetDefaultNamespace();
+    auto node1 = doc-&gt;GetRootNode();
+    node1-&gt;AddAttribute(ns, &quot;type&quot;, &quot;primary&quot;);
+    node1-&gt;SetTextContent(&quot;text&quot;);
+
+    auto node2 = std::make_shared&lt;AMC::CXMLDocumentNodeInstance&gt;(doc.get(), nullptr, ns, &quot;copy&quot;);
+    node2-&gt;CopyFrom(node1.get());
+
+    assertTrue(node2-&gt;GetTextContent() == &quot;text&quot;, &quot;Copied text mismatch&quot;);
+    assertTrue(node2-&gt;HasAttribute(ns.get(), &quot;type&quot;), &quot;Copied attribute missing&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RemoveChildrenByName" data-line="60" data-description="Add and remove children by name" aria-labelledby="heading-RemoveChildrenByName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>07 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RemoveChildrenByName</div>
+          <h1 id="heading-RemoveChildrenByName">Add and remove children by name</h1>
+          <p class="explain">The parent contains children named a and b. Removal targets only a.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No a remains and b is still present.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — a + b → Remove a → b. No a remains and b is still present.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">a + b</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove a</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">b</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   RemoveChildrenByName</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;HasChild(ns.get(), &quot;b&quot;));</code>
+        <template>registerTest(&quot;RemoveChildrenByName&quot;, &quot;Add and remove children by name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveChildrenByName, this));
+
+void testRemoveChildrenByName() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddChild(ns, &quot;a&quot;);
+    root-&gt;AddChild(ns, &quot;a&quot;);
+    root-&gt;AddChild(ns, &quot;b&quot;);
+
+    root-&gt;RemoveChildrenWithName(ns.get(), &quot;a&quot;);
+    assertFalse(root-&gt;HasChild(ns.get(), &quot;a&quot;));
+    assertTrue(root-&gt;HasChild(ns.get(), &quot;b&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CountChildrenByName" data-line="61" data-description="Count children with a specific name" aria-labelledby="heading-CountChildrenByName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>08 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>CountChildrenByName</div>
+          <h1 id="heading-CountChildrenByName">Count children with a specific name</h1>
+          <p class="explain">The test counts children with the specific local name item.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name-filtered count is three.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Parent → item → 3 matches. The name-filtered count is three.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Parent</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">item</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 matches</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   CountChildrenByName</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(count == 3, &quot;Expected 3 children named &#x27;item&#x27;&quot;);</code>
+        <template>registerTest(&quot;CountChildrenByName&quot;, &quot;Count children with a specific name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCountChildrenByName, this));
+
+void testCountChildrenByName() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddChild(ns, &quot;item&quot;);
+    root-&gt;AddChild(ns, &quot;item&quot;);
+    root-&gt;AddChild(ns, &quot;item&quot;);
+    root-&gt;AddChild(ns, &quot;other&quot;);
+
+    uint64_t count = root-&gt;CountChildrenByName(ns.get(), &quot;item&quot;);
+    assertTrue(count == 3, &quot;Expected 3 children named &#x27;item&#x27;&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PrefixedNodeAndAttributeNames" data-line="62" data-description="Test prefixed names are resolved correctly" aria-labelledby="heading-PrefixedNodeAndAttributeNames">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>09 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>PrefixedNodeAndAttributeNames</div>
+          <h1 id="heading-PrefixedNodeAndAttributeNames">Test prefixed names are resolved correctly</h1>
+          <p class="explain">A child uses a namespace prefix while its attribute shares the child’s namespace.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The child formats as ns:child and the attribute as attr.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — ns:child → Same URI → attr. The child formats as ns:child and the attribute as attr.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ns:child</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Same URI</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">attr</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentNode   ·   PrefixedNodeAndAttributeNames</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getPrefixedName() == &quot;attr&quot;);</code>
+        <template>registerTest(&quot;PrefixedNodeAndAttributeNames&quot;, &quot;Test prefixed names are resolved correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testPrefixedNodeAndAttributeNames, this));
+
+void testPrefixedNodeAndAttributeNames() {
+    auto doc = createBaseDocument();
+    doc-&gt;RegisterNamespace(&quot;http://ns.example.com&quot;, &quot;ns&quot;);
+
+    auto ns1 = doc-&gt;FindNamespaceByPrefix(&quot;ns&quot;, true);
+    auto root = doc-&gt;GetRootNode();
+
+    auto node = root-&gt;AddChild(ns1, &quot;child&quot;);
+    node-&gt;AddAttribute(ns1, &quot;attr&quot;, &quot;value&quot;);
+
+    assertTrue(node-&gt;getPrefixedName() == &quot;ns:child&quot;);
+    auto attr = node-&gt;FindAttribute(ns1.get(), &quot;attr&quot;, true);
+    assertTrue(attr-&gt;getPrefixedName() == &quot;attr&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateAttributeShouldFail" data-line="63" data-description="Adding the same attribute twice should fail" aria-labelledby="heading-DuplicateAttributeShouldFail">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>10 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>DuplicateAttributeShouldFail</div>
+          <h1 id="heading-DuplicateAttributeShouldFail">Adding the same attribute twice should fail</h1>
+          <p class="explain">The same id attribute is added again with another value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The duplicate attribute raises an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — id = 1 → id = 2 → Rejected. The duplicate attribute raises an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">id = 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">id = 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentNode   ·   DuplicateAttributeShouldFail</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Adding duplicate attribute should throw&quot;);</code>
+        <template>registerTest(&quot;DuplicateAttributeShouldFail&quot;, &quot;Adding the same attribute twice should fail&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testDuplicateAttributeShouldFail, this));
+
+void testDuplicateAttributeShouldFail() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;1&quot;);
+    bool thrown = false;
+    try {
+        root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;2&quot;);
+    }
+    catch (std::exception&amp;) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Adding duplicate attribute should throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidParamShouldThrow" data-line="64" data-description="Various functions should throw on nullptr" aria-labelledby="heading-InvalidParamShouldThrow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>11 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>InvalidParamShouldThrow</div>
+          <h1 id="heading-InvalidParamShouldThrow">Various functions should throw on nullptr</h1>
+          <p class="explain">Namespace pointers are null during attribute lookup, child creation and child search.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each tested operation throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Null URI → 3 operations → Rejected. Each tested operation throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Null URI</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 operations</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">XMLDocumentNode   ·   InvalidParamShouldThrow</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected exception on null namespace for FindChild&quot;);</code>
+        <template>registerTest(&quot;InvalidParamShouldThrow&quot;, &quot;Various functions should throw on nullptr&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testInvalidParamShouldThrow, this));
+
+void testInvalidParamShouldThrow() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    bool thrown = false;
+
+    try {
+        root-&gt;HasAttribute(nullptr, &quot;id&quot;);
+    }
+    catch (...) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Expected exception on nullptr namespace&quot;);
+
+    thrown = false;
+    try {
+        root-&gt;AddChild(nullptr, &quot;invalid&quot;);
+    }
+    catch (...) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Expected exception on null namespace for AddChild&quot;);
+
+    thrown = false;
+    try {
+        root-&gt;FindChild(nullptr, &quot;child&quot;, true);
+    }
+    catch (...) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Expected exception on null namespace for FindChild&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SplitNamespaceName" data-line="65" data-description="Test namespace splitting from prefixed name" aria-labelledby="heading-SplitNamespaceName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>12 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>SplitNamespaceName</div>
+          <h1 id="heading-SplitNamespaceName">Test namespace splitting from prefixed name</h1>
+          <p class="explain">The helper splits prefix:name and then reuses the outputs for noprefix.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first result separates prefix and name. The second clears the prefix.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — prefix:name → Split → prefix + name. The first result separates prefix and name. The second clears the prefix.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">prefix:name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Split</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">prefix + name</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   SplitNamespaceName</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(prefix == &quot;&quot;);</code>
+        <template>registerTest(&quot;SplitNamespaceName&quot;, &quot;Test namespace splitting from prefixed name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testSplitNamespaceName, this));
+
+void testSplitNamespaceName() {
+    std::string fullName = &quot;prefix:name&quot;;
+    std::string name;
+    std::string prefix;
+
+    AMC::CXMLDocumentNodeInstance::splitNameSpaceName(fullName, name, prefix);
+    assertTrue(name == &quot;name&quot;);
+    assertTrue(prefix == &quot;prefix&quot;);
+
+    fullName = &quot;noprefix&quot;;
+    AMC::CXMLDocumentNodeInstance::splitNameSpaceName(fullName, name, prefix);
+    assertTrue(name == &quot;noprefix&quot;);
+    assertTrue(prefix == &quot;&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StoreToPugiXML" data-line="66" data-description="Export node to pugi::xml_document and check format" aria-labelledby="heading-StoreToPugiXML">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>13 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>StoreToPugiXML</div>
+          <h1 id="heading-StoreToPugiXML">Serialize a node tree as XML</h1>
+          <p class="explain">The node tree is exported to a pugixml document and serialized.</p>
+          <div class="outcome"><span class="kicker">Expected result · Optional test</span>The output contains the expected child content and version attribute 1.0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Node tree → Serialize → XML. The output contains the expected child content and version attribute 1.0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Node tree</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Serialize</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">XML</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   StoreToPugiXML</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(xmlOutput.find(&quot;version=\&quot;1.0\&quot;&quot;) != std::string::npos, &quot;Serialized XML missing attribute&quot;);</code>
+        <template>registerTest(&quot;StoreToPugiXML&quot;, &quot;Export node to pugi::xml_document and check format&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testStoreToPugiXML, this));
+
+void testStoreToPugiXML() {
+    auto doc = createBaseDocument(&quot;myroot&quot;, &quot;http://example.com&quot;);
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;version&quot;, &quot;1.0&quot;);
+    auto child = root-&gt;AddChild(ns, &quot;child&quot;);
+    child-&gt;SetTextContent(&quot;hello&quot;);
+
+    auto xmlDoc = std::make_shared&lt;pugi::xml_document&gt;();
+    auto rootNode = xmlDoc-&gt;append_child(root-&gt;getPrefixedName().c_str());
+
+    root-&gt;storeToPugiNode(xmlDoc.get(), &amp;rootNode);
+    struct pugi_xml_string_writer : pugi::xml_writer {
+        std::stringstream stream;
+        void write(const void* data, size_t size) override {
+            stream.write(static_cast&lt;const char*&gt;(data), size);
+        }
+    };
+
+    pugi_xml_string_writer writer;
+    xmlDoc-&gt;save(writer, &quot;  &quot;, pugi::format_indent);
+
+    std::string xmlOutput = writer.stream.str();
+
+    assertTrue(xmlOutput.find(&quot;&lt;child&gt;hello&lt;/child&gt;&quot;) != std::string::npos, &quot;Serialized XML missing child content&quot;);
+    assertTrue(xmlOutput.find(&quot;version=\&quot;1.0\&quot;&quot;) != std::string::npos, &quot;Serialized XML missing attribute&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AddChildFailsWithTextContent" data-line="67" data-description="Adding a child to a node that has text should fail" aria-labelledby="heading-AddChildFailsWithTextContent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>14 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>AddChildFailsWithTextContent</div>
+          <h1 id="heading-AddChildFailsWithTextContent">Adding a child to a node that has text should fail</h1>
+          <p class="explain">A node already has text when a child insertion is attempted.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Adding a child throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Text → Add child → Rejected. Adding a child throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Text</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add child</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentNode   ·   AddChildFailsWithTextContent</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Adding child after text should throw&quot;);</code>
+        <template>registerTest(&quot;AddChildFailsWithTextContent&quot;, &quot;Adding a child to a node that has text should fail&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddChildFailsWithTextContent, this));
+
+void testAddChildFailsWithTextContent() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;SetTextContent(&quot;Some text&quot;);
+    bool thrown = false;
+    try {
+        root-&gt;AddChild(ns, &quot;child&quot;);
+    }
+    catch (std::exception&amp;) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Adding child after text should throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RemoveNonexistentAttribute" data-line="68" data-description="Removing a non-existent attribute should be safe" aria-labelledby="heading-RemoveNonexistentAttribute">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>15 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>RemoveNonexistentAttribute</div>
+          <h1 id="heading-RemoveNonexistentAttribute">Removing a non-existent attribute should be safe</h1>
+          <p class="explain">The test removes a missing attribute, then adds and removes a real one.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first removal is harmless and attr is absent after the second.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Missing → Remove → No error. The first removal is harmless and attr is absent after the second.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Missing</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No error</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">XMLDocumentNode   ·   RemoveNonexistentAttribute</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(root-&gt;HasAttribute(ns.get(), &quot;attr&quot;));</code>
+        <template>registerTest(&quot;RemoveNonexistentAttribute&quot;, &quot;Removing a non-existent attribute should be safe&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveNonexistentAttribute, this));
+
+void testRemoveNonexistentAttribute() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    // Removing before it exists should not throw
+    root-&gt;RemoveAttribute(ns.get(), &quot;nonexistent&quot;);
+
+    // Add and remove to confirm it&#x27;s clean
+    root-&gt;AddAttribute(ns, &quot;attr&quot;, &quot;value&quot;);
+    root-&gt;RemoveAttribute(ns.get(), &quot;attr&quot;);
+
+    assertFalse(root-&gt;HasAttribute(ns.get(), &quot;attr&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RemoveAttributeByIndex" data-line="69" data-description="Removing attributes by index and checking order" aria-labelledby="heading-RemoveAttributeByIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>16 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>RemoveAttributeByIndex</div>
+          <h1 id="heading-RemoveAttributeByIndex">Removing attributes by index and checking order</h1>
+          <p class="explain">Attributes a and b are inserted in order and index zero is removed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Attribute a is gone and b remains.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — a · b → Remove 0 → b. Attribute a is gone and b remains.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">a · b</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">b</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">XMLDocumentNode   ·   RemoveAttributeByIndex</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(root-&gt;HasAttribute(ns.get(), &quot;a&quot;));</code>
+        <template>registerTest(&quot;RemoveAttributeByIndex&quot;, &quot;Removing attributes by index and checking order&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveAttributeByIndex, this));
+
+void testRemoveAttributeByIndex() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;a&quot;, &quot;1&quot;);
+    root-&gt;AddAttribute(ns, &quot;b&quot;, &quot;2&quot;);
+
+    root-&gt;RemoveAttributeByIndex(0);
+    assertTrue(root-&gt;HasAttribute(ns.get(), &quot;b&quot;));
+    assertFalse(root-&gt;HasAttribute(ns.get(), &quot;a&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RemoveChildPointer" data-line="70" data-description="Remove a child by pointer reference" aria-labelledby="heading-RemoveChildPointer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>17 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>RemoveChildPointer</div>
+          <h1 id="heading-RemoveChildPointer">Remove a child by pointer reference</h1>
+          <p class="explain">The caller keeps the child object returned by AddChild and passes it back for removal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The parent no longer reports a child named x.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Child x → Remove → Absent. The parent no longer reports a child named x.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Child x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Absent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   RemoveChildPointer</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(root-&gt;HasChild(ns.get(), &quot;x&quot;));</code>
+        <template>registerTest(&quot;RemoveChildPointer&quot;, &quot;Remove a child by pointer reference&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveChildPointer, this));
+
+void testRemoveChildPointer() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto child = root-&gt;AddChild(ns, &quot;x&quot;);
+    root-&gt;RemoveChild(child.get());
+
+    assertFalse(root-&gt;HasChild(ns.get(), &quot;x&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChildCountTracking" data-line="71" data-description="Track and verify multiple children with the same name" aria-labelledby="heading-ChildCountTracking">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>18 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ChildCountTracking</div>
+          <h1 id="heading-ChildCountTracking">Track and verify multiple children with the same name</h1>
+          <p class="explain">Two children with the same name x are added to one parent.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The count is two and HasUniqueChild returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — x + x → Count 2 → Not unique. The count is two and HasUniqueChild returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">x + x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Count 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Not unique</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   ChildCountTracking</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(root-&gt;HasUniqueChild(ns.get(), &quot;x&quot;));</code>
+        <template>registerTest(&quot;ChildCountTracking&quot;, &quot;Track and verify multiple children with the same name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testChildCountTracking, this));
+
+void testChildCountTracking() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddChild(ns, &quot;x&quot;);
+    root-&gt;AddChild(ns, &quot;x&quot;);
+
+    assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;x&quot;) == 2);
+    assertFalse(root-&gt;HasUniqueChild(ns.get(), &quot;x&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidAttributeIndex" data-line="72" data-description="Accessing or removing invalid attribute index should throw" aria-labelledby="heading-InvalidAttributeIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>19 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>InvalidAttributeIndex</div>
+          <h1 id="heading-InvalidAttributeIndex">Reject an absent attribute index</h1>
+          <p class="explain">An empty attribute collection receives GetAttribute(0). This case exercises retrieval only.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The index-zero read raises an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — No attributes → Index 0 → Rejected. The index-zero read raises an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">No attributes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   InvalidAttributeIndex</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Accessing invalid attribute index should throw&quot;);</code>
+        <template>registerTest(&quot;InvalidAttributeIndex&quot;, &quot;Accessing or removing invalid attribute index should throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testInvalidAttributeIndex, this));
+
+void testInvalidAttributeIndex() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+
+    bool thrown = false;
+    try {
+        root-&gt;GetAttribute(0);
+    }
+    catch (std::exception&amp;) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Accessing invalid attribute index should throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetPrefixedNameNoPrefix" data-line="73" data-description="Check prefixed name without a namespace prefix" aria-labelledby="heading-GetPrefixedNameNoPrefix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>20 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>GetPrefixedNameNoPrefix</div>
+          <h1 id="heading-GetPrefixedNameNoPrefix">Check prefixed name without a namespace prefix</h1>
+          <p class="explain">The root belongs to the default namespace with no explicit prefix.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Its formatted name is root without a separator.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — No prefix → Format → root. Its formatted name is root without a separator.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No prefix</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Format</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">root</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">XMLDocumentNode   ·   GetPrefixedNameNoPrefix</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;getPrefixedName() == &quot;root&quot;);</code>
+        <template>registerTest(&quot;GetPrefixedNameNoPrefix&quot;, &quot;Check prefixed name without a namespace prefix&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testGetPrefixedNameNoPrefix, this));
+
+void testGetPrefixedNameNoPrefix() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+
+    assertTrue(root-&gt;getPrefixedName() == &quot;root&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CopyDeepNode" data-line="74" data-description="Recursively copy a node with children and text" aria-labelledby="heading-CopyDeepNode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>21 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>CopyDeepNode</div>
+          <h1 id="heading-CopyDeepNode">Recursively copy a node with children and text</h1>
+          <p class="explain">The source contains child and a grandchild named grand with text deep. The root is copied.</p>
+          <div class="outcome"><span class="kicker">Expected result · Optional test</span>Lookup reaches grand in the copied tree. The assertion checks its presence.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Root → child → grand. Lookup reaches grand in the copied tree. The assertion checks its presence.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Root</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">child</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">grand</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   CopyDeepNode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertAssigned(copiedGrand.get(), &quot;Deep grandchild should exist&quot;);</code>
+        <template>registerTest(&quot;CopyDeepNode&quot;, &quot;Recursively copy a node with children and text&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCopyDeepNode, this));
+
+void testCopyDeepNode() {
+    auto doc = createBaseDocument();
+    auto ns = doc-&gt;GetDefaultNamespace();
+    auto root = doc-&gt;GetRootNode();
+
+    auto child = root-&gt;AddChild(ns, &quot;child&quot;);
+    auto grandchild = child-&gt;AddChild(ns, &quot;grand&quot;);
+
+    grandchild-&gt;SetTextContent(&quot;deep&quot;);
+    auto copy = std::make_shared&lt;AMC::CXMLDocumentNodeInstance&gt;(doc.get(), nullptr, ns, &quot;copy&quot;);
+    copy-&gt;CopyFrom(root.get());
+
+    auto copiedChild = copy-&gt;FindChild(ns.get(), &quot;child&quot;, true);
+    auto copiedGrand = copiedChild-&gt;FindChild(ns.get(), &quot;grand&quot;, true);
+    assertAssigned(copiedGrand.get(), &quot;Deep grandchild should exist&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NamespacePrefixConflictShouldThrow" data-line="75" data-description="Registering duplicate namespace prefix should throw" aria-labelledby="heading-NamespacePrefixConflictShouldThrow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>22 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>NamespacePrefixConflictShouldThrow</div>
+          <h1 id="heading-NamespacePrefixConflictShouldThrow">Registering duplicate namespace prefix should throw</h1>
+          <p class="explain">Two different namespace URIs request the same prefix within one document.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The duplicate registration throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — URI A → Same prefix → Rejected. The duplicate registration throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">URI A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Same prefix</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="13">XMLDocumentNode   ·   NamespacePrefixConflictShouldThrow</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Registering duplicate namespace prefix should throw.&quot;);</code>
+        <template>registerTest(&quot;NamespacePrefixConflictShouldThrow&quot;, &quot;Registering duplicate namespace prefix should throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testNamespacePrefixConflictShouldThrow, this));
+
+void testNamespacePrefixConflictShouldThrow() {
+    auto doc = createBaseDocument();
+    doc-&gt;RegisterNamespace(&quot;http://example.com/ns1&quot;, &quot;pfx&quot;);
+
+    bool thrown = false;
+    try {
+        doc-&gt;RegisterNamespace(&quot;http://example.com/ns2&quot;, &quot;pfx&quot;); // same prefix, different URI
+    }
+    catch (...) {
+        thrown = true;
+    }
+
+    assertTrue(thrown, &quot;Registering duplicate namespace prefix should throw.&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AddDuplicateChildShouldNotThrow" data-line="76" data-description="Multiple children with same name should not throw" aria-labelledby="heading-AddDuplicateChildShouldNotThrow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>23 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>AddDuplicateChildShouldNotThrow</div>
+          <h1 id="heading-AddDuplicateChildShouldNotThrow">Multiple children with same name should not throw</h1>
+          <p class="explain">The parent accepts two children named duplicate.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both insertions succeed and the count reaches two.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — duplicate → duplicate → Count 2. Both insertions succeed and the count reaches two.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">duplicate</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">duplicate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Count 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">XMLDocumentNode   ·   AddDuplicateChildShouldNotThrow</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;CountChildrenByName(ns.get(), &quot;duplicate&quot;) == 2);</code>
+        <template>registerTest(&quot;AddDuplicateChildShouldNotThrow&quot;, &quot;Multiple children with same name should not throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddDuplicateChildShouldNotThrow, this));
+
+void testAddDuplicateChildShouldNotThrow() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddChild(ns, &quot;duplicate&quot;);
+    root-&gt;AddChild(ns, &quot;duplicate&quot;);
+
+    assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;duplicate&quot;) == 2);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CrossDocumentCopyShouldThrow" data-line="77" data-description="Copying across documents should throw" aria-labelledby="heading-CrossDocumentCopyShouldThrow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>24 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>CrossDocumentCopyShouldThrow</div>
+          <h1 id="heading-CrossDocumentCopyShouldThrow">Copying across documents should throw</h1>
+          <p class="explain">Source and destination nodes belong to separate XML document instances.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The cross-document copy throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Document A → Copy to B → Rejected. The cross-document copy throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Document A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy to B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentNode   ·   CrossDocumentCopyShouldThrow</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Copying nodes between documents should throw.&quot;);</code>
+        <template>registerTest(&quot;CrossDocumentCopyShouldThrow&quot;, &quot;Copying across documents should throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCrossDocumentCopyShouldThrow, this));
+
+void testCrossDocumentCopyShouldThrow() {
+    auto doc1 = createBaseDocument();
+    auto doc2 = createBaseDocument(&quot;other&quot;, &quot;http://other.com&quot;);
+
+    auto root1 = doc1-&gt;GetRootNode();
+    auto root2 = doc2-&gt;GetRootNode();
+    auto ns2 = doc2-&gt;GetDefaultNamespace();
+    root2-&gt;AddAttribute(ns2, &quot;attr&quot;, &quot;value&quot;);
+
+    bool thrown = false;
+    try {
+        root1-&gt;CopyFrom(root2.get()); // mismatch of document instances
+    }
+    catch (...) {
+        thrown = true;
+    }
+
+    assertTrue(thrown, &quot;Copying nodes between documents should throw.&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TextContentClearsChildrenShouldFail" data-line="78" data-description="Cannot set text content if children exist" aria-labelledby="heading-TextContentClearsChildrenShouldFail">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>25 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>TextContentClearsChildrenShouldFail</div>
+          <h1 id="heading-TextContentClearsChildrenShouldFail">Cannot set text content if children exist</h1>
+          <p class="explain">The caller tries to replace an existing child structure with the text conflict.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The text assignment throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Children → conflict → Rejected. The text assignment throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Children</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">conflict</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="13">XMLDocumentNode   ·   TextContentClearsChildrenShouldFail</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Text content cannot overwrite existing children.&quot;);</code>
+        <template>registerTest(&quot;TextContentClearsChildrenShouldFail&quot;, &quot;Cannot set text content if children exist&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testTextContentClearsChildrenShouldFail, this));
+
+void testTextContentClearsChildrenShouldFail() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddChild(ns, &quot;a&quot;);
+
+    bool thrown = false;
+    try {
+        root-&gt;SetTextContent(&quot;conflict&quot;);
+    }
+    catch (...) {
+        thrown = true;
+    }
+
+    assertTrue(thrown, &quot;Text content cannot overwrite existing children.&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RemoveAttributeAfterCopy" data-line="79" data-description="Removing copied attribute should clean up maps" aria-labelledby="heading-RemoveAttributeAfterCopy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>26 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>RemoveAttributeAfterCopy</div>
+          <h1 id="heading-RemoveAttributeAfterCopy">Removing copied attribute should clean up maps</h1>
+          <p class="explain">The fixture copies a node with an x attribute, removes x from the copy and looks it up.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The copy’s attribute index no longer reports x.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Copy → Remove x → Absent. The copy’s attribute index no longer reports x.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Copy</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove x</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Absent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">XMLDocumentNode   ·   RemoveAttributeAfterCopy</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(copy-&gt;HasAttribute(ns.get(), &quot;x&quot;), &quot;Attribute must be gone after removal.&quot;);</code>
+        <template>registerTest(&quot;RemoveAttributeAfterCopy&quot;, &quot;Removing copied attribute should clean up maps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveAttributeAfterCopy, this));
+
+void testRemoveAttributeAfterCopy() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;x&quot;, &quot;1&quot;);
+
+    auto copy = std::make_shared&lt;AMC::CXMLDocumentNodeInstance&gt;(doc.get(), nullptr, ns, &quot;copy&quot;);
+    copy-&gt;CopyFrom(root.get());
+
+    assertTrue(copy-&gt;HasAttribute(ns.get(), &quot;x&quot;), &quot;Attribute must exist after copy.&quot;);
+    copy-&gt;RemoveAttribute(ns.get(), &quot;x&quot;);
+    assertFalse(copy-&gt;HasAttribute(ns.get(), &quot;x&quot;), &quot;Attribute must be gone after removal.&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CompareNameLogic" data-line="80" data-description="compareName should match namespace and name properly" aria-labelledby="heading-CompareNameLogic">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>27 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>CompareNameLogic</div>
+          <h1 id="heading-CompareNameLogic">compareName should match namespace and name properly</h1>
+          <p class="explain">The root name is compared against a matching pair, a wrong namespace and a wrong local name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The match returns true. The wrong namespace throws and the wrong name returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — Match → Wrong URI → Wrong name. The match returns true. The wrong namespace throws and the wrong name returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Match</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Wrong URI</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Wrong name</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentNode   ·   CompareNameLogic</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(root-&gt;compareName(&quot;http://example.com&quot;, &quot;wrong&quot;), &quot;Name mismatch must fail.&quot;);</code>
+        <template>registerTest(&quot;CompareNameLogic&quot;, &quot;compareName should match namespace and name properly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCompareNameLogic, this));
+
+void testCompareNameLogic() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    assertTrue(root-&gt;compareName(&quot;http://example.com&quot;, &quot;root&quot;), &quot;compareName should match correctly.&quot;);
+    bool thrown = false;
+    try {
+        root-&gt;compareName(&quot;http://wrong.com&quot;, &quot;root&quot;);
+    }
+    catch (std::exception&amp;) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Namespace mismatch must throw.&quot;);
+    assertFalse(root-&gt;compareName(&quot;http://example.com&quot;, &quot;wrong&quot;), &quot;Name mismatch must fail.&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChildMapIntegrityAfterRemovals" data-line="81" data-description="Child counters should update correctly after removals" aria-labelledby="heading-ChildMapIntegrityAfterRemovals">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentNode</b><span>28 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>ChildMapIntegrityAfterRemovals</div>
+          <h1 id="heading-ChildMapIntegrityAfterRemovals">Child counters should update correctly after removals</h1>
+          <p class="explain">Two child handles share the name node. The test removes them individually.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name count falls from two to one to zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML nodes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML nodes — 2 children → 1 child → 0 children. The name count falls from two to one to zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 children</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 child</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 children</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentNode   ·   ChildMapIntegrityAfterRemovals</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;CountChildrenByName(ns.get(), &quot;node&quot;) == 0);</code>
+        <template>registerTest(&quot;ChildMapIntegrityAfterRemovals&quot;, &quot;Child counters should update correctly after removals&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testChildMapIntegrityAfterRemovals, this));
+
+void testChildMapIntegrityAfterRemovals() {
+    auto doc = createBaseDocument();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto child1 = root-&gt;AddChild(ns, &quot;node&quot;);
+    auto child2 = root-&gt;AddChild(ns, &quot;node&quot;);
+
+    root-&gt;RemoveChild(child1.get());
+    assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;node&quot;) == 1);
+    root-&gt;RemoveChild(child2.get());
+    assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;node&quot;) == 0);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 28</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">XMLDocumentNode · 28 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_xmldocumentnode.hpp" data-file="Implementation/UnitTest/amc_unittests_xmldocumentnode.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 11c39484076a11d5095a668223aedbf3dc860f1e">Source e852c313553c · Git blob 11c39484076a</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2020 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the Autodesk Inc. nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+
+#ifndef __AMCTEST_UNITTEST_XMLDOCUMENTNODE
+#define __AMCTEST_UNITTEST_XMLDOCUMENTNODE
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_xmldocument.hpp&quot;
+#include &quot;amc_xmldocumentnode.hpp&quot;
+
+#include &quot;Libraries/PugiXML/pugixml.hpp&quot;
+#include &lt;sstream&gt;
+
+namespace AMCUnitTest
+{
+
+    class CUnitTestGroup_XMLDocumentNode : public CUnitTestGroup {
+    public:
+
+
+        std::string getTestGroupName() override {
+            return &quot;XMLDocumentNode&quot;;
+        }
+
+        void registerTests() override {
+            registerTest(&quot;AddAndFindAttribute&quot;, &quot;Add attribute and retrieve it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddAndFindAttribute, this));
+            registerTest(&quot;AddAndRemoveAttribute&quot;, &quot;Add and remove attribute&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddAndRemoveAttribute, this));
+            registerTest(&quot;SetTextContentSuccess&quot;, &quot;Set text content successfully&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testSetTextContentSuccess, this));
+            registerTest(&quot;SetTextContentFailWithChildren&quot;, &quot;Text setting fails if node has children&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testSetTextContentFailWithChildren, this));
+            registerTest(&quot;AddAndFindChildNode&quot;, &quot;Add and retrieve a child node&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddAndFindChildNode, this));
+            registerTest(&quot;CopyNodeContent&quot;, &quot;Copy all content from one node to another&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCopyNodeContent, this));
+            registerTest(&quot;RemoveChildrenByName&quot;, &quot;Add and remove children by name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveChildrenByName, this));
+            registerTest(&quot;CountChildrenByName&quot;, &quot;Count children with a specific name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCountChildrenByName, this));
+            registerTest(&quot;PrefixedNodeAndAttributeNames&quot;, &quot;Test prefixed names are resolved correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testPrefixedNodeAndAttributeNames, this));
+            registerTest(&quot;DuplicateAttributeShouldFail&quot;, &quot;Adding the same attribute twice should fail&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testDuplicateAttributeShouldFail, this));
+            registerTest(&quot;InvalidParamShouldThrow&quot;, &quot;Various functions should throw on nullptr&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testInvalidParamShouldThrow, this));
+            registerTest(&quot;SplitNamespaceName&quot;, &quot;Test namespace splitting from prefixed name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testSplitNamespaceName, this));
+            registerTest(&quot;StoreToPugiXML&quot;, &quot;Export node to pugi::xml_document and check format&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testStoreToPugiXML, this));
+            registerTest(&quot;AddChildFailsWithTextContent&quot;, &quot;Adding a child to a node that has text should fail&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddChildFailsWithTextContent, this));
+            registerTest(&quot;RemoveNonexistentAttribute&quot;, &quot;Removing a non-existent attribute should be safe&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveNonexistentAttribute, this));
+            registerTest(&quot;RemoveAttributeByIndex&quot;, &quot;Removing attributes by index and checking order&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveAttributeByIndex, this));
+            registerTest(&quot;RemoveChildPointer&quot;, &quot;Remove a child by pointer reference&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveChildPointer, this));
+            registerTest(&quot;ChildCountTracking&quot;, &quot;Track and verify multiple children with the same name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testChildCountTracking, this));
+            registerTest(&quot;InvalidAttributeIndex&quot;, &quot;Accessing or removing invalid attribute index should throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testInvalidAttributeIndex, this));
+            registerTest(&quot;GetPrefixedNameNoPrefix&quot;, &quot;Check prefixed name without a namespace prefix&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testGetPrefixedNameNoPrefix, this));
+            registerTest(&quot;CopyDeepNode&quot;, &quot;Recursively copy a node with children and text&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCopyDeepNode, this));
+            registerTest(&quot;NamespacePrefixConflictShouldThrow&quot;, &quot;Registering duplicate namespace prefix should throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testNamespacePrefixConflictShouldThrow, this));
+            registerTest(&quot;AddDuplicateChildShouldNotThrow&quot;, &quot;Multiple children with same name should not throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testAddDuplicateChildShouldNotThrow, this));
+            registerTest(&quot;CrossDocumentCopyShouldThrow&quot;, &quot;Copying across documents should throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCrossDocumentCopyShouldThrow, this));
+            registerTest(&quot;TextContentClearsChildrenShouldFail&quot;, &quot;Cannot set text content if children exist&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testTextContentClearsChildrenShouldFail, this));
+            registerTest(&quot;RemoveAttributeAfterCopy&quot;, &quot;Removing copied attribute should clean up maps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testRemoveAttributeAfterCopy, this));
+            registerTest(&quot;CompareNameLogic&quot;, &quot;compareName should match namespace and name properly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testCompareNameLogic, this));
+            registerTest(&quot;ChildMapIntegrityAfterRemovals&quot;, &quot;Child counters should update correctly after removals&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentNode::testChildMapIntegrityAfterRemovals, this));
+
+        }
+
+        void initializeTests() override {
+            // No special setup
+        }
+
+    private:
+
+        AMC::PXMLDocumentInstance createBaseDocument(std::string rootName = &quot;root&quot;, std::string ns = &quot;http://example.com&quot;) {
+            auto doc = std::make_shared&lt;AMC::CXMLDocumentInstance&gt;();
+            doc-&gt;createEmptyDocument(rootName, ns);
+            return doc;
+        }
+
+        void testAddAndFindAttribute() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;123&quot;);
+            auto attr = root-&gt;FindAttribute(ns.get(), &quot;id&quot;, true);
+            assertTrue(attr-&gt;getValue() == &quot;123&quot;, &quot;Attribute value mismatch&quot;);
+        }
+
+        void testAddAndRemoveAttribute() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;version&quot;, &quot;1.0&quot;);
+            assertTrue(root-&gt;HasAttribute(ns.get(), &quot;version&quot;));
+            root-&gt;RemoveAttribute(ns.get(), &quot;version&quot;);
+            assertFalse(root-&gt;HasAttribute(ns.get(), &quot;version&quot;));
+        }
+
+        void testSetTextContentSuccess() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            root-&gt;SetTextContent(&quot;Hello, world!&quot;);
+            assertTrue(root-&gt;GetTextContent() == &quot;Hello, world!&quot;);
+        }
+
+        void testSetTextContentFailWithChildren() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddChild(ns, &quot;child&quot;);
+            bool exceptionThrown = false;
+            try {
+                root-&gt;SetTextContent(&quot;This should fail&quot;);
+            }
+            catch (std::exception&amp;) {
+                exceptionThrown = true;
+            }
+            assertTrue(exceptionThrown, &quot;Setting text on node with children should fail&quot;);
+        }
+
+        void testAddAndFindChildNode() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto child = root-&gt;AddChild(ns, &quot;child&quot;);
+            assertTrue(root-&gt;HasChild(ns.get(), &quot;child&quot;));
+            assertTrue(root-&gt;HasUniqueChild(ns.get(), &quot;child&quot;));
+            auto found = root-&gt;FindChild(ns.get(), &quot;child&quot;, true);
+            assertAssigned(found.get());
+        }
+
+        void testCopyNodeContent() {
+            auto doc = createBaseDocument();
+            auto ns = doc-&gt;GetDefaultNamespace();
+            auto node1 = doc-&gt;GetRootNode();
+            node1-&gt;AddAttribute(ns, &quot;type&quot;, &quot;primary&quot;);
+            node1-&gt;SetTextContent(&quot;text&quot;);
+
+            auto node2 = std::make_shared&lt;AMC::CXMLDocumentNodeInstance&gt;(doc.get(), nullptr, ns, &quot;copy&quot;);
+            node2-&gt;CopyFrom(node1.get());
+
+            assertTrue(node2-&gt;GetTextContent() == &quot;text&quot;, &quot;Copied text mismatch&quot;);
+            assertTrue(node2-&gt;HasAttribute(ns.get(), &quot;type&quot;), &quot;Copied attribute missing&quot;);
+        }
+
+        void testRemoveChildrenByName() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddChild(ns, &quot;a&quot;);
+            root-&gt;AddChild(ns, &quot;a&quot;);
+            root-&gt;AddChild(ns, &quot;b&quot;);
+
+            root-&gt;RemoveChildrenWithName(ns.get(), &quot;a&quot;);
+            assertFalse(root-&gt;HasChild(ns.get(), &quot;a&quot;));
+            assertTrue(root-&gt;HasChild(ns.get(), &quot;b&quot;));
+        }
+
+        void testCountChildrenByName() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddChild(ns, &quot;item&quot;);
+            root-&gt;AddChild(ns, &quot;item&quot;);
+            root-&gt;AddChild(ns, &quot;item&quot;);
+            root-&gt;AddChild(ns, &quot;other&quot;);
+
+            uint64_t count = root-&gt;CountChildrenByName(ns.get(), &quot;item&quot;);
+            assertTrue(count == 3, &quot;Expected 3 children named &#x27;item&#x27;&quot;);
+        }
+
+        void testPrefixedNodeAndAttributeNames() {
+            auto doc = createBaseDocument();
+            doc-&gt;RegisterNamespace(&quot;http://ns.example.com&quot;, &quot;ns&quot;);
+
+            auto ns1 = doc-&gt;FindNamespaceByPrefix(&quot;ns&quot;, true);
+            auto root = doc-&gt;GetRootNode();
+
+            auto node = root-&gt;AddChild(ns1, &quot;child&quot;);
+            node-&gt;AddAttribute(ns1, &quot;attr&quot;, &quot;value&quot;);
+
+            assertTrue(node-&gt;getPrefixedName() == &quot;ns:child&quot;);
+            auto attr = node-&gt;FindAttribute(ns1.get(), &quot;attr&quot;, true);
+            assertTrue(attr-&gt;getPrefixedName() == &quot;attr&quot;);
+        }
+
+        void testDuplicateAttributeShouldFail() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;1&quot;);
+            bool thrown = false;
+            try {
+                root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;2&quot;);
+            }
+            catch (std::exception&amp;) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Adding duplicate attribute should throw&quot;);
+        }
+
+        void testInvalidParamShouldThrow() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            bool thrown = false;
+
+            try {
+                root-&gt;HasAttribute(nullptr, &quot;id&quot;);
+            }
+            catch (...) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Expected exception on nullptr namespace&quot;);
+
+            thrown = false;
+            try {
+                root-&gt;AddChild(nullptr, &quot;invalid&quot;);
+            }
+            catch (...) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Expected exception on null namespace for AddChild&quot;);
+
+            thrown = false;
+            try {
+                root-&gt;FindChild(nullptr, &quot;child&quot;, true);
+            }
+            catch (...) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Expected exception on null namespace for FindChild&quot;);
+        }
+
+        void testSplitNamespaceName() {
+            std::string fullName = &quot;prefix:name&quot;;
+            std::string name;
+            std::string prefix;
+
+            AMC::CXMLDocumentNodeInstance::splitNameSpaceName(fullName, name, prefix);
+            assertTrue(name == &quot;name&quot;);
+            assertTrue(prefix == &quot;prefix&quot;);
+
+            fullName = &quot;noprefix&quot;;
+            AMC::CXMLDocumentNodeInstance::splitNameSpaceName(fullName, name, prefix);
+            assertTrue(name == &quot;noprefix&quot;);
+            assertTrue(prefix == &quot;&quot;);
+        }
+
+        void testStoreToPugiXML() {
+            auto doc = createBaseDocument(&quot;myroot&quot;, &quot;http://example.com&quot;);
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;version&quot;, &quot;1.0&quot;);
+            auto child = root-&gt;AddChild(ns, &quot;child&quot;);
+            child-&gt;SetTextContent(&quot;hello&quot;);
+
+            auto xmlDoc = std::make_shared&lt;pugi::xml_document&gt;();
+            auto rootNode = xmlDoc-&gt;append_child(root-&gt;getPrefixedName().c_str());
+
+            root-&gt;storeToPugiNode(xmlDoc.get(), &amp;rootNode);
+            struct pugi_xml_string_writer : pugi::xml_writer {
+                std::stringstream stream;
+                void write(const void* data, size_t size) override {
+                    stream.write(static_cast&lt;const char*&gt;(data), size);
+                }
+            };
+
+            pugi_xml_string_writer writer;
+            xmlDoc-&gt;save(writer, &quot;  &quot;, pugi::format_indent);
+
+            std::string xmlOutput = writer.stream.str();
+
+            assertTrue(xmlOutput.find(&quot;&lt;child&gt;hello&lt;/child&gt;&quot;) != std::string::npos, &quot;Serialized XML missing child content&quot;);
+            assertTrue(xmlOutput.find(&quot;version=\&quot;1.0\&quot;&quot;) != std::string::npos, &quot;Serialized XML missing attribute&quot;);
+        }
+
+        void testAddChildFailsWithTextContent() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;SetTextContent(&quot;Some text&quot;);
+            bool thrown = false;
+            try {
+                root-&gt;AddChild(ns, &quot;child&quot;);
+            }
+            catch (std::exception&amp;) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Adding child after text should throw&quot;);
+        }
+
+
+
+        void testRemoveAttributeByIndex() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;a&quot;, &quot;1&quot;);
+            root-&gt;AddAttribute(ns, &quot;b&quot;, &quot;2&quot;);
+
+            root-&gt;RemoveAttributeByIndex(0);
+            assertTrue(root-&gt;HasAttribute(ns.get(), &quot;b&quot;));
+            assertFalse(root-&gt;HasAttribute(ns.get(), &quot;a&quot;));
+        }
+
+        void testRemoveChildPointer() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto child = root-&gt;AddChild(ns, &quot;x&quot;);
+            root-&gt;RemoveChild(child.get());
+
+            assertFalse(root-&gt;HasChild(ns.get(), &quot;x&quot;));
+        }
+
+        void testChildCountTracking() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddChild(ns, &quot;x&quot;);
+            root-&gt;AddChild(ns, &quot;x&quot;);
+
+            assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;x&quot;) == 2);
+            assertFalse(root-&gt;HasUniqueChild(ns.get(), &quot;x&quot;));
+        }
+
+        void testInvalidAttributeIndex() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+
+            bool thrown = false;
+            try {
+                root-&gt;GetAttribute(0);
+            }
+            catch (std::exception&amp;) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Accessing invalid attribute index should throw&quot;);
+        }
+
+        void testGetPrefixedNameNoPrefix() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+
+            assertTrue(root-&gt;getPrefixedName() == &quot;root&quot;);
+        }
+
+        void testCopyDeepNode() {
+            auto doc = createBaseDocument();
+            auto ns = doc-&gt;GetDefaultNamespace();
+            auto root = doc-&gt;GetRootNode();
+
+            auto child = root-&gt;AddChild(ns, &quot;child&quot;);
+            auto grandchild = child-&gt;AddChild(ns, &quot;grand&quot;);
+
+            grandchild-&gt;SetTextContent(&quot;deep&quot;);
+            auto copy = std::make_shared&lt;AMC::CXMLDocumentNodeInstance&gt;(doc.get(), nullptr, ns, &quot;copy&quot;);
+            copy-&gt;CopyFrom(root.get());
+
+            auto copiedChild = copy-&gt;FindChild(ns.get(), &quot;child&quot;, true);
+            auto copiedGrand = copiedChild-&gt;FindChild(ns.get(), &quot;grand&quot;, true);
+            assertAssigned(copiedGrand.get(), &quot;Deep grandchild should exist&quot;);
+        }
+
+        void testRemoveNonexistentAttribute() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            // Removing before it exists should not throw
+            root-&gt;RemoveAttribute(ns.get(), &quot;nonexistent&quot;);
+
+            // Add and remove to confirm it&#x27;s clean
+            root-&gt;AddAttribute(ns, &quot;attr&quot;, &quot;value&quot;);
+            root-&gt;RemoveAttribute(ns.get(), &quot;attr&quot;);
+
+            assertFalse(root-&gt;HasAttribute(ns.get(), &quot;attr&quot;));
+        }
+
+
+        void testNamespacePrefixConflictShouldThrow() {
+            auto doc = createBaseDocument();
+            doc-&gt;RegisterNamespace(&quot;http://example.com/ns1&quot;, &quot;pfx&quot;);
+
+            bool thrown = false;
+            try {
+                doc-&gt;RegisterNamespace(&quot;http://example.com/ns2&quot;, &quot;pfx&quot;); // same prefix, different URI
+            }
+            catch (...) {
+                thrown = true;
+            }
+
+            assertTrue(thrown, &quot;Registering duplicate namespace prefix should throw.&quot;);
+        }
+
+
+        void testAddDuplicateChildShouldNotThrow() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddChild(ns, &quot;duplicate&quot;);
+            root-&gt;AddChild(ns, &quot;duplicate&quot;);
+
+            assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;duplicate&quot;) == 2);
+        }
+
+
+        void testCrossDocumentCopyShouldThrow() {
+            auto doc1 = createBaseDocument();
+            auto doc2 = createBaseDocument(&quot;other&quot;, &quot;http://other.com&quot;);
+
+            auto root1 = doc1-&gt;GetRootNode();
+            auto root2 = doc2-&gt;GetRootNode();
+            auto ns2 = doc2-&gt;GetDefaultNamespace();
+            root2-&gt;AddAttribute(ns2, &quot;attr&quot;, &quot;value&quot;);
+
+            bool thrown = false;
+            try {
+                root1-&gt;CopyFrom(root2.get()); // mismatch of document instances
+            }
+            catch (...) {
+                thrown = true;
+            }
+
+            assertTrue(thrown, &quot;Copying nodes between documents should throw.&quot;);
+        }
+
+
+        void testTextContentClearsChildrenShouldFail() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddChild(ns, &quot;a&quot;);
+
+            bool thrown = false;
+            try {
+                root-&gt;SetTextContent(&quot;conflict&quot;);
+            }
+            catch (...) {
+                thrown = true;
+            }
+
+            assertTrue(thrown, &quot;Text content cannot overwrite existing children.&quot;);
+        }
+
+        void testRemoveAttributeAfterCopy() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;x&quot;, &quot;1&quot;);
+
+            auto copy = std::make_shared&lt;AMC::CXMLDocumentNodeInstance&gt;(doc.get(), nullptr, ns, &quot;copy&quot;);
+            copy-&gt;CopyFrom(root.get());
+
+            assertTrue(copy-&gt;HasAttribute(ns.get(), &quot;x&quot;), &quot;Attribute must exist after copy.&quot;);
+            copy-&gt;RemoveAttribute(ns.get(), &quot;x&quot;);
+            assertFalse(copy-&gt;HasAttribute(ns.get(), &quot;x&quot;), &quot;Attribute must be gone after removal.&quot;);
+        }
+
+
+        void testCompareNameLogic() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            assertTrue(root-&gt;compareName(&quot;http://example.com&quot;, &quot;root&quot;), &quot;compareName should match correctly.&quot;);
+            bool thrown = false;
+            try {
+                root-&gt;compareName(&quot;http://wrong.com&quot;, &quot;root&quot;);
+            }
+            catch (std::exception&amp;) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Namespace mismatch must throw.&quot;);
+            assertFalse(root-&gt;compareName(&quot;http://example.com&quot;, &quot;wrong&quot;), &quot;Name mismatch must fail.&quot;);
+        }
+
+
+        void testChildMapIntegrityAfterRemovals() {
+            auto doc = createBaseDocument();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto child1 = root-&gt;AddChild(ns, &quot;node&quot;);
+            auto child2 = root-&gt;AddChild(ns, &quot;node&quot;);
+
+            root-&gt;RemoveChild(child1.get());
+            assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;node&quot;) == 1);
+            root-&gt;RemoveChild(child2.get());
+            assertTrue(root-&gt;CountChildrenByName(ns.get(), &quot;node&quot;) == 0);
+        }
+
+
+
+    };
+
+}
+
+#endif // __AMCTEST_UNITTEST_XMLDOCUMENTNODE</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

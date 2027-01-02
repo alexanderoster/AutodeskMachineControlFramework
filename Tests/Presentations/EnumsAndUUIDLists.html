@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="EnumsAndUUIDLists">
+<meta name="amcf-group-title" content="Enumerations and UUID lists">
+<meta name="amcf-group-summary" content="Check option lifecycle, list order, invalid edits and recovery of stored values.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_enumsuuidlists.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="4cd610b8f965d4e542f5fff846a96e14a5f7bd41">
+<meta name="amcf-source-state" content="committed">
+<title>EnumsAndUUIDLists · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">EnumsAndUUIDLists</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="EnumDefinitionRules" data-line="58" data-description="Option keys, statuses, replacements and finalisation of an enumeration" aria-labelledby="heading-EnumDefinitionRules">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>01 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>EnumDefinitionRules</div>
+          <h1 id="heading-EnumDefinitionRules">Validate choices and presentation metadata</h1>
+          <p class="explain">A recoating definition contains four choices. The test checks statuses, captions, notes, invalid keys and the JSON list that a client can display.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The deprecated singlepass option remains visible with its note. Retired forwardonly is omitted. Index 4 and malformed definitions fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — 4 choices → Check status → Hide retired. The deprecated singlepass option remains visible with its note. Retired forwardonly is omitted. Index 4 and malformed definitions fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 choices</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Check status</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Hide retired</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnumsAndUUIDLists   ·   EnumDefinitionRules</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pDefinition-&gt;getOptionStatus(&quot;singlepass&quot;) == AMC::eEnumOptionStatus::Deprecated, &quot;status of a deprecated option&quot;);</code>
+        <template>registerTest(&quot;EnumDefinitionRules&quot;, &quot;Option keys, statuses, replacements and finalisation of an enumeration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumDefinitionRules, this));
+
+void testEnumDefinitionRules()
+{
+	auto pDefinition = makeRecoatingModeEnum();
+	assertTrue(pDefinition-&gt;getOptionCount() == 4, &quot;all options are kept, including retired ones&quot;);
+	assertTrue(pDefinition-&gt;getOptionCaption(&quot;forwardonly&quot;) == &quot;forwardonly&quot;, &quot;the caption defaults to the key&quot;);
+	assertTrue(pDefinition-&gt;getOptionStatus(&quot;singlepass&quot;) == AMC::eEnumOptionStatus::Deprecated, &quot;status of a deprecated option&quot;);
+	assertTrue(pDefinition-&gt;getOptionNote(&quot;singlepass&quot;) == &quot;Use Unidirectional&quot;, &quot;note of an option&quot;);
+	assertThrowsCode([&amp;]() { pDefinition-&gt;getOption(4); }, LIBMC_ERROR_INVALIDINDEX, &quot;option index out of range&quot;);
+
+	std::string sJSON = pDefinition-&gt;toJSON();
+	assertTrue(sJSON.find(&quot;\&quot;singlepass\&quot;&quot;) != std::string::npos, &quot;deprecated options are offered to the client&quot;);
+	assertTrue(sJSON.find(&quot;forwardonly&quot;) == std::string::npos, &quot;retired options are not offered to the client&quot;);
+
+	assertTrue(AMC::CEnumDefinition::keyIsValid(&quot;single_pass2&quot;), &quot;lowercase letters, digits and underscores are valid&quot;);
+	assertFalse(AMC::CEnumDefinition::keyIsValid(&quot;SinglePass&quot;), &quot;uppercase letters are invalid&quot;);
+	assertFalse(AMC::CEnumDefinition::keyIsValid(&quot;single-pass&quot;), &quot;dashes are invalid&quot;);
+	assertFalse(AMC::CEnumDefinition::keyIsValid(&quot;&quot;), &quot;empty keys are invalid&quot;);
+	assertFalse(AMC::CEnumDefinition::keyIsValid(std::string(65, &#x27;a&#x27;)), &quot;keys longer than 64 characters are invalid&quot;);
+
+	assertThrowsCode([]() { AMC::CEnumDefinition(&quot;Recoating&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;invalid enumeration name&quot;);
+	assertThrowsCode([]() { AMC::CEnumDefinition::stringToStatus(&quot;obsolete&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;unknown status&quot;);
+	assertTrue(AMC::CEnumDefinition::stringToStatus(&quot;&quot;) == AMC::eEnumOptionStatus::Active, &quot;a missing status means active&quot;);
+
+	AMC::CEnumDefinition duplicate(&quot;mode&quot;, &quot;&quot;);
+	duplicate.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+	assertThrowsCode([&amp;]() { duplicate.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;duplicate option key&quot;);
+	assertThrowsCode([&amp;]() { duplicate.addOption(&quot;b&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;retired option without replacedby&quot;);
+	assertThrowsCode([&amp;]() { duplicate.addOption(&quot;c&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Deprecated, &quot;a&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;replacedby on a deprecated option&quot;);
+
+	AMC::CEnumDefinition unknownTarget(&quot;mode&quot;, &quot;&quot;);
+	unknownTarget.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+	unknownTarget.addOption(&quot;b&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;missing&quot;, &quot;&quot;);
+	assertThrowsCode([&amp;]() { unknownTarget.finalize(); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;replacedby names an unknown option&quot;);
+
+	AMC::CEnumDefinition noActive(&quot;mode&quot;, &quot;&quot;);
+	noActive.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Deprecated, &quot;&quot;, &quot;&quot;);
+	assertThrowsCode([&amp;]() { noActive.finalize(); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;an enumeration needs an active option&quot;);
+
+	assertThrowsCode([&amp;]() { pDefinition-&gt;checkSelectableValue(&quot;sideways&quot;); }, LIBMC_ERROR_INVALIDENUMVALUE, &quot;unknown key is not selectable&quot;);
+	assertThrowsCode([&amp;]() { pDefinition-&gt;checkSelectableValue(&quot;forwardonly&quot;); }, LIBMC_ERROR_ENUMOPTIONRETIRED, &quot;retired key is not selectable&quot;);
+	pDefinition-&gt;checkSelectableValue(&quot;singlepass&quot;);
+	assertThrowsCode([&amp;]() { pDefinition-&gt;checkDefaultValue(&quot;singlepass&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;a deprecated option can not be the default&quot;);
+	assertThrowsCode([&amp;]() { pDefinition-&gt;checkDefaultValue(&quot;sideways&quot;); }, LIBMC_ERROR_INVALIDENUMVALUE, &quot;the default must be an option&quot;);
+
+	assertTrue(pDefinition-&gt;registerDeprecationWarning(&quot;main.configuration.recoatingmode&quot;), &quot;first deprecation warning is reported&quot;);
+	assertFalse(pDefinition-&gt;registerDeprecationWarning(&quot;main.configuration.recoatingmode&quot;), &quot;repeated deprecation warnings are suppressed&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EnumRetiredChains" data-line="59" data-description="Retired options resolve through replacement chains, cycles are rejected" aria-labelledby="heading-EnumRetiredChains">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>02 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>EnumRetiredChains</div>
+          <h1 id="heading-EnumRetiredChains">Follow replacements to an active option</h1>
+          <p class="explain">A retired key leads through a replacement chain to current. A separate definition redirects keys in a cycle. The test finalizes both configurations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Old resolves to current and current remains stable. The cycle raises INVALIDENUMERATIONDEFINITION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — old → Follow links → current. Old resolves to current and current remains stable. The cycle raises INVALIDENUMERATIONDEFINITION.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">old</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Follow links</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">current</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDENUMERATIONDEFINITION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(chain.resolveValue(&quot;old&quot;) == &quot;current&quot;, &quot;a chain of retired options resolves to the selectable end&quot;);</code>
+        <template>registerTest(&quot;EnumRetiredChains&quot;, &quot;Retired options resolve through replacement chains, cycles are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumRetiredChains, this));
+
+void testEnumRetiredChains()
+{
+	AMC::CEnumDefinition chain(&quot;mode&quot;, &quot;&quot;);
+	chain.addOption(&quot;old&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;older&quot;, &quot;&quot;);
+	chain.addOption(&quot;older&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;current&quot;, &quot;&quot;);
+	chain.addOption(&quot;current&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+	chain.finalize();
+	assertTrue(chain.resolveValue(&quot;old&quot;) == &quot;current&quot;, &quot;a chain of retired options resolves to the selectable end&quot;);
+	assertTrue(chain.resolveValue(&quot;current&quot;) == &quot;current&quot;, &quot;a selectable option resolves to itself&quot;);
+
+	AMC::CEnumDefinition cycle(&quot;mode&quot;, &quot;&quot;);
+	cycle.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;b&quot;, &quot;&quot;);
+	cycle.addOption(&quot;b&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;a&quot;, &quot;&quot;);
+	cycle.addOption(&quot;c&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+	assertThrowsCode([&amp;]() { cycle.finalize(); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;a replacement cycle is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EnumParameter" data-line="60" data-description="Enum parameters accept active and deprecated keys only" aria-labelledby="heading-EnumParameter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>03 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>EnumParameter</div>
+          <h1 id="heading-EnumParameter">Distinguish a default from a later edit</h1>
+          <p class="explain">The test refuses a deprecated default, then creates the parameter with bidirectional. It writes deprecated singlepass and tries a retired key and an invalid spelling.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The last valid value stays singlepass. The two later assignments fail and integer access raises INVALIDPARAMETERTYPE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — bidirectional → singlepass → Bad edits fail. The last valid value stays singlepass. The two later assignments fail and integer access raises INVALIDPARAMETERTYPE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">bidirectional</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">singlepass</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Bad edits fail</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnumsAndUUIDLists   ·   EnumParameter</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;singlepass&quot;, &quot;a deprecated key can still be set&quot;);</code>
+        <template>registerTest(&quot;EnumParameter&quot;, &quot;Enum parameters accept active and deprecated keys only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumParameter, this));
+
+void testEnumParameter()
+{
+	auto pDefinition = makeRecoatingModeEnum();
+	auto pGroup = makeGroup(&quot;configuration&quot;);
+
+	assertThrowsCode([&amp;]() { pGroup-&gt;addNewEnumParameter(&quot;broken&quot;, &quot;Broken&quot;, pDefinition, &quot;singlepass&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;deprecated default is rejected&quot;);
+	pGroup-&gt;addNewEnumParameter(&quot;recoatingmode&quot;, &quot;Recoating mode&quot;, pDefinition, &quot;bidirectional&quot;);
+
+	assertTrue(pGroup-&gt;getParameterDataTypeByName(&quot;recoatingmode&quot;) == AMC::eParameterDataType::Enum, &quot;parameter type is enum&quot;);
+	assertTrue(pGroup-&gt;getEnumDefinitionByName(&quot;recoatingmode&quot;).get() == pDefinition.get(), &quot;parameter keeps its enumeration&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;bidirectional&quot;, &quot;default value&quot;);
+
+	pGroup-&gt;setParameterValueByName(&quot;recoatingmode&quot;, &quot;singlepass&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;singlepass&quot;, &quot;a deprecated key can still be set&quot;);
+
+	assertThrowsCode([&amp;]() { pGroup-&gt;setParameterValueByName(&quot;recoatingmode&quot;, &quot;forwardonly&quot;); }, LIBMC_ERROR_ENUMOPTIONRETIRED, &quot;a retired key is rejected&quot;);
+	assertThrowsCode([&amp;]() { pGroup-&gt;setParameterValueByName(&quot;recoatingmode&quot;, &quot;Bidirectional&quot;); }, LIBMC_ERROR_INVALIDENUMVALUE, &quot;keys are case sensitive&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;singlepass&quot;, &quot;a rejected key keeps the previous value&quot;);
+
+	assertThrowsCode([&amp;]() { pGroup-&gt;getIntParameterValueByName(&quot;recoatingmode&quot;); }, LIBMC_ERROR_INVALIDPARAMETERTYPE, &quot;scalar access to an enum&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UUIDListRules" data-line="61" data-description="Normalisation, duplicates, nil UUID, ordering and limits of UUID lists" aria-labelledby="heading-UUIDListRules">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>04 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>UUIDListRules</div>
+          <h1 id="heading-UUIDListRules">Validate list order and identity</h1>
+          <p class="explain">The test compares sorted and order-preserving lists, probes membership with uppercase text and tries duplicates, empty IDs, malformed JSON and invalid lengths.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sorted sequence is C, A, B. The ordered pair stays B, A. Case variants of the same UUID count as duplicates.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — Normalize → Check bounds → Keep B · A. The sorted sequence is C, A, B. The ordered pair stays B, A. Case variants of the same UUID count as duplicates.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Normalize</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Check bounds</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Keep B · A</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDINDEX</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDUUIDLIST</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDUUIDLISTDEFINITION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(kept.getItems() == std::vector&lt;std::string&gt;({ m_sUUIDB, m_sUUIDA }), &quot;an ordered list keeps its order&quot;);</code>
+        <template>registerTest(&quot;UUIDListRules&quot;, &quot;Normalisation, duplicates, nil UUID, ordering and limits of UUID lists&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testUUIDListRules, this));
+
+void testUUIDListRules()
+{
+	std::string sUpperA = m_sUUIDA;
+	for (auto&amp; cChar : sUpperA)
+		cChar = (char)::toupper(cChar);
+
+	AMC::CUUIDListDefinition unordered(false, 0, 3);
+	AMC::CUUIDList sorted({ m_sUUIDB, sUpperA, m_sUUIDC }, &amp;unordered);
+	assertTrue(sorted.getItems() == std::vector&lt;std::string&gt;({ m_sUUIDC, m_sUUIDA, m_sUUIDB }), &quot;an unordered list is sorted and lowercase&quot;);
+	assertTrue(sorted.contains(sUpperA), &quot;contains ignores case&quot;);
+	assertFalse(sorted.contains(&quot;not a uuid&quot;), &quot;contains is false for invalid input&quot;);
+
+	AMC::CUUIDListDefinition ordered(true, 1, 3);
+	AMC::CUUIDList kept({ m_sUUIDB, m_sUUIDA }, &amp;ordered);
+	assertTrue(kept.getItems() == std::vector&lt;std::string&gt;({ m_sUUIDB, m_sUUIDA }), &quot;an ordered list keeps its order&quot;);
+	assertTrue(kept.toJSON() == &quot;[\&quot;&quot; + m_sUUIDB + &quot;\&quot;,\&quot;&quot; + m_sUUIDA + &quot;\&quot;]&quot;, &quot;canonical JSON&quot;);
+	assertThrowsCode([&amp;]() { kept.getUUID(2); }, LIBMC_ERROR_INVALIDINDEX, &quot;item index out of range&quot;);
+
+	assertThrowsCode([&amp;]() { AMC::CUUIDList({ m_sUUIDA, sUpperA }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;duplicates are rejected after normalisation&quot;);
+	assertThrowsCode([&amp;]() { AMC::CUUIDList({ AMCCommon::CUtils::createEmptyUUID() }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;the nil UUID is rejected&quot;);
+	assertThrowsCode([&amp;]() { AMC::CUUIDList({ &quot;3f2a6c1e0b7d4a8e9c215d4e6f708192&quot; }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;UUIDs without dashes are rejected&quot;);
+	assertThrowsCode([&amp;]() { AMC::CUUIDList({}, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;minitems is enforced&quot;);
+	assertThrowsCode([&amp;]() { AMC::CUUIDList({ m_sUUIDA, m_sUUIDB, m_sUUIDC, &quot;11111111-2222-4333-8444-555555555555&quot; }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;maxitems is enforced&quot;);
+
+	assertThrowsCode([]() { AMC::CUUIDList::parseJSON(&quot;{}&quot;); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;a JSON object is not a list&quot;);
+	assertThrowsCode([]() { AMC::CUUIDList::parseJSON(&quot;[1]&quot;); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;items must be strings&quot;);
+	assertTrue(AMC::CUUIDList::canonicalizeJSON(&quot;[]&quot;, nullptr) == &quot;[]&quot;, &quot;an empty list without declaration&quot;);
+
+	assertThrowsCode([]() { AMC::CUUIDListDefinition(false, 0, 0); }, LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, &quot;maxitems must be positive&quot;);
+	assertThrowsCode([]() { AMC::CUUIDListDefinition(false, 4, 3); }, LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, &quot;minitems must not exceed maxitems&quot;);
+
+	AMC::CUUIDListDefinition withDefaults(false, 0, 4);
+	withDefaults.addDefaultItem(m_sUUIDB);
+	withDefaults.addDefaultItem(m_sUUIDA);
+	assertTrue(withDefaults.getDefaultJSON() == &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDB + &quot;\&quot;]&quot;, &quot;default items are canonical&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UUIDListParameter" data-line="62" data-description="UUID list parameters store the canonical list" aria-labelledby="heading-UUIDListParameter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>05 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>UUIDListParameter</div>
+          <h1 id="heading-UUIDListParameter">Reject an oversized material list</h1>
+          <p class="explain">The approved materials parameter starts as an empty JSON array. The fixture stores two IDs and then attempts to add a third beyond the definition’s limit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The third ID raises INVALIDUUIDLIST. The previously accepted pair stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — Empty → Store A · B → Reject C. The third ID raises INVALIDUUIDLIST. The previously accepted pair stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store A · B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Reject C</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDUUIDLIST</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == sBefore, &quot;a rejected list keeps the previous value&quot;);</code>
+        <template>registerTest(&quot;UUIDListParameter&quot;, &quot;UUID list parameters store the canonical list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testUUIDListParameter, this));
+
+void testUUIDListParameter()
+{
+	auto pDefinition = std::make_shared&lt;AMC::CUUIDListDefinition&gt;(false, 0, 2);
+	auto pGroup = makeGroup(&quot;configuration&quot;);
+	pGroup-&gt;addNewUUIDListParameter(&quot;approvedmaterials&quot;, &quot;Approved materials&quot;, pDefinition);
+
+	assertTrue(pGroup-&gt;getParameterDataTypeByName(&quot;approvedmaterials&quot;) == AMC::eParameterDataType::UUIDList, &quot;parameter type is uuidlist&quot;);
+	assertTrue(pGroup-&gt;getUUIDListDefinitionByName(&quot;approvedmaterials&quot;).get() == pDefinition.get(), &quot;parameter keeps its declaration&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == &quot;[]&quot;, &quot;default value is the empty list&quot;);
+
+	std::string sUpperB = m_sUUIDB;
+	for (auto&amp; cChar : sUpperB)
+		cChar = (char)::toupper(cChar);
+	pGroup-&gt;setParameterValueByName(&quot;approvedmaterials&quot;, &quot;[\&quot;&quot; + sUpperB + &quot;\&quot;, \&quot;&quot; + m_sUUIDA + &quot;\&quot;]&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDB + &quot;\&quot;]&quot;, &quot;the stored value is canonical&quot;);
+
+	std::string sBefore = pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;);
+	assertThrowsCode([&amp;]() { pGroup-&gt;setParameterValueByName(&quot;approvedmaterials&quot;, &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDB + &quot;\&quot;,\&quot;&quot; + m_sUUIDC + &quot;\&quot;]&quot;); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;too many items are rejected&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == sBefore, &quot;a rejected list keeps the previous value&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PersistentLoadFallback" data-line="63" data-description="Retired persistent keys are mapped, invalid persistent values fall back to the default" aria-labelledby="heading-PersistentLoadFallback">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>06 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>PersistentLoadFallback</div>
+          <h1 id="heading-PersistentLoadFallback">Recover obsolete saved settings</h1>
+          <p class="explain">The fixture loads a retired mode, an unrecognized mode and an invalid list from persistence. It checks the resulting values, warning count and saved replacement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The modes become unidirectional and bidirectional. The list resets to empty. Three warnings appear and the migrated mode is saved.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — 3 bad values → 3 warnings → Valid settings. The modes become unidirectional and bidirectional. The list resets to empty. Three warnings appear and the migrated mode is saved.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 bad values</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 warnings</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Valid settings</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">EnumsAndUUIDLists   ·   PersistentLoadFallback</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(warnings.size() == 3, &quot;one warning per mapped or replaced value, got &quot; + std::to_string(warnings.size()));</code>
+        <template>registerTest(&quot;PersistentLoadFallback&quot;, &quot;Retired persistent keys are mapped, invalid persistent values fall back to the default&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testPersistentLoadFallback, this));
+
+void testPersistentLoadFallback()
+{
+	auto pDataModel = createDataModel(&quot;persistency&quot;);
+	auto pPersistencyHandler = pDataModel-&gt;CreatePersistencyHandler();
+	std::string sModeUUID = AMCCommon::CUtils::createUUID();
+	std::string sListUUID = AMCCommon::CUtils::createUUID();
+	std::string sInvalidModeUUID = AMCCommon::CUtils::createUUID();
+	pPersistencyHandler-&gt;StorePersistentStringParameter(sModeUUID, &quot;configuration.recoatingmode&quot;, &quot;forwardonly&quot;, 1);
+	pPersistencyHandler-&gt;StorePersistentStringParameter(sListUUID, &quot;configuration.approvedmaterials&quot;, &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDA + &quot;\&quot;]&quot;, 1);
+	pPersistencyHandler-&gt;StorePersistentStringParameter(sInvalidModeUUID, &quot;configuration.othermode&quot;, &quot;sideways&quot;, 1);
+
+	auto pGroup = makeGroup(&quot;configuration&quot;);
+	pGroup-&gt;addNewEnumParameter(&quot;recoatingmode&quot;, &quot;Recoating mode&quot;, makeRecoatingModeEnum(), &quot;bidirectional&quot;);
+	pGroup-&gt;addNewEnumParameter(&quot;othermode&quot;, &quot;Other mode&quot;, makeRecoatingModeEnum(), &quot;bidirectional&quot;);
+	pGroup-&gt;addNewUUIDListParameter(&quot;approvedmaterials&quot;, &quot;Approved materials&quot;, std::make_shared&lt;AMC::CUUIDListDefinition&gt;(false, 0, 8));
+	pGroup-&gt;setParameterPersistentUUID(&quot;recoatingmode&quot;, sModeUUID);
+	pGroup-&gt;setParameterPersistentUUID(&quot;othermode&quot;, sInvalidModeUUID);
+	pGroup-&gt;setParameterPersistentUUID(&quot;approvedmaterials&quot;, sListUUID);
+
+	std::vector&lt;std::string&gt; warnings;
+	pGroup-&gt;updateParameterPersistencyHandler(pPersistencyHandler, 2, &amp;warnings);
+
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;unidirectional&quot;, &quot;a retired persistent key is read as its replacement&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;othermode&quot;) == &quot;bidirectional&quot;, &quot;an unknown persistent key falls back to the default&quot;);
+	assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == &quot;[]&quot;, &quot;an invalid persistent list falls back to the default&quot;);
+	assertTrue(warnings.size() == 3, &quot;one warning per mapped or replaced value, got &quot; + std::to_string(warnings.size()));
+	assertTrue(pPersistencyHandler-&gt;RetrievePersistentStringParameter(sModeUUID) == &quot;unidirectional&quot;, &quot;the replacement is written back&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EnumerationRegistry" data-line="64" data-description="The database remembers every option key that was ever declared" aria-labelledby="heading-EnumerationRegistry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumsAndUUIDLists</b><span>07 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>EnumerationRegistry</div>
+          <h1 id="heading-EnumerationRegistry">Keep a stable list of known options</h1>
+          <p class="explain">The persistence registry starts empty. The fixture records and updates recoating options and probes invalid option names and status text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The known list remains bidirectional,unidirectional after the update. A malformed key and an unknown status fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Enumerations and UUID lists</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Enumerations and UUID lists — Empty → Record options → 2 known keys. The known list remains bidirectional,unidirectional after the update. A malformed key and an unknown status fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Record options</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 known keys</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;) == &quot;bidirectional,unidirectional&quot;, &quot;recording again updates instead of duplicating&quot;);</code>
+        <template>registerTest(&quot;EnumerationRegistry&quot;, &quot;The database remembers every option key that was ever declared&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumerationRegistry, this));
+
+void testEnumerationRegistry()
+{
+	auto pDataModel = createDataModel(&quot;registry&quot;);
+	auto pPersistencyHandler = pDataModel-&gt;CreatePersistencyHandler();
+	assertTrue(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;).empty(), &quot;an unknown enumeration has no recorded options&quot;);
+
+	pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;unidirectional&quot;, &quot;active&quot;, 1);
+	pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;bidirectional&quot;, &quot;active&quot;, 1);
+	pPersistencyHandler-&gt;RecordEnumerationOption(&quot;othermode&quot;, &quot;x&quot;, &quot;active&quot;, 1);
+	assertTrue(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;) == &quot;bidirectional,unidirectional&quot;, &quot;options are listed sorted per enumeration&quot;);
+
+	pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;unidirectional&quot;, &quot;retired&quot;, 2);
+	assertTrue(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;) == &quot;bidirectional,unidirectional&quot;, &quot;recording again updates instead of duplicating&quot;);
+
+	assertThrowsDataCode([&amp;]() { pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;Bad-Key&quot;, &quot;active&quot;, 3); }, LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, &quot;invalid option key&quot;);
+	assertThrowsDataCode([&amp;]() { pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;fine&quot;, &quot;obsolete&quot;, 3); }, LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, &quot;invalid option status&quot;);
+	assertThrowsDataCode([&amp;]() { pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;Bad Name&quot;); }, LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, &quot;invalid enumeration name&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 7</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">EnumsAndUUIDLists · 7 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_enumsuuidlists.hpp" data-file="Implementation/UnitTest/amc_unittests_enumsuuidlists.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 4cd610b8f965d4e542f5fff846a96e14a5f7bd41">Source e852c313553c · Git blob 4cd610b8f965</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+
+#ifndef __AMCTEST_UNITTEST_ENUMSUUIDLISTS
+#define __AMCTEST_UNITTEST_ENUMSUUIDLISTS
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;amc_enumdefinition.hpp&quot;
+#include &quot;amc_uuidlist.hpp&quot;
+#include &quot;amc_parametergroup.hpp&quot;
+#include &quot;libmc_exceptiontypes.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+
+#include &lt;functional&gt;
+
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_EnumsAndUUIDLists : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;EnumsAndUUIDLists&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;EnumDefinitionRules&quot;, &quot;Option keys, statuses, replacements and finalisation of an enumeration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumDefinitionRules, this));
+			registerTest(&quot;EnumRetiredChains&quot;, &quot;Retired options resolve through replacement chains, cycles are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumRetiredChains, this));
+			registerTest(&quot;EnumParameter&quot;, &quot;Enum parameters accept active and deprecated keys only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumParameter, this));
+			registerTest(&quot;UUIDListRules&quot;, &quot;Normalisation, duplicates, nil UUID, ordering and limits of UUID lists&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testUUIDListRules, this));
+			registerTest(&quot;UUIDListParameter&quot;, &quot;UUID list parameters store the canonical list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testUUIDListParameter, this));
+			registerTest(&quot;PersistentLoadFallback&quot;, &quot;Retired persistent keys are mapped, invalid persistent values fall back to the default&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testPersistentLoadFallback, this));
+			registerTest(&quot;EnumerationRegistry&quot;, &quot;The database remembers every option key that was ever declared&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_EnumsAndUUIDLists::testEnumerationRegistry, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		const std::string m_sUUIDA = &quot;3f2a6c1e-0b7d-4a8e-9c21-5d4e6f708192&quot;;
+		const std::string m_sUUIDB = &quot;7d1e2f30-4a5b-4c6d-8e9f-a0b1c2d3e4f5&quot;;
+		const std::string m_sUUIDC = &quot;00e1d2c3-b4a5-4697-8879-6a5b4c3d2e1f&quot;;
+
+		// Data models and handlers must not outlive the wrapper.
+		LibMCData::PWrapper m_pDataWrapper;
+
+		void assertThrowsCode(std::function&lt;void()&gt; func, LibMCResult nExpectedCode, const std::string&amp; sMessage)
+		{
+			bool bThrown = false;
+			LibMCResult nCode = 0;
+			try {
+				func();
+			}
+			catch (ELibMCInterfaceException&amp; E) {
+				bThrown = true;
+				nCode = E.getErrorCode();
+			}
+			assertTrue(bThrown, sMessage + &quot;: expected an exception&quot;);
+			assertTrue(nCode == nExpectedCode, sMessage + &quot;: unexpected error code &quot; + std::to_string(nCode));
+		}
+
+		void assertThrowsDataCode(std::function&lt;void()&gt; func, int64_t nExpectedCode, const std::string&amp; sMessage)
+		{
+			bool bThrown = false;
+			int64_t nCode = 0;
+			try {
+				func();
+			}
+			catch (LibMCData::ELibMCDataException&amp; E) {
+				bThrown = true;
+				nCode = E.getErrorCode();
+			}
+			assertTrue(bThrown, sMessage + &quot;: expected an exception&quot;);
+			assertTrue(nCode == nExpectedCode, sMessage + &quot;: unexpected error code &quot; + std::to_string(nCode));
+		}
+
+		// One option of each status: active, deprecated and retired with a replacement.
+		static AMC::PEnumDefinition makeRecoatingModeEnum()
+		{
+			auto pDefinition = std::make_shared&lt;AMC::CEnumDefinition&gt;(&quot;recoatingmode&quot;, &quot;Recoater travel strategy&quot;);
+			pDefinition-&gt;addOption(&quot;bidirectional&quot;, &quot;Bidirectional&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+			pDefinition-&gt;addOption(&quot;unidirectional&quot;, &quot;Unidirectional&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+			pDefinition-&gt;addOption(&quot;singlepass&quot;, &quot;Single pass (legacy)&quot;, AMC::eEnumOptionStatus::Deprecated, &quot;&quot;, &quot;Use Unidirectional&quot;);
+			pDefinition-&gt;addOption(&quot;forwardonly&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;unidirectional&quot;, &quot;Renamed&quot;);
+			pDefinition-&gt;finalize();
+			return pDefinition;
+		}
+
+		static AMC::PParameterGroup makeGroup(const std::string&amp; sName)
+		{
+			auto pGroup = std::make_shared&lt;AMC::CParameterGroup&gt;(sName, sName, std::make_shared&lt;AMCCommon::CChrono&gt;());
+			pGroup-&gt;setJournal(nullptr, &quot;main&quot;);
+			return pGroup;
+		}
+
+		void testEnumDefinitionRules()
+		{
+			auto pDefinition = makeRecoatingModeEnum();
+			assertTrue(pDefinition-&gt;getOptionCount() == 4, &quot;all options are kept, including retired ones&quot;);
+			assertTrue(pDefinition-&gt;getOptionCaption(&quot;forwardonly&quot;) == &quot;forwardonly&quot;, &quot;the caption defaults to the key&quot;);
+			assertTrue(pDefinition-&gt;getOptionStatus(&quot;singlepass&quot;) == AMC::eEnumOptionStatus::Deprecated, &quot;status of a deprecated option&quot;);
+			assertTrue(pDefinition-&gt;getOptionNote(&quot;singlepass&quot;) == &quot;Use Unidirectional&quot;, &quot;note of an option&quot;);
+			assertThrowsCode([&amp;]() { pDefinition-&gt;getOption(4); }, LIBMC_ERROR_INVALIDINDEX, &quot;option index out of range&quot;);
+
+			std::string sJSON = pDefinition-&gt;toJSON();
+			assertTrue(sJSON.find(&quot;\&quot;singlepass\&quot;&quot;) != std::string::npos, &quot;deprecated options are offered to the client&quot;);
+			assertTrue(sJSON.find(&quot;forwardonly&quot;) == std::string::npos, &quot;retired options are not offered to the client&quot;);
+
+			assertTrue(AMC::CEnumDefinition::keyIsValid(&quot;single_pass2&quot;), &quot;lowercase letters, digits and underscores are valid&quot;);
+			assertFalse(AMC::CEnumDefinition::keyIsValid(&quot;SinglePass&quot;), &quot;uppercase letters are invalid&quot;);
+			assertFalse(AMC::CEnumDefinition::keyIsValid(&quot;single-pass&quot;), &quot;dashes are invalid&quot;);
+			assertFalse(AMC::CEnumDefinition::keyIsValid(&quot;&quot;), &quot;empty keys are invalid&quot;);
+			assertFalse(AMC::CEnumDefinition::keyIsValid(std::string(65, &#x27;a&#x27;)), &quot;keys longer than 64 characters are invalid&quot;);
+
+			assertThrowsCode([]() { AMC::CEnumDefinition(&quot;Recoating&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;invalid enumeration name&quot;);
+			assertThrowsCode([]() { AMC::CEnumDefinition::stringToStatus(&quot;obsolete&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;unknown status&quot;);
+			assertTrue(AMC::CEnumDefinition::stringToStatus(&quot;&quot;) == AMC::eEnumOptionStatus::Active, &quot;a missing status means active&quot;);
+
+			AMC::CEnumDefinition duplicate(&quot;mode&quot;, &quot;&quot;);
+			duplicate.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+			assertThrowsCode([&amp;]() { duplicate.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;duplicate option key&quot;);
+			assertThrowsCode([&amp;]() { duplicate.addOption(&quot;b&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;retired option without replacedby&quot;);
+			assertThrowsCode([&amp;]() { duplicate.addOption(&quot;c&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Deprecated, &quot;a&quot;, &quot;&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;replacedby on a deprecated option&quot;);
+
+			AMC::CEnumDefinition unknownTarget(&quot;mode&quot;, &quot;&quot;);
+			unknownTarget.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+			unknownTarget.addOption(&quot;b&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;missing&quot;, &quot;&quot;);
+			assertThrowsCode([&amp;]() { unknownTarget.finalize(); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;replacedby names an unknown option&quot;);
+
+			AMC::CEnumDefinition noActive(&quot;mode&quot;, &quot;&quot;);
+			noActive.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Deprecated, &quot;&quot;, &quot;&quot;);
+			assertThrowsCode([&amp;]() { noActive.finalize(); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;an enumeration needs an active option&quot;);
+
+			assertThrowsCode([&amp;]() { pDefinition-&gt;checkSelectableValue(&quot;sideways&quot;); }, LIBMC_ERROR_INVALIDENUMVALUE, &quot;unknown key is not selectable&quot;);
+			assertThrowsCode([&amp;]() { pDefinition-&gt;checkSelectableValue(&quot;forwardonly&quot;); }, LIBMC_ERROR_ENUMOPTIONRETIRED, &quot;retired key is not selectable&quot;);
+			pDefinition-&gt;checkSelectableValue(&quot;singlepass&quot;);
+			assertThrowsCode([&amp;]() { pDefinition-&gt;checkDefaultValue(&quot;singlepass&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;a deprecated option can not be the default&quot;);
+			assertThrowsCode([&amp;]() { pDefinition-&gt;checkDefaultValue(&quot;sideways&quot;); }, LIBMC_ERROR_INVALIDENUMVALUE, &quot;the default must be an option&quot;);
+
+			assertTrue(pDefinition-&gt;registerDeprecationWarning(&quot;main.configuration.recoatingmode&quot;), &quot;first deprecation warning is reported&quot;);
+			assertFalse(pDefinition-&gt;registerDeprecationWarning(&quot;main.configuration.recoatingmode&quot;), &quot;repeated deprecation warnings are suppressed&quot;);
+		}
+
+		void testEnumRetiredChains()
+		{
+			AMC::CEnumDefinition chain(&quot;mode&quot;, &quot;&quot;);
+			chain.addOption(&quot;old&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;older&quot;, &quot;&quot;);
+			chain.addOption(&quot;older&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;current&quot;, &quot;&quot;);
+			chain.addOption(&quot;current&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+			chain.finalize();
+			assertTrue(chain.resolveValue(&quot;old&quot;) == &quot;current&quot;, &quot;a chain of retired options resolves to the selectable end&quot;);
+			assertTrue(chain.resolveValue(&quot;current&quot;) == &quot;current&quot;, &quot;a selectable option resolves to itself&quot;);
+
+			AMC::CEnumDefinition cycle(&quot;mode&quot;, &quot;&quot;);
+			cycle.addOption(&quot;a&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;b&quot;, &quot;&quot;);
+			cycle.addOption(&quot;b&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Retired, &quot;a&quot;, &quot;&quot;);
+			cycle.addOption(&quot;c&quot;, &quot;&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+			assertThrowsCode([&amp;]() { cycle.finalize(); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;a replacement cycle is rejected&quot;);
+		}
+
+		void testEnumParameter()
+		{
+			auto pDefinition = makeRecoatingModeEnum();
+			auto pGroup = makeGroup(&quot;configuration&quot;);
+
+			assertThrowsCode([&amp;]() { pGroup-&gt;addNewEnumParameter(&quot;broken&quot;, &quot;Broken&quot;, pDefinition, &quot;singlepass&quot;); }, LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, &quot;deprecated default is rejected&quot;);
+			pGroup-&gt;addNewEnumParameter(&quot;recoatingmode&quot;, &quot;Recoating mode&quot;, pDefinition, &quot;bidirectional&quot;);
+
+			assertTrue(pGroup-&gt;getParameterDataTypeByName(&quot;recoatingmode&quot;) == AMC::eParameterDataType::Enum, &quot;parameter type is enum&quot;);
+			assertTrue(pGroup-&gt;getEnumDefinitionByName(&quot;recoatingmode&quot;).get() == pDefinition.get(), &quot;parameter keeps its enumeration&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;bidirectional&quot;, &quot;default value&quot;);
+
+			pGroup-&gt;setParameterValueByName(&quot;recoatingmode&quot;, &quot;singlepass&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;singlepass&quot;, &quot;a deprecated key can still be set&quot;);
+
+			assertThrowsCode([&amp;]() { pGroup-&gt;setParameterValueByName(&quot;recoatingmode&quot;, &quot;forwardonly&quot;); }, LIBMC_ERROR_ENUMOPTIONRETIRED, &quot;a retired key is rejected&quot;);
+			assertThrowsCode([&amp;]() { pGroup-&gt;setParameterValueByName(&quot;recoatingmode&quot;, &quot;Bidirectional&quot;); }, LIBMC_ERROR_INVALIDENUMVALUE, &quot;keys are case sensitive&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;singlepass&quot;, &quot;a rejected key keeps the previous value&quot;);
+
+			assertThrowsCode([&amp;]() { pGroup-&gt;getIntParameterValueByName(&quot;recoatingmode&quot;); }, LIBMC_ERROR_INVALIDPARAMETERTYPE, &quot;scalar access to an enum&quot;);
+		}
+
+		void testUUIDListRules()
+		{
+			std::string sUpperA = m_sUUIDA;
+			for (auto&amp; cChar : sUpperA)
+				cChar = (char)::toupper(cChar);
+
+			AMC::CUUIDListDefinition unordered(false, 0, 3);
+			AMC::CUUIDList sorted({ m_sUUIDB, sUpperA, m_sUUIDC }, &amp;unordered);
+			assertTrue(sorted.getItems() == std::vector&lt;std::string&gt;({ m_sUUIDC, m_sUUIDA, m_sUUIDB }), &quot;an unordered list is sorted and lowercase&quot;);
+			assertTrue(sorted.contains(sUpperA), &quot;contains ignores case&quot;);
+			assertFalse(sorted.contains(&quot;not a uuid&quot;), &quot;contains is false for invalid input&quot;);
+
+			AMC::CUUIDListDefinition ordered(true, 1, 3);
+			AMC::CUUIDList kept({ m_sUUIDB, m_sUUIDA }, &amp;ordered);
+			assertTrue(kept.getItems() == std::vector&lt;std::string&gt;({ m_sUUIDB, m_sUUIDA }), &quot;an ordered list keeps its order&quot;);
+			assertTrue(kept.toJSON() == &quot;[\&quot;&quot; + m_sUUIDB + &quot;\&quot;,\&quot;&quot; + m_sUUIDA + &quot;\&quot;]&quot;, &quot;canonical JSON&quot;);
+			assertThrowsCode([&amp;]() { kept.getUUID(2); }, LIBMC_ERROR_INVALIDINDEX, &quot;item index out of range&quot;);
+
+			assertThrowsCode([&amp;]() { AMC::CUUIDList({ m_sUUIDA, sUpperA }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;duplicates are rejected after normalisation&quot;);
+			assertThrowsCode([&amp;]() { AMC::CUUIDList({ AMCCommon::CUtils::createEmptyUUID() }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;the nil UUID is rejected&quot;);
+			assertThrowsCode([&amp;]() { AMC::CUUIDList({ &quot;3f2a6c1e0b7d4a8e9c215d4e6f708192&quot; }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;UUIDs without dashes are rejected&quot;);
+			assertThrowsCode([&amp;]() { AMC::CUUIDList({}, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;minitems is enforced&quot;);
+			assertThrowsCode([&amp;]() { AMC::CUUIDList({ m_sUUIDA, m_sUUIDB, m_sUUIDC, &quot;11111111-2222-4333-8444-555555555555&quot; }, &amp;ordered); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;maxitems is enforced&quot;);
+
+			assertThrowsCode([]() { AMC::CUUIDList::parseJSON(&quot;{}&quot;); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;a JSON object is not a list&quot;);
+			assertThrowsCode([]() { AMC::CUUIDList::parseJSON(&quot;[1]&quot;); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;items must be strings&quot;);
+			assertTrue(AMC::CUUIDList::canonicalizeJSON(&quot;[]&quot;, nullptr) == &quot;[]&quot;, &quot;an empty list without declaration&quot;);
+
+			assertThrowsCode([]() { AMC::CUUIDListDefinition(false, 0, 0); }, LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, &quot;maxitems must be positive&quot;);
+			assertThrowsCode([]() { AMC::CUUIDListDefinition(false, 4, 3); }, LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, &quot;minitems must not exceed maxitems&quot;);
+
+			AMC::CUUIDListDefinition withDefaults(false, 0, 4);
+			withDefaults.addDefaultItem(m_sUUIDB);
+			withDefaults.addDefaultItem(m_sUUIDA);
+			assertTrue(withDefaults.getDefaultJSON() == &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDB + &quot;\&quot;]&quot;, &quot;default items are canonical&quot;);
+		}
+
+		void testUUIDListParameter()
+		{
+			auto pDefinition = std::make_shared&lt;AMC::CUUIDListDefinition&gt;(false, 0, 2);
+			auto pGroup = makeGroup(&quot;configuration&quot;);
+			pGroup-&gt;addNewUUIDListParameter(&quot;approvedmaterials&quot;, &quot;Approved materials&quot;, pDefinition);
+
+			assertTrue(pGroup-&gt;getParameterDataTypeByName(&quot;approvedmaterials&quot;) == AMC::eParameterDataType::UUIDList, &quot;parameter type is uuidlist&quot;);
+			assertTrue(pGroup-&gt;getUUIDListDefinitionByName(&quot;approvedmaterials&quot;).get() == pDefinition.get(), &quot;parameter keeps its declaration&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == &quot;[]&quot;, &quot;default value is the empty list&quot;);
+
+			std::string sUpperB = m_sUUIDB;
+			for (auto&amp; cChar : sUpperB)
+				cChar = (char)::toupper(cChar);
+			pGroup-&gt;setParameterValueByName(&quot;approvedmaterials&quot;, &quot;[\&quot;&quot; + sUpperB + &quot;\&quot;, \&quot;&quot; + m_sUUIDA + &quot;\&quot;]&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDB + &quot;\&quot;]&quot;, &quot;the stored value is canonical&quot;);
+
+			std::string sBefore = pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;);
+			assertThrowsCode([&amp;]() { pGroup-&gt;setParameterValueByName(&quot;approvedmaterials&quot;, &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDB + &quot;\&quot;,\&quot;&quot; + m_sUUIDC + &quot;\&quot;]&quot;); }, LIBMC_ERROR_INVALIDUUIDLIST, &quot;too many items are rejected&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == sBefore, &quot;a rejected list keeps the previous value&quot;);
+		}
+
+		LibMCData::PDataModel createDataModel(const std::string&amp; sSuffix)
+		{
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			std::string sBasePath = sRootPath + &quot;/enumsuuidlists_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			AMCCommon::CUtils::createDirectoryOnDisk(sBasePath);
+
+			if (m_pDataWrapper.get() == nullptr)
+				m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+
+			auto pDataModel = m_pDataWrapper-&gt;CreateDataModelInstance();
+			pDataModel-&gt;InitialiseDatabase(sBasePath, LibMCData::eDataBaseType::SqLite, sBasePath + &quot;/storage.db&quot;);
+			return pDataModel;
+		}
+
+		void testPersistentLoadFallback()
+		{
+			auto pDataModel = createDataModel(&quot;persistency&quot;);
+			auto pPersistencyHandler = pDataModel-&gt;CreatePersistencyHandler();
+			std::string sModeUUID = AMCCommon::CUtils::createUUID();
+			std::string sListUUID = AMCCommon::CUtils::createUUID();
+			std::string sInvalidModeUUID = AMCCommon::CUtils::createUUID();
+			pPersistencyHandler-&gt;StorePersistentStringParameter(sModeUUID, &quot;configuration.recoatingmode&quot;, &quot;forwardonly&quot;, 1);
+			pPersistencyHandler-&gt;StorePersistentStringParameter(sListUUID, &quot;configuration.approvedmaterials&quot;, &quot;[\&quot;&quot; + m_sUUIDA + &quot;\&quot;,\&quot;&quot; + m_sUUIDA + &quot;\&quot;]&quot;, 1);
+			pPersistencyHandler-&gt;StorePersistentStringParameter(sInvalidModeUUID, &quot;configuration.othermode&quot;, &quot;sideways&quot;, 1);
+
+			auto pGroup = makeGroup(&quot;configuration&quot;);
+			pGroup-&gt;addNewEnumParameter(&quot;recoatingmode&quot;, &quot;Recoating mode&quot;, makeRecoatingModeEnum(), &quot;bidirectional&quot;);
+			pGroup-&gt;addNewEnumParameter(&quot;othermode&quot;, &quot;Other mode&quot;, makeRecoatingModeEnum(), &quot;bidirectional&quot;);
+			pGroup-&gt;addNewUUIDListParameter(&quot;approvedmaterials&quot;, &quot;Approved materials&quot;, std::make_shared&lt;AMC::CUUIDListDefinition&gt;(false, 0, 8));
+			pGroup-&gt;setParameterPersistentUUID(&quot;recoatingmode&quot;, sModeUUID);
+			pGroup-&gt;setParameterPersistentUUID(&quot;othermode&quot;, sInvalidModeUUID);
+			pGroup-&gt;setParameterPersistentUUID(&quot;approvedmaterials&quot;, sListUUID);
+
+			std::vector&lt;std::string&gt; warnings;
+			pGroup-&gt;updateParameterPersistencyHandler(pPersistencyHandler, 2, &amp;warnings);
+
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;recoatingmode&quot;) == &quot;unidirectional&quot;, &quot;a retired persistent key is read as its replacement&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;othermode&quot;) == &quot;bidirectional&quot;, &quot;an unknown persistent key falls back to the default&quot;);
+			assertTrue(pGroup-&gt;getParameterValueByName(&quot;approvedmaterials&quot;) == &quot;[]&quot;, &quot;an invalid persistent list falls back to the default&quot;);
+			assertTrue(warnings.size() == 3, &quot;one warning per mapped or replaced value, got &quot; + std::to_string(warnings.size()));
+			assertTrue(pPersistencyHandler-&gt;RetrievePersistentStringParameter(sModeUUID) == &quot;unidirectional&quot;, &quot;the replacement is written back&quot;);
+		}
+
+		void testEnumerationRegistry()
+		{
+			auto pDataModel = createDataModel(&quot;registry&quot;);
+			auto pPersistencyHandler = pDataModel-&gt;CreatePersistencyHandler();
+			assertTrue(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;).empty(), &quot;an unknown enumeration has no recorded options&quot;);
+
+			pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;unidirectional&quot;, &quot;active&quot;, 1);
+			pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;bidirectional&quot;, &quot;active&quot;, 1);
+			pPersistencyHandler-&gt;RecordEnumerationOption(&quot;othermode&quot;, &quot;x&quot;, &quot;active&quot;, 1);
+			assertTrue(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;) == &quot;bidirectional,unidirectional&quot;, &quot;options are listed sorted per enumeration&quot;);
+
+			pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;unidirectional&quot;, &quot;retired&quot;, 2);
+			assertTrue(pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;recoatingmode&quot;) == &quot;bidirectional,unidirectional&quot;, &quot;recording again updates instead of duplicating&quot;);
+
+			assertThrowsDataCode([&amp;]() { pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;Bad-Key&quot;, &quot;active&quot;, 3); }, LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, &quot;invalid option key&quot;);
+			assertThrowsDataCode([&amp;]() { pPersistencyHandler-&gt;RecordEnumerationOption(&quot;recoatingmode&quot;, &quot;fine&quot;, &quot;obsolete&quot;, 3); }, LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, &quot;invalid option status&quot;);
+			assertThrowsDataCode([&amp;]() { pPersistencyHandler-&gt;GetKnownEnumerationOptions(&quot;Bad Name&quot;); }, LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, &quot;invalid enumeration name&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_ENUMSUUIDLISTS</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ProcessDirectoryIntegration">
+<meta name="amcf-group-title" content="Process directories">
+<meta name="amcf-group-summary" content="Locate the files a child reads and writes and follow them through managed cleanup.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_process.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="f17585bd064d90cd56db0544d75bcdb5861a73cf">
+<meta name="amcf-source-state" content="committed">
+<title>ProcessDirectoryIntegration · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ProcessDirectoryIntegration</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="DefaultDirectory" data-line="817" data-description="Create output beside the executable by default" aria-labelledby="heading-DefaultDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>01 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>DefaultDirectory</div>
+          <h1 id="heading-DefaultDirectory">Create output beside the executable by default</h1>
+          <p class="explain">The helper writes result.bin without a directory override.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The managed file exists beside the executable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Default → Report → result.bin. The managed file exists beside the executable.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Default</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Report</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">result.bin</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ProcessDirectoryIntegration   ·   DefaultDirectory</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;FileExists() &amp;&amp; result-&gt;IsManaged());</code>
+        <template>registerTest(&quot;DefaultDirectory&quot;, &quot;Create output beside the executable by default&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+	run(*process, &quot;report&quot;);
+	assertTrue(result-&gt;FileExists() &amp;&amp; result-&gt;IsManaged());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SelectedDirectory" data-line="824" data-description="Create output in the selected directory only" aria-labelledby="heading-SelectedDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>02 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>SelectedDirectory</div>
+          <h1 id="heading-SelectedDirectory">Create output in the selected directory only</h1>
+          <p class="explain">The caller selects a subdirectory before launching the report command.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the selected folder contains result.bin.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Subfolder → Report → 1 result. Only the selected folder contains result.bin.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Subfolder</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Report</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 result</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ProcessDirectoryIntegration   ·   SelectedDirectory</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(sub-&gt;AddManagedFile(&quot;result.bin&quot;))-&gt;FileExists() &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));</code>
+        <template>registerTest(&quot;SelectedDirectory&quot;, &quot;Create output in the selected directory only&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+	process-&gt;SetWorkingDirectory(sub.get());
+	run(*process, &quot;report&quot;);
+	assertTrue(own(sub-&gt;AddManagedFile(&quot;result.bin&quot;))-&gt;FileExists() &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OverrideDirectory" data-line="832" data-description="Use the last directory configured before launch" aria-labelledby="heading-OverrideDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>03 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>OverrideDirectory</div>
+          <h1 id="heading-OverrideDirectory">Use the last directory configured before launch</h1>
+          <p class="explain">A second directory choice replaces an earlier subfolder selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The root contains the output and the subfolder has no unmanaged files.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Subfolder → Root → Root output. The root contains the output and the subfolder has no unmanaged files.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Subfolder</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Root</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Root output</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ProcessDirectoryIntegration   ·   OverrideDirectory</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::filesystem::exists(f.path / &quot;result.bin&quot;) &amp;&amp; !sub-&gt;HasUnmanagedFiles());</code>
+        <template>registerTest(&quot;OverrideDirectory&quot;, &quot;Use the last directory configured before launch&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+	process-&gt;SetWorkingDirectory(sub.get());
+	process-&gt;SetWorkingDirectory(&amp;f.dir);
+	run(*process, &quot;report&quot;);
+	assertTrue(std::filesystem::exists(f.path / &quot;result.bin&quot;) &amp;&amp; !sub-&gt;HasUnmanagedFiles());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RelativeInput" data-line="841" data-description="Resolve input relative to the selected working directory" aria-labelledby="heading-RelativeInput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>04 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>RelativeInput</div>
+          <h1 id="heading-RelativeInput">Resolve input relative to the selected working directory</h1>
+          <p class="explain">A copy command reads a relative input from the chosen subdirectory.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result contains the three bytes spelling job.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — job → Copy → job. The result contains the three bytes spelling job.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">job</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">job</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ProcessDirectoryIntegration   ·   RelativeInput</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readResult(*own(sub-&gt;AddManagedFile(&quot;result.bin&quot;))) == Bytes({&#x27;j&#x27;,&#x27;o&#x27;,&#x27;b&#x27;}));</code>
+        <template>registerTest(&quot;RelativeInput&quot;, &quot;Resolve input relative to the selected working directory&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+	process-&gt;SetWorkingDirectory(sub.get());
+	own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;root&quot;));
+	own(sub-&gt;StoreCustomString(&quot;input.bin&quot;, &quot;job&quot;));
+	run(*process, &quot;copy&quot;);
+	assertTrue(readResult(*own(sub-&gt;AddManagedFile(&quot;result.bin&quot;))) == Bytes({&#x27;j&#x27;,&#x27;o&#x27;,&#x27;b&#x27;}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SpaceInPath" data-line="851" data-description="Pass a working directory containing spaces intact" aria-labelledby="heading-SpaceInPath">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>05 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SpaceInPath</div>
+          <h1 id="heading-SpaceInPath">Pass a working directory containing spaces intact</h1>
+          <p class="explain">The working directory name contains a space that must survive process launch.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The selected directory acquires unmanaged output.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Path + space → Run → Output. The selected directory acquires unmanaged output.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Path + space</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Run</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Output</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ProcessDirectoryIntegration   ·   SpaceInPath</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sub-&gt;HasUnmanagedFiles());</code>
+        <template>registerTest(&quot;SpaceInPath&quot;, &quot;Pass a working directory containing spaces intact&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto sub = own(f.dir.CreateSubDirectory(&quot;job data&quot;));
+	process-&gt;SetWorkingDirectory(sub.get());
+	run(*process, &quot;report&quot;);
+	assertTrue(sub-&gt;HasUnmanagedFiles());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LostDirectory" data-line="859" data-description="Reject a working directory whose owner was released" aria-labelledby="heading-LostDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>06 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>LostDirectory</div>
+          <h1 id="heading-LostDirectory">Reject a working directory whose owner was released</h1>
+          <p class="explain">The directory owner is released between configuration and launch.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Startup fails and the process stays unstarted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Release → Start → Rejected. Startup fails and the process stays unstarted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Release</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Start</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_WORKINGDIRECTORYCEASEDTOEXIST</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(process-&gt;GetStatus() == Status::ProcessNotStarted);</code>
+        <template>registerTest(&quot;LostDirectory&quot;, &quot;Reject a working directory whose owner was released&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	{
+		CProcessFixture other;
+		process-&gt;SetWorkingDirectory(&amp;other.dir);
+	}
+	expectError(LIBMC_ERROR_WORKINGDIRECTORYCEASEDTOEXIST, [&amp;]() { process-&gt;StartProcess(&quot;report&quot;, 0); });
+	assertTrue(process-&gt;GetStatus() == Status::ProcessNotStarted);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CleanedDirectory" data-line="869" data-description="Reject a directory cleaned after configuration" aria-labelledby="heading-CleanedDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>07 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>CleanedDirectory</div>
+          <h1 id="heading-CleanedDirectory">Reject a directory cleaned after configuration</h1>
+          <p class="explain">The selected directory is cleaned through the SDK before starting the child.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Startup reports WORKINGDIRECTORYHASBEENCLEANED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Configure → Clean → Rejected. Startup reports WORKINGDIRECTORYHASBEENCLEANED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Configure</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clean</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED</span>, [&amp;]() { process-&gt;StartProcess(&quot;success&quot;, 0); });</code>
+        <template>registerTest(&quot;CleanedDirectory&quot;, &quot;Reject a directory cleaned after configuration&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+	process-&gt;SetWorkingDirectory(sub.get());
+	sub-&gt;CleanUp();
+	expectError(LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED, [&amp;]() { process-&gt;StartProcess(&quot;success&quot;, 0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingDirectory" data-line="877" data-description="Detect a working directory removed outside the SDK" aria-labelledby="heading-MissingDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>08 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>MissingDirectory</div>
+          <h1 id="heading-MissingDirectory">Detect a working directory removed outside the SDK</h1>
+          <p class="explain">The configured directory is removed directly from disk.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Startup reports WORKINGDIRECTORYNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Remove → Start → Rejected. Startup reports WORKINGDIRECTORYNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Remove</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Start</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND</span>, [&amp;]() { process-&gt;StartProcess(&quot;report&quot;, 0); });</code>
+        <template>registerTest(&quot;MissingDirectory&quot;, &quot;Detect a working directory removed outside the SDK&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+	process-&gt;SetWorkingDirectory(sub.get());
+	std::filesystem::remove(sub-&gt;GetAbsoluteFilePath());
+	expectError(LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND, [&amp;]() { process-&gt;StartProcess(&quot;report&quot;, 0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CleanedExecutable" data-line="885" data-description="Reject a cleaned executable directory before launch" aria-labelledby="heading-CleanedExecutable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>09 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>CleanedExecutable</div>
+          <h1 id="heading-CleanedExecutable">Reject a cleaned executable directory before launch</h1>
+          <p class="explain">Cleanup removes the executable’s own directory before the success command.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Startup reports WORKINGDIRECTORYHASBEENCLEANED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Clean → Launch → Rejected. Startup reports WORKINGDIRECTORYHASBEENCLEANED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Clean</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Launch</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED</span>, [&amp;]() { process-&gt;StartProcess(&quot;success&quot;, 0); });</code>
+        <template>registerTest(&quot;CleanedExecutable&quot;, &quot;Reject a cleaned executable directory before launch&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	f.dir.CleanUp();
+	expectError(LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED, [&amp;]() { process-&gt;StartProcess(&quot;success&quot;, 0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnmanagedOutput" data-line="891" data-description="Detect a newly created external file" aria-labelledby="heading-UnmanagedOutput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>10 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>UnmanagedOutput</div>
+          <h1 id="heading-UnmanagedOutput">Detect a newly created external file</h1>
+          <p class="explain">The external helper creates output without a prior reservation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The directory reports exactly one unmanaged file.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Report → Scan → 1 unmanaged. The directory reports exactly one unmanaged file.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Report</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scan</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 unmanaged</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ProcessDirectoryIntegration   ·   UnmanagedOutput</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.dir.HasUnmanagedFiles() &amp;&amp; own(f.dir.RetrieveUnmanagedFiles())-&gt;Count() == 1);</code>
+        <template>registerTest(&quot;UnmanagedOutput&quot;, &quot;Detect a newly created external file&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	run(*process, &quot;report&quot;);
+	assertTrue(f.dir.HasUnmanagedFiles() &amp;&amp; own(f.dir.RetrieveUnmanagedFiles())-&gt;Count() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="AdoptOutput" data-line="897" data-description="Adopt external output into managed cleanup" aria-labelledby="heading-AdoptOutput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>11 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>AdoptOutput</div>
+          <h1 id="heading-AdoptOutput">Adopt external output into managed cleanup</h1>
+          <p class="explain">The caller adds the external result to the managed file list and runs cleanup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The unmanaged list empties and cleanup removes the file.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — External → Adopt → Removed. The unmanaged list empties and cleanup removes the file.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">External</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Adopt</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Removed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ProcessDirectoryIntegration   ·   AdoptOutput</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;IsManaged() &amp;&amp; !f.dir.HasUnmanagedFiles() &amp;&amp; f.dir.CleanUp() &amp;&amp; !result-&gt;FileExists());</code>
+        <template>registerTest(&quot;AdoptOutput&quot;, &quot;Adopt external output into managed cleanup&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	run(*process, &quot;report&quot;);
+	auto files = own(f.dir.RetrieveUnmanagedFiles());
+	assertTrue(files-&gt;MoveNext());
+	auto result = own(files-&gt;GetCurrentFile());
+	assertTrue(!result-&gt;IsManaged());
+	result-&gt;MakeManaged();
+	assertTrue(result-&gt;IsManaged() &amp;&amp; !f.dir.HasUnmanagedFiles() &amp;&amp; f.dir.CleanUp() &amp;&amp; !result-&gt;FileExists());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ManagedOutput" data-line="908" data-description="Respect an output reservation made before launch" aria-labelledby="heading-ManagedOutput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>12 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ManagedOutput</div>
+          <h1 id="heading-ManagedOutput">Respect an output reservation made before launch</h1>
+          <p class="explain">The output filename is reserved before the copy command runs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three files are managed and none are unmanaged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Reserve → Copy → 3 managed. All three files are managed and none are unmanaged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reserve</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 managed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ProcessDirectoryIntegration   ·   ManagedOutput</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.dir.HasUnmanagedFiles() &amp;&amp; own(f.dir.RetrieveManagedFiles())-&gt;Count() == 3);</code>
+        <template>registerTest(&quot;ManagedOutput&quot;, &quot;Respect an output reservation made before launch&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+	own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;data&quot;));
+	run(*process, &quot;copy&quot;);
+	assertTrue(!f.dir.HasUnmanagedFiles() &amp;&amp; own(f.dir.RetrieveManagedFiles())-&gt;Count() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FileSnapshot" data-line="916" data-description="Preserve the listing created before the child ran" aria-labelledby="heading-FileSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>13 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>FileSnapshot</div>
+          <h1 id="heading-FileSnapshot">Preserve the listing created before the child ran</h1>
+          <p class="explain">A directory listing is retained while the helper writes a new file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old snapshot still counts one file. A new listing counts two.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — 1 file → Report → 2 files. The old snapshot still counts one file. A new listing counts two.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 file</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Report</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 files</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ProcessDirectoryIntegration   ·   FileSnapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(before-&gt;Count() == 1 &amp;&amp; own(f.dir.RetrieveAllFiles())-&gt;Count() == 2);</code>
+        <template>registerTest(&quot;FileSnapshot&quot;, &quot;Preserve the listing created before the child ran&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto before = own(f.dir.RetrieveAllFiles());
+	run(*process, &quot;report&quot;);
+	assertTrue(before-&gt;Count() == 1 &amp;&amp; own(f.dir.RetrieveAllFiles())-&gt;Count() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DirectoryIsolation" data-line="923" data-description="Allow distinct tasks with identical relative filenames" aria-labelledby="heading-DirectoryIsolation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>14 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>DirectoryIsolation</div>
+          <h1 id="heading-DirectoryIsolation">Allow distinct tasks with identical relative filenames</h1>
+          <p class="explain">Two task directories can use the same result filename independently.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the task receiving the output reports an unmanaged file.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Task A → Task B → B only. Only the task receiving the output reports an unmanaged file.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Task A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Task B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">B only</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ProcessDirectoryIntegration   ·   DirectoryIsolation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(other.dir.HasUnmanagedFiles() &amp;&amp; !f.dir.HasUnmanagedFiles());</code>
+        <template>registerTest(&quot;DirectoryIsolation&quot;, &quot;Allow distinct tasks with identical relative filenames&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	CProcessFixture other;
+	process-&gt;SetWorkingDirectory(&amp;other.dir);
+	run(*process, &quot;report&quot;);
+	assertTrue(other.dir.HasUnmanagedFiles() &amp;&amp; !f.dir.HasUnmanagedFiles());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingInput" data-line="931" data-description="Report missing input without creating a result" aria-labelledby="heading-MissingInput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>15 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>MissingInput</div>
+          <h1 id="heading-MissingInput">Report missing input without creating a result</h1>
+          <p class="explain">The copy helper runs without its required source file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>It exits with code 10 and creates no result.bin.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — No input → Copy → Exit 10. It exits with code 10 and creates no result.bin.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No input</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Exit 10</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ProcessDirectoryIntegration   ·   MissingInput</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(core.getExitCode() == 10 &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));</code>
+        <template>registerTest(&quot;MissingInput&quot;, &quot;Report missing input without creating a result&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+	core.startProcess(&quot;copy&quot;, 0);
+	waitForExit(core);
+	assertTrue(core.getExitCode() == 10 &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ManagedCleanup" data-line="938" data-description="Remove the executable, input and output after a run" aria-labelledby="heading-ManagedCleanup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ProcessDirectoryIntegration</b><span>16 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ManagedCleanup</div>
+          <h1 id="heading-ManagedCleanup">Remove the executable, input and output after a run</h1>
+          <p class="explain">The test runs the helper and asks the SDK to clean up its managed files.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The executable, output and working directory disappear.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Process directories</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Process directories — Run → Clean → Removed. The executable, output and working directory disappear.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Run</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clean</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Removed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ProcessDirectoryIntegration   ·   ManagedCleanup</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!result-&gt;FileExists() &amp;&amp; !f.exe-&gt;FileExists() &amp;&amp; !std::filesystem::exists(f.path));</code>
+        <template>registerTest(&quot;ManagedCleanup&quot;, &quot;Remove the executable, input and output after a run&quot;, mandatory, [this]() {
+	CProcessFixture f;
+	auto process = own(f.exe-&gt;ExecuteFile());
+	auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+	own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;data&quot;));
+	run(*process, &quot;copy&quot;);
+	assertTrue(result-&gt;FileExists() &amp;&amp; f.dir.CleanUp());
+	assertTrue(!result-&gt;FileExists() &amp;&amp; !f.exe-&gt;FileExists() &amp;&amp; !std::filesystem::exists(f.path));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 16</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ProcessDirectoryIntegration · 16 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_process.cpp" data-file="Implementation/UnitTest/amc_unittests_process.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · f17585bd064d90cd56db0544d75bcdb5861a73cf">Source e852c313553c · Git blob f17585bd064d</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_environmentfixture.hpp&quot;
+
+#include &quot;amc_processcontroller.hpp&quot;
+#include &quot;libmcenv_workingdirectory.hpp&quot;
+#include &lt;fstream&gt;
+#include &lt;thread&gt;
+
+namespace AMCUnitTest {
+	namespace {
+		using Status = LibMCEnv::eWorkingFileProcessStatus;
+		using CoreStatus = AMC::eProcessControllerStatus;
+		using Process = LibMCEnv::Impl::IWorkingFileProcess;
+		using Level = AMC::eLogLevel;
+
+		struct CProcessLogger : CRecordingLogger {
+			using CRecordingLogger::CRecordingLogger;
+			std::vector&lt;std::string&gt; messages, fatal;
+			std::vector&lt;std::string&gt; subsystems;
+
+			void logMessageEx(const std::string&amp; message, const std::string&amp; subsystem, Level level, const std::string&amp; time) override
+			{
+				subsystems.push_back(subsystem);
+				if (level == Level::Message)
+					messages.push_back(message);
+				if (level == Level::FatalError)
+					fatal.push_back(message);
+				CRecordingLogger::logMessageEx(message, subsystem, level, time);
+			}
+		};
+
+		template&lt;class Predicate&gt;
+		void awaitProcess(Predicate done, const std::string&amp; description)
+		{
+			auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+			while (!done()) {
+				if (std::chrono::steady_clock::now() &gt;= deadline)
+					throw std::runtime_error(&quot;Process test deadline exceeded waiting for &quot; + description);
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+			}
+		}
+
+		void waitForExit(Process&amp; process)
+		{
+			awaitProcess([&amp;]() { return process.GetStatus() != Status::ProcessStarted; }, &quot;SDK exit&quot;);
+		}
+
+		void waitForExit(AMC::CProcessController&amp; process)
+		{
+			awaitProcess([&amp;]() { return process.getStatus() != CoreStatus::ProcessStarted; }, &quot;controller exit&quot;);
+		}
+
+		void run(Process&amp; process, const std::string&amp; args, uint32_t timeout = 0)
+		{
+			process.StartProcess(args, timeout);
+			waitForExit(process);
+			if (process.GetStatus() != Status::ProcessFinished)
+				throw std::runtime_error(&quot;Unexpected child status for &quot; + args);
+		}
+
+		Bytes readResult(LibMCEnv::Impl::IWorkingFile&amp; file)
+		{
+			Bytes bytes(file.GetSize());
+			if (!bytes.empty())
+				file.ReadContent(bytes.size(), nullptr, bytes.data());
+			return bytes;
+		}
+
+		struct CProcessFixture {
+			AMCTest::CTestDirectory temp{&quot;.&quot;};
+			AMCCommon::PChrono clock = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			std::shared_ptr&lt;CProcessLogger&gt; logger = std::make_shared&lt;CProcessLogger&gt;(clock);
+			AMC::PProcessDirectoryStructure structure = std::make_shared&lt;AMC::CProcessDirectoryStructure&gt;(
+				std::filesystem::absolute(temp.path()).string(), clock, logger);
+			AMC::PProcessDirectory root = structure-&gt;getRootDirectory();
+			LibMCEnv::Impl::CWorkingDirectory dir{structure, root, nullptr, nullptr, clock, logger};
+			std::unique_ptr&lt;LibMCEnv::Impl::IWorkingFile&gt; exe = own(dir.AddManagedFile(&quot;process helper.exe&quot;));
+			std::filesystem::path path = root-&gt;getWorkingDirectory();
+
+			CProcessFixture()
+			{
+				std::filesystem::copy_file(AMC_PROCESS_FIXTURE, exe-&gt;GetAbsoluteFileName());
+			}
+
+			void ready()
+			{
+				own(dir.AddManagedFile(&quot;ready&quot;));
+				awaitProcess([&amp;]() { return std::filesystem::exists(path / &quot;ready&quot;); }, &quot;ready marker&quot;);
+			}
+
+			void release()
+			{
+				own(dir.StoreCustomString(&quot;release&quot;, &quot;go&quot;));
+			}
+
+			std::string report(const std::string&amp; args = &quot;report&quot;)
+			{
+				run(*own(exe-&gt;ExecuteFile()), args);
+				auto file = own(dir.AddManagedFile(&quot;result.bin&quot;));
+				auto data = readResult(*file);
+				return std::string(data.begin(), data.end());
+			}
+		};
+
+		Bytes streamData(LibMCEnv::Impl::IStreamReader&amp; reader)
+		{
+			Bytes bytes(reader.GetSize());
+			reader.ReadAllData(bytes.size(), nullptr, bytes.data());
+			return bytes;
+		}
+
+		Bytes measurements(CEnvironmentFixture&amp; environment, bool csv)
+		{
+			auto table = own(environment.state.CreateDataTable());
+			table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, LibMCEnv::eDataTableColumnType::Int32Column);
+			const int32_t values[] = {3, 8, -1};
+			table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, values);
+			auto writer = own(environment.state.CreateTemporaryStream(&quot;measurements.bin&quot;, &quot;application/octet-stream&quot;));
+			if (csv)
+				table-&gt;WriteCSVToStream(writer.get(), nullptr);
+			else {
+				auto options = own(table-&gt;CreateWriteOptions());
+				table-&gt;WriteDataToStream(writer.get(), options.get());
+			}
+			return streamData(*own(writer-&gt;GetStreamReader()));
+		}
+
+		Bytes processData(CProcessFixture&amp; f, const Bytes&amp; data, const std::string&amp; command)
+		{
+			own(f.dir.StoreCustomData(&quot;input.bin&quot;, data.size(), data.data()));
+			auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+			run(*own(f.exe-&gt;ExecuteFile()), command);
+			if (!result-&gt;FileExists())
+				throw std::runtime_error(&quot;Missing external processor output&quot;);
+			return readResult(*result);
+		}
+
+		std::string saveResult(CEnvironmentFixture&amp; environment, const Bytes&amp; data)
+		{
+			auto writer = own(environment.state.CreateTemporaryStream(&quot;result.bin&quot;, &quot;application/octet-stream&quot;));
+			writer-&gt;WriteData(data.size(), data.data());
+			writer-&gt;Finish();
+			return writer-&gt;GetUUID();
+		}
+	}
+
+	class CProcessConfigurationTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ProcessConfiguration&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;EmptyEnvironment&quot;, &quot;New processes have no configured variables&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				assertTrue(process-&gt;GetEnvironmentVariableCount() == 0 &amp;&amp; !process-&gt;EnvironmentVariableExists(&quot;missing&quot;));
+			});
+			registerTest(&quot;VariableValue&quot;, &quot;Read the configured name and value by index&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				std::string key, value;
+				process-&gt;GetEnvironmentVariableByIndex(0, key, value);
+				assertTrue(key == &quot;AMC_PROCESS_TEST&quot; &amp;&amp; value == &quot;one&quot;);
+			});
+			registerTest(&quot;InsertionOrder&quot;, &quot;Preserve insertion order independently of lexical ordering&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				process-&gt;AddEnvironmentVariable(&quot;AAA&quot;, &quot;second&quot;);
+				std::string key, value;
+				process-&gt;GetEnvironmentVariableByIndex(1, key, value);
+				assertTrue(key == &quot;AAA&quot; &amp;&amp; value == &quot;second&quot;);
+			});
+			registerTest(&quot;DuplicateName&quot;, &quot;Reject duplicate variables without changing the existing value&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				expectError(LIBMC_ERROR_ENVIRONMENTVARIABLEALREADYEXISTS, [&amp;]() { process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;other&quot;); });
+				std::string key, value;
+				process-&gt;GetEnvironmentVariableByIndex(0, key, value);
+				assertTrue(value == &quot;one&quot; &amp;&amp; process-&gt;GetEnvironmentVariableCount() == 1);
+			});
+			registerTest(&quot;InvalidNames&quot;, &quot;Reject empty and malformed variable names atomically&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				for (auto name : {&quot;&quot;, &quot;a=b&quot;, &quot;a b&quot;, &quot;a/b&quot;})
+					expectError(LIBMC_ERROR_INVALIDENVIRONMENTVARIABLENAME, [&amp;]() { process-&gt;AddEnvironmentVariable(name, &quot;x&quot;); });
+				assertTrue(process-&gt;GetEnvironmentVariableCount() == 0);
+			});
+			registerTest(&quot;IndexBounds&quot;, &quot;Reject one past the end without changing output parameters&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				std::string key = &quot;a&quot;, value = &quot;b&quot;;
+				expectError(LIBMC_ERROR_INVALIDENVIRONMENTVARIABLEINDEX, [&amp;]() { process-&gt;GetEnvironmentVariableByIndex(1, key, value); });
+				assertTrue(key == &quot;a&quot; &amp;&amp; value == &quot;b&quot;);
+			});
+			registerTest(&quot;RemoveExisting&quot;, &quot;Compact indices when removing the first entry&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				process-&gt;AddEnvironmentVariable(&quot;NEXT&quot;, &quot;2&quot;);
+				process-&gt;RemoveEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;);
+				std::string key, value;
+				process-&gt;GetEnvironmentVariableByIndex(0, key, value);
+				assertTrue(key == &quot;NEXT&quot; &amp;&amp; !process-&gt;EnvironmentVariableExists(&quot;AMC_PROCESS_TEST&quot;));
+			});
+			registerTest(&quot;RemoveMissing&quot;, &quot;Keep remaining variables on removal of an unknown key&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				process-&gt;RemoveEnvironmentVariable(&quot;UNKNOWN&quot;);
+				assertTrue(process-&gt;GetEnvironmentVariableCount() == 1 &amp;&amp; process-&gt;EnvironmentVariableExists(&quot;AMC_PROCESS_TEST&quot;));
+			});
+			registerTest(&quot;ClearAndReuse&quot;, &quot;Reuse keys after clearing all values&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				process-&gt;ClearEnvironmentVariables();
+				assertTrue(process-&gt;GetEnvironmentVariableCount() == 0);
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;again&quot;);
+				assertTrue(process-&gt;EnvironmentVariableExists(&quot;AMC_PROCESS_TEST&quot;));
+			});
+			registerTest(&quot;VariableLimit&quot;, &quot;Reject overflow and allow reuse of a free slot&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				for (int i = 0; i &lt; 1024; ++i)
+					process-&gt;AddEnvironmentVariable(&quot;V&quot; + std::to_string(i), &quot;value&quot;);
+				expectError(LIBMC_ERROR_REACHEDENVIRONMENTVARIABLELIMIT, [&amp;]() { process-&gt;AddEnvironmentVariable(&quot;more&quot;, &quot;x&quot;); });
+				process-&gt;RemoveEnvironmentVariable(&quot;V0&quot;);
+				process-&gt;AddEnvironmentVariable(&quot;more&quot;, &quot;x&quot;);
+				assertTrue(process-&gt;GetEnvironmentVariableCount() == 1024);
+			});
+			registerTest(&quot;NullDirectory&quot;, &quot;Reject null SDK directories&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { process-&gt;SetWorkingDirectory(nullptr); });
+			});
+			registerTest(&quot;NullLogger&quot;, &quot;Require a logger at construction&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CProcessController(&quot;&quot;, f.root, f.clock, nullptr); });
+			});
+			registerTest(&quot;NullClock&quot;, &quot;Require a clock at construction&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CProcessController(&quot;&quot;, f.root, nullptr, f.logger); });
+			});
+			registerTest(&quot;EmptyValue&quot;, &quot;Allow a configured empty value&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;EMPTY&quot;, &quot;&quot;);
+				std::string key, value = &quot;before&quot;;
+				process-&gt;GetEnvironmentVariableByIndex(0, key, value);
+				assertTrue(key == &quot;EMPTY&quot; &amp;&amp; value.empty());
+			});
+			registerTest(&quot;NoLateAddition&quot;, &quot;Reject a new variable while the child runs&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				expectError(LIBMC_ERROR_ENVIRONMENTVARIABLECHANGEAFTERSTART, [&amp;]() { process-&gt;AddEnvironmentVariable(&quot;NEW&quot;, &quot;value&quot;); });
+				assertTrue(!process-&gt;EnvironmentVariableExists(&quot;NEW&quot;));
+			});
+			registerTest(&quot;NoLateRemoval&quot;, &quot;Keep the variable list intact after launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				run(*process, &quot;success&quot;);
+				expectError(LIBMC_ERROR_ENVIRONMENTVARIABLECHANGEAFTERSTART, [&amp;]() { process-&gt;RemoveEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;); });
+				assertTrue(process-&gt;EnvironmentVariableExists(&quot;AMC_PROCESS_TEST&quot;));
+			});
+			registerTest(&quot;NoLateClear&quot;, &quot;Keep the configuration after a rejected clear&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				run(*process, &quot;success&quot;);
+				expectError(LIBMC_ERROR_ENVIRONMENTVARIABLECHANGEAFTERSTART, [&amp;]() { process-&gt;ClearEnvironmentVariables(); });
+				assertTrue(process-&gt;GetEnvironmentVariableCount() == 1);
+			});
+			registerTest(&quot;NoLateDirectory&quot;, &quot;Reject a working directory change after launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				expectError(LIBMC_ERROR_PROCESSHASALREADYBEENSTARTED, [&amp;]() { process-&gt;SetWorkingDirectory(&amp;f.dir); });
+				assertTrue(process-&gt;GetStatus() == Status::ProcessStarted);
+			});
+		}
+	};
+
+	class CProcessLifecycleTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ProcessLifecycle&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;Exit127&quot;, &quot;Distinguish a real exit code of 127 from a failed launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;exit127&quot;, 0);
+				waitForExit(core);
+				assertTrue(core.getStatus() == CoreStatus::ProcessFinished &amp;&amp; core.getExitCode() == 127);
+			});
+			registerTest(&quot;InitialStatus&quot;, &quot;Create a process without starting the executable&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				assertTrue(process-&gt;GetStatus() == Status::ProcessNotStarted &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;ZeroRuntime&quot;, &quot;Exclude setup time from both runtime APIs&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+				assertTrue(process-&gt;GetRunTimeInMilliseconds() == 0 &amp;&amp; own(process-&gt;GetRunTime())-&gt;ToMicroseconds() == 0);
+			});
+			registerTest(&quot;RunningStatus&quot;, &quot;Observe started status after child readiness&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessStarted);
+				f.release();
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished);
+			});
+			registerTest(&quot;RuntimeAdvances&quot;, &quot;Measure a live child with the SDK clock&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				auto first = own(process-&gt;GetRunTime())-&gt;ToMicroseconds();
+				awaitProcess([&amp;]() { return process-&gt;GetRunTimeInMilliseconds() &gt; first / 1000; }, &quot;runtime tick&quot;);
+				assertTrue(own(process-&gt;GetRunTime())-&gt;ToMicroseconds() &gt; first);
+			});
+			registerTest(&quot;FrozenRuntime&quot;, &quot;Freeze both runtime representations at completion&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;success&quot;);
+				auto elapsed = own(process-&gt;GetRunTime())-&gt;ToMicroseconds();
+				std::this_thread::sleep_for(std::chrono::milliseconds(4));
+				assertTrue(elapsed &gt; 0 &amp;&amp; elapsed == own(process-&gt;GetRunTime())-&gt;ToMicroseconds());
+				assertTrue(elapsed / 1000 == process-&gt;GetRunTimeInMilliseconds());
+			});
+			registerTest(&quot;EmptyArguments&quot;, &quot;Start a helper whose executable path contains spaces&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;&quot;);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished);
+			});
+			registerTest(&quot;SuccessCode&quot;, &quot;Publish exit zero with the completed status&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;success&quot;, 0);
+				waitForExit(core);
+				assertTrue(core.getStatus() == CoreStatus::ProcessFinished &amp;&amp; core.getExitCode() == 0);
+			});
+			registerTest(&quot;FailureCode&quot;, &quot;Preserve a normal nonzero exit code&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;failure&quot;, 0);
+				waitForExit(core);
+				assertTrue(core.getStatus() == CoreStatus::ProcessFinished &amp;&amp; core.getExitCode() == 7);
+			});
+			registerTest(&quot;NonzeroStatus&quot;, &quot;Distinguish a program failure from a launch failure&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;failure&quot;);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished &amp;&amp; f.logger-&gt;critical.empty());
+			});
+			registerTest(&quot;DuplicateStart&quot;, &quot;A second SDK start leaves a live child alone&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;StartProcess(&quot;report&quot;, 1);
+				f.release();
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;CompletedRestart&quot;, &quot;A completed SDK handle does not execute a second command&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;success&quot;);
+				process-&gt;StartProcess(&quot;report&quot;, 0);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;CoreSingleUse&quot;, &quot;The core rejects attempts to restart an existing worker&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;failure&quot;, 0);
+				waitForExit(core);
+				expectError(LIBMC_ERROR_PROCESSHASALREADYBEENSTARTED, [&amp;]() { core.startProcess(&quot;success&quot;, 0); });
+				assertTrue(core.getExitCode() == 7);
+			});
+			registerTest(&quot;MissingExecutable&quot;, &quot;Validate the executable before changing state&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				std::filesystem::remove(f.exe-&gt;GetAbsoluteFileName());
+				expectError(LIBMC_ERROR_PROCESSEXECUTABLENOTFOUND, [&amp;]() { process-&gt;StartProcess(&quot;&quot;, 0); });
+				assertTrue(process-&gt;GetStatus() == Status::ProcessNotStarted);
+			});
+			registerTest(&quot;RetryPreflight&quot;, &quot;Retry the same handle after restoring the executable&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				std::filesystem::remove(f.exe-&gt;GetAbsoluteFileName());
+				expectError(LIBMC_ERROR_PROCESSEXECUTABLENOTFOUND, [&amp;]() { process-&gt;StartProcess(&quot;&quot;, 0); });
+				std::filesystem::copy_file(AMC_PROCESS_FIXTURE, f.exe-&gt;GetAbsoluteFileName());
+				run(*process, &quot;success&quot;);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished);
+			});
+			registerTest(&quot;InvalidExecutable&quot;, &quot;Report a failed OS launch without aborting the runner&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto bad = own(f.dir.StoreCustomString(&quot;invalid.exe&quot;, &quot;invalid&quot;));
+				auto process = own(bad-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;&quot;, 0);
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated &amp;&amp; f.logger-&gt;critical.size() == 1);
+			});
+			registerTest(&quot;RecoverAfterBadImage&quot;, &quot;Launch another child after an invalid executable&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto bad = own(f.dir.StoreCustomString(&quot;invalid.exe&quot;, &quot;invalid&quot;));
+				auto process = own(bad-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;&quot;, 0);
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated);
+				assertTrue(f.report() == &quot;&lt;unset&gt;&quot;);
+			});
+			registerTest(&quot;SeparateHandles&quot;, &quot;Allow independent runs from the same executable&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				auto second = own(f.exe-&gt;ExecuteFile());
+				run(*second, &quot;success&quot;);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessStarted &amp;&amp; second-&gt;GetStatus() == Status::ProcessFinished);
+			});
+			registerTest(&quot;QuotedArguments&quot;, &quot;Preserve quoted spaces and empty positional arguments&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				assertTrue(f.report(&quot;report one \&quot;two words\&quot; \&quot;\&quot;&quot;) == &quot;[one][two words][]&lt;unset&gt;&quot;);
+			});
+			registerTest(&quot;LiteralArguments&quot;, &quot;Deliver punctuation as arguments without a command shell&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				assertTrue(f.report(&quot;report $name a=b x;y&quot;) == &quot;[$name][a=b][x;y]&lt;unset&gt;&quot;);
+			});
+			registerTest(&quot;ChildEnvironment&quot;, &quot;Pass a value containing whitespace and equals to the child&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one = two&quot;);
+				run(*process, &quot;report&quot;);
+				auto bytes = readResult(*result);
+				assertTrue(std::string(bytes.begin(), bytes.end()) == &quot;one = two&quot;);
+			});
+			registerTest(&quot;RemovedEnvironment&quot;, &quot;Leave a removed environment key out of the child&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;AddEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;, &quot;one&quot;);
+				auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+				process-&gt;RemoveEnvironmentVariable(&quot;AMC_PROCESS_TEST&quot;);
+				run(*process, &quot;report&quot;);
+				auto bytes = readResult(*result);
+				assertTrue(std::string(bytes.begin(), bytes.end()) == &quot;&lt;unset&gt;&quot;);
+			});
+		}
+	};
+
+	class CProcessTerminationTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ProcessTermination&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;ForceStop&quot;, &quot;Stop a child that ignores graceful termination on Linux&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;ignore&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated &amp;&amp; f.dir.CleanUp());
+			});
+			registerTest(&quot;BeforeStart&quot;, &quot;Stopping an idle handle leaves it ready for use&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessNotStarted &amp;&amp; process-&gt;GetRunTimeInMilliseconds() == 0);
+			});
+			registerTest(&quot;StartAfterIdleStop&quot;, &quot;An early stop does not cancel a later launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;TerminateProcess();
+				run(*process, &quot;report&quot;);
+				assertTrue(std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;ManualStop&quot;, &quot;Wait for termination of a ready child&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated &amp;&amp; f.logger-&gt;fatal.empty());
+			});
+			registerTest(&quot;ImmediateStop&quot;, &quot;Handle cancellation before the child signals readiness&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated);
+			});
+			registerTest(&quot;RepeatedStop&quot;, &quot;Join a manually stopped worker only once&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated);
+			});
+			registerTest(&quot;AfterSuccess&quot;, &quot;Preserve successful completion on late termination&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;success&quot;);
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessFinished);
+			});
+			registerTest(&quot;AfterFailure&quot;, &quot;Preserve nonzero exit information after joining&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;failure&quot;, 0);
+				waitForExit(core);
+				core.terminateProcess();
+				assertTrue(core.getExitCode() == 7 &amp;&amp; core.getStatus() == CoreStatus::ProcessFinished);
+			});
+			registerTest(&quot;StopExitCode&quot;, &quot;Use the cancellation sentinel instead of success&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;wait&quot;, 0);
+				f.ready();
+				core.terminateProcess();
+				assertTrue(core.getExitCode() == -1 &amp;&amp; core.getStatus() == CoreStatus::ProcessTerminated);
+			});
+			registerTest(&quot;Timeout&quot;, &quot;Enforce a finite deadline for a blocked process&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 100);
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTimedOut &amp;&amp; process-&gt;GetRunTimeInMilliseconds() &gt;= 100);
+			});
+			registerTest(&quot;TimeoutLog&quot;, &quot;Report exactly one deadline violation with the configured interval&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 100);
+				waitForExit(*process);
+				assertTrue(f.logger-&gt;fatal.size() == 1 &amp;&amp; f.logger-&gt;fatal[0].find(&quot;100 milliseconds&quot;) != std::string::npos);
+			});
+			registerTest(&quot;TimeoutExitCode&quot;, &quot;A timeout cannot publish a successful exit code&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;wait&quot;, 100);
+				waitForExit(core);
+				assertTrue(core.getStatus() == CoreStatus::ProcessTimedOut &amp;&amp; core.getExitCode() == -1);
+			});
+			registerTest(&quot;StopAfterTimeout&quot;, &quot;Retain the timeout reason across explicit cleanup&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 100);
+				waitForExit(*process);
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTimedOut);
+			});
+			registerTest(&quot;NoTimeout&quot;, &quot;Allow a waiting child to complete on an explicit release&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				f.release();
+				waitForExit(*process);
+				assertTrue(std::filesystem::exists(f.path / &quot;done&quot;) &amp;&amp; process-&gt;GetStatus() == Status::ProcessFinished);
+			});
+			registerTest(&quot;FinishBeforeDeadline&quot;, &quot;Complete a child normally within a long deadline&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;success&quot;, 10000);
+				assertTrue(f.logger-&gt;fatal.empty());
+			});
+			registerTest(&quot;CancelBeforeDeadline&quot;, &quot;Keep manual cancellation distinct from timeout&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 10000);
+				f.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated &amp;&amp; f.logger-&gt;fatal.empty());
+			});
+			registerTest(&quot;FrozenStopTime&quot;, &quot;Freeze runtime after explicit cancellation&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				auto elapsed = own(process-&gt;GetRunTime())-&gt;ToMicroseconds();
+				std::this_thread::sleep_for(std::chrono::milliseconds(4));
+				assertTrue(elapsed == own(process-&gt;GetRunTime())-&gt;ToMicroseconds());
+			});
+			registerTest(&quot;DestroyRunning&quot;, &quot;Destroy a live process before cleaning its executable directory&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process.reset();
+				assertTrue(f.dir.CleanUp() &amp;&amp; !f.exe-&gt;FileExists());
+			});
+			registerTest(&quot;DestroyFinished&quot;, &quot;Release a completed worker without an explicit stop&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;success&quot;);
+				process.reset();
+				assertTrue(f.dir.CleanUp() &amp;&amp; !f.exe-&gt;FileExists());
+			});
+			registerTest(&quot;RecoverAfterTimeout&quot;, &quot;Run another command in the same directory after timeout&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 100);
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTimedOut &amp;&amp; f.report() == &quot;&lt;unset&gt;&quot;);
+			});
+			registerTest(&quot;RecoverAfterStop&quot;, &quot;Release process resources for a new run after cancellation&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated &amp;&amp; f.report() == &quot;&lt;unset&gt;&quot;);
+			});
+			registerTest(&quot;IndependentStop&quot;, &quot;Stopping one process does not terminate another&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				CProcessFixture other;
+				auto second = own(other.exe-&gt;ExecuteFile());
+				second-&gt;StartProcess(&quot;wait&quot;, 0);
+				other.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(second-&gt;GetStatus() == Status::ProcessStarted);
+				other.release();
+				waitForExit(*second);
+				assertTrue(second-&gt;GetStatus() == Status::ProcessFinished);
+			});
+		}
+	};
+
+	class CProcessOutputTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ProcessOutput&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;SilentDefault&quot;, &quot;Do not log output unless requested&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;output&quot;);
+				assertTrue(f.logger-&gt;messages.empty() &amp;&amp; f.logger-&gt;warnings.empty());
+			});
+			registerTest(&quot;DisableVerbose&quot;, &quot;Allow verbose logging to be turned off before start&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				process-&gt;SetVerboseLogging(false);
+				run(*process, &quot;output&quot;);
+				assertTrue(f.logger-&gt;subsystems.empty());
+			});
+			registerTest(&quot;NoOutput&quot;, &quot;Do not synthesize lines on empty pipes&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;success&quot;);
+				assertTrue(f.logger-&gt;subsystems.empty());
+			});
+			registerTest(&quot;StdoutOrder&quot;, &quot;Preserve stdout order across CRLF and blank separators&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;output&quot;);
+				assertTrue(f.logger-&gt;messages == std::vector&lt;std::string&gt;({&quot;alpha&quot;, &quot;beta&quot;, &quot;omega&quot;}));
+			});
+			registerTest(&quot;StderrSeverity&quot;, &quot;Keep stderr on the warning channel&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;output&quot;);
+				assertTrue(f.logger-&gt;warnings == std::vector&lt;std::string&gt;({&quot;warning&quot;, &quot;last&quot;}));
+			});
+			registerTest(&quot;Subsystem&quot;, &quot;Route every captured line to the process subsystem&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;output&quot;);
+				assertTrue(f.logger-&gt;subsystems == std::vector&lt;std::string&gt;(5, &quot;process&quot;));
+			});
+			registerTest(&quot;UnterminatedLines&quot;, &quot;Flush both trailing fragments before reporting completion&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;output&quot;);
+				assertTrue(!f.logger-&gt;messages.empty() &amp;&amp; f.logger-&gt;messages.back() == &quot;omega&quot;);
+				assertTrue(!f.logger-&gt;warnings.empty() &amp;&amp; f.logger-&gt;warnings.back() == &quot;last&quot;);
+			});
+			registerTest(&quot;SplitWrites&quot;, &quot;Reassemble fragments independently across two writes&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				process-&gt;StartProcess(&quot;split&quot;, 0);
+				f.ready();
+				f.release();
+				waitForExit(*process);
+				assertTrue(f.logger-&gt;messages == std::vector&lt;std::string&gt;{&quot;first part&quot;});
+				assertTrue(f.logger-&gt;warnings == std::vector&lt;std::string&gt;{&quot;second part&quot;});
+			});
+			registerTest(&quot;CancelFlush&quot;, &quot;Drain both pipes after explicit termination&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				process-&gt;StartProcess(&quot;split&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(f.logger-&gt;messages == std::vector&lt;std::string&gt;{&quot;first&quot;} &amp;&amp; f.logger-&gt;warnings == std::vector&lt;std::string&gt;{&quot;second&quot;});
+			});
+			registerTest(&quot;LargeStdout&quot;, &quot;Reassemble a stdout line larger than the pipe capacity&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;large&quot;, 10000);
+				assertTrue(f.logger-&gt;messages == std::vector&lt;std::string&gt;({std::string(262144, &#x27;z&#x27;), &quot;end&quot;}));
+			});
+			registerTest(&quot;LargeStderr&quot;, &quot;Reassemble a long stderr line without truncation&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;large&quot;, 10000);
+				assertTrue(f.logger-&gt;warnings == std::vector&lt;std::string&gt;({std::string(262144, &#x27;z&#x27;), &quot;complete&quot;}));
+			});
+			registerTest(&quot;SilentDrain&quot;, &quot;Drain both large streams even with logging disabled&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;large&quot;, 10000);
+				assertTrue(f.logger-&gt;subsystems.empty());
+			});
+			registerTest(&quot;ClearBuffers&quot;, &quot;Clear captured output without changing logging configuration&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.setVerboseLogging(true);
+				core.printToStdOut(&quot;before&quot;);
+				core.clearOutputBuffers();
+				core.printToStdErr(&quot;after&quot;);
+				assertTrue(f.logger-&gt;messages == std::vector&lt;std::string&gt;{&quot;before&quot;} &amp;&amp; f.logger-&gt;warnings == std::vector&lt;std::string&gt;{&quot;after&quot;});
+			});
+			registerTest(&quot;LiveLogging&quot;, &quot;Enable logging while a child is active&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;SetVerboseLogging(true);
+				f.release();
+				waitForExit(*process);
+				assertTrue(f.logger-&gt;messages == std::vector&lt;std::string&gt;{&quot;released&quot;});
+			});
+			registerTest(&quot;LoggingIsolation&quot;, &quot;Keep verbosity local to a single execution&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;SetVerboseLogging(true);
+				run(*process, &quot;output&quot;);
+				auto messages = f.logger-&gt;subsystems;
+				run(*own(f.exe-&gt;ExecuteFile()), &quot;output&quot;);
+				assertTrue(messages.size() == 5 &amp;&amp; messages == f.logger-&gt;subsystems);
+			});
+		}
+	};
+
+	class CProcessDirectoryIntegrationTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ProcessDirectoryIntegration&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;DefaultDirectory&quot;, &quot;Create output beside the executable by default&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+				run(*process, &quot;report&quot;);
+				assertTrue(result-&gt;FileExists() &amp;&amp; result-&gt;IsManaged());
+			});
+			registerTest(&quot;SelectedDirectory&quot;, &quot;Create output in the selected directory only&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+				process-&gt;SetWorkingDirectory(sub.get());
+				run(*process, &quot;report&quot;);
+				assertTrue(own(sub-&gt;AddManagedFile(&quot;result.bin&quot;))-&gt;FileExists() &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;OverrideDirectory&quot;, &quot;Use the last directory configured before launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+				process-&gt;SetWorkingDirectory(sub.get());
+				process-&gt;SetWorkingDirectory(&amp;f.dir);
+				run(*process, &quot;report&quot;);
+				assertTrue(std::filesystem::exists(f.path / &quot;result.bin&quot;) &amp;&amp; !sub-&gt;HasUnmanagedFiles());
+			});
+			registerTest(&quot;RelativeInput&quot;, &quot;Resolve input relative to the selected working directory&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+				process-&gt;SetWorkingDirectory(sub.get());
+				own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;root&quot;));
+				own(sub-&gt;StoreCustomString(&quot;input.bin&quot;, &quot;job&quot;));
+				run(*process, &quot;copy&quot;);
+				assertTrue(readResult(*own(sub-&gt;AddManagedFile(&quot;result.bin&quot;))) == Bytes({&#x27;j&#x27;,&#x27;o&#x27;,&#x27;b&#x27;}));
+			});
+			registerTest(&quot;SpaceInPath&quot;, &quot;Pass a working directory containing spaces intact&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto sub = own(f.dir.CreateSubDirectory(&quot;job data&quot;));
+				process-&gt;SetWorkingDirectory(sub.get());
+				run(*process, &quot;report&quot;);
+				assertTrue(sub-&gt;HasUnmanagedFiles());
+			});
+			registerTest(&quot;LostDirectory&quot;, &quot;Reject a working directory whose owner was released&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				{
+					CProcessFixture other;
+					process-&gt;SetWorkingDirectory(&amp;other.dir);
+				}
+				expectError(LIBMC_ERROR_WORKINGDIRECTORYCEASEDTOEXIST, [&amp;]() { process-&gt;StartProcess(&quot;report&quot;, 0); });
+				assertTrue(process-&gt;GetStatus() == Status::ProcessNotStarted);
+			});
+			registerTest(&quot;CleanedDirectory&quot;, &quot;Reject a directory cleaned after configuration&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+				process-&gt;SetWorkingDirectory(sub.get());
+				sub-&gt;CleanUp();
+				expectError(LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED, [&amp;]() { process-&gt;StartProcess(&quot;success&quot;, 0); });
+			});
+			registerTest(&quot;MissingDirectory&quot;, &quot;Detect a working directory removed outside the SDK&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto sub = own(f.dir.CreateSubDirectory(&quot;job&quot;));
+				process-&gt;SetWorkingDirectory(sub.get());
+				std::filesystem::remove(sub-&gt;GetAbsoluteFilePath());
+				expectError(LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND, [&amp;]() { process-&gt;StartProcess(&quot;report&quot;, 0); });
+			});
+			registerTest(&quot;CleanedExecutable&quot;, &quot;Reject a cleaned executable directory before launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				f.dir.CleanUp();
+				expectError(LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED, [&amp;]() { process-&gt;StartProcess(&quot;success&quot;, 0); });
+			});
+			registerTest(&quot;UnmanagedOutput&quot;, &quot;Detect a newly created external file&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;report&quot;);
+				assertTrue(f.dir.HasUnmanagedFiles() &amp;&amp; own(f.dir.RetrieveUnmanagedFiles())-&gt;Count() == 1);
+			});
+			registerTest(&quot;AdoptOutput&quot;, &quot;Adopt external output into managed cleanup&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;report&quot;);
+				auto files = own(f.dir.RetrieveUnmanagedFiles());
+				assertTrue(files-&gt;MoveNext());
+				auto result = own(files-&gt;GetCurrentFile());
+				assertTrue(!result-&gt;IsManaged());
+				result-&gt;MakeManaged();
+				assertTrue(result-&gt;IsManaged() &amp;&amp; !f.dir.HasUnmanagedFiles() &amp;&amp; f.dir.CleanUp() &amp;&amp; !result-&gt;FileExists());
+			});
+			registerTest(&quot;ManagedOutput&quot;, &quot;Respect an output reservation made before launch&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+				own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;data&quot;));
+				run(*process, &quot;copy&quot;);
+				assertTrue(!f.dir.HasUnmanagedFiles() &amp;&amp; own(f.dir.RetrieveManagedFiles())-&gt;Count() == 3);
+			});
+			registerTest(&quot;FileSnapshot&quot;, &quot;Preserve the listing created before the child ran&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto before = own(f.dir.RetrieveAllFiles());
+				run(*process, &quot;report&quot;);
+				assertTrue(before-&gt;Count() == 1 &amp;&amp; own(f.dir.RetrieveAllFiles())-&gt;Count() == 2);
+			});
+			registerTest(&quot;DirectoryIsolation&quot;, &quot;Allow distinct tasks with identical relative filenames&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				CProcessFixture other;
+				process-&gt;SetWorkingDirectory(&amp;other.dir);
+				run(*process, &quot;report&quot;);
+				assertTrue(other.dir.HasUnmanagedFiles() &amp;&amp; !f.dir.HasUnmanagedFiles());
+			});
+			registerTest(&quot;MissingInput&quot;, &quot;Report missing input without creating a result&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				core.startProcess(&quot;copy&quot;, 0);
+				waitForExit(core);
+				assertTrue(core.getExitCode() == 10 &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;ManagedCleanup&quot;, &quot;Remove the executable, input and output after a run&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+				own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;data&quot;));
+				run(*process, &quot;copy&quot;);
+				assertTrue(result-&gt;FileExists() &amp;&amp; f.dir.CleanUp());
+				assertTrue(!result-&gt;FileExists() &amp;&amp; !f.exe-&gt;FileExists() &amp;&amp; !std::filesystem::exists(f.path));
+			});
+		}
+	};
+
+	class CExternalProcessingTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ExternalProcessing&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;CopyBinary&quot;, &quot;Round-trip zero and non-ASCII bytes through a child&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				const Bytes data = {0, 3, 255, 0, 129};
+				assertTrue(processData(f, data, &quot;copy&quot;) == data);
+			});
+			registerTest(&quot;CopyEmpty&quot;, &quot;Produce an existing empty file from an empty input&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto result = own(f.dir.AddManagedFile(&quot;result.bin&quot;));
+				own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;&quot;));
+				run(*process, &quot;copy&quot;);
+				assertTrue(result-&gt;FileExists() &amp;&amp; result-&gt;GetSize() == 0);
+			});
+			registerTest(&quot;CopyLarge&quot;, &quot;Round-trip a payload across file buffer boundaries&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				Bytes data(1048583);
+				for (size_t i = 0; i &lt; data.size(); ++i)
+					data[i] = static_cast&lt;uint8_t&gt;(i + i / 1024);
+				assertTrue(processData(f, data, &quot;copy&quot;) == data);
+			});
+			registerTest(&quot;ReplaceOutput&quot;, &quot;Truncate old output when processing a shorter input&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				auto result = own(f.dir.StoreCustomString(&quot;result.bin&quot;, &quot;old content&quot;));
+				own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;x&quot;));
+				run(*process, &quot;copy&quot;);
+				assertTrue(readResult(*result) == Bytes{&#x27;x&#x27;});
+			});
+			registerTest(&quot;CSVProcessing&quot;, &quot;Export a dataset and compute the sum in the helper&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				CEnvironmentFixture environment;
+				auto data = measurements(environment, true);
+				assertTrue(processData(f, data, &quot;sum&quot;) == Bytes({&#x27;1&#x27;,&#x27;0&#x27;,&#x27;\n&#x27;}));
+			});
+			registerTest(&quot;RejectMalformedCSV&quot;, &quot;Reject a malformed data row without publishing partial output&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				AMC::CProcessController core(f.exe-&gt;GetAbsoluteFileName(), f.root, f.clock, f.logger);
+				own(f.dir.StoreCustomString(&quot;input.bin&quot;, &quot;Reading\n1\nbad\n&quot;));
+				core.startProcess(&quot;sum&quot;, 0);
+				waitForExit(core);
+				assertTrue(core.getExitCode() == 14 &amp;&amp; !std::filesystem::exists(f.path / &quot;result.bin&quot;));
+			});
+			registerTest(&quot;PersistResult&quot;, &quot;Save child output as a stream independent of the working directory&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				CEnvironmentFixture environment;
+				auto bytes = processData(f, measurements(environment, true), &quot;sum&quot;);
+				auto id = saveResult(environment, bytes);
+				assertTrue(f.dir.CleanUp());
+				assertTrue(streamData(*own(environment.state.LoadStream(id, true))) == Bytes({&#x27;1&#x27;,&#x27;0&#x27;,&#x27;\n&#x27;}));
+			});
+			registerTest(&quot;ReopenDataset&quot;, &quot;Reopen the processed binary dataset after destroying both fixtures&quot;, mandatory, [this]() {
+				CTemporaryDatabase database;
+				std::string id;
+				{
+					CEnvironmentFixture environment(database);
+					CProcessFixture f;
+					auto bytes = processData(f, measurements(environment, false), &quot;copy&quot;);
+					id = saveResult(environment, bytes);
+				}
+				CEnvironmentFixture next(database);
+				auto reader = own(next.state.LoadStream(id, true));
+				auto table = own(next.state.CreateDataTable());
+				table-&gt;LoadFromStream(reader.get());
+				assertTrue(table-&gt;GetRowCount() == 3 &amp;&amp; table-&gt;GetColumnIdentifier(0) == &quot;y&quot;);
+				int32_t values[3] = {};
+				uint64_t needed = 0;
+				table-&gt;GetInt32ColumnValues(&quot;y&quot;, 3, &amp;needed, values);
+				assertTrue(needed == 3 &amp;&amp; values[0] == 3 &amp;&amp; values[1] == 8 &amp;&amp; values[2] == -1);
+			});
+			registerTest(&quot;RecoveryAfterFailure&quot;, &quot;Process data after a nonzero child exit&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				run(*process, &quot;failure&quot;);
+				assertTrue(processData(f, Bytes{42}, &quot;copy&quot;) == Bytes{42});
+			});
+			registerTest(&quot;RecoveryAfterTimeout&quot;, &quot;Process a dataset after an earlier child timed out&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 100);
+				waitForExit(*process);
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTimedOut);
+				CEnvironmentFixture environment;
+				assertTrue(processData(f, measurements(environment, true), &quot;sum&quot;) == Bytes({&#x27;1&#x27;,&#x27;0&#x27;,&#x27;\n&#x27;}));
+			});
+			registerTest(&quot;RecoveryAfterCancellation&quot;, &quot;Process fresh data after a manual termination&quot;, mandatory, [this]() {
+				CProcessFixture f;
+				auto process = own(f.exe-&gt;ExecuteFile());
+				process-&gt;StartProcess(&quot;wait&quot;, 0);
+				f.ready();
+				process-&gt;TerminateProcess();
+				assertTrue(process-&gt;GetStatus() == Status::ProcessTerminated);
+				assertTrue(processData(f, Bytes{0, 1}, &quot;copy&quot;) == Bytes({0, 1}));
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerProcessTests()
+{
+	registerTestGroup(std::make_shared&lt;CProcessConfigurationTests&gt;());
+	registerTestGroup(std::make_shared&lt;CProcessLifecycleTests&gt;());
+	registerTestGroup(std::make_shared&lt;CProcessTerminationTests&gt;());
+	registerTestGroup(std::make_shared&lt;CProcessOutputTests&gt;());
+	registerTestGroup(std::make_shared&lt;CProcessDirectoryIntegrationTests&gt;());
+	registerTestGroup(std::make_shared&lt;CExternalProcessingTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

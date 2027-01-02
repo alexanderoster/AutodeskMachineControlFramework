@@ -1,0 +1,1844 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_Alerts">
+<meta name="amcf-group-title" content="Stored alerts">
+<meta name="amcf-group-summary" content="Track alert identifiers, status, acknowledgement and retrieval through the data model.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_alerts.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="a77a5914bb012e75c02eeed3777846a1c4982569">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_Alerts · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_Alerts</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="CreateAndRetrieve" data-line="51" data-description="Create and retrieve alert" aria-labelledby="heading-CreateAndRetrieve">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>CreateAndRetrieve</div>
+          <h1 id="heading-CreateAndRetrieve">Create and retrieve alert</h1>
+          <p class="explain">The alert session saves a new record and looks it up by UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned object exists and has the original identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Alert → UUID → Match. The returned object exists and has the original identifier.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Alert</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   CreateAndRetrieve</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pRetrieved-&gt;GetIdentifier() == sIdentifier, &quot;Identifier mismatch&quot;);</code>
+        <template>registerTest(&quot;CreateAndRetrieve&quot;, &quot;Create and retrieve alert&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testCreateAndRetrieve, this));
+
+void testCreateAndRetrieve()
+{
+	auto fixture = createFixture(&quot;create_retrieve&quot;);
+
+	std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+	std::string sIdentifier = &quot;testalertidentifier&quot;;  // No dots - simpler identifier
+	std::string sDescription = &quot;Test alert description&quot;;
+	std::string sDescIdentifier = &quot;testdescid&quot;;
+	std::string sContextInfo = &quot;Context information&quot;;
+	std::string sTimestamp = &quot;2025-01-01T12:00:00Z&quot;;
+	bool bNeedsAck = true;
+
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sAlertUUID,
+		sIdentifier,
+		LibMCData::eAlertLevel::Warning,
+		sDescription,
+		sDescIdentifier,
+		sContextInfo,
+		bNeedsAck,
+		sTimestamp
+	);
+
+	assertAssigned(pAlert.get(), &quot;Alert should be created&quot;);
+	assertTrue(pAlert-&gt;GetUUID() == sAlertUUID, &quot;Alert UUID mismatch&quot;);
+
+	// Retrieve the same alert
+	auto pRetrieved = fixture.m_pAlertSession-&gt;GetAlertByUUID(sAlertUUID);
+	assertAssigned(pRetrieved.get(), &quot;Retrieved alert should exist&quot;);
+	assertTrue(pRetrieved-&gt;GetIdentifier() == sIdentifier, &quot;Identifier mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlertLevels" data-line="52" data-description="Test all alert levels" aria-labelledby="heading-AlertLevels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>AlertLevels</div>
+          <h1 id="heading-AlertLevels">Test all alert levels</h1>
+          <p class="explain">The fixture creates separate message, warning, critical and fatal alerts.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each GetLevel call returns its input enum.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — 4 levels → Store → 4 matches. Each GetLevel call returns its input enum.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 levels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 matches</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   AlertLevels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pAlert-&gt;GetLevel() == level, &quot;Alert level should match&quot;);</code>
+        <template>registerTest(&quot;AlertLevels&quot;, &quot;Test all alert levels&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertLevels, this));
+
+void testAlertLevels()
+{
+	auto fixture = createFixture(&quot;levels&quot;);
+
+	// Test all levels
+	LibMCData::eAlertLevel levels[] = {
+		LibMCData::eAlertLevel::Message,
+		LibMCData::eAlertLevel::Warning,
+		LibMCData::eAlertLevel::CriticalError,
+		LibMCData::eAlertLevel::FatalError
+	};
+
+	int nIdx = 0;
+	for (auto level : levels) {
+		std::string sUUID = AMCCommon::CUtils::createUUID();
+		auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+			sUUID,
+			&quot;level_test_&quot; + std::to_string(nIdx++),  // Must be valid identifier (no dots at start)
+			level,
+			&quot;Level test&quot;,
+			&quot;level_test_desc&quot;,
+			&quot;&quot;,
+			false,
+			&quot;2025-01-01T12:00:00Z&quot;
+		);
+
+		assertTrue(pAlert-&gt;GetLevel() == level, &quot;Alert level should match&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlertActive" data-line="53" data-description="Test alert active state" aria-labelledby="heading-AlertActive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>AlertActive</div>
+          <h1 id="heading-AlertActive">Test alert active state</h1>
+          <p class="explain">A warning is queried immediately after creation, before any status update.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new alert is active.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Create → Query → Active. The new alert is active.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Create</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Query</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Active</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   AlertActive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pAlert-&gt;IsActive(), &quot;Newly created alert should be active&quot;);</code>
+        <template>registerTest(&quot;AlertActive&quot;, &quot;Test alert active state&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertActive, this));
+
+void testAlertActive()
+{
+	auto fixture = createFixture(&quot;active&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sUUID,
+		&quot;activetest&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;Active test&quot;,
+		&quot;activedesc&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	assertTrue(pAlert-&gt;IsActive(), &quot;Newly created alert should be active&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Deactivation" data-line="54" data-description="Test alert deactivation" aria-labelledby="heading-Deactivation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Deactivation</div>
+          <h1 id="heading-Deactivation">Test alert deactivation</h1>
+          <p class="explain">The caller deactivates an alert and retrieves it again by UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved record is inactive.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Active → Deactivate → Inactive. The retrieved record is inactive.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Active</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Deactivate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Inactive</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   Deactivation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(pRetrieved-&gt;IsActive(), &quot;Retrieved alert should be inactive&quot;);</code>
+        <template>registerTest(&quot;Deactivation&quot;, &quot;Test alert deactivation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testDeactivation, this));
+
+void testDeactivation()
+{
+	auto fixture = createFixture(&quot;deactivate&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sUUID,
+		&quot;deactivatetest&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;Deactivation test&quot;,
+		&quot;deactivatedesc&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	assertTrue(pAlert-&gt;IsActive(), &quot;Alert should initially be active&quot;);
+
+	pAlert-&gt;DeactivateAlert();
+
+	assertFalse(pAlert-&gt;IsActive(), &quot;Alert should be inactive after deactivation&quot;);
+
+	// Re-retrieve and verify
+	auto pRetrieved = fixture.m_pAlertSession-&gt;GetAlertByUUID(sUUID);
+	assertFalse(pRetrieved-&gt;IsActive(), &quot;Retrieved alert should be inactive&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="HasAlert" data-line="55" data-description="Test HasAlert check" aria-labelledby="heading-HasAlert">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>HasAlert</div>
+          <h1 id="heading-HasAlert">Test HasAlert check</h1>
+          <p class="explain">The session receives one known alert ID and one unrelated UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HasAlert returns true for the stored alert and false for the unknown one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — 2 UUIDs → Lookup → 1 match. HasAlert returns true for the stored alert and false for the unknown one.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 UUIDs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   HasAlert</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pAlertSession-&gt;HasAlert(sExistingUUID), &quot;HasAlert should return true for existing alert&quot;);</code>
+        <template>registerTest(&quot;HasAlert&quot;, &quot;Test HasAlert check&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testHasAlert, this));
+
+void testHasAlert()
+{
+	auto fixture = createFixture(&quot;has_alert&quot;);
+
+	std::string sExistingUUID = AMCCommon::CUtils::createUUID();
+	std::string sNonExistingUUID = AMCCommon::CUtils::createUUID();
+
+	fixture.m_pAlertSession-&gt;AddAlert(
+		sExistingUUID,
+		&quot;hasalerttest&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;Has alert test&quot;,
+		&quot;hasdesc&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	assertTrue(fixture.m_pAlertSession-&gt;HasAlert(sExistingUUID), &quot;HasAlert should return true for existing alert&quot;);
+	assertFalse(fixture.m_pAlertSession-&gt;HasAlert(sNonExistingUUID), &quot;HasAlert should return false for non-existing alert&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Acknowledgement" data-line="56" data-description="Test alert acknowledgement" aria-labelledby="heading-Acknowledgement">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Acknowledgement</div>
+          <h1 id="heading-Acknowledgement">Test alert acknowledgement</h1>
+          <p class="explain">A user acknowledges a warning at 12:30 UTC, half an hour after creation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The user, comment and acknowledgement time match. Creation stays at 12:00 UTC.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — 12:00 → 12:30 → Acknowledged. The user, comment and acknowledgement time match. Creation stays at 12:00 UTC.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Field</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Time in UTC</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Created</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">12:00</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Acknowledged</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">12:30</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Reading the second timestamp preserves the first</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sAckTime == &quot;2025-01-01T12:30:00Z&quot;, &quot;Acknowledgement time mismatch&quot;);</code>
+        <template>registerTest(&quot;Acknowledgement&quot;, &quot;Test alert acknowledgement&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAcknowledgement, this));
+
+void testAcknowledgement()
+{
+	auto fixture = createFixture(&quot;ack&quot;);
+
+	std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+	std::string sUserUUID = AMCCommon::CUtils::createUUID();
+
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sAlertUUID,
+		&quot;acktest&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;Acknowledgement test&quot;,
+		&quot;ackdesc&quot;,
+		&quot;&quot;,
+		true,  // Needs acknowledgement
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	assertTrue(pAlert-&gt;GetNeedsAcknowledgement(), &quot;Alert should need acknowledgement&quot;);
+	assertFalse(pAlert-&gt;HasBeenAcknowledged(), &quot;Alert should not be acknowledged yet&quot;);
+
+	// Acknowledge the alert
+	pAlert-&gt;AcknowledgeForUser(sUserUUID, &quot;User comment&quot;, &quot;2025-01-01T12:30:00Z&quot;);
+
+	assertTrue(pAlert-&gt;HasBeenAcknowledged(), &quot;Alert should be acknowledged&quot;);
+
+	// Verify acknowledgement info
+	std::string sAckUserUUID, sAckComment, sAckTime;
+	pAlert-&gt;GetAcknowledgementInformation(sAckUserUUID, sAckComment, sAckTime);
+	assertTrue(sAckUserUUID == sUserUUID, &quot;Acknowledgement user UUID mismatch&quot;);
+	assertTrue(sAckComment == &quot;User comment&quot;, &quot;Acknowledgement comment mismatch&quot;);
+	assertTrue(sAckTime == &quot;2025-01-01T12:30:00Z&quot;, &quot;Acknowledgement time mismatch&quot;);
+	assertTrue(pAlert-&gt;GetTimestampUTC() == &quot;2025-01-01T12:00:00Z&quot;, &quot;Reading acknowledgement changed alert creation time&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RetrieveAlerts" data-line="57" data-description="Test retrieving multiple alerts" aria-labelledby="heading-RetrieveAlerts">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RetrieveAlerts</div>
+          <h1 id="heading-RetrieveAlerts">Test retrieving multiple alerts</h1>
+          <p class="explain">Five alerts are created before requesting the full list.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned iterator counts exactly five entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — 5 alerts → List → Count 5. The returned iterator counts exactly five entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 alerts</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">List</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   RetrieveAlerts</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nCount == 5, &quot;Should have 5 alerts&quot;);</code>
+        <template>registerTest(&quot;RetrieveAlerts&quot;, &quot;Test retrieving multiple alerts&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testRetrieveAlerts, this));
+
+void testRetrieveAlerts()
+{
+	auto fixture = createFixture(&quot;retrieve&quot;);
+
+	// Create multiple alerts
+	for (int i = 0; i &lt; 5; i++) {
+		std::string sUUID = AMCCommon::CUtils::createUUID();
+		fixture.m_pAlertSession-&gt;AddAlert(
+			sUUID,
+			&quot;retrievetest&quot; + std::to_string(i),
+			LibMCData::eAlertLevel::Warning,
+			&quot;Retrieve test &quot; + std::to_string(i),
+			&quot;retrievedesc&quot;,
+			&quot;&quot;,
+			false,
+			&quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+		);
+	}
+
+	// Retrieve all (bOnlyActive = false)
+	auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlerts(false);
+
+	uint64_t nCount = pIterator-&gt;Count();
+	assertTrue(nCount == 5, &quot;Should have 5 alerts&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlertProperties" data-line="58" data-description="Test alert properties" aria-labelledby="heading-AlertProperties">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>AlertProperties</div>
+          <h1 id="heading-AlertProperties">Test alert properties</h1>
+          <p class="explain">A critical alert carries an identifier, descriptive text, context and an explicit timestamp.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The checked properties match the stored values and the level has a readable name.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Metadata → Store → Read back. The checked properties match the stored values and the level has a readable name.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Metadata</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read back</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   AlertProperties</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pAlert-&gt;GetLevel() == LibMCData::eAlertLevel::CriticalError, &quot;Level mismatch&quot;);</code>
+        <template>registerTest(&quot;AlertProperties&quot;, &quot;Test alert properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertProperties, this));
+
+void testAlertProperties()
+{
+	auto fixture = createFixture(&quot;properties&quot;);
+
+	std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+	std::string sIdentifier = &quot;proptestidentifier&quot;;
+	std::string sDescription = &quot;Property test description&quot;;
+	std::string sDescIdentifier = &quot;propdescid&quot;;
+	std::string sContextInfo = &quot;Context: test=123&quot;;
+	std::string sTimestamp = &quot;2025-01-15T14:30:00Z&quot;;
+
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sAlertUUID,
+		sIdentifier,
+		LibMCData::eAlertLevel::CriticalError,
+		sDescription,
+		sDescIdentifier,
+		sContextInfo,
+		true,
+		sTimestamp
+	);
+
+	// Verify all properties
+	assertTrue(pAlert-&gt;GetUUID() == sAlertUUID, &quot;UUID mismatch&quot;);
+	assertTrue(pAlert-&gt;GetIdentifier() == sIdentifier, &quot;Identifier mismatch&quot;);
+	assertTrue(pAlert-&gt;GetDescription() == sDescription, &quot;Description mismatch&quot;);
+	assertTrue(pAlert-&gt;GetDescriptionIdentifier() == sDescIdentifier, &quot;Description identifier mismatch&quot;);
+	assertTrue(pAlert-&gt;GetReadableContextInformation() == sContextInfo, &quot;Context info mismatch&quot;);
+	assertTrue(pAlert-&gt;GetTimestampUTC() == sTimestamp, &quot;Timestamp mismatch&quot;);
+	assertTrue(pAlert-&gt;GetLevel() == LibMCData::eAlertLevel::CriticalError, &quot;Level mismatch&quot;);
+
+	// Test level string
+	std::string sLevelString = pAlert-&gt;GetLevelString();
+	assertFalse(sLevelString.empty(), &quot;Level string should not be empty&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RetrieveByType" data-line="61" data-description="Retrieve alerts by type" aria-labelledby="heading-RetrieveByType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>RetrieveByType</div>
+          <h1 id="heading-RetrieveByType">Retrieve alerts by type</h1>
+          <p class="explain">Several alerts share a type identifier. The session filters its list by that type.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resulting count is at least three. The assertion sets a lower bound.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Type → Filter → ≥ 3. The resulting count is at least three. The assertion sets a lower bound.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Type</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Filter</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   RetrieveByType</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nCount &gt;= 3, &quot;Should have at least 3 alerts of type&quot;);</code>
+        <template>registerTest(&quot;RetrieveByType&quot;, &quot;Retrieve alerts by type&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testRetrieveByType, this));
+
+void testRetrieveByType()
+{
+	auto fixture = createFixture(&quot;by_type&quot;);
+
+	// Use the same identifier for all alerts we want to retrieve together
+	std::string sTypeIdentifier = &quot;typealert&quot;;
+
+	// Create 3 alerts with the SAME identifier (this is the key for RetrieveAlertsByType)
+	for (int i = 0; i &lt; 3; i++) {
+		std::string sUUID = AMCCommon::CUtils::createUUID();
+		fixture.m_pAlertSession-&gt;AddAlert(
+			sUUID,
+			sTypeIdentifier,  // Same identifier for all
+			LibMCData::eAlertLevel::Warning,
+			&quot;Type test &quot; + std::to_string(i),
+			&quot;&quot;,
+			&quot;&quot;,
+			false,
+			&quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+		);
+	}
+
+	// Create alerts with different identifier
+	for (int i = 0; i &lt; 2; i++) {
+		std::string sUUID = AMCCommon::CUtils::createUUID();
+		fixture.m_pAlertSession-&gt;AddAlert(
+			sUUID,
+			&quot;othertype&quot;,  // Different identifier
+			LibMCData::eAlertLevel::Message,
+			&quot;Other type &quot; + std::to_string(i),
+			&quot;&quot;,
+			&quot;&quot;,
+			false,
+			&quot;2025-01-01T13:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+		);
+	}
+
+	// Retrieve by type (bOnlyActive = false)
+	auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlertsByType(sTypeIdentifier, false);
+
+	uint64_t nCount = pIterator-&gt;Count();
+	assertTrue(nCount &gt;= 3, &quot;Should have at least 3 alerts of type&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RetrieveActiveByType" data-line="62" data-description="Retrieve active alerts by type" aria-labelledby="heading-RetrieveActiveByType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>RetrieveActiveByType</div>
+          <h1 id="heading-RetrieveActiveByType">Retrieve active alerts by type</h1>
+          <p class="explain">The fixture creates active and inactive examples of the same type and requests both filtered and complete lists.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The active query counts at least one entry and the full query at least two.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Active ≥ 1 → All ≥ 2 → Counts. The active query counts at least one entry and the full query at least two.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Active ≥ 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">All ≥ 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Counts</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   RetrieveActiveByType</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nAllCount &gt;= 2, &quot;Should have at least 2 total alerts of type&quot;);</code>
+        <template>registerTest(&quot;RetrieveActiveByType&quot;, &quot;Retrieve active alerts by type&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testRetrieveActiveByType, this));
+
+void testRetrieveActiveByType()
+{
+	auto fixture = createFixture(&quot;active_by_type&quot;);
+
+	// Use the same identifier for both alerts
+	std::string sTypeIdentifier = &quot;activetyp&quot;;
+
+	// Create active alert
+	std::string sActiveUUID = AMCCommon::CUtils::createUUID();
+	auto pActiveAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sActiveUUID,
+		sTypeIdentifier,  // Same identifier
+		LibMCData::eAlertLevel::Warning,
+		&quot;Active type test&quot;,
+		&quot;&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	// Create another alert with same identifier, then deactivate
+	std::string sInactiveUUID = AMCCommon::CUtils::createUUID();
+	auto pInactiveAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sInactiveUUID,
+		sTypeIdentifier,  // Same identifier
+		LibMCData::eAlertLevel::Warning,
+		&quot;Inactive type test&quot;,
+		&quot;&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:01Z&quot;
+	);
+	pInactiveAlert-&gt;DeactivateAlert();
+
+	// Retrieve only active by type
+	auto pActiveIterator = fixture.m_pAlertSession-&gt;RetrieveAlertsByType(sTypeIdentifier, true);
+	uint64_t nActiveCount = pActiveIterator-&gt;Count();
+	assertTrue(nActiveCount &gt;= 1, &quot;Should have at least 1 active alert of type&quot;);
+
+	// Retrieve all by type
+	auto pAllIterator = fixture.m_pAlertSession-&gt;RetrieveAlertsByType(sTypeIdentifier, false);
+	uint64_t nAllCount = pAllIterator-&gt;Count();
+	assertTrue(nAllCount &gt;= 2, &quot;Should have at least 2 total alerts of type&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlertIteratorMoveNext" data-line="65" data-description="Alert iterator MoveNext" aria-labelledby="heading-AlertIteratorMoveNext">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>AlertIteratorMoveNext</div>
+          <h1 id="heading-AlertIteratorMoveNext">Alert iterator MoveNext</h1>
+          <p class="explain">The fixture advances the iterator and inspects the current UUID on each step.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least five alerts are visited, each with a nonempty UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — MoveNext → Read UUID → ≥ 5. At least five alerts are visited, each with a nonempty UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">MoveNext</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Alerts   ·   AlertIteratorMoveNext</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nCount &gt;= 5, &quot;Should have iterated through at least 5 alerts&quot;);</code>
+        <template>registerTest(&quot;AlertIteratorMoveNext&quot;, &quot;Alert iterator MoveNext&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertIteratorMoveNext, this));
+
+void testAlertIteratorMoveNext()
+{
+	auto fixture = createFixture(&quot;iter_movenext&quot;);
+
+	// Create multiple alerts
+	for (int i = 0; i &lt; 5; i++) {
+		std::string sUUID = AMCCommon::CUtils::createUUID();
+		fixture.m_pAlertSession-&gt;AddAlert(
+			sUUID,
+			&quot;iteralert&quot; + std::to_string(i),
+			LibMCData::eAlertLevel::Warning,
+			&quot;Iterator test &quot; + std::to_string(i),
+			&quot;&quot;,
+			&quot;&quot;,
+			false,
+			&quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+		);
+	}
+
+	auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlerts(false);
+
+	uint64_t nCount = 0;
+	while (pIterator-&gt;MoveNext()) {
+		auto pAlert = pIterator-&gt;GetCurrentAlert();
+		assertAssigned(pAlert.get(), &quot;Alert should be returned&quot;);
+		assertFalse(pAlert-&gt;GetUUID().empty(), &quot;Alert UUID should not be empty&quot;);
+		nCount++;
+	}
+	assertTrue(nCount &gt;= 5, &quot;Should have iterated through at least 5 alerts&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlertIteratorGetCurrent" data-line="66" data-description="Alert iterator GetCurrent" aria-labelledby="heading-AlertIteratorGetCurrent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>AlertIteratorGetCurrent</div>
+          <h1 id="heading-AlertIteratorGetCurrent">Alert iterator GetCurrent</h1>
+          <p class="explain">The iterator is positioned on a stored alert before GetCurrentAlert is called.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The current object exists and its description is populated.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Advance → Current → Text present. The current object exists and its description is populated.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Advance</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Current</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Text present</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">LibMCData_Alerts   ·   AlertIteratorGetCurrent</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(pAlert-&gt;GetDescription().empty(), &quot;Alert should have description&quot;);</code>
+        <template>registerTest(&quot;AlertIteratorGetCurrent&quot;, &quot;Alert iterator GetCurrent&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertIteratorGetCurrent, this));
+
+void testAlertIteratorGetCurrent()
+{
+	auto fixture = createFixture(&quot;iter_getcurrent&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	fixture.m_pAlertSession-&gt;AddAlert(
+		sUUID,
+		&quot;getcurrentalert&quot;,
+		LibMCData::eAlertLevel::CriticalError,
+		&quot;GetCurrent test&quot;,
+		&quot;getcurrentdesc&quot;,
+		&quot;Context info&quot;,
+		true,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlerts(false);
+
+	assertTrue(pIterator-&gt;MoveNext(), &quot;Should be able to move to first alert&quot;);
+
+	auto pAlert = pIterator-&gt;GetCurrentAlert();
+	assertAssigned(pAlert.get(), &quot;GetCurrentAlert should return an alert&quot;);
+	assertFalse(pAlert-&gt;GetDescription().empty(), &quot;Alert should have description&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyDescription" data-line="67" data-description="Empty alert description" aria-labelledby="heading-EmptyDescription">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>EmptyDescription</div>
+          <h1 id="heading-EmptyDescription">Empty alert description</h1>
+          <p class="explain">The description input is deliberately a zero-length string.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned description stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Empty text → Store → Empty text. The returned description stays empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty text</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   EmptyDescription</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pAlert-&gt;GetDescription().empty(), &quot;Empty description should be preserved&quot;);</code>
+        <template>registerTest(&quot;EmptyDescription&quot;, &quot;Empty alert description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testEmptyDescription, this));
+
+void testEmptyDescription()
+{
+	auto fixture = createFixture(&quot;empty_desc&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sUUID,
+		&quot;emptydescalert&quot;,
+		LibMCData::eAlertLevel::Message,
+		&quot;&quot;, // Empty description
+		&quot;emptydescid&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	assertTrue(pAlert-&gt;GetDescription().empty(), &quot;Empty description should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongContextInfo" data-line="68" data-description="Long context information" aria-labelledby="heading-LongContextInfo">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>LongContextInfo</div>
+          <h1 id="heading-LongContextInfo">Long context information</h1>
+          <p class="explain">The context consists of 5,000 copies of C. Full string equality checks for truncation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All 5,000 characters survive unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — 5000 C → Store → 5000 C. All 5,000 characters survive unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5000 C</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5000 C</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   LongContextInfo</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pAlert-&gt;GetReadableContextInformation() == sLongContext, &quot;Long context should be preserved&quot;);</code>
+        <template>registerTest(&quot;LongContextInfo&quot;, &quot;Long context information&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testLongContextInfo, this));
+
+void testLongContextInfo()
+{
+	auto fixture = createFixture(&quot;long_context&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	std::string sLongContext(5000, &#x27;C&#x27;); // 5KB of context
+
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sUUID,
+		&quot;longcontextalert&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;Long context test&quot;,
+		&quot;longcontextdesc&quot;,
+		sLongContext,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	assertTrue(pAlert-&gt;GetReadableContextInformation() == sLongContext, &quot;Long context should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlertUUIDFormat" data-line="69" data-description="Alert UUID format" aria-labelledby="heading-AlertUUIDFormat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>AlertUUIDFormat</div>
+          <h1 id="heading-AlertUUIDFormat">Alert UUID format</h1>
+          <p class="explain">The fixture reads the generated UUID and examines its length and separator placement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>It contains 36 characters with dashes at indices 8, 13, 18 and 23.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — UUID → 4 dashes → Length 36. It contains 36 characters with dashes at indices 8, 13, 18 and 23.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">4 dashes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Length 36</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   AlertUUIDFormat</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);</code>
+        <template>registerTest(&quot;AlertUUIDFormat&quot;, &quot;Alert UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertUUIDFormat, this));
+
+void testAlertUUIDFormat()
+{
+	auto fixture = createFixture(&quot;uuid_format&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sUUID,
+		&quot;uuidformatalert&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;UUID format test&quot;,
+		&quot;&quot;,
+		&quot;&quot;,
+		false,
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	std::string sRetrievedUUID = pAlert-&gt;GetUUID();
+
+	// UUID should be in standard format
+	assertTrue(sRetrievedUUID.length() == 36, &quot;UUID should be 36 characters&quot;);
+	assertTrue(sRetrievedUUID[8] == &#x27;-&#x27;, &quot;UUID should have dash at position 8&quot;);
+	assertTrue(sRetrievedUUID[13] == &#x27;-&#x27;, &quot;UUID should have dash at position 13&quot;);
+	assertTrue(sRetrievedUUID[18] == &#x27;-&#x27;, &quot;UUID should have dash at position 18&quot;);
+	assertTrue(sRetrievedUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleAcknowledgement" data-line="70" data-description="Multiple acknowledgement test" aria-labelledby="heading-MultipleAcknowledgement">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>MultipleAcknowledgement</div>
+          <h1 id="heading-MultipleAcknowledgement">Read back the first acknowledgement</h1>
+          <p class="explain">The fixture acknowledges a warning once and retrieves the stored comment. It never submits a second acknowledgement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The flag is set and the comment reads First acknowledgement. Repeat behavior remains untested.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — Warning → 1 action → Comment. The flag is set and the comment reads First acknowledgement. Repeat behavior remains untested.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Warning</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 action</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Comment</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">LibMCData_Alerts   ·   MultipleAcknowledgement</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sAckComment == &quot;First acknowledgement&quot;, &quot;Acknowledgement comment should be preserved&quot;);</code>
+        <template>registerTest(&quot;MultipleAcknowledgement&quot;, &quot;Multiple acknowledgement test&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testMultipleAcknowledgement, this));
+
+void testMultipleAcknowledgement()
+{
+	auto fixture = createFixture(&quot;multi_ack&quot;);
+
+	std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+	std::string sUserUUID1 = AMCCommon::CUtils::createUUID();
+
+	auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+		sAlertUUID,
+		&quot;multiacktest&quot;,
+		LibMCData::eAlertLevel::Warning,
+		&quot;Multi ack test&quot;,
+		&quot;&quot;,
+		&quot;&quot;,
+		true, // Needs acknowledgement
+		&quot;2025-01-01T12:00:00Z&quot;
+	);
+
+	// First acknowledgement
+	pAlert-&gt;AcknowledgeForUser(sUserUUID1, &quot;First acknowledgement&quot;, &quot;2025-01-01T12:30:00Z&quot;);
+	assertTrue(pAlert-&gt;HasBeenAcknowledged(), &quot;Alert should be acknowledged&quot;);
+
+	// Get acknowledgement info
+	std::string sAckUser, sAckComment, sAckTime;
+	pAlert-&gt;GetAcknowledgementInformation(sAckUser, sAckComment, sAckTime);
+	assertTrue(sAckComment == &quot;First acknowledgement&quot;, &quot;Acknowledgement comment should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AllAlertLevels" data-line="71" data-description="All alert levels test" aria-labelledby="heading-AllAlertLevels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Alerts</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>AllAlertLevels</div>
+          <h1 id="heading-AllAlertLevels">All alert levels test</h1>
+          <p class="explain">Each of four severity values is stored and read through both numeric and text accessors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The enum matches its input and every text representation is nonempty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored alerts</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored alerts — 4 severities → Enum → Text. The enum matches its input and every text representation is nonempty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 severities</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Enum</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Alerts   ·   AllAlertLevels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(pAlert-&gt;GetLevelString().empty(), &quot;Level string should not be empty&quot;);</code>
+        <template>registerTest(&quot;AllAlertLevels&quot;, &quot;All alert levels test&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAllAlertLevels, this));
+
+void testAllAlertLevels()
+{
+	auto fixture = createFixture(&quot;all_levels&quot;);
+
+	LibMCData::eAlertLevel levels[] = {
+		LibMCData::eAlertLevel::Message,
+		LibMCData::eAlertLevel::Warning,
+		LibMCData::eAlertLevel::CriticalError,
+		LibMCData::eAlertLevel::FatalError
+	};
+
+	for (auto level : levels) {
+		std::string sUUID = AMCCommon::CUtils::createUUID();
+		auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+			sUUID,
+			&quot;levelalert&quot;,
+			level,
+			&quot;Level test&quot;,
+			&quot;&quot;,
+			&quot;&quot;,
+			false,
+			&quot;2025-01-01T12:00:00Z&quot;
+		);
+
+		assertTrue(pAlert-&gt;GetLevel() == level, &quot;Alert level should match&quot;);
+		assertFalse(pAlert-&gt;GetLevelString().empty(), &quot;Level string should not be empty&quot;);
+	}
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_Alerts · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_alerts.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_alerts.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · a77a5914bb012e75c02eeed3777846a1c4982569">Source e852c313553c · Git blob a77a5914bb01</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_ALERTS
+#define __AMCTEST_UNITTEST_LIBMCDATA_ALERTS
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_Alerts : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_Alerts&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;CreateAndRetrieve&quot;, &quot;Create and retrieve alert&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testCreateAndRetrieve, this));
+			registerTest(&quot;AlertLevels&quot;, &quot;Test all alert levels&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertLevels, this));
+			registerTest(&quot;AlertActive&quot;, &quot;Test alert active state&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertActive, this));
+			registerTest(&quot;Deactivation&quot;, &quot;Test alert deactivation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testDeactivation, this));
+			registerTest(&quot;HasAlert&quot;, &quot;Test HasAlert check&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testHasAlert, this));
+			registerTest(&quot;Acknowledgement&quot;, &quot;Test alert acknowledgement&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAcknowledgement, this));
+			registerTest(&quot;RetrieveAlerts&quot;, &quot;Test retrieving multiple alerts&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testRetrieveAlerts, this));
+			registerTest(&quot;AlertProperties&quot;, &quot;Test alert properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertProperties, this));
+
+			// Additional AlertSession tests for coverage
+			registerTest(&quot;RetrieveByType&quot;, &quot;Retrieve alerts by type&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testRetrieveByType, this));
+			registerTest(&quot;RetrieveActiveByType&quot;, &quot;Retrieve active alerts by type&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testRetrieveActiveByType, this));
+
+			// Additional Alert Tests for Coverage (7 tests)
+			registerTest(&quot;AlertIteratorMoveNext&quot;, &quot;Alert iterator MoveNext&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertIteratorMoveNext, this));
+			registerTest(&quot;AlertIteratorGetCurrent&quot;, &quot;Alert iterator GetCurrent&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertIteratorGetCurrent, this));
+			registerTest(&quot;EmptyDescription&quot;, &quot;Empty alert description&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testEmptyDescription, this));
+			registerTest(&quot;LongContextInfo&quot;, &quot;Long context information&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testLongContextInfo, this));
+			registerTest(&quot;AlertUUIDFormat&quot;, &quot;Alert UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAlertUUIDFormat, this));
+			registerTest(&quot;MultipleAcknowledgement&quot;, &quot;Multiple acknowledgement test&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testMultipleAcknowledgement, this));
+			registerTest(&quot;AllAlertLevels&quot;, &quot;All alert levels test&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Alerts::testAllAlertLevels, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SAlertsFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PAlertSession m_pAlertSession;
+			std::string m_sBasePath;
+		};
+
+		SAlertsFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SAlertsFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_alerts_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/alerts.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pAlertSession = fixture.m_pDataModel-&gt;CreateAlertSession();
+
+			return fixture;
+		}
+
+		void testCreateAndRetrieve()
+		{
+			auto fixture = createFixture(&quot;create_retrieve&quot;);
+
+			std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+			std::string sIdentifier = &quot;testalertidentifier&quot;;  // No dots - simpler identifier
+			std::string sDescription = &quot;Test alert description&quot;;
+			std::string sDescIdentifier = &quot;testdescid&quot;;
+			std::string sContextInfo = &quot;Context information&quot;;
+			std::string sTimestamp = &quot;2025-01-01T12:00:00Z&quot;;
+			bool bNeedsAck = true;
+
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sAlertUUID,
+				sIdentifier,
+				LibMCData::eAlertLevel::Warning,
+				sDescription,
+				sDescIdentifier,
+				sContextInfo,
+				bNeedsAck,
+				sTimestamp
+			);
+
+			assertAssigned(pAlert.get(), &quot;Alert should be created&quot;);
+			assertTrue(pAlert-&gt;GetUUID() == sAlertUUID, &quot;Alert UUID mismatch&quot;);
+
+			// Retrieve the same alert
+			auto pRetrieved = fixture.m_pAlertSession-&gt;GetAlertByUUID(sAlertUUID);
+			assertAssigned(pRetrieved.get(), &quot;Retrieved alert should exist&quot;);
+			assertTrue(pRetrieved-&gt;GetIdentifier() == sIdentifier, &quot;Identifier mismatch&quot;);
+		}
+
+		void testAlertLevels()
+		{
+			auto fixture = createFixture(&quot;levels&quot;);
+
+			// Test all levels
+			LibMCData::eAlertLevel levels[] = {
+				LibMCData::eAlertLevel::Message,
+				LibMCData::eAlertLevel::Warning,
+				LibMCData::eAlertLevel::CriticalError,
+				LibMCData::eAlertLevel::FatalError
+			};
+
+			int nIdx = 0;
+			for (auto level : levels) {
+				std::string sUUID = AMCCommon::CUtils::createUUID();
+				auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+					sUUID,
+					&quot;level_test_&quot; + std::to_string(nIdx++),  // Must be valid identifier (no dots at start)
+					level,
+					&quot;Level test&quot;,
+					&quot;level_test_desc&quot;,
+					&quot;&quot;,
+					false,
+					&quot;2025-01-01T12:00:00Z&quot;
+				);
+
+				assertTrue(pAlert-&gt;GetLevel() == level, &quot;Alert level should match&quot;);
+			}
+		}
+
+		void testAlertActive()
+		{
+			auto fixture = createFixture(&quot;active&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sUUID,
+				&quot;activetest&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;Active test&quot;,
+				&quot;activedesc&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			assertTrue(pAlert-&gt;IsActive(), &quot;Newly created alert should be active&quot;);
+		}
+
+		void testDeactivation()
+		{
+			auto fixture = createFixture(&quot;deactivate&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sUUID,
+				&quot;deactivatetest&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;Deactivation test&quot;,
+				&quot;deactivatedesc&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			assertTrue(pAlert-&gt;IsActive(), &quot;Alert should initially be active&quot;);
+
+			pAlert-&gt;DeactivateAlert();
+
+			assertFalse(pAlert-&gt;IsActive(), &quot;Alert should be inactive after deactivation&quot;);
+
+			// Re-retrieve and verify
+			auto pRetrieved = fixture.m_pAlertSession-&gt;GetAlertByUUID(sUUID);
+			assertFalse(pRetrieved-&gt;IsActive(), &quot;Retrieved alert should be inactive&quot;);
+		}
+
+		void testHasAlert()
+		{
+			auto fixture = createFixture(&quot;has_alert&quot;);
+
+			std::string sExistingUUID = AMCCommon::CUtils::createUUID();
+			std::string sNonExistingUUID = AMCCommon::CUtils::createUUID();
+
+			fixture.m_pAlertSession-&gt;AddAlert(
+				sExistingUUID,
+				&quot;hasalerttest&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;Has alert test&quot;,
+				&quot;hasdesc&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			assertTrue(fixture.m_pAlertSession-&gt;HasAlert(sExistingUUID), &quot;HasAlert should return true for existing alert&quot;);
+			assertFalse(fixture.m_pAlertSession-&gt;HasAlert(sNonExistingUUID), &quot;HasAlert should return false for non-existing alert&quot;);
+		}
+
+		void testAcknowledgement()
+		{
+			auto fixture = createFixture(&quot;ack&quot;);
+
+			std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+			std::string sUserUUID = AMCCommon::CUtils::createUUID();
+
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sAlertUUID,
+				&quot;acktest&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;Acknowledgement test&quot;,
+				&quot;ackdesc&quot;,
+				&quot;&quot;,
+				true,  // Needs acknowledgement
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			assertTrue(pAlert-&gt;GetNeedsAcknowledgement(), &quot;Alert should need acknowledgement&quot;);
+			assertFalse(pAlert-&gt;HasBeenAcknowledged(), &quot;Alert should not be acknowledged yet&quot;);
+
+			// Acknowledge the alert
+			pAlert-&gt;AcknowledgeForUser(sUserUUID, &quot;User comment&quot;, &quot;2025-01-01T12:30:00Z&quot;);
+
+			assertTrue(pAlert-&gt;HasBeenAcknowledged(), &quot;Alert should be acknowledged&quot;);
+
+			// Verify acknowledgement info
+			std::string sAckUserUUID, sAckComment, sAckTime;
+			pAlert-&gt;GetAcknowledgementInformation(sAckUserUUID, sAckComment, sAckTime);
+			assertTrue(sAckUserUUID == sUserUUID, &quot;Acknowledgement user UUID mismatch&quot;);
+			assertTrue(sAckComment == &quot;User comment&quot;, &quot;Acknowledgement comment mismatch&quot;);
+			assertTrue(sAckTime == &quot;2025-01-01T12:30:00Z&quot;, &quot;Acknowledgement time mismatch&quot;);
+			assertTrue(pAlert-&gt;GetTimestampUTC() == &quot;2025-01-01T12:00:00Z&quot;, &quot;Reading acknowledgement changed alert creation time&quot;);
+		}
+
+		void testRetrieveAlerts()
+		{
+			auto fixture = createFixture(&quot;retrieve&quot;);
+
+			// Create multiple alerts
+			for (int i = 0; i &lt; 5; i++) {
+				std::string sUUID = AMCCommon::CUtils::createUUID();
+				fixture.m_pAlertSession-&gt;AddAlert(
+					sUUID,
+					&quot;retrievetest&quot; + std::to_string(i),
+					LibMCData::eAlertLevel::Warning,
+					&quot;Retrieve test &quot; + std::to_string(i),
+					&quot;retrievedesc&quot;,
+					&quot;&quot;,
+					false,
+					&quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+				);
+			}
+
+			// Retrieve all (bOnlyActive = false)
+			auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlerts(false);
+
+			uint64_t nCount = pIterator-&gt;Count();
+			assertTrue(nCount == 5, &quot;Should have 5 alerts&quot;);
+		}
+
+		void testAlertProperties()
+		{
+			auto fixture = createFixture(&quot;properties&quot;);
+
+			std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+			std::string sIdentifier = &quot;proptestidentifier&quot;;
+			std::string sDescription = &quot;Property test description&quot;;
+			std::string sDescIdentifier = &quot;propdescid&quot;;
+			std::string sContextInfo = &quot;Context: test=123&quot;;
+			std::string sTimestamp = &quot;2025-01-15T14:30:00Z&quot;;
+
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sAlertUUID,
+				sIdentifier,
+				LibMCData::eAlertLevel::CriticalError,
+				sDescription,
+				sDescIdentifier,
+				sContextInfo,
+				true,
+				sTimestamp
+			);
+
+			// Verify all properties
+			assertTrue(pAlert-&gt;GetUUID() == sAlertUUID, &quot;UUID mismatch&quot;);
+			assertTrue(pAlert-&gt;GetIdentifier() == sIdentifier, &quot;Identifier mismatch&quot;);
+			assertTrue(pAlert-&gt;GetDescription() == sDescription, &quot;Description mismatch&quot;);
+			assertTrue(pAlert-&gt;GetDescriptionIdentifier() == sDescIdentifier, &quot;Description identifier mismatch&quot;);
+			assertTrue(pAlert-&gt;GetReadableContextInformation() == sContextInfo, &quot;Context info mismatch&quot;);
+			assertTrue(pAlert-&gt;GetTimestampUTC() == sTimestamp, &quot;Timestamp mismatch&quot;);
+			assertTrue(pAlert-&gt;GetLevel() == LibMCData::eAlertLevel::CriticalError, &quot;Level mismatch&quot;);
+
+			// Test level string
+			std::string sLevelString = pAlert-&gt;GetLevelString();
+			assertFalse(sLevelString.empty(), &quot;Level string should not be empty&quot;);
+		}
+
+		// ============= Additional AlertSession Tests =============
+
+		void testRetrieveByType()
+		{
+			auto fixture = createFixture(&quot;by_type&quot;);
+
+			// Use the same identifier for all alerts we want to retrieve together
+			std::string sTypeIdentifier = &quot;typealert&quot;;
+
+			// Create 3 alerts with the SAME identifier (this is the key for RetrieveAlertsByType)
+			for (int i = 0; i &lt; 3; i++) {
+				std::string sUUID = AMCCommon::CUtils::createUUID();
+				fixture.m_pAlertSession-&gt;AddAlert(
+					sUUID,
+					sTypeIdentifier,  // Same identifier for all
+					LibMCData::eAlertLevel::Warning,
+					&quot;Type test &quot; + std::to_string(i),
+					&quot;&quot;,
+					&quot;&quot;,
+					false,
+					&quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+				);
+			}
+
+			// Create alerts with different identifier
+			for (int i = 0; i &lt; 2; i++) {
+				std::string sUUID = AMCCommon::CUtils::createUUID();
+				fixture.m_pAlertSession-&gt;AddAlert(
+					sUUID,
+					&quot;othertype&quot;,  // Different identifier
+					LibMCData::eAlertLevel::Message,
+					&quot;Other type &quot; + std::to_string(i),
+					&quot;&quot;,
+					&quot;&quot;,
+					false,
+					&quot;2025-01-01T13:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+				);
+			}
+
+			// Retrieve by type (bOnlyActive = false)
+			auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlertsByType(sTypeIdentifier, false);
+
+			uint64_t nCount = pIterator-&gt;Count();
+			assertTrue(nCount &gt;= 3, &quot;Should have at least 3 alerts of type&quot;);
+		}
+
+		void testRetrieveActiveByType()
+		{
+			auto fixture = createFixture(&quot;active_by_type&quot;);
+
+			// Use the same identifier for both alerts
+			std::string sTypeIdentifier = &quot;activetyp&quot;;
+
+			// Create active alert
+			std::string sActiveUUID = AMCCommon::CUtils::createUUID();
+			auto pActiveAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sActiveUUID,
+				sTypeIdentifier,  // Same identifier
+				LibMCData::eAlertLevel::Warning,
+				&quot;Active type test&quot;,
+				&quot;&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			// Create another alert with same identifier, then deactivate
+			std::string sInactiveUUID = AMCCommon::CUtils::createUUID();
+			auto pInactiveAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sInactiveUUID,
+				sTypeIdentifier,  // Same identifier
+				LibMCData::eAlertLevel::Warning,
+				&quot;Inactive type test&quot;,
+				&quot;&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:01Z&quot;
+			);
+			pInactiveAlert-&gt;DeactivateAlert();
+
+			// Retrieve only active by type
+			auto pActiveIterator = fixture.m_pAlertSession-&gt;RetrieveAlertsByType(sTypeIdentifier, true);
+			uint64_t nActiveCount = pActiveIterator-&gt;Count();
+			assertTrue(nActiveCount &gt;= 1, &quot;Should have at least 1 active alert of type&quot;);
+
+			// Retrieve all by type
+			auto pAllIterator = fixture.m_pAlertSession-&gt;RetrieveAlertsByType(sTypeIdentifier, false);
+			uint64_t nAllCount = pAllIterator-&gt;Count();
+			assertTrue(nAllCount &gt;= 2, &quot;Should have at least 2 total alerts of type&quot;);
+		}
+
+		// ============= Additional Alert Tests for Coverage (7 tests) =============
+
+		void testAlertIteratorMoveNext()
+		{
+			auto fixture = createFixture(&quot;iter_movenext&quot;);
+
+			// Create multiple alerts
+			for (int i = 0; i &lt; 5; i++) {
+				std::string sUUID = AMCCommon::CUtils::createUUID();
+				fixture.m_pAlertSession-&gt;AddAlert(
+					sUUID,
+					&quot;iteralert&quot; + std::to_string(i),
+					LibMCData::eAlertLevel::Warning,
+					&quot;Iterator test &quot; + std::to_string(i),
+					&quot;&quot;,
+					&quot;&quot;,
+					false,
+					&quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;
+				);
+			}
+
+			auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlerts(false);
+
+			uint64_t nCount = 0;
+			while (pIterator-&gt;MoveNext()) {
+				auto pAlert = pIterator-&gt;GetCurrentAlert();
+				assertAssigned(pAlert.get(), &quot;Alert should be returned&quot;);
+				assertFalse(pAlert-&gt;GetUUID().empty(), &quot;Alert UUID should not be empty&quot;);
+				nCount++;
+			}
+			assertTrue(nCount &gt;= 5, &quot;Should have iterated through at least 5 alerts&quot;);
+		}
+
+		void testAlertIteratorGetCurrent()
+		{
+			auto fixture = createFixture(&quot;iter_getcurrent&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			fixture.m_pAlertSession-&gt;AddAlert(
+				sUUID,
+				&quot;getcurrentalert&quot;,
+				LibMCData::eAlertLevel::CriticalError,
+				&quot;GetCurrent test&quot;,
+				&quot;getcurrentdesc&quot;,
+				&quot;Context info&quot;,
+				true,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			auto pIterator = fixture.m_pAlertSession-&gt;RetrieveAlerts(false);
+
+			assertTrue(pIterator-&gt;MoveNext(), &quot;Should be able to move to first alert&quot;);
+
+			auto pAlert = pIterator-&gt;GetCurrentAlert();
+			assertAssigned(pAlert.get(), &quot;GetCurrentAlert should return an alert&quot;);
+			assertFalse(pAlert-&gt;GetDescription().empty(), &quot;Alert should have description&quot;);
+		}
+
+		void testEmptyDescription()
+		{
+			auto fixture = createFixture(&quot;empty_desc&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sUUID,
+				&quot;emptydescalert&quot;,
+				LibMCData::eAlertLevel::Message,
+				&quot;&quot;, // Empty description
+				&quot;emptydescid&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			assertTrue(pAlert-&gt;GetDescription().empty(), &quot;Empty description should be preserved&quot;);
+		}
+
+		void testLongContextInfo()
+		{
+			auto fixture = createFixture(&quot;long_context&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			std::string sLongContext(5000, &#x27;C&#x27;); // 5KB of context
+
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sUUID,
+				&quot;longcontextalert&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;Long context test&quot;,
+				&quot;longcontextdesc&quot;,
+				sLongContext,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			assertTrue(pAlert-&gt;GetReadableContextInformation() == sLongContext, &quot;Long context should be preserved&quot;);
+		}
+
+		void testAlertUUIDFormat()
+		{
+			auto fixture = createFixture(&quot;uuid_format&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sUUID,
+				&quot;uuidformatalert&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;UUID format test&quot;,
+				&quot;&quot;,
+				&quot;&quot;,
+				false,
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			std::string sRetrievedUUID = pAlert-&gt;GetUUID();
+
+			// UUID should be in standard format
+			assertTrue(sRetrievedUUID.length() == 36, &quot;UUID should be 36 characters&quot;);
+			assertTrue(sRetrievedUUID[8] == &#x27;-&#x27;, &quot;UUID should have dash at position 8&quot;);
+			assertTrue(sRetrievedUUID[13] == &#x27;-&#x27;, &quot;UUID should have dash at position 13&quot;);
+			assertTrue(sRetrievedUUID[18] == &#x27;-&#x27;, &quot;UUID should have dash at position 18&quot;);
+			assertTrue(sRetrievedUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);
+		}
+
+		void testMultipleAcknowledgement()
+		{
+			auto fixture = createFixture(&quot;multi_ack&quot;);
+
+			std::string sAlertUUID = AMCCommon::CUtils::createUUID();
+			std::string sUserUUID1 = AMCCommon::CUtils::createUUID();
+
+			auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+				sAlertUUID,
+				&quot;multiacktest&quot;,
+				LibMCData::eAlertLevel::Warning,
+				&quot;Multi ack test&quot;,
+				&quot;&quot;,
+				&quot;&quot;,
+				true, // Needs acknowledgement
+				&quot;2025-01-01T12:00:00Z&quot;
+			);
+
+			// First acknowledgement
+			pAlert-&gt;AcknowledgeForUser(sUserUUID1, &quot;First acknowledgement&quot;, &quot;2025-01-01T12:30:00Z&quot;);
+			assertTrue(pAlert-&gt;HasBeenAcknowledged(), &quot;Alert should be acknowledged&quot;);
+
+			// Get acknowledgement info
+			std::string sAckUser, sAckComment, sAckTime;
+			pAlert-&gt;GetAcknowledgementInformation(sAckUser, sAckComment, sAckTime);
+			assertTrue(sAckComment == &quot;First acknowledgement&quot;, &quot;Acknowledgement comment should be preserved&quot;);
+		}
+
+		void testAllAlertLevels()
+		{
+			auto fixture = createFixture(&quot;all_levels&quot;);
+
+			LibMCData::eAlertLevel levels[] = {
+				LibMCData::eAlertLevel::Message,
+				LibMCData::eAlertLevel::Warning,
+				LibMCData::eAlertLevel::CriticalError,
+				LibMCData::eAlertLevel::FatalError
+			};
+
+			for (auto level : levels) {
+				std::string sUUID = AMCCommon::CUtils::createUUID();
+				auto pAlert = fixture.m_pAlertSession-&gt;AddAlert(
+					sUUID,
+					&quot;levelalert&quot;,
+					level,
+					&quot;Level test&quot;,
+					&quot;&quot;,
+					&quot;&quot;,
+					false,
+					&quot;2025-01-01T12:00:00Z&quot;
+				);
+
+				assertTrue(pAlert-&gt;GetLevel() == level, &quot;Alert level should match&quot;);
+				assertFalse(pAlert-&gt;GetLevelString().empty(), &quot;Level string should not be empty&quot;);
+			}
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_ALERTS</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

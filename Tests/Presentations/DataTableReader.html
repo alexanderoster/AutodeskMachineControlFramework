@@ -1,0 +1,2039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="DataTableReader">
+<meta name="amcf-group-title" content="Capture reader">
+<meta name="amcf-group-summary" content="Read selected rows, search stored statistics and downsample captures across storage boundaries.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_datatablereader.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="780432f5c8a06596ebc7166b3865b4b15b779657">
+<meta name="amcf-source-state" content="committed">
+<title>DataTableReader · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">DataTableReader</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="DefaultEncodingsCompress" data-line="52" data-description="Default options encode and compress a capture and keep it exact" aria-labelledby="heading-DefaultEncodingsCompress">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>01 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>DefaultEncodingsCompress</div>
+          <h1 id="heading-DefaultEncodingsCompress">Measure the default capture size</h1>
+          <p class="explain">A synthetic capture uses the standard encoding choices. The fixture compares stored bytes with plain data and reloads the encoded segment as a table.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Stored size is below half the plain size. Delta timestamps and packed flags load exactly.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Capture → Defaults → Below 50%. Stored size is below half the plain size. Delta timestamps and packed flags load exactly.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Capture</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Defaults</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Below 50%</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">DataTableReader   ·   DefaultEncodingsCompress</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertSignalIsExact(fixture, &quot;signal&quot;, &quot;default encodings&quot;);</code>
+        <template>registerTest(&quot;DefaultEncodingsCompress&quot;, &quot;Default options encode and compress a capture and keep it exact&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testDefaultEncodingsCompress, this));
+
+void testDefaultEncodingsCompress()
+{
+	auto fixture = createFixture(&quot;defaults&quot;);
+
+	// Default options: LZ4, delta for timestamps and counters, bit packing for bools, plain floats.
+	UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+	pOptions-&gt;SetChunkRowCount(SIGNAL_CHUNKROWS);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+
+	assertSignalIsExact(fixture, &quot;signal&quot;, &quot;default encodings&quot;);
+
+	// 8 + 4 + 8 + 1 bytes per row in plain form
+	uint64_t nPlainSize = (uint64_t)SIGNAL_ROWCOUNT * 21;
+	uint64_t nStoredSize = fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;signal&quot;)-&gt;GetStoredSizeInBytes();
+	assertTrue(nStoredSize * 2 &lt; nPlainSize, &quot;encoded capture is less than half of the plain data, got &quot; + std::to_string(nStoredSize) + &quot; of &quot; + std::to_string(nPlainSize) + &quot; bytes&quot;);
+
+	// The segment is still an ordinary data table stream.
+	UTable pTable(fixture.m_pBuildExecution-&gt;LoadDataCaptureSegment(&quot;signal&quot;, 0));
+	assertTrue(pTable-&gt;GetRowCount64() == SIGNAL_ROWCOUNT, &quot;encoded segment loads as data table&quot;);
+	std::vector&lt;uint64_t&gt; timestamps(SIGNAL_ROWCOUNT);
+	pTable-&gt;GetTimestampColumnValues(&quot;t&quot;, timestamps.size(), nullptr, timestamps.data());
+	assertTrue((timestamps[0] == signalTimestamp(0)) &amp;&amp; (timestamps[SIGNAL_ROWCOUNT - 1] == signalTimestamp(SIGNAL_ROWCOUNT - 1)), &quot;delta encoded timestamps load exactly&quot;);
+	std::vector&lt;uint8_t&gt; flags(SIGNAL_ROWCOUNT);
+	pTable-&gt;GetBoolColumnValues(&quot;b&quot;, flags.size(), nullptr, flags.data());
+	assertTrue((flags[99] == 0) &amp;&amp; (flags[100] == 1) &amp;&amp; (flags[200] == 0), &quot;bit packed bools load exactly&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CompressionModes" data-line="53" data-description="None, LZ4 and deflate captures are read back identically" aria-labelledby="heading-CompressionModes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>02 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CompressionModes</div>
+          <h1 id="heading-CompressionModes">Compare three compression settings</h1>
+          <p class="explain">Equivalent captures use no compression, LZ4 and deflate. The test compares their decoded data and sizes and asks for an unknown mode.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The same values return in every mode. LZ4 is the default and an unknown option is rejected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Plain → LZ4 → Deflate. The same values return in every mode. LZ4 is the default and an unknown option is rejected.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Plain</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">LZ4</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Deflate</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pOptions-&gt;GetCompression() == LibMCEnv::eDataCaptureCompression::LZ4, &quot;default compression is LZ4&quot;);</code>
+        <template>registerTest(&quot;CompressionModes&quot;, &quot;None, LZ4 and deflate captures are read back identically&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testCompressionModes, this));
+
+void testCompressionModes()
+{
+	auto fixture = createFixture(&quot;codecs&quot;);
+
+	uint64_t nUncompressedSize = 0;
+	for (auto eCompression : { LibMCEnv::eDataCaptureCompression::None, LibMCEnv::eDataCaptureCompression::LZ4, LibMCEnv::eDataCaptureCompression::Deflate }) {
+		std::string sIdentifier = &quot;codec&quot; + std::to_string((uint32_t)eCompression);
+
+		UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pOptions-&gt;SetChunkRowCount(SIGNAL_CHUNKROWS);
+		pOptions-&gt;SetCompression(eCompression);
+		assertTrue(pOptions-&gt;GetCompression() == eCompression, &quot;compression option is stored&quot;);
+
+		captureSignal(fixture, sIdentifier, pOptions.get());
+		assertSignalIsExact(fixture, sIdentifier, sIdentifier);
+
+		uint64_t nStoredSize = fixture.m_pExecution-&gt;RetrieveDataCapture(sIdentifier)-&gt;GetStoredSizeInBytes();
+		// A page that a codec does not shrink is stored uncompressed, so a codec never makes the capture larger.
+		if (eCompression == LibMCEnv::eDataCaptureCompression::None)
+			nUncompressedSize = nStoredSize;
+		else
+			assertTrue(nStoredSize &lt;= nUncompressedSize, sIdentifier + &quot; is not larger than the uncompressed capture&quot;);
+
+		if (eCompression == LibMCEnv::eDataCaptureCompression::Deflate)
+			assertTrue(nStoredSize &lt; nUncompressedSize, sIdentifier + &quot; is smaller than the uncompressed capture&quot;);
+	}
+
+	UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+	assertTrue(pOptions-&gt;GetCompression() == LibMCEnv::eDataCaptureCompression::LZ4, &quot;default compression is LZ4&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetCompression(LibMCEnv::eDataCaptureCompression::Unknown); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;unknown compression is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="QuantizedDoubleColumn" data-line="54" data-description="Opt-in quantisation of a double column is bounded and recorded" aria-labelledby="heading-QuantizedDoubleColumn">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>03 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>QuantizedDoubleColumn</div>
+          <h1 id="heading-QuantizedDoubleColumn">Bound the cost of rounding</h1>
+          <p class="explain">One double column opts into a 0.01 step while another retains exact samples. The reader compares the stored settings, numerical error and column sizes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The rounded column stays within 0.005 plus numerical tolerance and uses under half the bytes. Its peer stays bit-exact.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Exact → Step 0.01 → ±0.005. The rounded column stays within 0.005 plus numerical tolerance and uses under half the bytes. Its peer stays bit-exact.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Exact</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Step 0.01</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">±0.005</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableReader   ·   QuantizedDoubleColumn</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bWithinBound, &quot;quantised values are within half a step&quot;);</code>
+        <template>registerTest(&quot;QuantizedDoubleColumn&quot;, &quot;Opt-in quantisation of a double column is bounded and recorded&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testQuantizedDoubleColumn, this));
+
+void testQuantizedDoubleColumn()
+{
+	auto fixture = createFixture(&quot;quantized&quot;);
+
+	UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+	pOptions-&gt;SetChunkRowCount(500);
+	pOptions-&gt;SetDoubleQuantization(&quot;q&quot;, 0.01);
+
+	auto pCapture = createCapture(fixture, &quot;quantized&quot;, pOptions.get());
+	pCapture-&gt;AddColumn(&quot;q&quot;, &quot;Quantised&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+	pCapture-&gt;AddColumn(&quot;x&quot;, &quot;Exact&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+
+	std::vector&lt;double&gt; values(1000);
+	for (size_t nIndex = 0; nIndex &lt; values.size(); nIndex++)
+		values[nIndex] = 1500.0 + std::sin(nIndex * 0.02) * 321.123456789;
+
+	for (size_t nFirstRow = 0; nFirstRow &lt; values.size(); nFirstRow += 500) {
+		UChunk pChunk(pCapture-&gt;BeginChunk());
+		pChunk-&gt;SetDoubleColumnValues(0, 500, values.data() + nFirstRow);
+		pChunk-&gt;SetDoubleColumnValues(1, 500, values.data() + nFirstRow);
+		pCapture-&gt;CommitChunk(pChunk.get());
+	}
+	pCapture-&gt;Finish();
+
+	auto pReader = openReader(fixture, &quot;quantized&quot;);
+	assertTrue(pReader-&gt;GetColumnQuantization(&quot;q&quot;) == 0.01, &quot;quantisation step is recorded&quot;);
+	assertTrue(pReader-&gt;GetColumnQuantization(&quot;x&quot;) == 0.0, &quot;a column that did not ask for it is not quantised&quot;);
+
+	auto quantized = readDoubles(pReader.get(), &quot;q&quot;, 0, 1000);
+	auto exact = readDoubles(pReader.get(), &quot;x&quot;, 0, 1000);
+	assertTrue(exact == values, &quot;unquantised double column is bit-exact&quot;);
+
+	bool bWithinBound = true;
+	bool bLossy = false;
+	for (size_t nIndex = 0; nIndex &lt; values.size(); nIndex++) {
+		bWithinBound = bWithinBound &amp;&amp; (std::fabs(quantized[nIndex] - values[nIndex]) &lt;= 0.005 + 1.0e-9);
+		bLossy = bLossy || (quantized[nIndex] != values[nIndex]);
+	}
+	assertTrue(bWithinBound, &quot;quantised values are within half a step&quot;);
+	assertTrue(bLossy, &quot;quantisation is lossy for this signal&quot;);
+
+	// The quantised column is much smaller than the exact one.
+	UOptions pExactOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+	auto pExactOnly = createCapture(fixture, &quot;exactonly&quot;, pExactOptions.get());
+	pExactOnly-&gt;AddColumn(&quot;x&quot;, &quot;Exact&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+	auto pQuantizedOptions = UOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+	pQuantizedOptions-&gt;SetDoubleQuantization(&quot;q&quot;, 0.01);
+	auto pQuantizedOnly = createCapture(fixture, &quot;quantizedonly&quot;, pQuantizedOptions.get());
+	pQuantizedOnly-&gt;AddColumn(&quot;q&quot;, &quot;Quantised&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+	{
+		UChunk pChunk(pExactOnly-&gt;BeginChunk());
+		pChunk-&gt;SetDoubleColumnValues(0, values.size(), values.data());
+		pExactOnly-&gt;CommitChunk(pChunk.get());
+		UChunk pQuantizedChunk(pQuantizedOnly-&gt;BeginChunk());
+		pQuantizedChunk-&gt;SetDoubleColumnValues(0, values.size(), values.data());
+		pQuantizedOnly-&gt;CommitChunk(pQuantizedChunk.get());
+	}
+	pExactOnly-&gt;Finish();
+	pQuantizedOnly-&gt;Finish();
+	assertTrue(pQuantizedOnly-&gt;GetStorageSizeInBytes() * 2 &lt; pExactOnly-&gt;GetStorageSizeInBytes(), &quot;quantised column takes less than half of the exact column, got &quot; + std::to_string(pQuantizedOnly-&gt;GetStorageSizeInBytes()) + &quot; of &quot; + std::to_string(pExactOnly-&gt;GetStorageSizeInBytes()) + &quot; bytes&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EncodingOptionValidation" data-line="55" data-description="Encoding options that do not fit the schema fail when recording starts" aria-labelledby="heading-EncodingOptionValidation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>04 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>EncodingOptionValidation</div>
+          <h1 id="heading-EncodingOptionValidation">Validate options when recording starts</h1>
+          <p class="explain">The fixture tries invalid steps, identifiers, encodings and combinations of encoding and column type. It clears the options before a final start.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid settings prevent recording. Resetting them permits a valid start.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Options → Reset → Start. Invalid settings prevent recording. Resetting them permits a valid start.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Options</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reset</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Start</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(tryStart(&quot;reset&quot;, pReset.get()) == 0, &quot;options that have been reset are accepted&quot;);</code>
+        <template>registerTest(&quot;EncodingOptionValidation&quot;, &quot;Encoding options that do not fit the schema fail when recording starts&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testEncodingOptionValidation, this));
+
+void testEncodingOptionValidation()
+{
+	auto fixture = createFixture(&quot;encodingoptions&quot;);
+
+	UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+	assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetDoubleQuantization(&quot;q&quot;, -0.1); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;negative quantisation step is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetDoubleQuantization(&quot;q&quot;, std::numeric_limits&lt;double&gt;::quiet_NaN()); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;NaN quantisation step is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetDoubleQuantization(&quot;&quot;, 0.1); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;empty column identifier is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetColumnEncoding(&quot;n&quot;, LibMCEnv::eDataCaptureEncoding::Unknown); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;unknown encoding is rejected&quot;);
+
+	// The schema is only known when recording starts, so that is where the options are checked.
+	auto tryStart = [&amp;](const std::string&amp; sIdentifier, LibMCEnv::Impl::IDataCaptureOptions* pCaptureOptions) {
+		auto pCapture = createCapture(fixture, sIdentifier, pCaptureOptions);
+		pCapture-&gt;AddColumn(&quot;n&quot;, &quot;Counter&quot;, LibMCEnv::eDataTableColumnType::Uint64Column);
+		pCapture-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+		pCapture-&gt;AddColumn(&quot;d&quot;, &quot;Double&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+		int32_t nErrorCode = errorCodeOf([&amp;]() { UChunk pChunk(pCapture-&gt;BeginChunk()); });
+		pCapture-&gt;Abort();
+		return nErrorCode;
+	};
+
+	{
+		UOptions pUnknownColumn(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pUnknownColumn-&gt;SetColumnEncoding(&quot;missing&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+		assertTrue(tryStart(&quot;unknowncolumn&quot;, pUnknownColumn.get()) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;encoding for an unknown column is rejected&quot;);
+	}
+	{
+		UOptions pUnknownQuantization(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pUnknownQuantization-&gt;SetDoubleQuantization(&quot;missing&quot;, 0.1);
+		assertTrue(tryStart(&quot;unknownquantization&quot;, pUnknownQuantization.get()) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;quantisation for an unknown column is rejected&quot;);
+	}
+	{
+		UOptions pFloatQuantization(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pFloatQuantization-&gt;SetDoubleQuantization(&quot;f&quot;, 0.1);
+		assertTrue(tryStart(&quot;floatquantization&quot;, pFloatQuantization.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;quantisation of a float column is rejected&quot;);
+	}
+	{
+		UOptions pBitPackInteger(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pBitPackInteger-&gt;SetColumnEncoding(&quot;n&quot;, LibMCEnv::eDataCaptureEncoding::BitPack);
+		assertTrue(tryStart(&quot;bitpackinteger&quot;, pBitPackInteger.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;bit packing of an integer column is rejected&quot;);
+	}
+	{
+		UOptions pDeltaFloat(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pDeltaFloat-&gt;SetColumnEncoding(&quot;f&quot;, LibMCEnv::eDataCaptureEncoding::Delta);
+		assertTrue(tryStart(&quot;deltafloat&quot;, pDeltaFloat.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;delta encoding of a float column is rejected&quot;);
+	}
+	{
+		UOptions pPlainQuantized(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pPlainQuantized-&gt;SetDoubleQuantization(&quot;d&quot;, 0.1);
+		pPlainQuantized-&gt;SetColumnEncoding(&quot;d&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+		assertTrue(tryStart(&quot;plainquantized&quot;, pPlainQuantized.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;plain encoding of a quantised column is rejected&quot;);
+	}
+	{
+		// Automatic removes an explicit encoding again, and a step of 0 removes the quantisation.
+		UOptions pReset(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pReset-&gt;SetColumnEncoding(&quot;missing&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+		pReset-&gt;SetColumnEncoding(&quot;missing&quot;, LibMCEnv::eDataCaptureEncoding::Automatic);
+		pReset-&gt;SetDoubleQuantization(&quot;f&quot;, 0.1);
+		pReset-&gt;SetDoubleQuantization(&quot;f&quot;, 0.0);
+		assertTrue(tryStart(&quot;reset&quot;, pReset.get()) == 0, &quot;options that have been reset are accepted&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SchemaAndChunks" data-line="56" data-description="Reader reports schema, segments and chunks of a capture" aria-labelledby="heading-SchemaAndChunks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>05 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SchemaAndChunks</div>
+          <h1 id="heading-SchemaAndChunks">Inspect a capture without reading samples</h1>
+          <p class="explain">The fixture asks for columns, chunks and segments, including segment 2 starting at row 800. It counts data-page reads during these metadata queries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader reports four columns, 25 chunks and seven segments without reading a data page.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — 7 segments → 25 chunks → 0 page reads. The reader reports four columns, 25 chunks and seven segments without reading a data page.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">7 segments</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">25 chunks</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 page reads</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableReader   ·   SchemaAndChunks</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pageReadCount(pReader.get()) == 0, &quot;schema and chunk queries read no page&quot;);</code>
+        <template>registerTest(&quot;SchemaAndChunks&quot;, &quot;Reader reports schema, segments and chunks of a capture&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testSchemaAndChunks, this));
+
+void testSchemaAndChunks()
+{
+	auto fixture = createFixture(&quot;schema&quot;);
+	auto pOptions = signalOptions(fixture);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+	assertTrue(pReader-&gt;GetRowCount() == SIGNAL_ROWCOUNT, &quot;row count&quot;);
+	assertTrue(pReader-&gt;GetFirstAvailableRow() == 0, &quot;all rows are available&quot;);
+	assertTrue(pReader-&gt;GetColumnCount() == 4, &quot;column count&quot;);
+	assertTrue(pReader-&gt;HasColumn(&quot;v&quot;), &quot;column v exists&quot;);
+	assertFalse(pReader-&gt;HasColumn(&quot;missing&quot;), &quot;unknown column does not exist&quot;);
+
+	std::string sIdentifier;
+	std::string sDescription;
+	LibMCEnv::eDataTableColumnType eColumnType = LibMCEnv::eDataTableColumnType::Unknown;
+	pReader-&gt;GetColumnInformation(1, sIdentifier, sDescription, eColumnType);
+	assertTrue((sIdentifier == &quot;v&quot;) &amp;&amp; (sDescription == &quot;Value&quot;) &amp;&amp; (eColumnType == LibMCEnv::eDataTableColumnType::FloatColumn), &quot;column information&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetColumnInformation(9, sIdentifier, sDescription, eColumnType); }) == LIBMCENV_ERROR_INVALIDCOLUMNINDEX, &quot;column index out of bounds is rejected&quot;);
+
+	// 25 chunks in segments of four
+	assertTrue(pReader-&gt;GetChunkCount() == 25, &quot;chunk count&quot;);
+	assertTrue(pReader-&gt;GetSegmentCount() == 7, &quot;segment count&quot;);
+
+	uint64_t nFirstRow = 0;
+	uint64_t nRowCount = 0;
+	uint64_t nSizeInBytes = 0;
+	bool bIsAvailable = false;
+	pReader-&gt;GetSegmentInformation(2, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+	assertTrue((nFirstRow == 800) &amp;&amp; (nRowCount == 400) &amp;&amp; bIsAvailable &amp;&amp; (nSizeInBytes &gt; 0), &quot;segment information&quot;);
+	pReader-&gt;GetSegmentInformation(6, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+	assertTrue((nFirstRow == 2400) &amp;&amp; (nRowCount == 100), &quot;the last segment holds the remaining chunk&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetSegmentInformation(7, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable); }) == LIBMCENV_ERROR_INVALIDDATACAPTURESEGMENTINDEX, &quot;segment index out of bounds is rejected&quot;);
+
+	uint32_t nSegmentIndex = 0;
+	pReader-&gt;GetChunkInformation(7, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+	assertTrue((nSegmentIndex == 1) &amp;&amp; (nFirstRow == 700) &amp;&amp; (nRowCount == 100) &amp;&amp; bIsAvailable, &quot;chunk information&quot;);
+	pReader-&gt;GetChunkInformation(24, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+	assertTrue((nSegmentIndex == 6) &amp;&amp; (nFirstRow == 2400) &amp;&amp; (nRowCount == 100), &quot;last chunk information&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetChunkInformation(25, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable); }) == LIBMCENV_ERROR_INVALIDDATATABLECHUNKINDEX, &quot;chunk index out of bounds is rejected&quot;);
+
+	assertTrue(dataErrorCodeOf([&amp;]() { UReader pMissing(fixture.m_pBuildExecution-&gt;OpenDataCaptureReader(&quot;missing&quot;)); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;reader on an unknown capture is rejected&quot;);
+
+	// Opening a reader reads no page.
+	assertTrue(pageReadCount(pReader.get()) == 0, &quot;schema and chunk queries read no page&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RangeReads" data-line="57" data-description="Row ranges across chunk and segment boundaries" aria-labelledby="heading-RangeReads">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>06 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>RangeReads</div>
+          <h1 id="heading-RangeReads">Read across storage boundaries</h1>
+          <p class="explain">A 310-row counter range spans chunks and segments. Other reads check a spike, Boolean conversions and type or buffer errors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Counters stay ordered. The float window includes 233, 5000 and 235 in sequence. Invalid reads fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — 233 → 5,000 → 235. Counters stay ordered. The float window includes 233, 5000 and 235 in sequence. Invalid reads fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">233</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">5,000</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">235</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableReader   ·   RangeReads</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>((values[3] == 233.0f) &amp;&amp; (values[4] == 5000.0f) &amp;&amp; (values[5] == 235.0f), &quot;float range holds the spike&quot;);</code>
+        <template>registerTest(&quot;RangeReads&quot;, &quot;Row ranges across chunk and segment boundaries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testRangeReads, this));
+
+void testRangeReads()
+{
+	auto fixture = createFixture(&quot;ranges&quot;);
+	auto pOptions = signalOptions(fixture);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+
+	// Across chunk boundaries and the segment boundary at row 400
+	auto counters = readDoubles(pReader.get(), &quot;n&quot;, 95, 310);
+	assertTrue(counters.size() == 310, &quot;range size&quot;);
+	bool bInOrder = true;
+	for (size_t nIndex = 0; nIndex &lt; counters.size(); nIndex++)
+		bInOrder = bInOrder &amp;&amp; (counters[nIndex] == (double)(95 + nIndex));
+	assertTrue(bInOrder, &quot;range across chunk and segment boundaries is in order&quot;);
+
+	// The whole capture across all seven segments
+	assertSignalIsExact(fixture, &quot;signal&quot;, &quot;plain capture&quot;);
+
+	// The spike
+	std::vector&lt;float&gt; values(10);
+	pReader-&gt;ReadFloatColumnRange(&quot;v&quot;, 1230, 10, values.size(), nullptr, values.data());
+	assertTrue((values[3] == 233.0f) &amp;&amp; (values[4] == 5000.0f) &amp;&amp; (values[5] == 235.0f), &quot;float range holds the spike&quot;);
+
+	// Every column type reads as double
+	auto timestamps = readDoubles(pReader.get(), &quot;t&quot;, 2499, 1);
+	assertTrue(timestamps[0] == (double)signalTimestamp(2499), &quot;timestamp as double&quot;);
+	auto flags = readDoubles(pReader.get(), &quot;b&quot;, 99, 2);
+	assertTrue((flags[0] == 0.0) &amp;&amp; (flags[1] == 1.0), &quot;bool as double&quot;);
+	auto valuesAsDouble = readDoubles(pReader.get(), &quot;v&quot;, 1234, 1);
+	assertTrue(valuesAsDouble[0] == 5000.0, &quot;float as double&quot;);
+
+	std::vector&lt;uint8_t&gt; flagBytes(20);
+	pReader-&gt;ReadBoolColumnRange(&quot;b&quot;, 190, 20, flagBytes.size(), nullptr, flagBytes.data());
+	assertTrue((flagBytes[9] == 1) &amp;&amp; (flagBytes[10] == 0), &quot;bool range across a chunk boundary&quot;);
+
+	std::vector&lt;int64_t&gt; flagsAsInt(2);
+	pReader-&gt;ReadInt64ColumnRange(&quot;b&quot;, 99, 2, flagsAsInt.size(), nullptr, flagsAsInt.data());
+	assertTrue((flagsAsInt[0] == 0) &amp;&amp; (flagsAsInt[1] == 1), &quot;bool as integer&quot;);
+
+	// An empty range at the end is valid.
+	assertTrue(readDoubles(pReader.get(), &quot;n&quot;, SIGNAL_ROWCOUNT, 0).empty(), &quot;empty range at the end&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, 2400, 101); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;range beyond the end is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, SIGNAL_ROWCOUNT + 1, 0); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;start beyond the end is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, 10, UINT64_MAX); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;overflowing range is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;missing&quot;, 0, 1); }) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;unknown column is rejected&quot;);
+
+	std::vector&lt;float&gt; floatBuffer(10);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadFloatColumnRange(&quot;n&quot;, 0, 10, floatBuffer.size(), nullptr, floatBuffer.data()); }) == LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH, &quot;integer column is not read as float&quot;);
+	std::vector&lt;int64_t&gt; intBuffer(10);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadInt64ColumnRange(&quot;v&quot;, 0, 10, intBuffer.size(), nullptr, intBuffer.data()); }) == LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH, &quot;float column is not read as integer&quot;);
+	std::vector&lt;uint8_t&gt; boolBuffer(10);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadBoolColumnRange(&quot;n&quot;, 0, 10, boolBuffer.size(), nullptr, boolBuffer.data()); }) == LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH, &quot;integer column is not read as bool&quot;);
+
+	std::vector&lt;double&gt; tooSmall(5);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadDoubleColumnRange(&quot;n&quot;, 0, 10, tooSmall.size(), nullptr, tooSmall.data()); }) == LIBMCENV_ERROR_BUFFERTOOSMALL, &quot;small buffer is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadSelectivity" data-line="58" data-description="A range read touches only the pages that overlap it" aria-labelledby="heading-ReadSelectivity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>07 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ReadSelectivity</div>
+          <h1 id="heading-ReadSelectivity">Read only overlapping pages</h1>
+          <p class="explain">An instrumented reader counts data pages for a single row, ranges inside and across chunks, a whole column and a size query.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A three-chunk range reads three pages. One row reads one page and the size query reads none.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — 1 row → 1 chunk → 1 read. A three-chunk range reads three pages. One row reads one page and the size query reads none.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 row</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 chunk</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 read</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableReader   ·   ReadSelectivity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>((nNeededCount == SIGNAL_ROWCOUNT) &amp;&amp; (pageReadCount(pQueryReader.get()) == 0), &quot;the size query reads no page&quot;);</code>
+        <template>registerTest(&quot;ReadSelectivity&quot;, &quot;A range read touches only the pages that overlap it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testReadSelectivity, this));
+
+void testReadSelectivity()
+{
+	auto fixture = createFixture(&quot;selectivity&quot;);
+	auto pOptions = signalOptions(fixture);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+
+	// One chunk of one column is one page, no matter how many columns and chunks the capture has.
+	readDoubles(pReader.get(), &quot;v&quot;, 200, 100);
+	assertTrue(pageReadCount(pReader.get()) == 1, &quot;a range inside one chunk reads one page, got &quot; + std::to_string(pageReadCount(pReader.get())));
+
+	// Rows 250 to 449 overlap the chunks 2, 3 and 4.
+	uint64_t nBefore = pageReadCount(pReader.get());
+	readDoubles(pReader.get(), &quot;n&quot;, 250, 200);
+	assertTrue(pageReadCount(pReader.get()) - nBefore == 3, &quot;a range over three chunks reads three pages&quot;);
+
+	// A single row
+	nBefore = pageReadCount(pReader.get());
+	readDoubles(pReader.get(), &quot;t&quot;, 1999, 1);
+	assertTrue(pageReadCount(pReader.get()) - nBefore == 1, &quot;a single row reads one page&quot;);
+
+	// The same page again is served from the page cache.
+	nBefore = pageReadCount(pReader.get());
+	readDoubles(pReader.get(), &quot;t&quot;, 1950, 10);
+	assertTrue(pageReadCount(pReader.get()) == nBefore, &quot;the last page is not read twice&quot;);
+
+	// A whole column reads one page per chunk: a quarter of the pages of the four column capture.
+	auto pFreshReader = openReader(fixture, &quot;signal&quot;);
+	readDoubles(pFreshReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT);
+	assertTrue(pageReadCount(pFreshReader.get()) == 25, &quot;a whole column reads one page per chunk&quot;);
+
+	// The size query of the two-call pattern reads nothing.
+	auto pQueryReader = openReader(fixture, &quot;signal&quot;);
+	uint64_t nNeededCount = 0;
+	pQueryReader-&gt;ReadDoubleColumnRange(&quot;v&quot;, 0, SIGNAL_ROWCOUNT, 0, &amp;nNeededCount, nullptr);
+	assertTrue((nNeededCount == SIGNAL_ROWCOUNT) &amp;&amp; (pageReadCount(pQueryReader.get()) == 0), &quot;the size query reads no page&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChunkStatisticsAndValueSearch" data-line="59" data-description="Page statistics and chunk search by value range" aria-labelledby="heading-ChunkStatisticsAndValueSearch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>08 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ChunkStatisticsAndValueSearch</div>
+          <h1 id="heading-ChunkStatisticsAndValueSearch">Find a spike from the directory</h1>
+          <p class="explain">The test searches stored minima and maxima for a narrow value range, then checks the candidate chunks and page-read count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only chunk 12 covers the spike at 5000. Statistics and search perform zero page reads.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Range query → Chunk 12 → 0 reads. Only chunk 12 covers the spike at 5000. Statistics and search perform zero page reads.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Chunk</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">99</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">12</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">5,000</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Only chunk 12 matches the spike query</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>((spikeChunks.size() == 1) &amp;&amp; (spikeChunks[0] == 12), &quot;only the spike chunk matches the value range&quot;);</code>
+        <template>registerTest(&quot;ChunkStatisticsAndValueSearch&quot;, &quot;Page statistics and chunk search by value range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testChunkStatisticsAndValueSearch, this));
+
+void testChunkStatisticsAndValueSearch()
+{
+	auto fixture = createFixture(&quot;statistics&quot;);
+	auto pOptions = signalOptions(fixture);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+
+	double dMinValue = 0.0;
+	double dMaxValue = 0.0;
+
+	assertTrue(pReader-&gt;GetChunkStatistics(0, &quot;v&quot;, dMinValue, dMaxValue), &quot;chunk 0 has statistics&quot;);
+	assertTrue((dMinValue == 0.0) &amp;&amp; (dMaxValue == 99.0), &quot;chunk 0 value range&quot;);
+
+	// Chunk 12 holds the rows 1200 to 1299: the sawtooth wraps and the spike is inside.
+	assertTrue(pReader-&gt;GetChunkStatistics(12, &quot;v&quot;, dMinValue, dMaxValue), &quot;chunk 12 has statistics&quot;);
+	assertTrue((dMinValue == 0.0) &amp;&amp; (dMaxValue == 5000.0), &quot;chunk 12 holds the spike&quot;);
+
+	assertTrue(pReader-&gt;GetChunkStatistics(3, &quot;t&quot;, dMinValue, dMaxValue), &quot;timestamp statistics&quot;);
+	assertTrue((dMinValue == (double)signalTimestamp(300)) &amp;&amp; (dMaxValue == (double)signalTimestamp(399)), &quot;timestamp range of chunk 3&quot;);
+
+	assertTrue(pReader-&gt;GetChunkStatistics(1, &quot;b&quot;, dMinValue, dMaxValue), &quot;bool statistics&quot;);
+	assertTrue((dMinValue == 1.0) &amp;&amp; (dMaxValue == 1.0), &quot;constant bool chunk&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetChunkStatistics(25, &quot;v&quot;, dMinValue, dMaxValue); }) == LIBMCENV_ERROR_INVALIDDATATABLECHUNKINDEX, &quot;chunk index out of bounds is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetChunkStatistics(0, &quot;missing&quot;, dMinValue, dMaxValue); }) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;unknown column is rejected&quot;);
+
+	// Where did the value exceed 1000? Only the chunk with the spike can hold a match.
+	auto spikeChunks = findChunks(pReader.get(), &quot;v&quot;, 1000.0, 10000.0);
+	assertTrue((spikeChunks.size() == 1) &amp;&amp; (spikeChunks[0] == 12), &quot;only the spike chunk matches the value range&quot;);
+
+	// Values 240 to 249 occur at the end of every sawtooth period.
+	auto highChunks = findChunks(pReader.get(), &quot;v&quot;, 240.0, 249.0);
+	std::vector&lt;uint64_t&gt; expectedChunks = { 2, 4, 7, 9, 12, 14, 17, 19, 22, 24 };
+	assertTrue(highChunks == expectedChunks, &quot;chunks that reach the end of the sawtooth&quot;);
+
+	assertTrue(findChunks(pReader.get(), &quot;v&quot;, 6000.0, 7000.0).empty(), &quot;no chunk above the spike&quot;);
+	assertTrue(findChunks(pReader.get(), &quot;v&quot;, 10.0, 5.0).empty(), &quot;an inverted range matches nothing&quot;);
+	assertTrue(findChunks(pReader.get(), &quot;n&quot;, 700.0, 700.0).size() == 1, &quot;a single counter value is in one chunk&quot;);
+
+	// Statistics and search use the page directory only.
+	assertTrue(pageReadCount(pReader.get()) == 0, &quot;statistics and value search read no page&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Downsampling" data-line="60" data-description="Stride, MinMax and Average downsampling" aria-labelledby="heading-Downsampling">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>09 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Downsampling</div>
+          <h1 id="heading-Downsampling">Retain peaks when downsampling</h1>
+          <p class="explain">The same signal is reduced by stride, extrema and average. A single spike tests what the extrema mode keeps across ten buckets.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>MinMax returns 20 values, with 5000 in bucket 4 and 249 as the other maxima. Stride returns ten values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — 10 buckets → Min + max → 20 values. MinMax returns 20 values, with 5000 in bucket 4 and 249 as the other maxima. Stride returns ten values.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">10 buckets</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Min + max</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">20 values</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(envelope[2 * nBucket + 1] == ((nBucket == 4) ? 5000.0 : 249.0), &quot;maximum of bucket &quot; + std::to_string(nBucket));</code>
+        <template>registerTest(&quot;Downsampling&quot;, &quot;Stride, MinMax and Average downsampling&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testDownsampling, this));
+
+void testDownsampling()
+{
+	auto fixture = createFixture(&quot;downsample&quot;);
+	auto pOptions = signalOptions(fixture);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+
+	// Ten buckets of 250 rows, which is one sawtooth period each.
+	auto envelope = readDownsampled(pReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::MinMax);
+	assertTrue(envelope.size() == 20, &quot;MinMax returns two values per bucket&quot;);
+	for (size_t nBucket = 0; nBucket &lt; 10; nBucket++) {
+		assertTrue(envelope[2 * nBucket] == 0.0, &quot;minimum of bucket &quot; + std::to_string(nBucket));
+		assertTrue(envelope[2 * nBucket + 1] == ((nBucket == 4) ? 5000.0 : 249.0), &quot;maximum of bucket &quot; + std::to_string(nBucket));
+	}
+
+	// Chunks that lie inside one bucket are answered from the page statistics. Only the five chunks
+	// that straddle a bucket boundary are read: 250, 750, 1250, 1750 and 2250 fall inside a chunk.
+	assertTrue(pageReadCount(pReader.get()) == 5, &quot;MinMax reads only the chunks on bucket boundaries, got &quot; + std::to_string(pageReadCount(pReader.get())));
+
+	// Stride returns the first value of each bucket and misses the spike that MinMax preserves.
+	auto pStrideReader = openReader(fixture, &quot;signal&quot;);
+	auto stride = readDownsampled(pStrideReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::Stride);
+	assertTrue(stride.size() == 10, &quot;Stride returns one value per bucket&quot;);
+	bool bSpikeFound = false;
+	for (double dValue : stride) {
+		assertTrue(dValue == 0.0, &quot;every bucket starts at the beginning of a sawtooth period&quot;);
+		bSpikeFound = bSpikeFound || (dValue == 5000.0);
+	}
+	assertFalse(bSpikeFound, &quot;Stride hides the spike&quot;);
+	assertTrue(pageReadCount(pStrideReader.get()) == 10, &quot;Stride reads one page per bucket&quot;);
+
+	auto average = readDownsampled(pReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::Average);
+	assertTrue(average.size() == 10, &quot;Average returns one value per bucket&quot;);
+	assertTrue(std::fabs(average[0] - 124.5) &lt; 1.0e-9, &quot;average of a sawtooth period&quot;);
+	assertTrue(std::fabs(average[4] - (124.5 + (5000.0 - 234.0) / 250.0)) &lt; 1.0e-9, &quot;average of the period with the spike&quot;);
+
+	// Fewer rows than target points: one bucket per row.
+	auto fewValues = readDownsampled(pReader.get(), &quot;n&quot;, 1000, 5, 100, LibMCEnv::eDataTableDownsampleMode::MinMax);
+	assertTrue(fewValues.size() == 10, &quot;five rows make five buckets&quot;);
+	assertTrue((fewValues[0] == 1000.0) &amp;&amp; (fewValues[1] == 1000.0) &amp;&amp; (fewValues[8] == 1004.0) &amp;&amp; (fewValues[9] == 1004.0), &quot;a bucket of one row has equal minimum and maximum&quot;);
+
+	// Buckets of uneven size cover the range without gaps: 1000 rows in three buckets start at 0, 333 and 666.
+	auto uneven = readDownsampled(pReader.get(), &quot;n&quot;, 0, 1000, 3, LibMCEnv::eDataTableDownsampleMode::Stride);
+	assertTrue((uneven.size() == 3) &amp;&amp; (uneven[0] == 0.0) &amp;&amp; (uneven[1] == 333.0) &amp;&amp; (uneven[2] == 666.0), &quot;uneven bucket starts&quot;);
+	auto unevenEnvelope = readDownsampled(pReader.get(), &quot;n&quot;, 0, 1000, 3, LibMCEnv::eDataTableDownsampleMode::MinMax);
+	assertTrue((unevenEnvelope[0] == 0.0) &amp;&amp; (unevenEnvelope[1] == 332.0) &amp;&amp; (unevenEnvelope[2] == 333.0) &amp;&amp; (unevenEnvelope[3] == 665.0) &amp;&amp; (unevenEnvelope[4] == 666.0) &amp;&amp; (unevenEnvelope[5] == 999.0), &quot;uneven buckets are contiguous&quot;);
+
+	// A range that does not start at a chunk boundary
+	auto offset = readDownsampled(pReader.get(), &quot;n&quot;, 150, 600, 2, LibMCEnv::eDataTableDownsampleMode::MinMax);
+	assertTrue((offset[0] == 150.0) &amp;&amp; (offset[1] == 449.0) &amp;&amp; (offset[2] == 450.0) &amp;&amp; (offset[3] == 749.0), &quot;envelope of a range inside the capture&quot;);
+
+	assertTrue(readDownsampled(pReader.get(), &quot;n&quot;, 100, 0, 10, LibMCEnv::eDataTableDownsampleMode::MinMax).empty(), &quot;an empty range has no buckets&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 0, 100, 0, LibMCEnv::eDataTableDownsampleMode::MinMax); }) == LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS, &quot;zero target points are rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 0, 100, 10, LibMCEnv::eDataTableDownsampleMode::Unknown); }) == LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS, &quot;unknown mode is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 2000, 1000, 10, LibMCEnv::eDataTableDownsampleMode::MinMax); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;range beyond the end is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ExtractDataTable" data-line="61" data-description="A row range is materialised as a data table" aria-labelledby="heading-ExtractDataTable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>10 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ExtractDataTable</div>
+          <h1 id="heading-ExtractDataTable">Extract selected columns in order</h1>
+          <p class="explain">A row window is copied into a standalone table. The fixture checks the requested column order, type, description and values along with empty and invalid requests.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The chosen window yields ten rows and two columns in request order. Unknown columns and excessive ranges fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Select → 10 rows → 2 columns. The chosen window yields ten rows and two columns in request order. Unknown columns and excessive ranges fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Select</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">10 rows</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 columns</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pTable-&gt;GetRowCount64() == 10, &quot;ten rows extracted&quot;);</code>
+        <template>registerTest(&quot;ExtractDataTable&quot;, &quot;A row range is materialised as a data table&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testExtractDataTable, this));
+
+void testExtractDataTable()
+{
+	auto fixture = createFixture(&quot;extract&quot;);
+	auto pOptions = signalOptions(fixture);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+
+	UTable pTable(pReader-&gt;ExtractDataTable(1230, 10, &quot;t, v&quot;));
+	assertTrue(pTable-&gt;GetColumnCount() == 2, &quot;two columns extracted&quot;);
+	assertTrue(pTable-&gt;GetRowCount64() == 10, &quot;ten rows extracted&quot;);
+	assertTrue(pTable-&gt;GetColumnIdentifier(0) == &quot;t&quot;, &quot;column order follows the request&quot;);
+	assertTrue(pTable-&gt;GetColumnType(1) == LibMCEnv::eDataTableColumnType::FloatColumn, &quot;column type is kept&quot;);
+	assertTrue(pTable-&gt;GetColumnDescription(1) == &quot;Value&quot;, &quot;column description is kept&quot;);
+
+	std::vector&lt;uint64_t&gt; timestamps(10);
+	pTable-&gt;GetTimestampColumnValues(&quot;t&quot;, timestamps.size(), nullptr, timestamps.data());
+	assertTrue((timestamps[0] == signalTimestamp(1230)) &amp;&amp; (timestamps[9] == signalTimestamp(1239)), &quot;extracted timestamps&quot;);
+	std::vector&lt;float&gt; values(10);
+	pTable-&gt;GetFloatColumnValues(&quot;v&quot;, values.size(), nullptr, values.data());
+	assertTrue(values[4] == 5000.0f, &quot;extracted values hold the spike&quot;);
+
+	// An empty column list extracts all columns, across a segment boundary.
+	UTable pAllColumns(pReader-&gt;ExtractDataTable(390, 20, &quot;&quot;));
+	assertTrue(pAllColumns-&gt;GetColumnCount() == 4, &quot;all columns extracted&quot;);
+	std::vector&lt;uint64_t&gt; counters(20);
+	pAllColumns-&gt;GetUint64ColumnValues(&quot;n&quot;, counters.size(), nullptr, counters.data());
+	assertTrue((counters[0] == 390) &amp;&amp; (counters[19] == 409), &quot;extracted counters across the segment boundary&quot;);
+	std::vector&lt;uint8_t&gt; flags(20);
+	pAllColumns-&gt;GetBoolColumnValues(&quot;b&quot;, flags.size(), nullptr, flags.data());
+	assertTrue((flags[9] == 1) &amp;&amp; (flags[10] == 0), &quot;extracted bools&quot;);
+
+	UTable pEmpty(pReader-&gt;ExtractDataTable(100, 0, &quot;n&quot;));
+	assertTrue((pEmpty-&gt;GetColumnCount() == 1) &amp;&amp; (pEmpty-&gt;GetRowCount64() == 0), &quot;an empty range extracts an empty table&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { UTable pInvalid(pReader-&gt;ExtractDataTable(0, 10, &quot;t,missing&quot;)); }) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;unknown column is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { UTable pInvalid(pReader-&gt;ExtractDataTable(2495, 10, &quot;t&quot;)); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;range beyond the end is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PurgedSegments" data-line="62" data-description="Reader reports segments that retention has deleted" aria-labelledby="heading-PurgedSegments">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>11 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>PurgedSegments</div>
+          <h1 id="heading-PurgedSegments">Identify rows lost to retention</h1>
+          <p class="explain">The capture manifest still lists old segments after their data is purged. The test compares historical counts with readable ranges and search results.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All seven segments and 25 chunks stay listed. Availability starts at a later 400-row boundary and search skips deleted data.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Manifest → Purge → Later start. All seven segments and 25 chunks stay listed. Availability starts at a later 400-row boundary and search skips deleted data.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Manifest</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Purge</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Later start</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(chunks.size() == (SIGNAL_ROWCOUNT - nFirstAvailableRow) / 100, &quot;value search finds every stored chunk&quot;);</code>
+        <template>registerTest(&quot;PurgedSegments&quot;, &quot;Reader reports segments that retention has deleted&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testPurgedSegments, this));
+
+void testPurgedSegments()
+{
+	auto fixture = createFixture(&quot;purged&quot;);
+
+	// The limit holds three of the seven segments: six full ones of four chunks and one of a single chunk.
+	auto pProbeOptions = signalOptions(fixture);
+	uint64_t nSegmentSize = pProbeOptions-&gt;GetSegmentSizeInBytes();
+	auto pOptions = signalOptions(fixture, 3 * nSegmentSize);
+	captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+
+	auto pReader = openReader(fixture, &quot;signal&quot;);
+	assertTrue(pReader-&gt;GetSegmentCount() == 7, &quot;all segments are in the manifest&quot;);
+	assertTrue(pReader-&gt;GetRowCount() == SIGNAL_ROWCOUNT, &quot;the row count includes the deleted rows&quot;);
+	assertTrue(pReader-&gt;GetChunkCount() == 25, &quot;the chunk count includes the deleted chunks&quot;);
+
+	uint64_t nFirstAvailableRow = pReader-&gt;GetFirstAvailableRow();
+	assertTrue((nFirstAvailableRow &gt; 0) &amp;&amp; (nFirstAvailableRow &lt; SIGNAL_ROWCOUNT) &amp;&amp; ((nFirstAvailableRow % 400) == 0), &quot;the oldest segments have been deleted, first available row is &quot; + std::to_string(nFirstAvailableRow));
+
+	uint64_t nFirstRow = 0;
+	uint64_t nRowCount = 0;
+	uint64_t nSizeInBytes = 0;
+	bool bIsAvailable = true;
+	pReader-&gt;GetSegmentInformation(0, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+	assertFalse(bIsAvailable, &quot;the first segment is deleted&quot;);
+	assertTrue((nFirstRow == 0) &amp;&amp; (nRowCount == 400), &quot;a deleted segment keeps its row range&quot;);
+	pReader-&gt;GetSegmentInformation(6, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+	assertTrue(bIsAvailable, &quot;the newest segment is stored&quot;);
+
+	uint32_t nSegmentIndex = 0;
+	pReader-&gt;GetChunkInformation(1, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+	assertTrue((nSegmentIndex == 0) &amp;&amp; !bIsAvailable &amp;&amp; (nRowCount == 0), &quot;a chunk of a deleted segment is not available&quot;);
+	pReader-&gt;GetChunkInformation(24, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+	assertTrue((nSegmentIndex == 6) &amp;&amp; bIsAvailable &amp;&amp; (nFirstRow == 2400), &quot;chunk indices are stable when old segments are deleted&quot;);
+
+	double dMinValue = 0.0;
+	double dMaxValue = 0.0;
+	assertFalse(pReader-&gt;GetChunkStatistics(1, &quot;v&quot;, dMinValue, dMaxValue), &quot;a deleted chunk has no statistics&quot;);
+
+	// Available rows read normally, deleted rows are reported.
+	auto counters = readDoubles(pReader.get(), &quot;n&quot;, nFirstAvailableRow, SIGNAL_ROWCOUNT - nFirstAvailableRow);
+	assertTrue((counters.front() == (double)nFirstAvailableRow) &amp;&amp; (counters.back() == (double)(SIGNAL_ROWCOUNT - 1)), &quot;available rows are read&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, 0, 10); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;deleted rows are reported&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, nFirstAvailableRow - 1, 10); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;a range that starts in a deleted segment is reported&quot;);
+	assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::MinMax); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;downsampling over deleted rows is reported&quot;);
+	assertTrue(errorCodeOf([&amp;]() { UTable pTable(pReader-&gt;ExtractDataTable(0, 10, &quot;n&quot;)); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;extracting deleted rows is reported&quot;);
+
+	// The value search only returns chunks that can be read.
+	auto chunks = findChunks(pReader.get(), &quot;v&quot;, 0.0, 10000.0);
+	for (uint64_t nChunkIndex : chunks) {
+		pReader-&gt;GetChunkInformation(nChunkIndex, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+		assertTrue(bIsAvailable &amp;&amp; (nFirstRow &gt;= nFirstAvailableRow), &quot;value search returns only stored chunks&quot;);
+	}
+	assertTrue(chunks.size() == (SIGNAL_ROWCOUNT - nFirstAvailableRow) / 100, &quot;value search finds every stored chunk&quot;);
+
+	// A capture that was aborted has nothing to read.
+	auto pAbortedOptions = createCounterOptions(fixture, 100, 0);
+	auto pAborted = createCapture(fixture, &quot;aborted&quot;, pAbortedOptions.get());
+	addCounterColumn(pAborted.get());
+	uint64_t nCounter = 0;
+	commitCounterChunk(pAborted.get(), nCounter, 100);
+	pAborted-&gt;Abort();
+	auto pAbortedReader = openReader(fixture, &quot;aborted&quot;);
+	assertTrue(pAbortedReader-&gt;GetFirstAvailableRow() == pAbortedReader-&gt;GetRowCount(), &quot;an aborted capture has no available row&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ThroughputReport" data-line="63" data-description="Synthetic throughput of the write path per codec" aria-labelledby="heading-ThroughputReport">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableReader</b><span>12 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ThroughputReport</div>
+          <h1 id="heading-ThroughputReport">Check for losses during throughput runs</h1>
+          <p class="explain">Synthetic channels exercise each write codec. The fixture measures throughput and finishing time while comparing stored bytes with input size.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Every row is captured, none are dropped and storage is smaller than the plain data. Speed is reported without a minimum target.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture reader — Write → Count → 0 dropped. Every row is captured, none are dropped and storage is smaller than the plain data. Speed is reported without a minimum target.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Count</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 dropped</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableReader   ·   ThroughputReport</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pCapture-&gt;GetDroppedRowCount() == 0, sCodec + &quot;: nothing is dropped&quot;);</code>
+        <template>registerTest(&quot;ThroughputReport&quot;, &quot;Synthetic throughput of the write path per codec&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testThroughputReport, this));
+
+void testThroughputReport()
+{
+	auto fixture = createFixture(&quot;throughput&quot;);
+
+	// 20 channels of float32 plus a timestamp and a flag, the first scenario of the capacity budget.
+	const uint32_t nChunkRows = 65536;
+	const uint32_t nChunkCount = 4;
+	const uint32_t nChannelCount = 20;
+
+	std::vector&lt;uint64_t&gt; timestamps(nChunkRows);
+	std::vector&lt;uint8_t&gt; flags(nChunkRows);
+	std::vector&lt;std::vector&lt;float&gt;&gt; channels(nChannelCount, std::vector&lt;float&gt;(nChunkRows));
+
+	// A 16 bit front-end: smooth signal plus a little noise, quantised like an ADC would.
+	uint64_t nState = 2024;
+	for (uint32_t nIndex = 0; nIndex &lt; nChunkRows; nIndex++) {
+		flags[nIndex] = (uint8_t)((nIndex / 5000) % 2);
+		for (uint32_t nChannel = 0; nChannel &lt; nChannelCount; nChannel++) {
+			nState = nState * 6364136223846793005ULL + 1442695040888963407ULL;
+			double dNoise = (double)((nState &gt;&gt; 33) % 64) - 32.0;
+			double dSignal = 20000.0 + std::sin(nIndex * 0.0005 * (nChannel + 1)) * 10000.0 + dNoise;
+			channels[nChannel][nIndex] = (float)std::floor(dSignal) * (10.0f / 65536.0f);
+		}
+	}
+
+	uint64_t nPlainBytes = (uint64_t)nChunkRows * nChunkCount * (8 + 1 + 4 * nChannelCount);
+
+	for (auto eCompression : { LibMCEnv::eDataCaptureCompression::None, LibMCEnv::eDataCaptureCompression::LZ4, LibMCEnv::eDataCaptureCompression::Deflate }) {
+		std::string sIdentifier = &quot;throughput&quot; + std::to_string((uint32_t)eCompression);
+		std::string sCodec = (eCompression == LibMCEnv::eDataCaptureCompression::None) ? &quot;none&quot; : ((eCompression == LibMCEnv::eDataCaptureCompression::LZ4) ? &quot;lz4&quot; : &quot;deflate&quot;);
+
+		UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+		pOptions-&gt;SetChunkRowCount(nChunkRows);
+		pOptions-&gt;SetCompression(eCompression);
+		pOptions-&gt;SetSegmentSizeInBytes(16ULL * 1024ULL * 1024ULL);
+
+		auto pCapture = createCapture(fixture, sIdentifier, pOptions.get());
+		pCapture-&gt;AddColumn(&quot;t&quot;, &quot;Time&quot;, LibMCEnv::eDataTableColumnType::TimestampColumn);
+		pCapture-&gt;AddColumn(&quot;flag&quot;, &quot;Flag&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+		for (uint32_t nChannel = 0; nChannel &lt; nChannelCount; nChannel++)
+			pCapture-&gt;AddColumn(&quot;ch&quot; + std::to_string(nChannel), &quot;Channel &quot; + std::to_string(nChannel), LibMCEnv::eDataTableColumnType::FloatColumn);
+
+		auto startTime = std::chrono::steady_clock::now();
+
+		for (uint32_t nChunkIndex = 0; nChunkIndex &lt; nChunkCount; nChunkIndex++) {
+			for (uint32_t nIndex = 0; nIndex &lt; nChunkRows; nIndex++)
+				timestamps[nIndex] = 1700000000000000ULL + ((uint64_t)nChunkIndex * nChunkRows + nIndex) * 10;
+
+			UChunk pChunk(pCapture-&gt;BeginChunk());
+			pChunk-&gt;SetTimestampColumnValues(0, timestamps.size(), timestamps.data());
+			pChunk-&gt;SetBoolColumnValues(1, flags.size(), flags.data());
+			for (uint32_t nChannel = 0; nChannel &lt; nChannelCount; nChannel++)
+				pChunk-&gt;SetFloatColumnValues(2 + nChannel, channels[nChannel].size(), channels[nChannel].data());
+			pCapture-&gt;CommitChunk(pChunk.get());
+		}
+
+		pCapture-&gt;Flush();
+		auto flushTime = std::chrono::steady_clock::now();
+
+		// Finish includes finalizing the last segment, which hashes the file.
+		pCapture-&gt;Finish();
+		auto finishTime = std::chrono::steady_clock::now();
+
+		double dWriteSeconds = std::chrono::duration&lt;double&gt;(flushTime - startTime).count();
+		double dFinishSeconds = std::chrono::duration&lt;double&gt;(finishTime - flushTime).count();
+		uint64_t nStoredBytes = pCapture-&gt;GetStorageSizeInBytes();
+
+		assertTrue(pCapture-&gt;GetCapturedRowCount() == (uint64_t)nChunkRows * nChunkCount, sCodec + &quot;: all rows are captured&quot;);
+		assertTrue(pCapture-&gt;GetDroppedRowCount() == 0, sCodec + &quot;: nothing is dropped&quot;);
+		assertTrue(nStoredBytes &lt; nPlainBytes, sCodec + &quot;: the stored capture is smaller than the plain data&quot;);
+
+		// The test console prints short lines only.
+		double dMegabytes = (double)nPlainBytes / (1024.0 * 1024.0);
+		uint32_t nRate = (uint32_t)(dMegabytes / ((dWriteSeconds &gt; 0.0) ? dWriteSeconds : 1.0e-9));
+		uint32_t nStoredPercent = (uint32_t)(100.0 * (double)nStoredBytes / (double)nPlainBytes);
+		uint32_t nFinishMilliseconds = (uint32_t)(dFinishSeconds * 1000.0);
+		logInfo(&quot;capture &quot; + sCodec + &quot;: &quot; + std::to_string(nRate) + &quot; MB/s, stored &quot; + std::to_string(nStoredPercent) + &quot; %, finish &quot; + std::to_string(nFinishMilliseconds) + &quot; ms&quot;);
+	}
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 12</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">DataTableReader · 12 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_datatablereader.hpp" data-file="Implementation/UnitTest/amc_unittests_datatablereader.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 780432f5c8a06596ebc7166b3865b4b15b779657">Source e852c313553c · Git blob 780432f5c8a0</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2020 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the Autodesk Inc. nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_DATATABLEREADER
+#define __AMCTEST_UNITTEST_DATATABLEREADER
+
+#include &quot;amc_unittests_datacapture.hpp&quot;
+#include &quot;libmcenv_datatablereader.hpp&quot;
+
+#include &lt;chrono&gt;
+#include &lt;cmath&gt;
+#include &lt;limits&gt;
+
+namespace AMCUnitTest {
+
+	// Uses the fixture and the helpers of the data capture tests.
+	class CUnitTestGroup_DataTableReader : public CUnitTestGroup_DataCapture {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;DataTableReader&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;DefaultEncodingsCompress&quot;, &quot;Default options encode and compress a capture and keep it exact&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testDefaultEncodingsCompress, this));
+			registerTest(&quot;CompressionModes&quot;, &quot;None, LZ4 and deflate captures are read back identically&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testCompressionModes, this));
+			registerTest(&quot;QuantizedDoubleColumn&quot;, &quot;Opt-in quantisation of a double column is bounded and recorded&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testQuantizedDoubleColumn, this));
+			registerTest(&quot;EncodingOptionValidation&quot;, &quot;Encoding options that do not fit the schema fail when recording starts&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testEncodingOptionValidation, this));
+			registerTest(&quot;SchemaAndChunks&quot;, &quot;Reader reports schema, segments and chunks of a capture&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testSchemaAndChunks, this));
+			registerTest(&quot;RangeReads&quot;, &quot;Row ranges across chunk and segment boundaries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testRangeReads, this));
+			registerTest(&quot;ReadSelectivity&quot;, &quot;A range read touches only the pages that overlap it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testReadSelectivity, this));
+			registerTest(&quot;ChunkStatisticsAndValueSearch&quot;, &quot;Page statistics and chunk search by value range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testChunkStatisticsAndValueSearch, this));
+			registerTest(&quot;Downsampling&quot;, &quot;Stride, MinMax and Average downsampling&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testDownsampling, this));
+			registerTest(&quot;ExtractDataTable&quot;, &quot;A row range is materialised as a data table&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testExtractDataTable, this));
+			registerTest(&quot;PurgedSegments&quot;, &quot;Reader reports segments that retention has deleted&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testPurgedSegments, this));
+			registerTest(&quot;ThroughputReport&quot;, &quot;Synthetic throughput of the write path per codec&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableReader::testThroughputReport, this));
+		}
+
+	protected:
+
+		typedef std::unique_ptr&lt;LibMCEnv::Impl::IDataTableReader&gt; UReader;
+
+		// The signal capture: 2500 rows in chunks of 100.
+		//   t  timestamp, 10 microseconds per row
+		//   v  float sawtooth 0..249 with a single spike of 5000 at row 1234
+		//   n  row counter
+		//   b  bool that toggles every 100 rows
+		static constexpr uint32_t SIGNAL_ROWCOUNT = 2500;
+		static constexpr uint32_t SIGNAL_CHUNKROWS = 100;
+		static constexpr uint32_t SIGNAL_SPIKEROW = 1234;
+
+		uint64_t signalTimestamp(uint64_t nRow) { return 1000000ULL + nRow * 10; }
+		float signalValue(uint64_t nRow) { return (nRow == SIGNAL_SPIKEROW) ? 5000.0f : (float)(nRow % 250); }
+		uint8_t signalBool(uint64_t nRow) { return (uint8_t)((nRow / 100) % 2); }
+
+		void captureSignal(SFixture&amp; fixture, const std::string&amp; sIdentifier, LibMCEnv::Impl::IDataCaptureOptions* pOptions, uint32_t nRowCount = SIGNAL_ROWCOUNT)
+		{
+			auto pCapture = createCapture(fixture, sIdentifier, pOptions);
+			pCapture-&gt;AddColumn(&quot;t&quot;, &quot;Time&quot;, LibMCEnv::eDataTableColumnType::TimestampColumn);
+			pCapture-&gt;AddColumn(&quot;v&quot;, &quot;Value&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+			pCapture-&gt;AddColumn(&quot;n&quot;, &quot;Counter&quot;, LibMCEnv::eDataTableColumnType::Uint64Column);
+			pCapture-&gt;AddColumn(&quot;b&quot;, &quot;Flag&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+
+			for (uint32_t nFirstRow = 0; nFirstRow &lt; nRowCount; nFirstRow += SIGNAL_CHUNKROWS) {
+				std::vector&lt;uint64_t&gt; timestamps(SIGNAL_CHUNKROWS);
+				std::vector&lt;float&gt; values(SIGNAL_CHUNKROWS);
+				std::vector&lt;uint64_t&gt; counters(SIGNAL_CHUNKROWS);
+				std::vector&lt;uint8_t&gt; flags(SIGNAL_CHUNKROWS);
+				for (uint32_t nIndex = 0; nIndex &lt; SIGNAL_CHUNKROWS; nIndex++) {
+					uint64_t nRow = (uint64_t)nFirstRow + nIndex;
+					timestamps[nIndex] = signalTimestamp(nRow);
+					values[nIndex] = signalValue(nRow);
+					counters[nIndex] = nRow;
+					flags[nIndex] = signalBool(nRow);
+				}
+
+				UChunk pChunk(pCapture-&gt;BeginChunk());
+				pChunk-&gt;SetTimestampColumnValues(0, timestamps.size(), timestamps.data());
+				pChunk-&gt;SetFloatColumnValues(1, values.size(), values.data());
+				pChunk-&gt;SetUint64ColumnValues(2, counters.size(), counters.data());
+				pChunk-&gt;SetBoolColumnValues(3, flags.size(), flags.data());
+				pCapture-&gt;CommitChunk(pChunk.get());
+			}
+
+			pCapture-&gt;Finish();
+		}
+
+		// Segments of four chunks: the pages are plain and uncompressed, so that the segment layout is deterministic.
+		UOptions signalOptions(SFixture&amp; fixture, uint64_t nStorageLimitInBytes = 0)
+		{
+			std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+			columns.push_back({ &quot;t&quot;, &quot;Time&quot;, AMC::eDataTableV2DataType::Timestamp });
+			columns.push_back({ &quot;v&quot;, &quot;Value&quot;, AMC::eDataTableV2DataType::Float });
+			columns.push_back({ &quot;n&quot;, &quot;Counter&quot;, AMC::eDataTableV2DataType::Uint64 });
+			columns.push_back({ &quot;b&quot;, &quot;Flag&quot;, AMC::eDataTableV2DataType::Bool });
+			AMC::CDataTableV2SegmentBuilder sizer(columns, 0, 0, SIGNAL_CHUNKROWS);
+			uint64_t nSegmentSize = sizeof(AMC::sDataTableV2SegmentHeader) + 4 * sizer.getChunkSizeInBytes(SIGNAL_CHUNKROWS) + sizer.getFooterSizeInBytes(4);
+
+			auto pOptions = createOptions(fixture, SIGNAL_CHUNKROWS, nSegmentSize, DATACAPTURE_DEFAULTMAXQUEUEDCHUNKS, LibMCEnv::eDataCaptureBackpressureMode::Block, nStorageLimitInBytes);
+			pOptions-&gt;SetColumnEncoding(&quot;t&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+			pOptions-&gt;SetColumnEncoding(&quot;n&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+			pOptions-&gt;SetColumnEncoding(&quot;b&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+			return pOptions;
+		}
+
+		UReader openReader(SFixture&amp; fixture, const std::string&amp; sIdentifier)
+		{
+			return UReader(fixture.m_pBuildExecution-&gt;OpenDataCaptureReader(sIdentifier));
+		}
+
+		uint64_t pageReadCount(LibMCEnv::Impl::IDataTableReader* pReader)
+		{
+			auto pReaderImpl = dynamic_cast&lt;LibMCEnv::Impl::CDataTableReader*&gt;(pReader);
+			assertAssigned(pReaderImpl, &quot;reader implementation&quot;);
+			return pReaderImpl-&gt;getPageReadCount();
+		}
+
+		std::vector&lt;double&gt; readDoubles(LibMCEnv::Impl::IDataTableReader* pReader, const std::string&amp; sIdentifier, uint64_t nFromRow, uint64_t nRowCount)
+		{
+			uint64_t nNeededCount = 0;
+			pReader-&gt;ReadDoubleColumnRange(sIdentifier, nFromRow, nRowCount, 0, &amp;nNeededCount, nullptr);
+			std::vector&lt;double&gt; values((size_t)nNeededCount);
+			if (nNeededCount &gt; 0)
+				pReader-&gt;ReadDoubleColumnRange(sIdentifier, nFromRow, nRowCount, values.size(), nullptr, values.data());
+			return values;
+		}
+
+		std::vector&lt;double&gt; readDownsampled(LibMCEnv::Impl::IDataTableReader* pReader, const std::string&amp; sIdentifier, uint64_t nFromRow, uint64_t nRowCount, uint32_t nTargetPoints, LibMCEnv::eDataTableDownsampleMode eMode)
+		{
+			uint64_t nNeededCount = 0;
+			pReader-&gt;ReadColumnDownsampled(sIdentifier, nFromRow, nRowCount, nTargetPoints, eMode, 0, &amp;nNeededCount, nullptr);
+			std::vector&lt;double&gt; values((size_t)nNeededCount);
+			if (nNeededCount &gt; 0)
+				pReader-&gt;ReadColumnDownsampled(sIdentifier, nFromRow, nRowCount, nTargetPoints, eMode, values.size(), nullptr, values.data());
+			return values;
+		}
+
+		std::vector&lt;uint64_t&gt; findChunks(LibMCEnv::Impl::IDataTableReader* pReader, const std::string&amp; sIdentifier, double dMinValue, double dMaxValue)
+		{
+			uint64_t nNeededCount = 0;
+			pReader-&gt;FindChunksInValueRange(sIdentifier, dMinValue, dMaxValue, 0, &amp;nNeededCount, nullptr);
+			std::vector&lt;uint64_t&gt; chunkIndices((size_t)nNeededCount);
+			if (nNeededCount &gt; 0)
+				pReader-&gt;FindChunksInValueRange(sIdentifier, dMinValue, dMaxValue, chunkIndices.size(), nullptr, chunkIndices.data());
+			return chunkIndices;
+		}
+
+		void assertSignalIsExact(SFixture&amp; fixture, const std::string&amp; sIdentifier, const std::string&amp; sContext)
+		{
+			auto pReader = openReader(fixture, sIdentifier);
+			assertTrue(pReader-&gt;GetRowCount() == SIGNAL_ROWCOUNT, sContext + &quot;: row count&quot;);
+
+			std::vector&lt;int64_t&gt; timestamps(SIGNAL_ROWCOUNT);
+			pReader-&gt;ReadInt64ColumnRange(&quot;t&quot;, 0, SIGNAL_ROWCOUNT, timestamps.size(), nullptr, timestamps.data());
+			std::vector&lt;float&gt; values(SIGNAL_ROWCOUNT);
+			pReader-&gt;ReadFloatColumnRange(&quot;v&quot;, 0, SIGNAL_ROWCOUNT, values.size(), nullptr, values.data());
+			std::vector&lt;int64_t&gt; counters(SIGNAL_ROWCOUNT);
+			pReader-&gt;ReadInt64ColumnRange(&quot;n&quot;, 0, SIGNAL_ROWCOUNT, counters.size(), nullptr, counters.data());
+			std::vector&lt;uint8_t&gt; flags(SIGNAL_ROWCOUNT);
+			pReader-&gt;ReadBoolColumnRange(&quot;b&quot;, 0, SIGNAL_ROWCOUNT, flags.size(), nullptr, flags.data());
+
+			bool bExact = true;
+			for (uint64_t nRow = 0; nRow &lt; SIGNAL_ROWCOUNT; nRow++) {
+				bExact = bExact &amp;&amp; (timestamps[(size_t)nRow] == (int64_t)signalTimestamp(nRow));
+				bExact = bExact &amp;&amp; (values[(size_t)nRow] == signalValue(nRow));
+				bExact = bExact &amp;&amp; (counters[(size_t)nRow] == (int64_t)nRow);
+				bExact = bExact &amp;&amp; (flags[(size_t)nRow] == signalBool(nRow));
+			}
+			assertTrue(bExact, sContext + &quot;: all columns are exact&quot;);
+		}
+
+		void testDefaultEncodingsCompress()
+		{
+			auto fixture = createFixture(&quot;defaults&quot;);
+
+			// Default options: LZ4, delta for timestamps and counters, bit packing for bools, plain floats.
+			UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+			pOptions-&gt;SetChunkRowCount(SIGNAL_CHUNKROWS);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+
+			assertSignalIsExact(fixture, &quot;signal&quot;, &quot;default encodings&quot;);
+
+			// 8 + 4 + 8 + 1 bytes per row in plain form
+			uint64_t nPlainSize = (uint64_t)SIGNAL_ROWCOUNT * 21;
+			uint64_t nStoredSize = fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;signal&quot;)-&gt;GetStoredSizeInBytes();
+			assertTrue(nStoredSize * 2 &lt; nPlainSize, &quot;encoded capture is less than half of the plain data, got &quot; + std::to_string(nStoredSize) + &quot; of &quot; + std::to_string(nPlainSize) + &quot; bytes&quot;);
+
+			// The segment is still an ordinary data table stream.
+			UTable pTable(fixture.m_pBuildExecution-&gt;LoadDataCaptureSegment(&quot;signal&quot;, 0));
+			assertTrue(pTable-&gt;GetRowCount64() == SIGNAL_ROWCOUNT, &quot;encoded segment loads as data table&quot;);
+			std::vector&lt;uint64_t&gt; timestamps(SIGNAL_ROWCOUNT);
+			pTable-&gt;GetTimestampColumnValues(&quot;t&quot;, timestamps.size(), nullptr, timestamps.data());
+			assertTrue((timestamps[0] == signalTimestamp(0)) &amp;&amp; (timestamps[SIGNAL_ROWCOUNT - 1] == signalTimestamp(SIGNAL_ROWCOUNT - 1)), &quot;delta encoded timestamps load exactly&quot;);
+			std::vector&lt;uint8_t&gt; flags(SIGNAL_ROWCOUNT);
+			pTable-&gt;GetBoolColumnValues(&quot;b&quot;, flags.size(), nullptr, flags.data());
+			assertTrue((flags[99] == 0) &amp;&amp; (flags[100] == 1) &amp;&amp; (flags[200] == 0), &quot;bit packed bools load exactly&quot;);
+		}
+
+		void testCompressionModes()
+		{
+			auto fixture = createFixture(&quot;codecs&quot;);
+
+			uint64_t nUncompressedSize = 0;
+			for (auto eCompression : { LibMCEnv::eDataCaptureCompression::None, LibMCEnv::eDataCaptureCompression::LZ4, LibMCEnv::eDataCaptureCompression::Deflate }) {
+				std::string sIdentifier = &quot;codec&quot; + std::to_string((uint32_t)eCompression);
+
+				UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pOptions-&gt;SetChunkRowCount(SIGNAL_CHUNKROWS);
+				pOptions-&gt;SetCompression(eCompression);
+				assertTrue(pOptions-&gt;GetCompression() == eCompression, &quot;compression option is stored&quot;);
+
+				captureSignal(fixture, sIdentifier, pOptions.get());
+				assertSignalIsExact(fixture, sIdentifier, sIdentifier);
+
+				uint64_t nStoredSize = fixture.m_pExecution-&gt;RetrieveDataCapture(sIdentifier)-&gt;GetStoredSizeInBytes();
+				// A page that a codec does not shrink is stored uncompressed, so a codec never makes the capture larger.
+				if (eCompression == LibMCEnv::eDataCaptureCompression::None)
+					nUncompressedSize = nStoredSize;
+				else
+					assertTrue(nStoredSize &lt;= nUncompressedSize, sIdentifier + &quot; is not larger than the uncompressed capture&quot;);
+
+				if (eCompression == LibMCEnv::eDataCaptureCompression::Deflate)
+					assertTrue(nStoredSize &lt; nUncompressedSize, sIdentifier + &quot; is smaller than the uncompressed capture&quot;);
+			}
+
+			UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+			assertTrue(pOptions-&gt;GetCompression() == LibMCEnv::eDataCaptureCompression::LZ4, &quot;default compression is LZ4&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetCompression(LibMCEnv::eDataCaptureCompression::Unknown); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;unknown compression is rejected&quot;);
+		}
+
+		void testQuantizedDoubleColumn()
+		{
+			auto fixture = createFixture(&quot;quantized&quot;);
+
+			UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+			pOptions-&gt;SetChunkRowCount(500);
+			pOptions-&gt;SetDoubleQuantization(&quot;q&quot;, 0.01);
+
+			auto pCapture = createCapture(fixture, &quot;quantized&quot;, pOptions.get());
+			pCapture-&gt;AddColumn(&quot;q&quot;, &quot;Quantised&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+			pCapture-&gt;AddColumn(&quot;x&quot;, &quot;Exact&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+
+			std::vector&lt;double&gt; values(1000);
+			for (size_t nIndex = 0; nIndex &lt; values.size(); nIndex++)
+				values[nIndex] = 1500.0 + std::sin(nIndex * 0.02) * 321.123456789;
+
+			for (size_t nFirstRow = 0; nFirstRow &lt; values.size(); nFirstRow += 500) {
+				UChunk pChunk(pCapture-&gt;BeginChunk());
+				pChunk-&gt;SetDoubleColumnValues(0, 500, values.data() + nFirstRow);
+				pChunk-&gt;SetDoubleColumnValues(1, 500, values.data() + nFirstRow);
+				pCapture-&gt;CommitChunk(pChunk.get());
+			}
+			pCapture-&gt;Finish();
+
+			auto pReader = openReader(fixture, &quot;quantized&quot;);
+			assertTrue(pReader-&gt;GetColumnQuantization(&quot;q&quot;) == 0.01, &quot;quantisation step is recorded&quot;);
+			assertTrue(pReader-&gt;GetColumnQuantization(&quot;x&quot;) == 0.0, &quot;a column that did not ask for it is not quantised&quot;);
+
+			auto quantized = readDoubles(pReader.get(), &quot;q&quot;, 0, 1000);
+			auto exact = readDoubles(pReader.get(), &quot;x&quot;, 0, 1000);
+			assertTrue(exact == values, &quot;unquantised double column is bit-exact&quot;);
+
+			bool bWithinBound = true;
+			bool bLossy = false;
+			for (size_t nIndex = 0; nIndex &lt; values.size(); nIndex++) {
+				bWithinBound = bWithinBound &amp;&amp; (std::fabs(quantized[nIndex] - values[nIndex]) &lt;= 0.005 + 1.0e-9);
+				bLossy = bLossy || (quantized[nIndex] != values[nIndex]);
+			}
+			assertTrue(bWithinBound, &quot;quantised values are within half a step&quot;);
+			assertTrue(bLossy, &quot;quantisation is lossy for this signal&quot;);
+
+			// The quantised column is much smaller than the exact one.
+			UOptions pExactOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+			auto pExactOnly = createCapture(fixture, &quot;exactonly&quot;, pExactOptions.get());
+			pExactOnly-&gt;AddColumn(&quot;x&quot;, &quot;Exact&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+			auto pQuantizedOptions = UOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+			pQuantizedOptions-&gt;SetDoubleQuantization(&quot;q&quot;, 0.01);
+			auto pQuantizedOnly = createCapture(fixture, &quot;quantizedonly&quot;, pQuantizedOptions.get());
+			pQuantizedOnly-&gt;AddColumn(&quot;q&quot;, &quot;Quantised&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+			{
+				UChunk pChunk(pExactOnly-&gt;BeginChunk());
+				pChunk-&gt;SetDoubleColumnValues(0, values.size(), values.data());
+				pExactOnly-&gt;CommitChunk(pChunk.get());
+				UChunk pQuantizedChunk(pQuantizedOnly-&gt;BeginChunk());
+				pQuantizedChunk-&gt;SetDoubleColumnValues(0, values.size(), values.data());
+				pQuantizedOnly-&gt;CommitChunk(pQuantizedChunk.get());
+			}
+			pExactOnly-&gt;Finish();
+			pQuantizedOnly-&gt;Finish();
+			assertTrue(pQuantizedOnly-&gt;GetStorageSizeInBytes() * 2 &lt; pExactOnly-&gt;GetStorageSizeInBytes(), &quot;quantised column takes less than half of the exact column, got &quot; + std::to_string(pQuantizedOnly-&gt;GetStorageSizeInBytes()) + &quot; of &quot; + std::to_string(pExactOnly-&gt;GetStorageSizeInBytes()) + &quot; bytes&quot;);
+		}
+
+		void testEncodingOptionValidation()
+		{
+			auto fixture = createFixture(&quot;encodingoptions&quot;);
+
+			UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+			assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetDoubleQuantization(&quot;q&quot;, -0.1); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;negative quantisation step is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetDoubleQuantization(&quot;q&quot;, std::numeric_limits&lt;double&gt;::quiet_NaN()); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;NaN quantisation step is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetDoubleQuantization(&quot;&quot;, 0.1); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;empty column identifier is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pOptions-&gt;SetColumnEncoding(&quot;n&quot;, LibMCEnv::eDataCaptureEncoding::Unknown); }) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;unknown encoding is rejected&quot;);
+
+			// The schema is only known when recording starts, so that is where the options are checked.
+			auto tryStart = [&amp;](const std::string&amp; sIdentifier, LibMCEnv::Impl::IDataCaptureOptions* pCaptureOptions) {
+				auto pCapture = createCapture(fixture, sIdentifier, pCaptureOptions);
+				pCapture-&gt;AddColumn(&quot;n&quot;, &quot;Counter&quot;, LibMCEnv::eDataTableColumnType::Uint64Column);
+				pCapture-&gt;AddColumn(&quot;f&quot;, &quot;Float&quot;, LibMCEnv::eDataTableColumnType::FloatColumn);
+				pCapture-&gt;AddColumn(&quot;d&quot;, &quot;Double&quot;, LibMCEnv::eDataTableColumnType::DoubleColumn);
+				int32_t nErrorCode = errorCodeOf([&amp;]() { UChunk pChunk(pCapture-&gt;BeginChunk()); });
+				pCapture-&gt;Abort();
+				return nErrorCode;
+			};
+
+			{
+				UOptions pUnknownColumn(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pUnknownColumn-&gt;SetColumnEncoding(&quot;missing&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+				assertTrue(tryStart(&quot;unknowncolumn&quot;, pUnknownColumn.get()) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;encoding for an unknown column is rejected&quot;);
+			}
+			{
+				UOptions pUnknownQuantization(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pUnknownQuantization-&gt;SetDoubleQuantization(&quot;missing&quot;, 0.1);
+				assertTrue(tryStart(&quot;unknownquantization&quot;, pUnknownQuantization.get()) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;quantisation for an unknown column is rejected&quot;);
+			}
+			{
+				UOptions pFloatQuantization(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pFloatQuantization-&gt;SetDoubleQuantization(&quot;f&quot;, 0.1);
+				assertTrue(tryStart(&quot;floatquantization&quot;, pFloatQuantization.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;quantisation of a float column is rejected&quot;);
+			}
+			{
+				UOptions pBitPackInteger(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pBitPackInteger-&gt;SetColumnEncoding(&quot;n&quot;, LibMCEnv::eDataCaptureEncoding::BitPack);
+				assertTrue(tryStart(&quot;bitpackinteger&quot;, pBitPackInteger.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;bit packing of an integer column is rejected&quot;);
+			}
+			{
+				UOptions pDeltaFloat(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pDeltaFloat-&gt;SetColumnEncoding(&quot;f&quot;, LibMCEnv::eDataCaptureEncoding::Delta);
+				assertTrue(tryStart(&quot;deltafloat&quot;, pDeltaFloat.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;delta encoding of a float column is rejected&quot;);
+			}
+			{
+				UOptions pPlainQuantized(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pPlainQuantized-&gt;SetDoubleQuantization(&quot;d&quot;, 0.1);
+				pPlainQuantized-&gt;SetColumnEncoding(&quot;d&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+				assertTrue(tryStart(&quot;plainquantized&quot;, pPlainQuantized.get()) == LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION, &quot;plain encoding of a quantised column is rejected&quot;);
+			}
+			{
+				// Automatic removes an explicit encoding again, and a step of 0 removes the quantisation.
+				UOptions pReset(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pReset-&gt;SetColumnEncoding(&quot;missing&quot;, LibMCEnv::eDataCaptureEncoding::Plain);
+				pReset-&gt;SetColumnEncoding(&quot;missing&quot;, LibMCEnv::eDataCaptureEncoding::Automatic);
+				pReset-&gt;SetDoubleQuantization(&quot;f&quot;, 0.1);
+				pReset-&gt;SetDoubleQuantization(&quot;f&quot;, 0.0);
+				assertTrue(tryStart(&quot;reset&quot;, pReset.get()) == 0, &quot;options that have been reset are accepted&quot;);
+			}
+		}
+
+		void testSchemaAndChunks()
+		{
+			auto fixture = createFixture(&quot;schema&quot;);
+			auto pOptions = signalOptions(fixture);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+			assertTrue(pReader-&gt;GetRowCount() == SIGNAL_ROWCOUNT, &quot;row count&quot;);
+			assertTrue(pReader-&gt;GetFirstAvailableRow() == 0, &quot;all rows are available&quot;);
+			assertTrue(pReader-&gt;GetColumnCount() == 4, &quot;column count&quot;);
+			assertTrue(pReader-&gt;HasColumn(&quot;v&quot;), &quot;column v exists&quot;);
+			assertFalse(pReader-&gt;HasColumn(&quot;missing&quot;), &quot;unknown column does not exist&quot;);
+
+			std::string sIdentifier;
+			std::string sDescription;
+			LibMCEnv::eDataTableColumnType eColumnType = LibMCEnv::eDataTableColumnType::Unknown;
+			pReader-&gt;GetColumnInformation(1, sIdentifier, sDescription, eColumnType);
+			assertTrue((sIdentifier == &quot;v&quot;) &amp;&amp; (sDescription == &quot;Value&quot;) &amp;&amp; (eColumnType == LibMCEnv::eDataTableColumnType::FloatColumn), &quot;column information&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetColumnInformation(9, sIdentifier, sDescription, eColumnType); }) == LIBMCENV_ERROR_INVALIDCOLUMNINDEX, &quot;column index out of bounds is rejected&quot;);
+
+			// 25 chunks in segments of four
+			assertTrue(pReader-&gt;GetChunkCount() == 25, &quot;chunk count&quot;);
+			assertTrue(pReader-&gt;GetSegmentCount() == 7, &quot;segment count&quot;);
+
+			uint64_t nFirstRow = 0;
+			uint64_t nRowCount = 0;
+			uint64_t nSizeInBytes = 0;
+			bool bIsAvailable = false;
+			pReader-&gt;GetSegmentInformation(2, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+			assertTrue((nFirstRow == 800) &amp;&amp; (nRowCount == 400) &amp;&amp; bIsAvailable &amp;&amp; (nSizeInBytes &gt; 0), &quot;segment information&quot;);
+			pReader-&gt;GetSegmentInformation(6, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+			assertTrue((nFirstRow == 2400) &amp;&amp; (nRowCount == 100), &quot;the last segment holds the remaining chunk&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetSegmentInformation(7, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable); }) == LIBMCENV_ERROR_INVALIDDATACAPTURESEGMENTINDEX, &quot;segment index out of bounds is rejected&quot;);
+
+			uint32_t nSegmentIndex = 0;
+			pReader-&gt;GetChunkInformation(7, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+			assertTrue((nSegmentIndex == 1) &amp;&amp; (nFirstRow == 700) &amp;&amp; (nRowCount == 100) &amp;&amp; bIsAvailable, &quot;chunk information&quot;);
+			pReader-&gt;GetChunkInformation(24, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+			assertTrue((nSegmentIndex == 6) &amp;&amp; (nFirstRow == 2400) &amp;&amp; (nRowCount == 100), &quot;last chunk information&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetChunkInformation(25, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable); }) == LIBMCENV_ERROR_INVALIDDATATABLECHUNKINDEX, &quot;chunk index out of bounds is rejected&quot;);
+
+			assertTrue(dataErrorCodeOf([&amp;]() { UReader pMissing(fixture.m_pBuildExecution-&gt;OpenDataCaptureReader(&quot;missing&quot;)); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;reader on an unknown capture is rejected&quot;);
+
+			// Opening a reader reads no page.
+			assertTrue(pageReadCount(pReader.get()) == 0, &quot;schema and chunk queries read no page&quot;);
+		}
+
+		void testRangeReads()
+		{
+			auto fixture = createFixture(&quot;ranges&quot;);
+			auto pOptions = signalOptions(fixture);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+
+			// Across chunk boundaries and the segment boundary at row 400
+			auto counters = readDoubles(pReader.get(), &quot;n&quot;, 95, 310);
+			assertTrue(counters.size() == 310, &quot;range size&quot;);
+			bool bInOrder = true;
+			for (size_t nIndex = 0; nIndex &lt; counters.size(); nIndex++)
+				bInOrder = bInOrder &amp;&amp; (counters[nIndex] == (double)(95 + nIndex));
+			assertTrue(bInOrder, &quot;range across chunk and segment boundaries is in order&quot;);
+
+			// The whole capture across all seven segments
+			assertSignalIsExact(fixture, &quot;signal&quot;, &quot;plain capture&quot;);
+
+			// The spike
+			std::vector&lt;float&gt; values(10);
+			pReader-&gt;ReadFloatColumnRange(&quot;v&quot;, 1230, 10, values.size(), nullptr, values.data());
+			assertTrue((values[3] == 233.0f) &amp;&amp; (values[4] == 5000.0f) &amp;&amp; (values[5] == 235.0f), &quot;float range holds the spike&quot;);
+
+			// Every column type reads as double
+			auto timestamps = readDoubles(pReader.get(), &quot;t&quot;, 2499, 1);
+			assertTrue(timestamps[0] == (double)signalTimestamp(2499), &quot;timestamp as double&quot;);
+			auto flags = readDoubles(pReader.get(), &quot;b&quot;, 99, 2);
+			assertTrue((flags[0] == 0.0) &amp;&amp; (flags[1] == 1.0), &quot;bool as double&quot;);
+			auto valuesAsDouble = readDoubles(pReader.get(), &quot;v&quot;, 1234, 1);
+			assertTrue(valuesAsDouble[0] == 5000.0, &quot;float as double&quot;);
+
+			std::vector&lt;uint8_t&gt; flagBytes(20);
+			pReader-&gt;ReadBoolColumnRange(&quot;b&quot;, 190, 20, flagBytes.size(), nullptr, flagBytes.data());
+			assertTrue((flagBytes[9] == 1) &amp;&amp; (flagBytes[10] == 0), &quot;bool range across a chunk boundary&quot;);
+
+			std::vector&lt;int64_t&gt; flagsAsInt(2);
+			pReader-&gt;ReadInt64ColumnRange(&quot;b&quot;, 99, 2, flagsAsInt.size(), nullptr, flagsAsInt.data());
+			assertTrue((flagsAsInt[0] == 0) &amp;&amp; (flagsAsInt[1] == 1), &quot;bool as integer&quot;);
+
+			// An empty range at the end is valid.
+			assertTrue(readDoubles(pReader.get(), &quot;n&quot;, SIGNAL_ROWCOUNT, 0).empty(), &quot;empty range at the end&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, 2400, 101); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;range beyond the end is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, SIGNAL_ROWCOUNT + 1, 0); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;start beyond the end is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, 10, UINT64_MAX); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;overflowing range is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;missing&quot;, 0, 1); }) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;unknown column is rejected&quot;);
+
+			std::vector&lt;float&gt; floatBuffer(10);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadFloatColumnRange(&quot;n&quot;, 0, 10, floatBuffer.size(), nullptr, floatBuffer.data()); }) == LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH, &quot;integer column is not read as float&quot;);
+			std::vector&lt;int64_t&gt; intBuffer(10);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadInt64ColumnRange(&quot;v&quot;, 0, 10, intBuffer.size(), nullptr, intBuffer.data()); }) == LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH, &quot;float column is not read as integer&quot;);
+			std::vector&lt;uint8_t&gt; boolBuffer(10);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadBoolColumnRange(&quot;n&quot;, 0, 10, boolBuffer.size(), nullptr, boolBuffer.data()); }) == LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH, &quot;integer column is not read as bool&quot;);
+
+			std::vector&lt;double&gt; tooSmall(5);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;ReadDoubleColumnRange(&quot;n&quot;, 0, 10, tooSmall.size(), nullptr, tooSmall.data()); }) == LIBMCENV_ERROR_BUFFERTOOSMALL, &quot;small buffer is rejected&quot;);
+		}
+
+		void testReadSelectivity()
+		{
+			auto fixture = createFixture(&quot;selectivity&quot;);
+			auto pOptions = signalOptions(fixture);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+
+			// One chunk of one column is one page, no matter how many columns and chunks the capture has.
+			readDoubles(pReader.get(), &quot;v&quot;, 200, 100);
+			assertTrue(pageReadCount(pReader.get()) == 1, &quot;a range inside one chunk reads one page, got &quot; + std::to_string(pageReadCount(pReader.get())));
+
+			// Rows 250 to 449 overlap the chunks 2, 3 and 4.
+			uint64_t nBefore = pageReadCount(pReader.get());
+			readDoubles(pReader.get(), &quot;n&quot;, 250, 200);
+			assertTrue(pageReadCount(pReader.get()) - nBefore == 3, &quot;a range over three chunks reads three pages&quot;);
+
+			// A single row
+			nBefore = pageReadCount(pReader.get());
+			readDoubles(pReader.get(), &quot;t&quot;, 1999, 1);
+			assertTrue(pageReadCount(pReader.get()) - nBefore == 1, &quot;a single row reads one page&quot;);
+
+			// The same page again is served from the page cache.
+			nBefore = pageReadCount(pReader.get());
+			readDoubles(pReader.get(), &quot;t&quot;, 1950, 10);
+			assertTrue(pageReadCount(pReader.get()) == nBefore, &quot;the last page is not read twice&quot;);
+
+			// A whole column reads one page per chunk: a quarter of the pages of the four column capture.
+			auto pFreshReader = openReader(fixture, &quot;signal&quot;);
+			readDoubles(pFreshReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT);
+			assertTrue(pageReadCount(pFreshReader.get()) == 25, &quot;a whole column reads one page per chunk&quot;);
+
+			// The size query of the two-call pattern reads nothing.
+			auto pQueryReader = openReader(fixture, &quot;signal&quot;);
+			uint64_t nNeededCount = 0;
+			pQueryReader-&gt;ReadDoubleColumnRange(&quot;v&quot;, 0, SIGNAL_ROWCOUNT, 0, &amp;nNeededCount, nullptr);
+			assertTrue((nNeededCount == SIGNAL_ROWCOUNT) &amp;&amp; (pageReadCount(pQueryReader.get()) == 0), &quot;the size query reads no page&quot;);
+		}
+
+		void testChunkStatisticsAndValueSearch()
+		{
+			auto fixture = createFixture(&quot;statistics&quot;);
+			auto pOptions = signalOptions(fixture);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+
+			double dMinValue = 0.0;
+			double dMaxValue = 0.0;
+
+			assertTrue(pReader-&gt;GetChunkStatistics(0, &quot;v&quot;, dMinValue, dMaxValue), &quot;chunk 0 has statistics&quot;);
+			assertTrue((dMinValue == 0.0) &amp;&amp; (dMaxValue == 99.0), &quot;chunk 0 value range&quot;);
+
+			// Chunk 12 holds the rows 1200 to 1299: the sawtooth wraps and the spike is inside.
+			assertTrue(pReader-&gt;GetChunkStatistics(12, &quot;v&quot;, dMinValue, dMaxValue), &quot;chunk 12 has statistics&quot;);
+			assertTrue((dMinValue == 0.0) &amp;&amp; (dMaxValue == 5000.0), &quot;chunk 12 holds the spike&quot;);
+
+			assertTrue(pReader-&gt;GetChunkStatistics(3, &quot;t&quot;, dMinValue, dMaxValue), &quot;timestamp statistics&quot;);
+			assertTrue((dMinValue == (double)signalTimestamp(300)) &amp;&amp; (dMaxValue == (double)signalTimestamp(399)), &quot;timestamp range of chunk 3&quot;);
+
+			assertTrue(pReader-&gt;GetChunkStatistics(1, &quot;b&quot;, dMinValue, dMaxValue), &quot;bool statistics&quot;);
+			assertTrue((dMinValue == 1.0) &amp;&amp; (dMaxValue == 1.0), &quot;constant bool chunk&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetChunkStatistics(25, &quot;v&quot;, dMinValue, dMaxValue); }) == LIBMCENV_ERROR_INVALIDDATATABLECHUNKINDEX, &quot;chunk index out of bounds is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pReader-&gt;GetChunkStatistics(0, &quot;missing&quot;, dMinValue, dMaxValue); }) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;unknown column is rejected&quot;);
+
+			// Where did the value exceed 1000? Only the chunk with the spike can hold a match.
+			auto spikeChunks = findChunks(pReader.get(), &quot;v&quot;, 1000.0, 10000.0);
+			assertTrue((spikeChunks.size() == 1) &amp;&amp; (spikeChunks[0] == 12), &quot;only the spike chunk matches the value range&quot;);
+
+			// Values 240 to 249 occur at the end of every sawtooth period.
+			auto highChunks = findChunks(pReader.get(), &quot;v&quot;, 240.0, 249.0);
+			std::vector&lt;uint64_t&gt; expectedChunks = { 2, 4, 7, 9, 12, 14, 17, 19, 22, 24 };
+			assertTrue(highChunks == expectedChunks, &quot;chunks that reach the end of the sawtooth&quot;);
+
+			assertTrue(findChunks(pReader.get(), &quot;v&quot;, 6000.0, 7000.0).empty(), &quot;no chunk above the spike&quot;);
+			assertTrue(findChunks(pReader.get(), &quot;v&quot;, 10.0, 5.0).empty(), &quot;an inverted range matches nothing&quot;);
+			assertTrue(findChunks(pReader.get(), &quot;n&quot;, 700.0, 700.0).size() == 1, &quot;a single counter value is in one chunk&quot;);
+
+			// Statistics and search use the page directory only.
+			assertTrue(pageReadCount(pReader.get()) == 0, &quot;statistics and value search read no page&quot;);
+		}
+
+		void testDownsampling()
+		{
+			auto fixture = createFixture(&quot;downsample&quot;);
+			auto pOptions = signalOptions(fixture);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+
+			// Ten buckets of 250 rows, which is one sawtooth period each.
+			auto envelope = readDownsampled(pReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::MinMax);
+			assertTrue(envelope.size() == 20, &quot;MinMax returns two values per bucket&quot;);
+			for (size_t nBucket = 0; nBucket &lt; 10; nBucket++) {
+				assertTrue(envelope[2 * nBucket] == 0.0, &quot;minimum of bucket &quot; + std::to_string(nBucket));
+				assertTrue(envelope[2 * nBucket + 1] == ((nBucket == 4) ? 5000.0 : 249.0), &quot;maximum of bucket &quot; + std::to_string(nBucket));
+			}
+
+			// Chunks that lie inside one bucket are answered from the page statistics. Only the five chunks
+			// that straddle a bucket boundary are read: 250, 750, 1250, 1750 and 2250 fall inside a chunk.
+			assertTrue(pageReadCount(pReader.get()) == 5, &quot;MinMax reads only the chunks on bucket boundaries, got &quot; + std::to_string(pageReadCount(pReader.get())));
+
+			// Stride returns the first value of each bucket and misses the spike that MinMax preserves.
+			auto pStrideReader = openReader(fixture, &quot;signal&quot;);
+			auto stride = readDownsampled(pStrideReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::Stride);
+			assertTrue(stride.size() == 10, &quot;Stride returns one value per bucket&quot;);
+			bool bSpikeFound = false;
+			for (double dValue : stride) {
+				assertTrue(dValue == 0.0, &quot;every bucket starts at the beginning of a sawtooth period&quot;);
+				bSpikeFound = bSpikeFound || (dValue == 5000.0);
+			}
+			assertFalse(bSpikeFound, &quot;Stride hides the spike&quot;);
+			assertTrue(pageReadCount(pStrideReader.get()) == 10, &quot;Stride reads one page per bucket&quot;);
+
+			auto average = readDownsampled(pReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::Average);
+			assertTrue(average.size() == 10, &quot;Average returns one value per bucket&quot;);
+			assertTrue(std::fabs(average[0] - 124.5) &lt; 1.0e-9, &quot;average of a sawtooth period&quot;);
+			assertTrue(std::fabs(average[4] - (124.5 + (5000.0 - 234.0) / 250.0)) &lt; 1.0e-9, &quot;average of the period with the spike&quot;);
+
+			// Fewer rows than target points: one bucket per row.
+			auto fewValues = readDownsampled(pReader.get(), &quot;n&quot;, 1000, 5, 100, LibMCEnv::eDataTableDownsampleMode::MinMax);
+			assertTrue(fewValues.size() == 10, &quot;five rows make five buckets&quot;);
+			assertTrue((fewValues[0] == 1000.0) &amp;&amp; (fewValues[1] == 1000.0) &amp;&amp; (fewValues[8] == 1004.0) &amp;&amp; (fewValues[9] == 1004.0), &quot;a bucket of one row has equal minimum and maximum&quot;);
+
+			// Buckets of uneven size cover the range without gaps: 1000 rows in three buckets start at 0, 333 and 666.
+			auto uneven = readDownsampled(pReader.get(), &quot;n&quot;, 0, 1000, 3, LibMCEnv::eDataTableDownsampleMode::Stride);
+			assertTrue((uneven.size() == 3) &amp;&amp; (uneven[0] == 0.0) &amp;&amp; (uneven[1] == 333.0) &amp;&amp; (uneven[2] == 666.0), &quot;uneven bucket starts&quot;);
+			auto unevenEnvelope = readDownsampled(pReader.get(), &quot;n&quot;, 0, 1000, 3, LibMCEnv::eDataTableDownsampleMode::MinMax);
+			assertTrue((unevenEnvelope[0] == 0.0) &amp;&amp; (unevenEnvelope[1] == 332.0) &amp;&amp; (unevenEnvelope[2] == 333.0) &amp;&amp; (unevenEnvelope[3] == 665.0) &amp;&amp; (unevenEnvelope[4] == 666.0) &amp;&amp; (unevenEnvelope[5] == 999.0), &quot;uneven buckets are contiguous&quot;);
+
+			// A range that does not start at a chunk boundary
+			auto offset = readDownsampled(pReader.get(), &quot;n&quot;, 150, 600, 2, LibMCEnv::eDataTableDownsampleMode::MinMax);
+			assertTrue((offset[0] == 150.0) &amp;&amp; (offset[1] == 449.0) &amp;&amp; (offset[2] == 450.0) &amp;&amp; (offset[3] == 749.0), &quot;envelope of a range inside the capture&quot;);
+
+			assertTrue(readDownsampled(pReader.get(), &quot;n&quot;, 100, 0, 10, LibMCEnv::eDataTableDownsampleMode::MinMax).empty(), &quot;an empty range has no buckets&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 0, 100, 0, LibMCEnv::eDataTableDownsampleMode::MinMax); }) == LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS, &quot;zero target points are rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 0, 100, 10, LibMCEnv::eDataTableDownsampleMode::Unknown); }) == LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS, &quot;unknown mode is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 2000, 1000, 10, LibMCEnv::eDataTableDownsampleMode::MinMax); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;range beyond the end is rejected&quot;);
+		}
+
+		void testExtractDataTable()
+		{
+			auto fixture = createFixture(&quot;extract&quot;);
+			auto pOptions = signalOptions(fixture);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+
+			UTable pTable(pReader-&gt;ExtractDataTable(1230, 10, &quot;t, v&quot;));
+			assertTrue(pTable-&gt;GetColumnCount() == 2, &quot;two columns extracted&quot;);
+			assertTrue(pTable-&gt;GetRowCount64() == 10, &quot;ten rows extracted&quot;);
+			assertTrue(pTable-&gt;GetColumnIdentifier(0) == &quot;t&quot;, &quot;column order follows the request&quot;);
+			assertTrue(pTable-&gt;GetColumnType(1) == LibMCEnv::eDataTableColumnType::FloatColumn, &quot;column type is kept&quot;);
+			assertTrue(pTable-&gt;GetColumnDescription(1) == &quot;Value&quot;, &quot;column description is kept&quot;);
+
+			std::vector&lt;uint64_t&gt; timestamps(10);
+			pTable-&gt;GetTimestampColumnValues(&quot;t&quot;, timestamps.size(), nullptr, timestamps.data());
+			assertTrue((timestamps[0] == signalTimestamp(1230)) &amp;&amp; (timestamps[9] == signalTimestamp(1239)), &quot;extracted timestamps&quot;);
+			std::vector&lt;float&gt; values(10);
+			pTable-&gt;GetFloatColumnValues(&quot;v&quot;, values.size(), nullptr, values.data());
+			assertTrue(values[4] == 5000.0f, &quot;extracted values hold the spike&quot;);
+
+			// An empty column list extracts all columns, across a segment boundary.
+			UTable pAllColumns(pReader-&gt;ExtractDataTable(390, 20, &quot;&quot;));
+			assertTrue(pAllColumns-&gt;GetColumnCount() == 4, &quot;all columns extracted&quot;);
+			std::vector&lt;uint64_t&gt; counters(20);
+			pAllColumns-&gt;GetUint64ColumnValues(&quot;n&quot;, counters.size(), nullptr, counters.data());
+			assertTrue((counters[0] == 390) &amp;&amp; (counters[19] == 409), &quot;extracted counters across the segment boundary&quot;);
+			std::vector&lt;uint8_t&gt; flags(20);
+			pAllColumns-&gt;GetBoolColumnValues(&quot;b&quot;, flags.size(), nullptr, flags.data());
+			assertTrue((flags[9] == 1) &amp;&amp; (flags[10] == 0), &quot;extracted bools&quot;);
+
+			UTable pEmpty(pReader-&gt;ExtractDataTable(100, 0, &quot;n&quot;));
+			assertTrue((pEmpty-&gt;GetColumnCount() == 1) &amp;&amp; (pEmpty-&gt;GetRowCount64() == 0), &quot;an empty range extracts an empty table&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { UTable pInvalid(pReader-&gt;ExtractDataTable(0, 10, &quot;t,missing&quot;)); }) == LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND, &quot;unknown column is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { UTable pInvalid(pReader-&gt;ExtractDataTable(2495, 10, &quot;t&quot;)); }) == LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE, &quot;range beyond the end is rejected&quot;);
+		}
+
+		void testPurgedSegments()
+		{
+			auto fixture = createFixture(&quot;purged&quot;);
+
+			// The limit holds three of the seven segments: six full ones of four chunks and one of a single chunk.
+			auto pProbeOptions = signalOptions(fixture);
+			uint64_t nSegmentSize = pProbeOptions-&gt;GetSegmentSizeInBytes();
+			auto pOptions = signalOptions(fixture, 3 * nSegmentSize);
+			captureSignal(fixture, &quot;signal&quot;, pOptions.get());
+
+			auto pReader = openReader(fixture, &quot;signal&quot;);
+			assertTrue(pReader-&gt;GetSegmentCount() == 7, &quot;all segments are in the manifest&quot;);
+			assertTrue(pReader-&gt;GetRowCount() == SIGNAL_ROWCOUNT, &quot;the row count includes the deleted rows&quot;);
+			assertTrue(pReader-&gt;GetChunkCount() == 25, &quot;the chunk count includes the deleted chunks&quot;);
+
+			uint64_t nFirstAvailableRow = pReader-&gt;GetFirstAvailableRow();
+			assertTrue((nFirstAvailableRow &gt; 0) &amp;&amp; (nFirstAvailableRow &lt; SIGNAL_ROWCOUNT) &amp;&amp; ((nFirstAvailableRow % 400) == 0), &quot;the oldest segments have been deleted, first available row is &quot; + std::to_string(nFirstAvailableRow));
+
+			uint64_t nFirstRow = 0;
+			uint64_t nRowCount = 0;
+			uint64_t nSizeInBytes = 0;
+			bool bIsAvailable = true;
+			pReader-&gt;GetSegmentInformation(0, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+			assertFalse(bIsAvailable, &quot;the first segment is deleted&quot;);
+			assertTrue((nFirstRow == 0) &amp;&amp; (nRowCount == 400), &quot;a deleted segment keeps its row range&quot;);
+			pReader-&gt;GetSegmentInformation(6, nFirstRow, nRowCount, nSizeInBytes, bIsAvailable);
+			assertTrue(bIsAvailable, &quot;the newest segment is stored&quot;);
+
+			uint32_t nSegmentIndex = 0;
+			pReader-&gt;GetChunkInformation(1, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+			assertTrue((nSegmentIndex == 0) &amp;&amp; !bIsAvailable &amp;&amp; (nRowCount == 0), &quot;a chunk of a deleted segment is not available&quot;);
+			pReader-&gt;GetChunkInformation(24, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+			assertTrue((nSegmentIndex == 6) &amp;&amp; bIsAvailable &amp;&amp; (nFirstRow == 2400), &quot;chunk indices are stable when old segments are deleted&quot;);
+
+			double dMinValue = 0.0;
+			double dMaxValue = 0.0;
+			assertFalse(pReader-&gt;GetChunkStatistics(1, &quot;v&quot;, dMinValue, dMaxValue), &quot;a deleted chunk has no statistics&quot;);
+
+			// Available rows read normally, deleted rows are reported.
+			auto counters = readDoubles(pReader.get(), &quot;n&quot;, nFirstAvailableRow, SIGNAL_ROWCOUNT - nFirstAvailableRow);
+			assertTrue((counters.front() == (double)nFirstAvailableRow) &amp;&amp; (counters.back() == (double)(SIGNAL_ROWCOUNT - 1)), &quot;available rows are read&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, 0, 10); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;deleted rows are reported&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDoubles(pReader.get(), &quot;n&quot;, nFirstAvailableRow - 1, 10); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;a range that starts in a deleted segment is reported&quot;);
+			assertTrue(errorCodeOf([&amp;]() { readDownsampled(pReader.get(), &quot;v&quot;, 0, SIGNAL_ROWCOUNT, 10, LibMCEnv::eDataTableDownsampleMode::MinMax); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;downsampling over deleted rows is reported&quot;);
+			assertTrue(errorCodeOf([&amp;]() { UTable pTable(pReader-&gt;ExtractDataTable(0, 10, &quot;n&quot;)); }) == LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED, &quot;extracting deleted rows is reported&quot;);
+
+			// The value search only returns chunks that can be read.
+			auto chunks = findChunks(pReader.get(), &quot;v&quot;, 0.0, 10000.0);
+			for (uint64_t nChunkIndex : chunks) {
+				pReader-&gt;GetChunkInformation(nChunkIndex, nSegmentIndex, nFirstRow, nRowCount, bIsAvailable);
+				assertTrue(bIsAvailable &amp;&amp; (nFirstRow &gt;= nFirstAvailableRow), &quot;value search returns only stored chunks&quot;);
+			}
+			assertTrue(chunks.size() == (SIGNAL_ROWCOUNT - nFirstAvailableRow) / 100, &quot;value search finds every stored chunk&quot;);
+
+			// A capture that was aborted has nothing to read.
+			auto pAbortedOptions = createCounterOptions(fixture, 100, 0);
+			auto pAborted = createCapture(fixture, &quot;aborted&quot;, pAbortedOptions.get());
+			addCounterColumn(pAborted.get());
+			uint64_t nCounter = 0;
+			commitCounterChunk(pAborted.get(), nCounter, 100);
+			pAborted-&gt;Abort();
+			auto pAbortedReader = openReader(fixture, &quot;aborted&quot;);
+			assertTrue(pAbortedReader-&gt;GetFirstAvailableRow() == pAbortedReader-&gt;GetRowCount(), &quot;an aborted capture has no available row&quot;);
+		}
+
+		void testThroughputReport()
+		{
+			auto fixture = createFixture(&quot;throughput&quot;);
+
+			// 20 channels of float32 plus a timestamp and a flag, the first scenario of the capacity budget.
+			const uint32_t nChunkRows = 65536;
+			const uint32_t nChunkCount = 4;
+			const uint32_t nChannelCount = 20;
+
+			std::vector&lt;uint64_t&gt; timestamps(nChunkRows);
+			std::vector&lt;uint8_t&gt; flags(nChunkRows);
+			std::vector&lt;std::vector&lt;float&gt;&gt; channels(nChannelCount, std::vector&lt;float&gt;(nChunkRows));
+
+			// A 16 bit front-end: smooth signal plus a little noise, quantised like an ADC would.
+			uint64_t nState = 2024;
+			for (uint32_t nIndex = 0; nIndex &lt; nChunkRows; nIndex++) {
+				flags[nIndex] = (uint8_t)((nIndex / 5000) % 2);
+				for (uint32_t nChannel = 0; nChannel &lt; nChannelCount; nChannel++) {
+					nState = nState * 6364136223846793005ULL + 1442695040888963407ULL;
+					double dNoise = (double)((nState &gt;&gt; 33) % 64) - 32.0;
+					double dSignal = 20000.0 + std::sin(nIndex * 0.0005 * (nChannel + 1)) * 10000.0 + dNoise;
+					channels[nChannel][nIndex] = (float)std::floor(dSignal) * (10.0f / 65536.0f);
+				}
+			}
+
+			uint64_t nPlainBytes = (uint64_t)nChunkRows * nChunkCount * (8 + 1 + 4 * nChannelCount);
+
+			for (auto eCompression : { LibMCEnv::eDataCaptureCompression::None, LibMCEnv::eDataCaptureCompression::LZ4, LibMCEnv::eDataCaptureCompression::Deflate }) {
+				std::string sIdentifier = &quot;throughput&quot; + std::to_string((uint32_t)eCompression);
+				std::string sCodec = (eCompression == LibMCEnv::eDataCaptureCompression::None) ? &quot;none&quot; : ((eCompression == LibMCEnv::eDataCaptureCompression::LZ4) ? &quot;lz4&quot; : &quot;deflate&quot;);
+
+				UOptions pOptions(fixture.m_pBuildExecution-&gt;CreateDataCaptureOptions());
+				pOptions-&gt;SetChunkRowCount(nChunkRows);
+				pOptions-&gt;SetCompression(eCompression);
+				pOptions-&gt;SetSegmentSizeInBytes(16ULL * 1024ULL * 1024ULL);
+
+				auto pCapture = createCapture(fixture, sIdentifier, pOptions.get());
+				pCapture-&gt;AddColumn(&quot;t&quot;, &quot;Time&quot;, LibMCEnv::eDataTableColumnType::TimestampColumn);
+				pCapture-&gt;AddColumn(&quot;flag&quot;, &quot;Flag&quot;, LibMCEnv::eDataTableColumnType::BoolColumn);
+				for (uint32_t nChannel = 0; nChannel &lt; nChannelCount; nChannel++)
+					pCapture-&gt;AddColumn(&quot;ch&quot; + std::to_string(nChannel), &quot;Channel &quot; + std::to_string(nChannel), LibMCEnv::eDataTableColumnType::FloatColumn);
+
+				auto startTime = std::chrono::steady_clock::now();
+
+				for (uint32_t nChunkIndex = 0; nChunkIndex &lt; nChunkCount; nChunkIndex++) {
+					for (uint32_t nIndex = 0; nIndex &lt; nChunkRows; nIndex++)
+						timestamps[nIndex] = 1700000000000000ULL + ((uint64_t)nChunkIndex * nChunkRows + nIndex) * 10;
+
+					UChunk pChunk(pCapture-&gt;BeginChunk());
+					pChunk-&gt;SetTimestampColumnValues(0, timestamps.size(), timestamps.data());
+					pChunk-&gt;SetBoolColumnValues(1, flags.size(), flags.data());
+					for (uint32_t nChannel = 0; nChannel &lt; nChannelCount; nChannel++)
+						pChunk-&gt;SetFloatColumnValues(2 + nChannel, channels[nChannel].size(), channels[nChannel].data());
+					pCapture-&gt;CommitChunk(pChunk.get());
+				}
+
+				pCapture-&gt;Flush();
+				auto flushTime = std::chrono::steady_clock::now();
+
+				// Finish includes finalizing the last segment, which hashes the file.
+				pCapture-&gt;Finish();
+				auto finishTime = std::chrono::steady_clock::now();
+
+				double dWriteSeconds = std::chrono::duration&lt;double&gt;(flushTime - startTime).count();
+				double dFinishSeconds = std::chrono::duration&lt;double&gt;(finishTime - flushTime).count();
+				uint64_t nStoredBytes = pCapture-&gt;GetStorageSizeInBytes();
+
+				assertTrue(pCapture-&gt;GetCapturedRowCount() == (uint64_t)nChunkRows * nChunkCount, sCodec + &quot;: all rows are captured&quot;);
+				assertTrue(pCapture-&gt;GetDroppedRowCount() == 0, sCodec + &quot;: nothing is dropped&quot;);
+				assertTrue(nStoredBytes &lt; nPlainBytes, sCodec + &quot;: the stored capture is smaller than the plain data&quot;);
+
+				// The test console prints short lines only.
+				double dMegabytes = (double)nPlainBytes / (1024.0 * 1024.0);
+				uint32_t nRate = (uint32_t)(dMegabytes / ((dWriteSeconds &gt; 0.0) ? dWriteSeconds : 1.0e-9));
+				uint32_t nStoredPercent = (uint32_t)(100.0 * (double)nStoredBytes / (double)nPlainBytes);
+				uint32_t nFinishMilliseconds = (uint32_t)(dFinishSeconds * 1000.0);
+				logInfo(&quot;capture &quot; + sCodec + &quot;: &quot; + std::to_string(nRate) + &quot; MB/s, stored &quot; + std::to_string(nStoredPercent) + &quot; %, finish &quot; + std::to_string(nFinishMilliseconds) + &quot; ms&quot;);
+			}
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_DATATABLEREADER</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

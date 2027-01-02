@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ImageCodecs">
+<meta name="amcf-group-title" content="PNG and JPEG codecs">
+<meta name="amcf-group-summary" content="Compare encoded streams, packed pixels, JPEG tolerances and decoder errors.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_imageprocessing.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="a259ce6438199e2dbfb7c8aec88c7bcc3e065c43">
+<meta name="amcf-source-state" content="committed">
+<title>ImageCodecs · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ImageCodecs</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="PNGOptions" data-line="292" data-description="Reset PNG storage settings to RGB" aria-labelledby="heading-PNGOptions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>01 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>PNGOptions</div>
+          <h1 id="heading-PNGOptions">Reset PNG storage options</h1>
+          <p class="explain">An RGBA canvas creates PNG options. The fixture switches from the default format to RGBA and then resets the options, checking after every step.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The storage format moves from RGB24 to RGBA32 and back to RGB24.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — RGB24 → RGBA32 → RGB24. The storage format moves from RGB24 to RGBA32 and back to RGB24.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">RGB24</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">RGBA32</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">RGB24</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   PNGOptions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(options-&gt;GetStorageFormat() == PNG::RGB24bit);</code>
+        <template>registerTest(&quot;PNGOptions&quot;, &quot;Reset PNG storage settings to RGB&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	auto options = own(image-&gt;CreatePNGOptions());
+	assertTrue(options-&gt;GetStorageFormat() == PNG::RGB24bit);
+	options-&gt;SetStorageFormat(PNG::RGBA32bit);
+	assertTrue(options-&gt;GetStorageFormat() == PNG::RGBA32bit);
+	options-&gt;ResetToDefaults();
+	assertTrue(options-&gt;GetStorageFormat() == PNG::RGB24bit);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGInvalidFormat" data-line="301" data-description="Reject unsupported PNG export formats" aria-labelledby="heading-PNGInvalidFormat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>02 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>PNGInvalidFormat</div>
+          <h1 id="heading-PNGInvalidFormat">Reject an unknown PNG format</h1>
+          <p class="explain">The caller stores Unknown in the options and then asks the image to encode. The test identifies where the unsupported choice is reported.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Creating the PNG raises INVALIDPNGEXPORTFORMAT.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — Unknown → Encode → Rejected. Creating the PNG raises INVALIDPNGEXPORTFORMAT.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPNGEXPORTFORMAT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPNGEXPORTFORMAT</span>, [&amp;]() { own(image-&gt;CreatePNGImage(options.get())); });</code>
+        <template>registerTest(&quot;PNGInvalidFormat&quot;, &quot;Reject unsupported PNG export formats&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	auto options = own(image-&gt;CreatePNGOptions());
+	options-&gt;SetStorageFormat(PNG::Unknown);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPNGEXPORTFORMAT, [&amp;]() { own(image-&gt;CreatePNGImage(options.get())); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGDimensions" data-line="307" data-description="Report the encoded pixel dimensions" aria-labelledby="heading-PNGDimensions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>03 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>PNGDimensions</div>
+          <h1 id="heading-PNGDimensions">Keep PNG dimensions in pixels</h1>
+          <p class="explain">The default RGBA canvas is three pixels wide and two high. After creating a PNG with default options, the test asks the encoded object for its dimensions.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The PNG reports width 3 and height 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — 3 × 2 → Encode PNG → 3 × 2. The PNG reports width 3 and height 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 × 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode PNG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 × 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   PNGDimensions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == 3 &amp;&amp; y == 2);</code>
+        <template>registerTest(&quot;PNGDimensions&quot;, &quot;Report the encoded pixel dimensions&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	auto png = own(image-&gt;CreatePNGImage(nullptr));
+	uint32_t x = 0, y = 0;
+	png-&gt;GetSizeInPixels(x, y);
+	assertTrue(x == 3 &amp;&amp; y == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGShortBuffer" data-line="314" data-description="Validate PNG output capacity and destination" aria-labelledby="heading-PNGShortBuffer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>04 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>PNGShortBuffer</div>
+          <h1 id="heading-PNGShortBuffer">Protect the destination on PNG errors</h1>
+          <p class="explain">The encoded PNG is asked to fit into two bytes filled with 77. A second attempt writes to a null stream. The guard bytes are inspected afterward.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The errors are BUFFERTOOSMALL and INVALIDPARAM. Both bytes remain 77.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — 2-byte buffer → Null writer → 77 · 77. The errors are BUFFERTOOSMALL and INVALIDPARAM. Both bytes remain 77.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">2-byte buffer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Null writer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">77 · 77</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_BUFFERTOOSMALL</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_BUFFERTOOSMALL</span>, [&amp;]() { png-&gt;GetPNGDataStream(2, nullptr, data.data()); });</code>
+        <template>registerTest(&quot;PNGShortBuffer&quot;, &quot;Validate PNG output capacity and destination&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	auto png = own(image-&gt;CreatePNGImage(nullptr));
+	Bytes data(2, 77);
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { png-&gt;GetPNGDataStream(2, nullptr, data.data()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { png-&gt;WriteToStream(nullptr); });
+	assertTrue(data == Bytes(2, 77));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGStream" data-line="322" data-description="Write the exact PNG data to a temporary stream" aria-labelledby="heading-PNGStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>05 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>PNGStream</div>
+          <h1 id="heading-PNGStream">Match streamed and direct PNG output</h1>
+          <p class="explain">The fixture writes the encoded PNG into a temporary stream and reads it back. The test separately retrieves the bytes directly from the encoded image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The two byte arrays match exactly.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — PNG → 2 read paths → Same bytes. The two byte arrays match exactly.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">PNG</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 read paths</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   PNGStream</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readEncoded(writer.get()) == pngBytes(png.get()));</code>
+        <template>registerTest(&quot;PNGStream&quot;, &quot;Write the exact PNG data to a temporary stream&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	auto image = canvas(rgba);
+	auto png = own(image-&gt;CreatePNGImage(nullptr));
+	png-&gt;WriteToStream(writer.get());
+	assertTrue(readEncoded(writer.get()) == pngBytes(png.get()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGPackedDecode" data-line="330" data-description="Decode RGB colors to packed pixels" aria-labelledby="heading-PNGPackedDecode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>06 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>PNGPackedDecode</div>
+          <h1 id="heading-PNGPackedDecode">Decode RGB PNG into packed color</h1>
+          <p class="explain">The fixture encodes four RGB colors chosen to fit the packed format exactly. The decoder writes RGB16, which the test compares to independent reference bytes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The decoded pairs are (31, 0), (224, 7), (0, 248) and (207, 123).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — RGB24 → PNG → RGB16. The decoded pairs are (31, 0), (224, 7), (0, 248) and (207, 123).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">RGB24</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">PNG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">RGB16</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   PNGPackedDecode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*decoded, packed) == colors16);</code>
+        <template>registerTest(&quot;PNGPackedDecode&quot;, &quot;Decode RGB colors to packed pixels&quot;, mandatory, [this]() {
+	auto image = own(Image::createFromRGB24(colors24.data(), 12, 2, 2, 96, 96, rgb));
+	auto data = pngBytes(own(image-&gt;CreatePNGImage(nullptr)).get());
+	auto decoded = own(Image::createFromPNG(data.data(), data.size(), 96, 96, packed));
+	assertTrue(pixels(*decoded, packed) == colors16);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGPackedEncode" data-line="336" data-description="Export a packed image with opaque alpha" aria-labelledby="heading-PNGPackedEncode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>07 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>PNGPackedEncode</div>
+          <h1 id="heading-PNGPackedEncode">Export packed pixels with alpha</h1>
+          <p class="explain">Four opaque RGBA reference colors are loaded into a packed image. PNG storage is set to RGBA32, then the image is decoded into four-byte pixels.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All sixteen decoded RGBA bytes match the original reference array.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — Packed input → RGBA PNG → 16 bytes. All sixteen decoded RGBA bytes match the original reference array.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Packed input</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">RGBA PNG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">16 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   PNGPackedEncode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*decoded, rgba) == colors32);</code>
+        <template>registerTest(&quot;PNGPackedEncode&quot;, &quot;Export a packed image with opaque alpha&quot;, mandatory, [this]() {
+	auto image = own(Image::createFromRGBA32(colors32.data(), 16, 2, 2, 96, 96, packed));
+	auto options = own(image-&gt;CreatePNGOptions());
+	options-&gt;SetStorageFormat(PNG::RGBA32bit);
+	auto data = pngBytes(own(image-&gt;CreatePNGImage(options.get())).get());
+	auto decoded = own(Image::createFromPNG(data.data(), data.size(), 96, 96, rgba));
+	assertTrue(pixels(*decoded, rgba) == colors32);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PNGPackedThreshold" data-line="344" data-description="Pack monochrome pixels across a partial row byte" aria-labelledby="heading-PNGPackedThreshold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>08 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>PNGPackedThreshold</div>
+          <h1 id="heading-PNGPackedThreshold">Pack black and white across two rows</h1>
+          <p class="explain">On a black 3 × 2 packed canvas the fixture sets the upper-right and lower-left pixels to white. A one-bit PNG round trip tests the row boundary.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The grayscale output is 0, 0, 255 on the first row and 255, 0, 0 on the second.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — RGB16 → 1-bit PNG → Gray 8. The grayscale output is 0, 0, 255 on the first row and 255, 0, 0 on the second.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">RGB16</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1-bit PNG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Gray 8</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   PNGPackedThreshold</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*decoded, grey) == Bytes{0,0,255,255,0,0});</code>
+        <template>registerTest(&quot;PNGPackedThreshold&quot;, &quot;Pack monochrome pixels across a partial row byte&quot;, mandatory, [this]() {
+	auto image = canvas(packed);
+	image-&gt;Clear(0);
+	image-&gt;SetPixel(2, 0, 65535);
+	image-&gt;SetPixel(0, 1, 65535);
+	auto options = own(image-&gt;CreatePNGOptions());
+	options-&gt;SetStorageFormat(PNG::BlackWhite1bit);
+	auto data = pngBytes(own(image-&gt;CreatePNGImage(options.get())).get());
+	auto decoded = own(Image::createFromPNG(data.data(), data.size(), 96, 96, grey));
+	assertTrue(pixels(*decoded, grey) == Bytes{0,0,255,255,0,0});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGDimensions" data-line="355" data-description="Verify JPEG dimensions after resetting storage options" aria-labelledby="heading-JPEGDimensions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>09 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>JPEGDimensions</div>
+          <h1 id="heading-JPEGDimensions">Keep a rectangular JPEG rectangular</h1>
+          <p class="explain">A 16 × 8 RGB canvas uses JPEG options reset to their defaults. Checking the encoded dimensions catches a swap between width and height.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The JPEG reports width 16 and height 8.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — 16 × 8 → Encode JPEG → 16 × 8. The JPEG reports width 16 and height 8.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">16 × 8</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode JPEG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">16 × 8</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   JPEGDimensions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == 16 &amp;&amp; y == 8);</code>
+        <template>registerTest(&quot;JPEGDimensions&quot;, &quot;Verify JPEG dimensions after resetting storage options&quot;, mandatory, [this]() {
+	auto image = canvas(rgb, 16, 8);
+	auto options = own(image-&gt;CreateJPEGOptions());
+	options-&gt;ResetToDefaults();
+	auto jpeg = own(image-&gt;CreateJPEGImage(options.get()));
+	uint32_t x = 0, y = 0;
+	jpeg-&gt;GetSizeInPixels(x, y);
+	assertTrue(x == 16 &amp;&amp; y == 8);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGShortBuffer" data-line="364" data-description="Reject short JPEG buffers and absent destinations" aria-labelledby="heading-JPEGShortBuffer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>10 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>JPEGShortBuffer</div>
+          <h1 id="heading-JPEGShortBuffer">Protect a one-byte JPEG destination</h1>
+          <p class="explain">The test encodes a uniform 8 × 8 image. It supplies one byte initialized to 9 for the JPEG data and then tries a null stream writer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The errors are BUFFERTOOSMALL and INVALIDPARAM. The guard byte remains 9.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — 1-byte buffer → Null writer → Guard 9. The errors are BUFFERTOOSMALL and INVALIDPARAM. The guard byte remains 9.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">1-byte buffer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Null writer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Guard 9</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_BUFFERTOOSMALL</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_BUFFERTOOSMALL</span>, [&amp;]() { jpeg-&gt;GetJPEGDataStream(1, nullptr, data.data()); });</code>
+        <template>registerTest(&quot;JPEGShortBuffer&quot;, &quot;Reject short JPEG buffers and absent destinations&quot;, mandatory, [this]() {
+	auto image = canvas(rgba, 8, 8);
+	image-&gt;Clear(0x802060c0);
+	auto jpeg = own(image-&gt;CreateJPEGImage(nullptr));
+	Bytes data(1, 9);
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { jpeg-&gt;GetJPEGDataStream(1, nullptr, data.data()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { jpeg-&gt;WriteToStream(nullptr); });
+	assertTrue(data[0] == 9);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGStream" data-line="373" data-description="Verify JPEG stream content and end markers" aria-labelledby="heading-JPEGStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>11 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>JPEGStream</div>
+          <h1 id="heading-JPEGStream">Verify JPEG boundaries after writing</h1>
+          <p class="explain">The fixture compares a temporary stream against direct JPEG retrieval. It also checks the opening and closing bytes to detect an incomplete image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The byte arrays match, exceed four bytes and have hexadecimal markers FF D8 and FF D9 at their ends.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — FF D8 → Image bytes → FF D9. The byte arrays match, exceed four bytes and have hexadecimal markers FF D8 and FF D9 at their ends.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">FF D8</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Image bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">FF D9</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   JPEGStream</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes[0] == 255 &amp;&amp; bytes[1] == 216 &amp;&amp; bytes[bytes.size() - 2] == 255 &amp;&amp; bytes.back() == 217);</code>
+        <template>registerTest(&quot;JPEGStream&quot;, &quot;Verify JPEG stream content and end markers&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	auto image = canvas(rgba, 8, 8);
+	image-&gt;Clear(0x802060c0);
+	auto jpeg = own(image-&gt;CreateJPEGImage(nullptr));
+	jpeg-&gt;WriteToStream(writer.get());
+	auto bytes = readEncoded(writer.get());
+	assertTrue(bytes == jpegBytes(jpeg.get()) &amp;&amp; bytes.size() &gt; 4);
+	assertTrue(bytes[0] == 255 &amp;&amp; bytes[1] == 216 &amp;&amp; bytes[bytes.size() - 2] == 255 &amp;&amp; bytes.back() == 217);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGColor" data-line="384" data-description="Decode uniform color without reversing red and blue" aria-labelledby="heading-JPEGColor">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>12 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>JPEGColor</div>
+          <h1 id="heading-JPEGColor">Allow small JPEG color differences</h1>
+          <p class="explain">A uniform RGBA image with alpha 128 is encoded and decoded. The lower-right pixel is checked with a tolerance for lossy color changes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Red is within 5 of 192 and blue within 5 of 32. The returned alpha is 255.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — Alpha 128 → JPEG → Alpha 255. Red is within 5 of 192 and blue within 5 of 32. The returned alpha is 255.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Alpha 128</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">JPEG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Alpha 255</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   JPEGColor</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::abs(int(color &amp; 255) - 192) &lt;= 5 &amp;&amp; std::abs(int((color &gt;&gt; 16) &amp; 255) - 32) &lt;= 5);</code>
+        <template>registerTest(&quot;JPEGColor&quot;, &quot;Decode uniform color without reversing red and blue&quot;, mandatory, [this]() {
+	auto image = canvas(rgba, 8, 8);
+	image-&gt;Clear(0x802060c0);
+	auto jpeg = own(image-&gt;CreateJPEGImage(nullptr));
+	auto data = jpegBytes(jpeg.get());
+	auto decoded = own(Image::createFromJPEG(data.data(), data.size(), 96, 96, rgba));
+	auto color = decoded-&gt;GetPixel(7, 7);
+	assertTrue(std::abs(int(color &amp; 255) - 192) &lt;= 5 &amp;&amp; std::abs(int((color &gt;&gt; 16) &amp; 255) - 32) &lt;= 5);
+	assertTrue((color &gt;&gt; 24) == 255);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGGrey" data-line="394" data-description="Encode a grayscale image and decode to grayscale" aria-labelledby="heading-JPEGGrey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>13 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>JPEGGrey</div>
+          <h1 id="heading-JPEGGrey">Limit grayscale drift</h1>
+          <p class="explain">An 8 × 8 image is filled with gray level 90. The test encodes it as JPEG and reads the upper-left pixel of the decoded grayscale image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sampled gray level is between 87 and 93 inclusive.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — Gray 90 → JPEG → 87–93. The sampled gray level is between 87 and 93 inclusive.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Gray 90</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">JPEG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">87–93</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   JPEGGrey</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::abs(int(decoded-&gt;GetPixel(0, 0)) - 90) &lt;= 3);</code>
+        <template>registerTest(&quot;JPEGGrey&quot;, &quot;Encode a grayscale image and decode to grayscale&quot;, mandatory, [this]() {
+	auto image = canvas(grey, 8, 8);
+	image-&gt;Clear(90);
+	auto data = jpegBytes(own(image-&gt;CreateJPEGImage(nullptr)).get());
+	auto decoded = own(Image::createFromJPEG(data.data(), data.size(), 96, 96, grey));
+	assertTrue(std::abs(int(decoded-&gt;GetPixel(0, 0)) - 90) &lt;= 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGPacked" data-line="401" data-description="Round trip uniform packed black pixels" aria-labelledby="heading-JPEGPacked">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>14 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>JPEGPacked</div>
+          <h1 id="heading-JPEGPacked">Keep black in a packed JPEG round trip</h1>
+          <p class="explain">The fixture clears an 8 × 8 RGB16 image to black, encodes it and decodes back into packed pixels. It samples the lower-right corner.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Pixel (7, 7) is exactly zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — RGB16 black → JPEG → Pixel 0. Pixel (7, 7) is exactly zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">RGB16 black</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">JPEG</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Pixel 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImageCodecs   ·   JPEGPacked</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(decoded-&gt;GetPixel(7, 7) == 0);</code>
+        <template>registerTest(&quot;JPEGPacked&quot;, &quot;Round trip uniform packed black pixels&quot;, mandatory, [this]() {
+	auto image = canvas(packed, 8, 8);
+	image-&gt;Clear(0);
+	auto data = jpegBytes(own(image-&gt;CreateJPEGImage(nullptr)).get());
+	auto decoded = own(Image::createFromJPEG(data.data(), data.size(), 96, 96, packed));
+	assertTrue(decoded-&gt;GetPixel(7, 7) == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="JPEGInvalid" data-line="408" data-description="Map empty and malformed JPEG input to SDK errors" aria-labelledby="heading-JPEGInvalid">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImageCodecs</b><span>15 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>JPEGInvalid</div>
+          <h1 id="heading-JPEGInvalid">Reject absent and unencoded JPEG input</h1>
+          <p class="explain">The decoder first receives a null pointer and zero length. The second call supplies raw RGB color bytes without JPEG encoding.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both attempts raise INVALIDJPEGDATA.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">PNG and JPEG codecs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="PNG and JPEG codecs — No bytes → Raw RGB → 2 errors. Both attempts raise INVALIDJPEGDATA.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -12h32v24h-32z M-16 8l9 -9 7 6 6 -4 10 10 M6 -6h2v2h-2z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Raw RGB</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDJPEGDATA</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDJPEGDATA</span>, [&amp;]() { own(Image::createFromJPEG(colors24.data(), colors24.size(), 96, 96, rgb)); });</code>
+        <template>registerTest(&quot;JPEGInvalid&quot;, &quot;Map empty and malformed JPEG input to SDK errors&quot;, mandatory, [this]() {
+	expectSDKError(LIBMCENV_ERROR_INVALIDJPEGDATA, [&amp;]() { own(Image::createFromJPEG(nullptr, 0, 96, 96, rgb)); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDJPEGDATA, [&amp;]() { own(Image::createFromJPEG(colors24.data(), colors24.size(), 96, 96, rgb)); });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 15</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ImageCodecs · 15 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_imageprocessing.cpp" data-file="Implementation/UnitTest/amc_unittests_imageprocessing.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · a259ce6438199e2dbfb7c8aec88c7bcc3e065c43">Source e852c313553c · Git blob a259ce643819</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Format = LibMCEnv::eImagePixelFormat;
+using PNG = LibMCEnv::ePNGStorageFormat;
+using Image = LibMCEnv::Impl::CImageData;
+constexpr auto grey = Format::GreyScale8bit;
+constexpr auto packed = Format::RGB16bit;
+constexpr auto rgb = Format::RGB24bit;
+constexpr auto rgba = Format::RGBA32bit;
+constexpr auto invalidFormat = static_cast&lt;Format&gt;(999);
+
+auto canvas(Format format, uint32_t width = 3, uint32_t height = 2)
+{
+	return own(Image::createEmpty(width, height, 96, 96, format));
+}
+
+Bytes pixels(Image&amp; image, Format format)
+{
+	uint32_t width = 0, height = 0;
+	image.GetSizeInPixels(width, height);
+	uint64_t size = 0;
+	image.GetPixels(0, 0, width, height, format, 0, &amp;size, nullptr);
+	Bytes data(size);
+	image.GetPixels(0, 0, width, height, format, size, nullptr, data.data());
+	return data;
+}
+
+// Primary colors are exactly representable in all three color formats.
+// Use independent byte sequences so inverse conversion bugs cannot cancel.
+const Bytes colors24{248,0,0, 0,252,0, 0,0,248, 120,120,120};
+const Bytes colors32{248,0,0,255, 0,252,0,255, 0,0,248,255, 120,120,120,255};
+const Bytes colors16{31,0, 224,7, 0,248, 207,123};
+const Bytes averages{82,84,82,120};
+const Bytes levels{0,8,128,248};
+const Bytes levels16{0,0, 65,8, 16,132, 223,255};
+const Bytes levels24{0,0,0, 8,8,8, 128,128,128, 248,248,248};
+const Bytes levels32{0,0,0,255, 8,8,8,255, 128,128,128,255, 248,248,248,255};
+
+bool converts(Format source, Format target, const Bytes&amp; input, const Bytes&amp; expected)
+{
+	auto original = canvas(source, 2, 2);
+	original-&gt;SetPixels(0, 0, 2, 2, source, input.size(), input.data());
+	if (pixels(*original, target) != expected)
+		return false;
+
+	auto converted = canvas(target, 2, 2);
+	converted-&gt;SetPixels(0, 0, 2, 2, source, input.size(), input.data());
+	return pixels(*converted, target) == expected;
+}
+
+Bytes pngBytes(LibMCEnv::Impl::IPNGImageData* png)
+{
+	uint64_t size = 0;
+	png-&gt;GetPNGDataStream(0, &amp;size, nullptr);
+	Bytes data(size);
+	png-&gt;GetPNGDataStream(size, nullptr, data.data());
+	return data;
+}
+
+Bytes jpegBytes(LibMCEnv::Impl::IJPEGImageData* jpeg)
+{
+	uint64_t size = 0;
+	jpeg-&gt;GetJPEGDataStream(0, &amp;size, nullptr);
+	Bytes data(size);
+	jpeg-&gt;GetJPEGDataStream(size, nullptr, data.data());
+	return data;
+}
+
+Bytes readEncoded(LibMCEnv::Impl::ITempStreamWriter* writer)
+{
+	auto reader = own(writer-&gt;GetStreamReader());
+	Bytes data(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(data.size(), nullptr, data.data());
+	return data;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

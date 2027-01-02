@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ConfigurationLineage">
+<meta name="amcf-group-title" content="Configuration lineage">
+<meta name="amcf-group-summary" content="Choose a readable version and carry edits across configuration schemas.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_configurationlineage.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="4b0cb0fe9aacf60ef05abca112bb7a71d5fc4192">
+<meta name="amcf-source-state" content="committed">
+<title>ConfigurationLineage · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ConfigurationLineage</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="PlanEmptyLineage" data-line="52" data-description="A lineage without edits starts from the defaults" aria-labelledby="heading-PlanEmptyLineage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>01 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>PlanEmptyLineage</div>
+          <h1 id="heading-PlanEmptyLineage">Start from the runtime defaults</h1>
+          <p class="explain">The planner first sees no versions and then finds a default version for the active schema. These cases distinguish synthesized defaults from a saved source.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An empty lineage yields UseDefaults with no UUID. Adding d1 selects UseVersion with source d1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Empty → Default d1 → Use d1. An empty lineage yields UseDefaults with no UUID. Adding d1 selects UseVersion with source d1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Default d1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Use d1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLineage   ·   PlanEmptyLineage</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(plan.m_sSourceUUID == &quot;d1&quot;, &quot;the default version is the source&quot;);</code>
+        <template>registerTest(&quot;PlanEmptyLineage&quot;, &quot;A lineage without edits starts from the defaults&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanEmptyLineage, this));
+
+void testPlanEmptyLineage()
+{
+	auto plan = AMC::CConfigurationLineage::planOpening(1, {});
+	assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, &quot;no versions&quot;);
+	assertTrue(plan.m_sSourceUUID.empty(), &quot;no source&quot;);
+
+	plan = AMC::CConfigurationLineage::planOpening(1, { makeVersion(&quot;d1&quot;, 1, 1, true) });
+	assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;the default version of the runtime schema is used&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;d1&quot;, &quot;the default version is the source&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PlanNewestVersion" data-line="53" data-description="The newest readable edit is current and is migrated if it has an older schema" aria-labelledby="heading-PlanNewestVersion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>02 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>PlanNewestVersion</div>
+          <h1 id="heading-PlanNewestVersion">Choose the newest readable edit</h1>
+          <p class="explain">An older schema supplies an edit that requires migration. Once its migrated version exists, the fixture asks both newer and older runtimes to select a source.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The newer runtime uses c. The older runtime continues to read b.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Edit b → Migrate → Version c. The newer runtime uses c. The older runtime continues to read b.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Edit b</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Migrate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Version c</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ConfigurationLineage   ·   PlanNewestVersion</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(plan.m_sSourceUUID == &quot;b&quot;, &quot;older software uses its newest version&quot;);</code>
+        <template>registerTest(&quot;PlanNewestVersion&quot;, &quot;The newest readable edit is current and is migrated if it has an older schema&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanNewestVersion, this));
+
+void testPlanNewestVersion()
+{
+	std::vector&lt;AMC::sLineageVersion&gt; versions = {
+		makeVersion(&quot;d1&quot;, 1, 1, true),
+		makeVersion(&quot;a&quot;, 2, 1),
+		makeVersion(&quot;b&quot;, 3, 1)
+	};
+
+	auto plan = AMC::CConfigurationLineage::planOpening(1, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;a version of the runtime schema is used as it is&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;b&quot;, &quot;the newest version is current&quot;);
+
+	// Registering schema 2 creates its default version, which must not hide the edits of schema 1.
+	versions.push_back(makeVersion(&quot;d2&quot;, 4, 2, true));
+	plan = AMC::CConfigurationLineage::planOpening(2, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, &quot;an older newest edit is migrated&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;b&quot;, &quot;the newest edit is the source&quot;);
+	assertTrue(plan.m_sBaseUUID == &quot;d2&quot;, &quot;the defaults of the runtime schema are the base&quot;);
+	assertTrue(plan.m_sChangeBaseUUID == &quot;d1&quot;, &quot;only changes to the defaults of the source schema are carried over&quot;);
+
+	// Once migrated, the runtime schema has the newest edit.
+	versions.push_back(makeVersion(&quot;c&quot;, 5, 2));
+	plan = AMC::CConfigurationLineage::planOpening(2, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;the migrated version is used&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;c&quot;, &quot;the migrated version is current&quot;);
+
+	// Older software keeps working with its own newest version.
+	plan = AMC::CConfigurationLineage::planOpening(1, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;older software ignores newer schemas&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;b&quot;, &quot;older software uses its newest version&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PlanNewerSchema" data-line="54" data-description="Versions of a newer schema are not read" aria-labelledby="heading-PlanNewerSchema">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>03 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>PlanNewerSchema</div>
+          <h1 id="heading-PlanNewerSchema">Skip unreadable future schemas</h1>
+          <p class="explain">The newest entries belong to later software. The planner searches backward for a compatible source and a usable migration base.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>It migrates a. Both base IDs are empty, so the transfer starts with defaults and carries all leaves.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Future edits → Skip → Source a. It migrates a. Both base IDs are empty, so the transfer starts with defaults and carries all leaves.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Future edits</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Skip</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Source a</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLineage   ·   PlanNewerSchema</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(plan.m_sSourceUUID == &quot;a&quot;, &quot;versions of newer software are skipped&quot;);</code>
+        <template>registerTest(&quot;PlanNewerSchema&quot;, &quot;Versions of a newer schema are not read&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanNewerSchema, this));
+
+void testPlanNewerSchema()
+{
+	std::vector&lt;AMC::sLineageVersion&gt; versions = { makeVersion(&quot;n&quot;, 1, 3) };
+	auto plan = AMC::CConfigurationLineage::planOpening(2, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, &quot;versions of newer software can not be read&quot;);
+	assertTrue(plan.m_sSourceUUID.empty(), &quot;no source&quot;);
+
+	versions.push_back(makeVersion(&quot;a&quot;, 2, 1));
+	versions.push_back(makeVersion(&quot;m&quot;, 3, 3));
+	plan = AMC::CConfigurationLineage::planOpening(2, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, &quot;the newest readable version is used&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;a&quot;, &quot;versions of newer software are skipped&quot;);
+	assertTrue(plan.m_sBaseUUID.empty(), &quot;without a version of the runtime schema, the defaults are the base&quot;);
+	assertTrue(plan.m_sChangeBaseUUID.empty(), &quot;without a default version, all leaves are carried over&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PlanOlderEditAfterNewerEdit" data-line="55" data-description="An edit of older software is migrated onto the newest version of the runtime schema" aria-labelledby="heading-PlanOlderEditAfterNewerEdit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>04 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>PlanOlderEditAfterNewerEdit</div>
+          <h1 id="heading-PlanOlderEditAfterNewerEdit">Merge an older client’s latest edit</h1>
+          <p class="explain">An older client edits after a newer client. Schema 2 must keep its own extra settings while importing only changes made against the older defaults.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The plan migrates c onto b and compares c against d1 to identify changes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Source c → Diff vs d1 → Base b. The plan migrates c onto b and compares c against d1 to identify changes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Source c</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Diff vs d1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Base b</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">ConfigurationLineage   ·   PlanOlderEditAfterNewerEdit</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(plan.m_sChangeBaseUUID == &quot;d1&quot;, &quot;only changed leaves are carried over&quot;);</code>
+        <template>registerTest(&quot;PlanOlderEditAfterNewerEdit&quot;, &quot;An edit of older software is migrated onto the newest version of the runtime schema&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanOlderEditAfterNewerEdit, this));
+
+void testPlanOlderEditAfterNewerEdit()
+{
+	// Older software saved &quot;c&quot; after software of schema 2 had saved &quot;b&quot;.
+	std::vector&lt;AMC::sLineageVersion&gt; versions = {
+		makeVersion(&quot;d1&quot;, 1, 1, true),
+		makeVersion(&quot;a&quot;, 2, 1),
+		makeVersion(&quot;d2&quot;, 3, 2, true),
+		makeVersion(&quot;b&quot;, 4, 2),
+		makeVersion(&quot;c&quot;, 5, 1)
+	};
+
+	auto plan = AMC::CConfigurationLineage::planOpening(2, versions);
+	assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, &quot;the newer edit of older software is migrated&quot;);
+	assertTrue(plan.m_sSourceUUID == &quot;c&quot;, &quot;the newest edit is the source&quot;);
+	assertTrue(plan.m_sBaseUUID == &quot;b&quot;, &quot;settings that only schema 2 knows keep the values of its newest version&quot;);
+	assertTrue(plan.m_sChangeBaseUUID == &quot;d1&quot;, &quot;only changed leaves are carried over&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PlanRejectsSchemaZero" data-line="56" data-description="Schema version 0 is rejected" aria-labelledby="heading-PlanRejectsSchemaZero">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>05 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>PlanRejectsSchemaZero</div>
+          <h1 id="heading-PlanRejectsSchemaZero">Reject schema zero</h1>
+          <p class="explain">The fixture supplies schema version zero to the lineage planner. This value cannot select a usable runtime schema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Planning throws before a source is chosen.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Version 0 → Plan → Rejected. Planning throws before a source is chosen.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Version 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Plan</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ConfigurationLineage   ·   PlanRejectsSchemaZero</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bThrown, &quot;schema version 0 throws&quot;);</code>
+        <template>registerTest(&quot;PlanRejectsSchemaZero&quot;, &quot;Schema version 0 is rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanRejectsSchemaZero, this));
+
+void testPlanRejectsSchemaZero()
+{
+	bool bThrown = false;
+	try {
+		AMC::CConfigurationLineage::planOpening(0, {});
+	}
+	catch (std::exception&amp;) {
+		bThrown = true;
+	}
+	assertTrue(bThrown, &quot;schema version 0 throws&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TransferLeaves" data-line="57" data-description="Leaves are copied into another schema with migration steps" aria-labelledby="heading-TransferLeaves">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>06 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>TransferLeaves</div>
+          <h1 id="heading-TransferLeaves">Transfer leaves into a new schema</h1>
+          <p class="explain">Migration steps move values into a base XML tree. The fixture checks how newly introduced and removed leaves interact with the target namespace.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>New retains its default 5. Old/Gone stays absent and the old namespace disappears.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Old tree → Migrate → New tree. New retains its default 5. Old/Gone stays absent and the old namespace disappears.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Old tree</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Migrate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">New tree</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ConfigurationLineage   ·   TransferLeaves</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sResultXML.find(&quot;urn:unittest.lineage.v1&quot;) == std::string::npos, &quot;the result has the namespace of the base&quot;);</code>
+        <template>registerTest(&quot;TransferLeaves&quot;, &quot;Leaves are copied into another schema with migration steps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testTransferLeaves, this));
+
+		void testTransferLeaves()
+		{
+			std::string sSourceXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v1&quot; Version=&quot;1&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;10&quot;/&gt;
+    &lt;Temp value=&quot;20&quot;/&gt;
+  &lt;/Process&gt;
+  &lt;Old&gt;
+    &lt;Gone value=&quot;1&quot;/&gt;
+  &lt;/Old&gt;
+  &lt;Curve&gt;
+    &lt;Point x=&quot;0&quot; y=&quot;1&quot;/&gt;
+    &lt;Point x=&quot;1&quot; y=&quot;2&quot;/&gt;
+  &lt;/Curve&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::string sBaseXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v2&quot; Version=&quot;2&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;0&quot;/&gt;
+    &lt;Temperature value=&quot;0&quot;/&gt;
+  &lt;/Process&gt;
+  &lt;Curve&gt;
+    &lt;Point x=&quot;0&quot; y=&quot;0&quot;/&gt;
+  &lt;/Curve&gt;
+  &lt;New value=&quot;5&quot;/&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::vector&lt;AMC::sConfigurationMigrationStep&gt; steps(2);
+			steps[0].m_nTargetSchemaVersion = 2;
+			steps[0].m_Type = AMC::eConfigurationMigrationStepType::Move;
+			steps[0].m_sPath = &quot;Process/Temp&quot;;
+			steps[0].m_sTargetPath = &quot;Process/Temperature&quot;;
+			steps[1].m_nTargetSchemaVersion = 2;
+			steps[1].m_Type = AMC::eConfigurationMigrationStepType::LinearConversion;
+			steps[1].m_sPath = &quot;Process/Temperature&quot;;
+			steps[1].m_dFactor = 2.0;
+			steps[1].m_dOffset = 1.0;
+
+			std::vector&lt;std::string&gt; transferredPaths;
+			std::string sResultXML = AMC::CConfigurationLineage::transferLeaves(sSourceXML, &quot;&quot;, sBaseXML, steps, transferredPaths);
+
+			assertTrue(transferredPaths.size() == 3, &quot;three leaves are transferred&quot;);
+			assertTrue(containsPath(transferredPaths, &quot;Process/Speed&quot;), &quot;unchanged path&quot;);
+			assertTrue(containsPath(transferredPaths, &quot;Process/Temperature&quot;), &quot;moved path&quot;);
+			assertTrue(containsPath(transferredPaths, &quot;Curve&quot;), &quot;list leaf&quot;);
+			assertFalse(containsPath(transferredPaths, &quot;Old/Gone&quot;), &quot;a leaf without target is dropped&quot;);
+
+			assertTrue(getLeaf(sResultXML, &quot;Process/Speed&quot;) == &quot;&lt;Speed value=\&quot;10\&quot;&gt;&lt;/Speed&gt;&quot;, &quot;value is copied&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Process/Temperature&quot;) == &quot;&lt;Temperature value=\&quot;41\&quot;&gt;&lt;/Temperature&gt;&quot;, &quot;value is moved and converted&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Curve&quot;) == &quot;&lt;Curve&gt;&lt;Point x=\&quot;0\&quot; y=\&quot;1\&quot;&gt;&lt;/Point&gt;&lt;Point x=\&quot;1\&quot; y=\&quot;2\&quot;&gt;&lt;/Point&gt;&lt;/Curve&gt;&quot;, &quot;a list is copied as a whole&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;New&quot;) == &quot;&lt;New value=\&quot;5\&quot;&gt;&lt;/New&gt;&quot;, &quot;a leaf missing in the source keeps its default&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Old/Gone&quot;).empty(), &quot;the dropped leaf is not added&quot;);
+			assertTrue(sResultXML.find(&quot;urn:unittest.lineage.v1&quot;) == std::string::npos, &quot;the result has the namespace of the base&quot;);
+		}</template>
+      </div>
+    </section>
+    <section class="slide" id="TransferChangedLeavesOnly" data-line="58" data-description="With a change base only changed leaves are copied" aria-labelledby="heading-TransferChangedLeavesOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>07 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>TransferChangedLeavesOnly</div>
+          <h1 id="heading-TransferChangedLeavesOnly">Carry only changed leaves</h1>
+          <p class="explain">An older branch edits temperature while a newer branch has changed speed. A comparison against the change base separates the two edits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only temperature transfers, with value 20. Speed keeps the newer value 99.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Compare → Temp 20 → Speed 99. Only temperature transfers, with value 20. Speed keeps the newer value 99.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Leaf</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Source</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Result</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Temperature</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Older edit</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">20</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Speed</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Newer edit</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">99</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">One changed leaf crosses the schema boundary</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(transferredPaths.size() == 1, &quot;only the changed leaf is transferred&quot;);</code>
+        <template>registerTest(&quot;TransferChangedLeavesOnly&quot;, &quot;With a change base only changed leaves are copied&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testTransferChangedLeavesOnly, this));
+
+		void testTransferChangedLeavesOnly()
+		{
+			std::string sChangeBaseXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v1&quot; Version=&quot;1&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;10&quot;/&gt;
+    &lt;Temp value=&quot;15&quot;/&gt;
+  &lt;/Process&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::string sSourceXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v1&quot; Version=&quot;1&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;10&quot;/&gt;
+    &lt;Temp value=&quot;20&quot;/&gt;
+  &lt;/Process&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			// The head of the newer branch was edited after the last elevation.
+			std::string sHeadXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v2&quot; Version=&quot;2&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;99&quot;/&gt;
+    &lt;Temperature value=&quot;15&quot;/&gt;
+  &lt;/Process&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::vector&lt;AMC::sConfigurationMigrationStep&gt; steps(1);
+			steps[0].m_nTargetSchemaVersion = 2;
+			steps[0].m_Type = AMC::eConfigurationMigrationStepType::Move;
+			steps[0].m_sPath = &quot;Process/Temp&quot;;
+			steps[0].m_sTargetPath = &quot;Process/Temperature&quot;;
+
+			std::vector&lt;std::string&gt; transferredPaths;
+			std::string sResultXML = AMC::CConfigurationLineage::transferLeaves(sSourceXML, sChangeBaseXML, sHeadXML, steps, transferredPaths);
+
+			assertTrue(transferredPaths.size() == 1, &quot;only the changed leaf is transferred&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Process/Temperature&quot;) == &quot;&lt;Temperature value=\&quot;20\&quot;&gt;&lt;/Temperature&gt;&quot;, &quot;the change is carried over&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Process/Speed&quot;) == &quot;&lt;Speed value=\&quot;99\&quot;&gt;&lt;/Speed&gt;&quot;, &quot;the edit on the newer branch is kept&quot;);
+		}</template>
+      </div>
+    </section>
+    <section class="slide" id="RegistryMigrationSteps" data-line="59" data-description="Migration steps are selected by schema version range" aria-labelledby="heading-RegistryMigrationSteps">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ConfigurationLineage</b><span>08 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>RegistryMigrationSteps</div>
+          <h1 id="heading-RegistryMigrationSteps">Select steps for one schema</h1>
+          <p class="explain">A registry stores migration steps and a runtime version. Queries vary the requested version interval and the schema identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only matching steps are returned. The known runtime is version 4 and an unknown schema reports 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Configuration lineage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Configuration lineage — Schema → Version span → Steps. Only matching steps are returned. The known runtime is version 4 and an unknown schema reports 0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Schema</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Version span</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Steps</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ConfigurationLineage   ·   RegistryMigrationSteps</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(registry.getRuntimeSchemaVersion(&quot;com.autodesk.unittest.other&quot;) == 0, &quot;unknown schema has version 0&quot;);</code>
+        <template>registerTest(&quot;RegistryMigrationSteps&quot;, &quot;Migration steps are selected by schema version range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testRegistryMigrationSteps, this));
+
+void testRegistryMigrationSteps()
+{
+	AMC::CConfigurationRegistry registry;
+	const std::string sSchema = &quot;com.autodesk.unittest.lineage&quot;;
+
+	for (uint32_t nTarget : { 2u, 3u, 4u }) {
+		AMC::sConfigurationMigrationStep step;
+		step.m_nTargetSchemaVersion = nTarget;
+		step.m_sPath = &quot;From&quot; + std::to_string(nTarget);
+		step.m_sTargetPath = &quot;To&quot; + std::to_string(nTarget);
+		registry.addMigrationStep(sSchema, step);
+	}
+
+	auto steps = registry.getMigrationSteps(sSchema, 1, 3);
+	assertTrue(steps.size() == 2, &quot;steps to versions 2 and 3&quot;);
+	assertTrue((steps[0].m_nTargetSchemaVersion == 2) &amp;&amp; (steps[1].m_nTargetSchemaVersion == 3), &quot;steps are ordered by target version&quot;);
+
+	assertTrue(registry.getMigrationSteps(sSchema, 3, 3).empty(), &quot;no steps within one version&quot;);
+	assertTrue(registry.getMigrationSteps(sSchema, 3, 4).size() == 1, &quot;step to version 4&quot;);
+	assertTrue(registry.getMigrationSteps(&quot;com.autodesk.unittest.other&quot;, 1, 4).empty(), &quot;steps are per schema&quot;);
+
+	registry.setRuntimeSchemaVersion(sSchema, 4);
+	assertTrue(registry.getRuntimeSchemaVersion(sSchema) == 4, &quot;runtime schema version is stored&quot;);
+	assertTrue(registry.getRuntimeSchemaVersion(&quot;com.autodesk.unittest.other&quot;) == 0, &quot;unknown schema has version 0&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 8</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ConfigurationLineage · 8 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_configurationlineage.hpp" data-file="Implementation/UnitTest/amc_unittests_configurationlineage.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 4b0cb0fe9aacf60ef05abca112bb7a71d5fc4192">Source e852c313553c · Git blob 4b0cb0fe9aac</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_CONFIGURATIONLINEAGE
+#define __AMCTEST_UNITTEST_CONFIGURATIONLINEAGE
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_configurationlineage.hpp&quot;
+#include &quot;amc_configurationregistry.hpp&quot;
+#include &quot;amc_xmldocument.hpp&quot;
+
+#include &lt;algorithm&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_ConfigurationLineage : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;ConfigurationLineage&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;PlanEmptyLineage&quot;, &quot;A lineage without edits starts from the defaults&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanEmptyLineage, this));
+			registerTest(&quot;PlanNewestVersion&quot;, &quot;The newest readable edit is current and is migrated if it has an older schema&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanNewestVersion, this));
+			registerTest(&quot;PlanNewerSchema&quot;, &quot;Versions of a newer schema are not read&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanNewerSchema, this));
+			registerTest(&quot;PlanOlderEditAfterNewerEdit&quot;, &quot;An edit of older software is migrated onto the newest version of the runtime schema&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanOlderEditAfterNewerEdit, this));
+			registerTest(&quot;PlanRejectsSchemaZero&quot;, &quot;Schema version 0 is rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testPlanRejectsSchemaZero, this));
+			registerTest(&quot;TransferLeaves&quot;, &quot;Leaves are copied into another schema with migration steps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testTransferLeaves, this));
+			registerTest(&quot;TransferChangedLeavesOnly&quot;, &quot;With a change base only changed leaves are copied&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testTransferChangedLeavesOnly, this));
+			registerTest(&quot;RegistryMigrationSteps&quot;, &quot;Migration steps are selected by schema version range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ConfigurationLineage::testRegistryMigrationSteps, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		static AMC::sLineageVersion makeVersion(const std::string&amp; sUUID, uint32_t nVersionNumber, uint32_t nSchemaVersion, bool bIsDefault = false)
+		{
+			AMC::sLineageVersion version;
+			version.m_sUUID = sUUID;
+			version.m_nVersionNumber = nVersionNumber;
+			version.m_nSchemaVersion = nSchemaVersion;
+			version.m_bIsDefault = bIsDefault;
+			return version;
+		}
+
+		// Serialized leaf of a configuration document, or &quot;&quot; if the path is no leaf.
+		static std::string getLeaf(const std::string&amp; sXML, const std::string&amp; sPath)
+		{
+			auto pDocument = std::make_shared&lt;AMC::CXMLDocumentInstance&gt;();
+			pDocument-&gt;parseXMLString(sXML);
+			auto leaves = AMC::CConfigurationLineage::collectLeaves(pDocument.get());
+			auto iLeaf = leaves.find(sPath);
+			if (iLeaf == leaves.end())
+				return &quot;&quot;;
+			return AMC::CConfigurationLineage::serializeLeaf(iLeaf-&gt;second.get());
+		}
+
+		static bool containsPath(const std::vector&lt;std::string&gt;&amp; paths, const std::string&amp; sPath)
+		{
+			return std::find(paths.begin(), paths.end(), sPath) != paths.end();
+		}
+
+		void testPlanEmptyLineage()
+		{
+			auto plan = AMC::CConfigurationLineage::planOpening(1, {});
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, &quot;no versions&quot;);
+			assertTrue(plan.m_sSourceUUID.empty(), &quot;no source&quot;);
+
+			plan = AMC::CConfigurationLineage::planOpening(1, { makeVersion(&quot;d1&quot;, 1, 1, true) });
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;the default version of the runtime schema is used&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;d1&quot;, &quot;the default version is the source&quot;);
+		}
+
+		void testPlanNewestVersion()
+		{
+			std::vector&lt;AMC::sLineageVersion&gt; versions = {
+				makeVersion(&quot;d1&quot;, 1, 1, true),
+				makeVersion(&quot;a&quot;, 2, 1),
+				makeVersion(&quot;b&quot;, 3, 1)
+			};
+
+			auto plan = AMC::CConfigurationLineage::planOpening(1, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;a version of the runtime schema is used as it is&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;b&quot;, &quot;the newest version is current&quot;);
+
+			// Registering schema 2 creates its default version, which must not hide the edits of schema 1.
+			versions.push_back(makeVersion(&quot;d2&quot;, 4, 2, true));
+			plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, &quot;an older newest edit is migrated&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;b&quot;, &quot;the newest edit is the source&quot;);
+			assertTrue(plan.m_sBaseUUID == &quot;d2&quot;, &quot;the defaults of the runtime schema are the base&quot;);
+			assertTrue(plan.m_sChangeBaseUUID == &quot;d1&quot;, &quot;only changes to the defaults of the source schema are carried over&quot;);
+
+			// Once migrated, the runtime schema has the newest edit.
+			versions.push_back(makeVersion(&quot;c&quot;, 5, 2));
+			plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;the migrated version is used&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;c&quot;, &quot;the migrated version is current&quot;);
+
+			// Older software keeps working with its own newest version.
+			plan = AMC::CConfigurationLineage::planOpening(1, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, &quot;older software ignores newer schemas&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;b&quot;, &quot;older software uses its newest version&quot;);
+		}
+
+		void testPlanNewerSchema()
+		{
+			std::vector&lt;AMC::sLineageVersion&gt; versions = { makeVersion(&quot;n&quot;, 1, 3) };
+			auto plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, &quot;versions of newer software can not be read&quot;);
+			assertTrue(plan.m_sSourceUUID.empty(), &quot;no source&quot;);
+
+			versions.push_back(makeVersion(&quot;a&quot;, 2, 1));
+			versions.push_back(makeVersion(&quot;m&quot;, 3, 3));
+			plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, &quot;the newest readable version is used&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;a&quot;, &quot;versions of newer software are skipped&quot;);
+			assertTrue(plan.m_sBaseUUID.empty(), &quot;without a version of the runtime schema, the defaults are the base&quot;);
+			assertTrue(plan.m_sChangeBaseUUID.empty(), &quot;without a default version, all leaves are carried over&quot;);
+		}
+
+		void testPlanOlderEditAfterNewerEdit()
+		{
+			// Older software saved &quot;c&quot; after software of schema 2 had saved &quot;b&quot;.
+			std::vector&lt;AMC::sLineageVersion&gt; versions = {
+				makeVersion(&quot;d1&quot;, 1, 1, true),
+				makeVersion(&quot;a&quot;, 2, 1),
+				makeVersion(&quot;d2&quot;, 3, 2, true),
+				makeVersion(&quot;b&quot;, 4, 2),
+				makeVersion(&quot;c&quot;, 5, 1)
+			};
+
+			auto plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, &quot;the newer edit of older software is migrated&quot;);
+			assertTrue(plan.m_sSourceUUID == &quot;c&quot;, &quot;the newest edit is the source&quot;);
+			assertTrue(plan.m_sBaseUUID == &quot;b&quot;, &quot;settings that only schema 2 knows keep the values of its newest version&quot;);
+			assertTrue(plan.m_sChangeBaseUUID == &quot;d1&quot;, &quot;only changed leaves are carried over&quot;);
+		}
+
+		void testPlanRejectsSchemaZero()
+		{
+			bool bThrown = false;
+			try {
+				AMC::CConfigurationLineage::planOpening(0, {});
+			}
+			catch (std::exception&amp;) {
+				bThrown = true;
+			}
+			assertTrue(bThrown, &quot;schema version 0 throws&quot;);
+		}
+
+		void testTransferLeaves()
+		{
+			std::string sSourceXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v1&quot; Version=&quot;1&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;10&quot;/&gt;
+    &lt;Temp value=&quot;20&quot;/&gt;
+  &lt;/Process&gt;
+  &lt;Old&gt;
+    &lt;Gone value=&quot;1&quot;/&gt;
+  &lt;/Old&gt;
+  &lt;Curve&gt;
+    &lt;Point x=&quot;0&quot; y=&quot;1&quot;/&gt;
+    &lt;Point x=&quot;1&quot; y=&quot;2&quot;/&gt;
+  &lt;/Curve&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::string sBaseXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v2&quot; Version=&quot;2&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;0&quot;/&gt;
+    &lt;Temperature value=&quot;0&quot;/&gt;
+  &lt;/Process&gt;
+  &lt;Curve&gt;
+    &lt;Point x=&quot;0&quot; y=&quot;0&quot;/&gt;
+  &lt;/Curve&gt;
+  &lt;New value=&quot;5&quot;/&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::vector&lt;AMC::sConfigurationMigrationStep&gt; steps(2);
+			steps[0].m_nTargetSchemaVersion = 2;
+			steps[0].m_Type = AMC::eConfigurationMigrationStepType::Move;
+			steps[0].m_sPath = &quot;Process/Temp&quot;;
+			steps[0].m_sTargetPath = &quot;Process/Temperature&quot;;
+			steps[1].m_nTargetSchemaVersion = 2;
+			steps[1].m_Type = AMC::eConfigurationMigrationStepType::LinearConversion;
+			steps[1].m_sPath = &quot;Process/Temperature&quot;;
+			steps[1].m_dFactor = 2.0;
+			steps[1].m_dOffset = 1.0;
+
+			std::vector&lt;std::string&gt; transferredPaths;
+			std::string sResultXML = AMC::CConfigurationLineage::transferLeaves(sSourceXML, &quot;&quot;, sBaseXML, steps, transferredPaths);
+
+			assertTrue(transferredPaths.size() == 3, &quot;three leaves are transferred&quot;);
+			assertTrue(containsPath(transferredPaths, &quot;Process/Speed&quot;), &quot;unchanged path&quot;);
+			assertTrue(containsPath(transferredPaths, &quot;Process/Temperature&quot;), &quot;moved path&quot;);
+			assertTrue(containsPath(transferredPaths, &quot;Curve&quot;), &quot;list leaf&quot;);
+			assertFalse(containsPath(transferredPaths, &quot;Old/Gone&quot;), &quot;a leaf without target is dropped&quot;);
+
+			assertTrue(getLeaf(sResultXML, &quot;Process/Speed&quot;) == &quot;&lt;Speed value=\&quot;10\&quot;&gt;&lt;/Speed&gt;&quot;, &quot;value is copied&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Process/Temperature&quot;) == &quot;&lt;Temperature value=\&quot;41\&quot;&gt;&lt;/Temperature&gt;&quot;, &quot;value is moved and converted&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Curve&quot;) == &quot;&lt;Curve&gt;&lt;Point x=\&quot;0\&quot; y=\&quot;1\&quot;&gt;&lt;/Point&gt;&lt;Point x=\&quot;1\&quot; y=\&quot;2\&quot;&gt;&lt;/Point&gt;&lt;/Curve&gt;&quot;, &quot;a list is copied as a whole&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;New&quot;) == &quot;&lt;New value=\&quot;5\&quot;&gt;&lt;/New&gt;&quot;, &quot;a leaf missing in the source keeps its default&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Old/Gone&quot;).empty(), &quot;the dropped leaf is not added&quot;);
+			assertTrue(sResultXML.find(&quot;urn:unittest.lineage.v1&quot;) == std::string::npos, &quot;the result has the namespace of the base&quot;);
+		}
+
+		void testTransferChangedLeavesOnly()
+		{
+			std::string sChangeBaseXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v1&quot; Version=&quot;1&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;10&quot;/&gt;
+    &lt;Temp value=&quot;15&quot;/&gt;
+  &lt;/Process&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::string sSourceXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v1&quot; Version=&quot;1&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;10&quot;/&gt;
+    &lt;Temp value=&quot;20&quot;/&gt;
+  &lt;/Process&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			// The head of the newer branch was edited after the last elevation.
+			std::string sHeadXML = R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;Configuration xmlns=&quot;urn:unittest.lineage.v2&quot; Version=&quot;2&quot;&gt;
+  &lt;Process&gt;
+    &lt;Speed value=&quot;99&quot;/&gt;
+    &lt;Temperature value=&quot;15&quot;/&gt;
+  &lt;/Process&gt;
+&lt;/Configuration&gt;)&quot;;
+
+			std::vector&lt;AMC::sConfigurationMigrationStep&gt; steps(1);
+			steps[0].m_nTargetSchemaVersion = 2;
+			steps[0].m_Type = AMC::eConfigurationMigrationStepType::Move;
+			steps[0].m_sPath = &quot;Process/Temp&quot;;
+			steps[0].m_sTargetPath = &quot;Process/Temperature&quot;;
+
+			std::vector&lt;std::string&gt; transferredPaths;
+			std::string sResultXML = AMC::CConfigurationLineage::transferLeaves(sSourceXML, sChangeBaseXML, sHeadXML, steps, transferredPaths);
+
+			assertTrue(transferredPaths.size() == 1, &quot;only the changed leaf is transferred&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Process/Temperature&quot;) == &quot;&lt;Temperature value=\&quot;20\&quot;&gt;&lt;/Temperature&gt;&quot;, &quot;the change is carried over&quot;);
+			assertTrue(getLeaf(sResultXML, &quot;Process/Speed&quot;) == &quot;&lt;Speed value=\&quot;99\&quot;&gt;&lt;/Speed&gt;&quot;, &quot;the edit on the newer branch is kept&quot;);
+		}
+
+		void testRegistryMigrationSteps()
+		{
+			AMC::CConfigurationRegistry registry;
+			const std::string sSchema = &quot;com.autodesk.unittest.lineage&quot;;
+
+			for (uint32_t nTarget : { 2u, 3u, 4u }) {
+				AMC::sConfigurationMigrationStep step;
+				step.m_nTargetSchemaVersion = nTarget;
+				step.m_sPath = &quot;From&quot; + std::to_string(nTarget);
+				step.m_sTargetPath = &quot;To&quot; + std::to_string(nTarget);
+				registry.addMigrationStep(sSchema, step);
+			}
+
+			auto steps = registry.getMigrationSteps(sSchema, 1, 3);
+			assertTrue(steps.size() == 2, &quot;steps to versions 2 and 3&quot;);
+			assertTrue((steps[0].m_nTargetSchemaVersion == 2) &amp;&amp; (steps[1].m_nTargetSchemaVersion == 3), &quot;steps are ordered by target version&quot;);
+
+			assertTrue(registry.getMigrationSteps(sSchema, 3, 3).empty(), &quot;no steps within one version&quot;);
+			assertTrue(registry.getMigrationSteps(sSchema, 3, 4).size() == 1, &quot;step to version 4&quot;);
+			assertTrue(registry.getMigrationSteps(&quot;com.autodesk.unittest.other&quot;, 1, 4).empty(), &quot;steps are per schema&quot;);
+
+			registry.setRuntimeSchemaVersion(sSchema, 4);
+			assertTrue(registry.getRuntimeSchemaVersion(sSchema) == 4, &quot;runtime schema version is stored&quot;);
+			assertTrue(registry.getRuntimeSchemaVersion(&quot;com.autodesk.unittest.other&quot;) == 0, &quot;unknown schema has version 0&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_CONFIGURATIONLINEAGE</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

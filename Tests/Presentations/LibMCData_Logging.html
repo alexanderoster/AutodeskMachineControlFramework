@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_Logging">
+<meta name="amcf-group-title" content="Stored logs">
+<meta name="amcf-group-summary" content="Follow messages from a logging session to filtered and paginated reads.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_logging.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="f4f623d77ff73dd5f843b3928fa01ac433ecddb8">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_Logging · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_Logging</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SessionUUID" data-line="51" data-description="Verify log session UUID" aria-labelledby="heading-SessionUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>01 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SessionUUID</div>
+          <h1 id="heading-SessionUUID">Verify log session UUID</h1>
+          <p class="explain">A logging fixture opens a session and requests its identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UUID is nonempty and contains 36 characters.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Session → UUID → Length 36. The UUID is nonempty and contains 36 characters.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Session</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Length 36</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   SessionUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters (with dashes)&quot;);</code>
+        <template>registerTest(&quot;SessionUUID&quot;, &quot;Verify log session UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testSessionUUID, this));
+
+void testSessionUUID()
+{
+	auto fixture = createFixture(&quot;uuid&quot;);
+
+	std::string sSessionUUID = fixture.m_pLogSession-&gt;GetSessionUUID();
+	assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+	assertTrue(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters (with dashes)&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AddAndRetrieveEntries" data-line="52" data-description="Add and retrieve log entries" aria-labelledby="heading-AddAndRetrieveEntries">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>02 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>AddAndRetrieveEntries</div>
+          <h1 id="heading-AddAndRetrieveEntries">Add and retrieve log entries</h1>
+          <p class="explain">Three messages are written before querying IDs 1 through 3 at Debug threshold.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The list contains three entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 1 to 3 → Query → Count 3. The list contains three entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 to 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Query</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Logging   ·   AddAndRetrieveEntries</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pEntryList-&gt;Count() == 3, &quot;Should have 3 entries&quot;);</code>
+        <template>registerTest(&quot;AddAndRetrieveEntries&quot;, &quot;Add and retrieve log entries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testAddAndRetrieveEntries, this));
+
+void testAddAndRetrieveEntries()
+{
+	auto fixture = createFixture(&quot;add_retrieve&quot;);
+
+	// Add some log entries
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Test message 1&quot;, &quot;subsystem1&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Test message 2&quot;, &quot;subsystem2&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Test message 3&quot;, &quot;subsystem1&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:02Z&quot;);
+
+	// Retrieve entries - third parameter is minimum log level
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 3, LibMCData::eLogLevel::Debug);
+
+	assertTrue(pEntryList-&gt;Count() == 3, &quot;Should have 3 entries&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MaxLogEntryID" data-line="53" data-description="Verify max entry ID tracking" aria-labelledby="heading-MaxLogEntryID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>03 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MaxLogEntryID</div>
+          <h1 id="heading-MaxLogEntryID">Verify max entry ID tracking</h1>
+          <p class="explain">The maximum entry ID is sampled before and after inserting messages.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>After three additions the maximum is exactly three above its initial value.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Initial ID → Add 3 → ID + 3. After three additions the maximum is exactly three above its initial value.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Initial ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add 3</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ID + 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   MaxLogEntryID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nAfterThree == nInitialMax + 3, &quot;Max ID should increase by 3 total&quot;);</code>
+        <template>registerTest(&quot;MaxLogEntryID&quot;, &quot;Verify max entry ID tracking&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testMaxLogEntryID, this));
+
+void testMaxLogEntryID()
+{
+	auto fixture = createFixture(&quot;maxid&quot;);
+
+	// Get initial max - might be 0 or might have some initial entries
+	uint32_t nInitialMax = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+
+	// Add entries
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+	uint32_t nAfterFirst = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+	assertTrue(nAfterFirst == nInitialMax + 1, &quot;Max ID should increase by 1&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 3&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:02Z&quot;);
+
+	uint32_t nAfterThree = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+	assertTrue(nAfterThree == nInitialMax + 3, &quot;Max ID should increase by 3 total&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RetrieveByIDRange" data-line="54" data-description="Retrieve entries by ID range" aria-labelledby="heading-RetrieveByIDRange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>04 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>RetrieveByIDRange</div>
+          <h1 id="heading-RetrieveByIDRange">Retrieve entries by ID range</h1>
+          <p class="explain">Ten records are available when the caller requests IDs 3 through 7.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Five entries are returned and the first has ID 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 3 → Inclusive → 7. Five entries are returned and the first has ID 3.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Range</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">First ID</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Count</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1 to 10</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">10</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">3 to 7</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">3</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">5</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The query includes both endpoints</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nID == 3, &quot;First entry in range should have ID 3&quot;);</code>
+        <template>registerTest(&quot;RetrieveByIDRange&quot;, &quot;Retrieve entries by ID range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testRetrieveByIDRange, this));
+
+void testRetrieveByIDRange()
+{
+	auto fixture = createFixture(&quot;range&quot;);
+
+	// Add 10 entries
+	for (int i = 0; i &lt; 10; i++) {
+		std::string sTimestamp = &quot;2025-01-01T12:00:&quot; + std::to_string(10 + i) + &quot;Z&quot;;
+		fixture.m_pLogSession-&gt;AddEntry(&quot;Message &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+	}
+
+	// Retrieve entries 3-7 (5 entries)
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(3, 7, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 5, &quot;Should have 5 entries in range 3-7&quot;);
+
+	// Verify first entry in range - GetEntryByIndex returns (index, nID, message, subsystem, level, timestamp)
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(nID == 3, &quot;First entry in range should have ID 3&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AllLogLevels" data-line="57" data-description="Test all log levels" aria-labelledby="heading-AllLogLevels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>05 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>AllLogLevels</div>
+          <h1 id="heading-AllLogLevels">Test all log levels</h1>
+          <p class="explain">The fixture writes one entry at each of five severity levels and requests the Debug threshold.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All five levels are included in the result.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 5 levels → Debug → 5 entries. All five levels are included in the result.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 levels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Debug</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   AllLogLevels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pEntryList-&gt;Count() == 5, &quot;Should have all 5 log level entries&quot;);</code>
+        <template>registerTest(&quot;AllLogLevels&quot;, &quot;Test all log levels&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testAllLogLevels, this));
+
+void testAllLogLevels()
+{
+	auto fixture = createFixture(&quot;all_levels&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Debug message&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Debug, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Warning&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:02Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;CriticalError&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:03Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;FatalError&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:04Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 5, &quot;Should have all 5 log level entries&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FilterByLogLevel" data-line="58" data-description="Filter entries by log level" aria-labelledby="heading-FilterByLogLevel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>06 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>FilterByLogLevel</div>
+          <h1 id="heading-FilterByLogLevel">Filter entries by log level</h1>
+          <p class="explain">The query raises the minimum log level to Warning for mixed-severity records.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two entries meet or exceed the threshold.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 5 entries → Warning → 2 entries. Two entries meet or exceed the threshold.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 entries</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Warning</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   FilterByLogLevel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pWarningsUp-&gt;Count() == 2, &quot;Should have 2 warnings and above&quot;);</code>
+        <template>registerTest(&quot;FilterByLogLevel&quot;, &quot;Filter entries by log level&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFilterByLogLevel, this));
+
+void testFilterByLogLevel()
+{
+	auto fixture = createFixture(&quot;filter_level&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Debug 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Debug, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:02Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:03Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;CriticalError 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:04Z&quot;);
+
+	// Filter for Warning and above
+	auto pWarningsUp = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Warning);
+	assertTrue(pWarningsUp-&gt;Count() == 2, &quot;Should have 2 warnings and above&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleSubsystems" data-line="59" data-description="Entries from multiple subsystems" aria-labelledby="heading-MultipleSubsystems">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>07 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>MultipleSubsystems</div>
+          <h1 id="heading-MultipleSubsystems">Entries from multiple subsystems</h1>
+          <p class="explain">Messages from several subsystems share the same session and are read in index order.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four entries are present. The first is from core and the second from driver.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — core → driver → 4 entries. Four entries are present. The first is from core and the second from driver.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">core</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">driver</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   MultipleSubsystems</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSubsystem == &quot;driver&quot;, &quot;Second should be from driver&quot;);</code>
+        <template>registerTest(&quot;MultipleSubsystems&quot;, &quot;Entries from multiple subsystems&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testMultipleSubsystems, this));
+
+void testMultipleSubsystems()
+{
+	auto fixture = createFixture(&quot;multi_subsys&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message from core&quot;, &quot;core&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message from driver&quot;, &quot;driver&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message from plugin&quot;, &quot;plugin&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:02Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Another from core&quot;, &quot;core&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:03Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 4, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 4, &quot;Should have 4 entries&quot;);
+
+	// Check subsystems
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(sSubsystem == &quot;core&quot;, &quot;First should be from core&quot;);
+
+	pEntryList-&gt;GetEntryByIndex(1, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(sSubsystem == &quot;driver&quot;, &quot;Second should be from driver&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongMessage" data-line="60" data-description="Long log message" aria-labelledby="heading-LongMessage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>08 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>LongMessage</div>
+          <h1 id="heading-LongMessage">Long log message</h1>
+          <p class="explain">The session stores a message containing 2,048 copies of L.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One entry returns and its message length is 2,048. The assertion compares length.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 2048 L → Store → Length 2048. One entry returns and its message length is 2,048. The assertion compares length.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2048 L</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Length 2048</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   LongMessage</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sMessage.size() == sLongMessage.size(), &quot;Long message size should match&quot;);</code>
+        <template>registerTest(&quot;LongMessage&quot;, &quot;Long log message&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testLongMessage, this));
+
+void testLongMessage()
+{
+	auto fixture = createFixture(&quot;long_msg&quot;);
+
+	// Create a long message (2KB)
+	std::string sLongMessage(2048, &#x27;L&#x27;);
+
+	fixture.m_pLogSession-&gt;AddEntry(sLongMessage, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 1, &quot;Should have 1 entry&quot;);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(sMessage.size() == sLongMessage.size(), &quot;Long message size should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyMessage" data-line="61" data-description="Empty log message" aria-labelledby="heading-EmptyMessage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>09 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>EmptyMessage</div>
+          <h1 id="heading-EmptyMessage">Empty log message</h1>
+          <p class="explain">The fixture writes a message with an empty body and retrieves the first entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The message field remains empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Empty → Store → Empty. The message field remains empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   EmptyMessage</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sMessage.empty(), &quot;Message should be empty&quot;);</code>
+        <template>registerTest(&quot;EmptyMessage&quot;, &quot;Empty log message&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testEmptyMessage, this));
+
+void testEmptyMessage()
+{
+	auto fixture = createFixture(&quot;empty_msg&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 1, &quot;Should have 1 entry&quot;);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(sMessage.empty(), &quot;Message should be empty&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ManyEntries" data-line="62" data-description="Many log entries" aria-labelledby="heading-ManyEntries">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>10 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ManyEntries</div>
+          <h1 id="heading-ManyEntries">Many log entries</h1>
+          <p class="explain">The fixture appends 100 messages and reads the maximum entry identifier.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The maximum ID is at least 100. This check uses the ID instead of counting returned rows.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 100 writes → Max ID → ≥ 100. The maximum ID is at least 100. This check uses the ID instead of counting returned rows.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">100 writes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Max ID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 100</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   ManyEntries</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nMaxID &gt;= 100, &quot;Should have at least 100 entries&quot;);</code>
+        <template>registerTest(&quot;ManyEntries&quot;, &quot;Many log entries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testManyEntries, this));
+
+void testManyEntries()
+{
+	auto fixture = createFixture(&quot;many_entries&quot;);
+
+	// Add 100 entries
+	for (int i = 0; i &lt; 100; i++) {
+		std::string sTimestamp = &quot;2025-01-01T12:&quot; + std::to_string((i / 60) % 60) + &quot;:&quot; + std::to_string(i % 60) + &quot;Z&quot;;
+		fixture.m_pLogSession-&gt;AddEntry(&quot;Message &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+	}
+
+	uint32_t nMaxID = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+	assertTrue(nMaxID &gt;= 100, &quot;Should have at least 100 entries&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EntryListIteration" data-line="63" data-description="Iterate through entry list" aria-labelledby="heading-EntryListIteration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>11 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>EntryListIteration</div>
+          <h1 id="heading-EntryListIteration">Iterate through entry list</h1>
+          <p class="explain">The caller steps through a five-entry list and reads individual fields by index.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each checked record has populated message and timestamp fields.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 5 entries → Iterate → Fields set. Each checked record has populated message and timestamp fields.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 entries</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Iterate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Fields set</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   EntryListIteration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sTimestamp.empty(), &quot;Timestamp should not be empty&quot;);</code>
+        <template>registerTest(&quot;EntryListIteration&quot;, &quot;Iterate through entry list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testEntryListIteration, this));
+
+void testEntryListIteration()
+{
+	auto fixture = createFixture(&quot;iterate&quot;);
+
+	// Add entries
+	for (int i = 0; i &lt; 5; i++) {
+		std::string sTimestamp = &quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;;
+		fixture.m_pLogSession-&gt;AddEntry(&quot;Entry &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+	}
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Debug);
+
+	// Iterate through all entries
+	for (uint32_t i = 0; i &lt; pEntryList-&gt;Count(); i++) {
+		uint32_t nID;
+		std::string sMessage, sSubsystem, sTimestamp;
+		LibMCData::eLogLevel level;
+		pEntryList-&gt;GetEntryByIndex(i, nID, sMessage, sSubsystem, level, sTimestamp);
+
+		assertFalse(sMessage.empty(), &quot;Message should not be empty&quot;);
+		assertFalse(sTimestamp.empty(), &quot;Timestamp should not be empty&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RetrieveSpecificRange" data-line="64" data-description="Retrieve specific ID range" aria-labelledby="heading-RetrieveSpecificRange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>12 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>RetrieveSpecificRange</div>
+          <h1 id="heading-RetrieveSpecificRange">Retrieve specific ID range</h1>
+          <p class="explain">An ID query selects the window from 10 through 15.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both endpoints count, producing six records.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 10 → Inclusive → 15. Both endpoints count, producing six records.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">10</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inclusive</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">15</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Logging   ·   RetrieveSpecificRange</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pEntryList-&gt;Count() == 6, &quot;Should have 6 entries in range 10-15&quot;);</code>
+        <template>registerTest(&quot;RetrieveSpecificRange&quot;, &quot;Retrieve specific ID range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testRetrieveSpecificRange, this));
+
+void testRetrieveSpecificRange()
+{
+	auto fixture = createFixture(&quot;specific_range&quot;);
+
+	// Add 20 entries
+	for (int i = 0; i &lt; 20; i++) {
+		std::string sTimestamp = &quot;2025-01-01T12:00:&quot; + std::to_string(10 + i) + &quot;Z&quot;;
+		fixture.m_pLogSession-&gt;AddEntry(&quot;Message &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+	}
+
+	// Retrieve middle range (10-15)
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(10, 15, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 6, &quot;Should have 6 entries in range 10-15&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FilterWarnings" data-line="65" data-description="Filter warnings only" aria-labelledby="heading-FilterWarnings">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>13 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>FilterWarnings</div>
+          <h1 id="heading-FilterWarnings">Filter warnings only</h1>
+          <p class="explain">Five messages alternate between warnings and lower-severity entries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The Warning threshold returns the three warning records.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 5 entries → Warning → 3 entries. The Warning threshold returns the three warning records.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 entries</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Warning</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   FilterWarnings</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pWarnings-&gt;Count() == 3, &quot;Should have 3 warnings&quot;);</code>
+        <template>registerTest(&quot;FilterWarnings&quot;, &quot;Filter warnings only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFilterWarnings, this));
+
+void testFilterWarnings()
+{
+	auto fixture = createFixture(&quot;filter_warn&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:02Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:03Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 3&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:04Z&quot;);
+
+	// Get only warnings (minimum level = Warning)
+	auto pWarnings = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Warning);
+	assertTrue(pWarnings-&gt;Count() == 3, &quot;Should have 3 warnings&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FilterErrors" data-line="66" data-description="Filter errors only" aria-labelledby="heading-FilterErrors">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>14 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>FilterErrors</div>
+          <h1 id="heading-FilterErrors">Filter errors only</h1>
+          <p class="explain">Critical and fatal messages are mixed with less severe entries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A CriticalError threshold retains three entries including fatal errors.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Mixed → Critical → 3 entries. A CriticalError threshold retains three entries including fatal errors.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Mixed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Critical</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   FilterErrors</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pErrors-&gt;Count() == 3, &quot;Should have 3 critical errors and fatals&quot;);</code>
+        <template>registerTest(&quot;FilterErrors&quot;, &quot;Filter errors only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFilterErrors, this));
+
+void testFilterErrors()
+{
+	auto fixture = createFixture(&quot;filter_err&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Error 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:02Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Fatal 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:03Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Error 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:04Z&quot;);
+
+	// Get only critical errors and above
+	auto pErrors = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::CriticalError);
+	assertTrue(pErrors-&gt;Count() == 3, &quot;Should have 3 critical errors and fatals&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SequentialTimestamps" data-line="67" data-description="Sequential timestamps" aria-labelledby="heading-SequentialTimestamps">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>15 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>SequentialTimestamps</div>
+          <h1 id="heading-SequentialTimestamps">Sequential timestamps</h1>
+          <p class="explain">The caller stores consecutive UTC timestamps and reads back the entries by index.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The third timestamp is exactly 2025-01-01T12:00:02Z.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 12:00:00 → 12:00:01 → 12:00:02. The third timestamp is exactly 2025-01-01T12:00:02Z.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">12:00:00</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">12:00:01</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">12:00:02</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Logging   ·   SequentialTimestamps</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sTimestamp == &quot;2025-01-01T12:00:02Z&quot;, &quot;Third timestamp mismatch&quot;);</code>
+        <template>registerTest(&quot;SequentialTimestamps&quot;, &quot;Sequential timestamps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testSequentialTimestamps, this));
+
+void testSequentialTimestamps()
+{
+	auto fixture = createFixture(&quot;seq_timestamps&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;First&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Second&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Third&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:02Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 3, LibMCData::eLogLevel::Debug);
+	assertTrue(pEntryList-&gt;Count() == 3, &quot;Should have 3 entries&quot;);
+
+	// Verify timestamps are in order
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(sTimestamp == &quot;2025-01-01T12:00:00Z&quot;, &quot;First timestamp mismatch&quot;);
+
+	pEntryList-&gt;GetEntryByIndex(2, nID, sMessage, sSubsystem, level, sTimestamp);
+	assertTrue(sTimestamp == &quot;2025-01-01T12:00:02Z&quot;, &quot;Third timestamp mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SpecialCharacters" data-line="68" data-description="Special characters in messages" aria-labelledby="heading-SpecialCharacters">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>16 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>SpecialCharacters</div>
+          <h1 id="heading-SpecialCharacters">Special characters in messages</h1>
+          <p class="explain">The fixture sends a message containing punctuation and special characters through storage.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved string matches the entire original message.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Symbols → Store → Same text. The retrieved string matches the entire original message.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Symbols</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   SpecialCharacters</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sMessage == sSpecialMsg, &quot;Special characters message mismatch&quot;);</code>
+        <template>registerTest(&quot;SpecialCharacters&quot;, &quot;Special characters in messages&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testSpecialCharacters, this));
+
+void testSpecialCharacters()
+{
+	auto fixture = createFixture(&quot;special_chars&quot;);
+
+	std::string sSpecialMsg = &quot;Message with special chars: \&quot;quotes\&quot;, &#x27;apostrophe&#x27;, &lt;angle&gt;, &amp;ampersand, newline\n, tab\t&quot;;
+
+	fixture.m_pLogSession-&gt;AddEntry(sSpecialMsg, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+	assertTrue(sMessage == sSpecialMsg, &quot;Special characters message mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UnicodeMessages" data-line="71" data-description="Unicode characters in messages" aria-labelledby="heading-UnicodeMessages">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>17 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>UnicodeMessages</div>
+          <h1 id="heading-UnicodeMessages">Unicode characters in messages</h1>
+          <p class="explain">The payload combines accented letters, several Asian scripts and an emoji.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Every character survives the message round trip.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Unicode → Store → Same text. Every character survives the message round trip.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unicode</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same text</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   UnicodeMessages</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sMessage == sUnicodeMsg, &quot;Unicode message should be preserved&quot;);</code>
+        <template>registerTest(&quot;UnicodeMessages&quot;, &quot;Unicode characters in messages&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testUnicodeMessages, this));
+
+void testUnicodeMessages()
+{
+	auto fixture = createFixture(&quot;unicode&quot;);
+
+	// Test various Unicode characters
+	std::string sUnicodeMsg = u8&quot;Unicode test: äöü ñ 日本語 中文 한국어 🎉&quot;;
+
+	fixture.m_pLogSession-&gt;AddEntry(sUnicodeMsg, &quot;unicode_subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+	assertTrue(sMessage == sUnicodeMsg, &quot;Unicode message should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MaxMessageLength" data-line="72" data-description="Maximum message length" aria-labelledby="heading-MaxMessageLength">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>18 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>MaxMessageLength</div>
+          <h1 id="heading-MaxMessageLength">Check a 10,240-character message</h1>
+          <p class="explain">The test writes a long repeated string and measures its length on retrieval. It does not probe a larger limit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned length is 10,240 characters.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 10240 L → Store → Length 10240. The returned length is 10,240 characters.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">10240 L</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Length 10240</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   MaxMessageLength</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sMessage.size() == sVeryLongMsg.size(), &quot;Very long message should be preserved&quot;);</code>
+        <template>registerTest(&quot;MaxMessageLength&quot;, &quot;Maximum message length&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testMaxMessageLength, this));
+
+void testMaxMessageLength()
+{
+	auto fixture = createFixture(&quot;max_length&quot;);
+
+	// Create a very long message (10KB)
+	std::string sVeryLongMsg(10240, &#x27;L&#x27;);
+
+	fixture.m_pLogSession-&gt;AddEntry(sVeryLongMsg, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+	assertTrue(sMessage.size() == sVeryLongMsg.size(), &quot;Very long message should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LogSessionUUID" data-line="73" data-description="Log session UUID format" aria-labelledby="heading-LogSessionUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>19 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>LogSessionUUID</div>
+          <h1 id="heading-LogSessionUUID">Log session UUID format</h1>
+          <p class="explain">The fixture inspects a log session UUID at the four expected separator positions.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The dashes appear at indices 8, 13, 18 and 23.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — UUID → Inspect → 4 dashes. The dashes appear at indices 8, 13, 18 and 23.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inspect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 dashes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   LogSessionUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters&quot;);</code>
+        <template>registerTest(&quot;LogSessionUUID&quot;, &quot;Log session UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testLogSessionUUID, this));
+
+void testLogSessionUUID()
+{
+	auto fixture = createFixture(&quot;session_uuid&quot;);
+
+	std::string sSessionUUID = fixture.m_pLogSession-&gt;GetSessionUUID();
+
+	// UUID should be valid format
+	assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+	assertTrue(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters&quot;);
+	assertTrue(sSessionUUID[8] == &#x27;-&#x27; &amp;&amp; sSessionUUID[13] == &#x27;-&#x27; &amp;&amp; sSessionUUID[18] == &#x27;-&#x27; &amp;&amp; sSessionUUID[23] == &#x27;-&#x27;, &quot;UUID should have dashes in correct positions&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongSubsystemName" data-line="74" data-description="Long subsystem name" aria-labelledby="heading-LongSubsystemName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>20 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>LongSubsystemName</div>
+          <h1 id="heading-LongSubsystemName">Long subsystem name</h1>
+          <p class="explain">A subsystem name contains 200 copies of S and is stored alongside a message.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The complete subsystem string matches after retrieval.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — 200 S → Store → 200 S. The complete subsystem string matches after retrieval.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">200 S</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">200 S</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   LongSubsystemName</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSubsystem == sLongSubsystem, &quot;Long subsystem name should be preserved&quot;);</code>
+        <template>registerTest(&quot;LongSubsystemName&quot;, &quot;Long subsystem name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testLongSubsystemName, this));
+
+void testLongSubsystemName()
+{
+	auto fixture = createFixture(&quot;long_subsystem&quot;);
+
+	std::string sLongSubsystem(200, &#x27;S&#x27;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Test message&quot;, sLongSubsystem, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+	assertTrue(sSubsystem == sLongSubsystem, &quot;Long subsystem name should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FatalErrorLevel" data-line="75" data-description="Fatal error level filtering" aria-labelledby="heading-FatalErrorLevel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>21 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>FatalErrorLevel</div>
+          <h1 id="heading-FatalErrorLevel">Fatal error level filtering</h1>
+          <p class="explain">The caller requests only the highest severity and inspects a returned entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved level is FatalError.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Mixed → Fatal → FatalError. The retrieved level is FatalError.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Mixed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Fatal</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">FatalError</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   FatalErrorLevel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(level == LibMCData::eLogLevel::FatalError, &quot;Level should be FatalError&quot;);</code>
+        <template>registerTest(&quot;FatalErrorLevel&quot;, &quot;Fatal error level filtering&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFatalErrorLevel, this));
+
+void testFatalErrorLevel()
+{
+	auto fixture = createFixture(&quot;fatal&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Fatal message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:00Z&quot;);
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Fatal message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:01Z&quot;);
+
+	// Retrieve only FatalError level
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 2, LibMCData::eLogLevel::FatalError);
+
+	assertTrue(pEntryList-&gt;Count() == 2, &quot;Should have 2 fatal error entries&quot;);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+	assertTrue(level == LibMCData::eLogLevel::FatalError, &quot;Level should be FatalError&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptySubsystem" data-line="76" data-description="Empty subsystem name" aria-labelledby="heading-EmptySubsystem">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Logging</b><span>22 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>EmptySubsystem</div>
+          <h1 id="heading-EmptySubsystem">Empty subsystem name</h1>
+          <p class="explain">A log message is submitted with no subsystem text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retrieved subsystem remains an empty string.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored logs</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored logs — Empty → Log → Empty. The retrieved subsystem remains an empty string.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Log</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Logging   ·   EmptySubsystem</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSubsystem.empty(), &quot;Empty subsystem should be preserved&quot;);</code>
+        <template>registerTest(&quot;EmptySubsystem&quot;, &quot;Empty subsystem name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testEmptySubsystem, this));
+
+void testEmptySubsystem()
+{
+	auto fixture = createFixture(&quot;empty_sub&quot;);
+
+	fixture.m_pLogSession-&gt;AddEntry(&quot;Message with empty subsystem&quot;, &quot;&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+	auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+	uint32_t nID;
+	std::string sMessage, sSubsystem, sTimestamp;
+	LibMCData::eLogLevel level;
+	pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+	assertTrue(sSubsystem.empty(), &quot;Empty subsystem should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 22</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_Logging · 22 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_logging.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_logging.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · f4f623d77ff73dd5f843b3928fa01ac433ecddb8">Source e852c313553c · Git blob f4f623d77ff7</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_LOGGING
+#define __AMCTEST_UNITTEST_LIBMCDATA_LOGGING
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_Logging : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_Logging&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;SessionUUID&quot;, &quot;Verify log session UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testSessionUUID, this));
+			registerTest(&quot;AddAndRetrieveEntries&quot;, &quot;Add and retrieve log entries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testAddAndRetrieveEntries, this));
+			registerTest(&quot;MaxLogEntryID&quot;, &quot;Verify max entry ID tracking&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testMaxLogEntryID, this));
+			registerTest(&quot;RetrieveByIDRange&quot;, &quot;Retrieve entries by ID range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testRetrieveByIDRange, this));
+
+			// Additional Logging tests for coverage
+			registerTest(&quot;AllLogLevels&quot;, &quot;Test all log levels&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testAllLogLevels, this));
+			registerTest(&quot;FilterByLogLevel&quot;, &quot;Filter entries by log level&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFilterByLogLevel, this));
+			registerTest(&quot;MultipleSubsystems&quot;, &quot;Entries from multiple subsystems&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testMultipleSubsystems, this));
+			registerTest(&quot;LongMessage&quot;, &quot;Long log message&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testLongMessage, this));
+			registerTest(&quot;EmptyMessage&quot;, &quot;Empty log message&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testEmptyMessage, this));
+			registerTest(&quot;ManyEntries&quot;, &quot;Many log entries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testManyEntries, this));
+			registerTest(&quot;EntryListIteration&quot;, &quot;Iterate through entry list&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testEntryListIteration, this));
+			registerTest(&quot;RetrieveSpecificRange&quot;, &quot;Retrieve specific ID range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testRetrieveSpecificRange, this));
+			registerTest(&quot;FilterWarnings&quot;, &quot;Filter warnings only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFilterWarnings, this));
+			registerTest(&quot;FilterErrors&quot;, &quot;Filter errors only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFilterErrors, this));
+			registerTest(&quot;SequentialTimestamps&quot;, &quot;Sequential timestamps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testSequentialTimestamps, this));
+			registerTest(&quot;SpecialCharacters&quot;, &quot;Special characters in messages&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testSpecialCharacters, this));
+
+			// Additional Logging Tests for Coverage (6 tests)
+			registerTest(&quot;UnicodeMessages&quot;, &quot;Unicode characters in messages&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testUnicodeMessages, this));
+			registerTest(&quot;MaxMessageLength&quot;, &quot;Maximum message length&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testMaxMessageLength, this));
+			registerTest(&quot;LogSessionUUID&quot;, &quot;Log session UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testLogSessionUUID, this));
+			registerTest(&quot;LongSubsystemName&quot;, &quot;Long subsystem name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testLongSubsystemName, this));
+			registerTest(&quot;FatalErrorLevel&quot;, &quot;Fatal error level filtering&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testFatalErrorLevel, this));
+			registerTest(&quot;EmptySubsystem&quot;, &quot;Empty subsystem name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Logging::testEmptySubsystem, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SLoggingFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PLogSession m_pLogSession;
+			std::string m_sBasePath;
+		};
+
+		SLoggingFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SLoggingFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_logging_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/logging.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pLogSession = fixture.m_pDataModel-&gt;CreateNewLogSession();
+
+			return fixture;
+		}
+
+		void testSessionUUID()
+		{
+			auto fixture = createFixture(&quot;uuid&quot;);
+
+			std::string sSessionUUID = fixture.m_pLogSession-&gt;GetSessionUUID();
+			assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+			assertTrue(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters (with dashes)&quot;);
+		}
+
+		void testAddAndRetrieveEntries()
+		{
+			auto fixture = createFixture(&quot;add_retrieve&quot;);
+
+			// Add some log entries
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Test message 1&quot;, &quot;subsystem1&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Test message 2&quot;, &quot;subsystem2&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Test message 3&quot;, &quot;subsystem1&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:02Z&quot;);
+
+			// Retrieve entries - third parameter is minimum log level
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 3, LibMCData::eLogLevel::Debug);
+
+			assertTrue(pEntryList-&gt;Count() == 3, &quot;Should have 3 entries&quot;);
+		}
+
+		void testMaxLogEntryID()
+		{
+			auto fixture = createFixture(&quot;maxid&quot;);
+
+			// Get initial max - might be 0 or might have some initial entries
+			uint32_t nInitialMax = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+
+			// Add entries
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+			uint32_t nAfterFirst = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+			assertTrue(nAfterFirst == nInitialMax + 1, &quot;Max ID should increase by 1&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 3&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:02Z&quot;);
+
+			uint32_t nAfterThree = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+			assertTrue(nAfterThree == nInitialMax + 3, &quot;Max ID should increase by 3 total&quot;);
+		}
+
+		void testRetrieveByIDRange()
+		{
+			auto fixture = createFixture(&quot;range&quot;);
+
+			// Add 10 entries
+			for (int i = 0; i &lt; 10; i++) {
+				std::string sTimestamp = &quot;2025-01-01T12:00:&quot; + std::to_string(10 + i) + &quot;Z&quot;;
+				fixture.m_pLogSession-&gt;AddEntry(&quot;Message &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+			}
+
+			// Retrieve entries 3-7 (5 entries)
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(3, 7, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 5, &quot;Should have 5 entries in range 3-7&quot;);
+
+			// Verify first entry in range - GetEntryByIndex returns (index, nID, message, subsystem, level, timestamp)
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(nID == 3, &quot;First entry in range should have ID 3&quot;);
+		}
+
+		// ============= Additional Logging Tests =============
+
+		void testAllLogLevels()
+		{
+			auto fixture = createFixture(&quot;all_levels&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Debug message&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Debug, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Warning&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:02Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;CriticalError&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:03Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;FatalError&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:04Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 5, &quot;Should have all 5 log level entries&quot;);
+		}
+
+		void testFilterByLogLevel()
+		{
+			auto fixture = createFixture(&quot;filter_level&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Debug 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Debug, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:02Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:03Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;CriticalError 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:04Z&quot;);
+
+			// Filter for Warning and above
+			auto pWarningsUp = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Warning);
+			assertTrue(pWarningsUp-&gt;Count() == 2, &quot;Should have 2 warnings and above&quot;);
+		}
+
+		void testMultipleSubsystems()
+		{
+			auto fixture = createFixture(&quot;multi_subsys&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message from core&quot;, &quot;core&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message from driver&quot;, &quot;driver&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message from plugin&quot;, &quot;plugin&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:02Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Another from core&quot;, &quot;core&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:03Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 4, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 4, &quot;Should have 4 entries&quot;);
+
+			// Check subsystems
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(sSubsystem == &quot;core&quot;, &quot;First should be from core&quot;);
+
+			pEntryList-&gt;GetEntryByIndex(1, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(sSubsystem == &quot;driver&quot;, &quot;Second should be from driver&quot;);
+		}
+
+		void testLongMessage()
+		{
+			auto fixture = createFixture(&quot;long_msg&quot;);
+
+			// Create a long message (2KB)
+			std::string sLongMessage(2048, &#x27;L&#x27;);
+
+			fixture.m_pLogSession-&gt;AddEntry(sLongMessage, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 1, &quot;Should have 1 entry&quot;);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(sMessage.size() == sLongMessage.size(), &quot;Long message size should match&quot;);
+		}
+
+		void testEmptyMessage()
+		{
+			auto fixture = createFixture(&quot;empty_msg&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 1, &quot;Should have 1 entry&quot;);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(sMessage.empty(), &quot;Message should be empty&quot;);
+		}
+
+		void testManyEntries()
+		{
+			auto fixture = createFixture(&quot;many_entries&quot;);
+
+			// Add 100 entries
+			for (int i = 0; i &lt; 100; i++) {
+				std::string sTimestamp = &quot;2025-01-01T12:&quot; + std::to_string((i / 60) % 60) + &quot;:&quot; + std::to_string(i % 60) + &quot;Z&quot;;
+				fixture.m_pLogSession-&gt;AddEntry(&quot;Message &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+			}
+
+			uint32_t nMaxID = fixture.m_pLogSession-&gt;GetMaxLogEntryID();
+			assertTrue(nMaxID &gt;= 100, &quot;Should have at least 100 entries&quot;);
+		}
+
+		void testEntryListIteration()
+		{
+			auto fixture = createFixture(&quot;iterate&quot;);
+
+			// Add entries
+			for (int i = 0; i &lt; 5; i++) {
+				std::string sTimestamp = &quot;2025-01-01T12:00:0&quot; + std::to_string(i) + &quot;Z&quot;;
+				fixture.m_pLogSession-&gt;AddEntry(&quot;Entry &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+			}
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Debug);
+
+			// Iterate through all entries
+			for (uint32_t i = 0; i &lt; pEntryList-&gt;Count(); i++) {
+				uint32_t nID;
+				std::string sMessage, sSubsystem, sTimestamp;
+				LibMCData::eLogLevel level;
+				pEntryList-&gt;GetEntryByIndex(i, nID, sMessage, sSubsystem, level, sTimestamp);
+
+				assertFalse(sMessage.empty(), &quot;Message should not be empty&quot;);
+				assertFalse(sTimestamp.empty(), &quot;Timestamp should not be empty&quot;);
+			}
+		}
+
+		void testRetrieveSpecificRange()
+		{
+			auto fixture = createFixture(&quot;specific_range&quot;);
+
+			// Add 20 entries
+			for (int i = 0; i &lt; 20; i++) {
+				std::string sTimestamp = &quot;2025-01-01T12:00:&quot; + std::to_string(10 + i) + &quot;Z&quot;;
+				fixture.m_pLogSession-&gt;AddEntry(&quot;Message &quot; + std::to_string(i), &quot;subsystem&quot;, LibMCData::eLogLevel::Message, sTimestamp);
+			}
+
+			// Retrieve middle range (10-15)
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(10, 15, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 6, &quot;Should have 6 entries in range 10-15&quot;);
+		}
+
+		void testFilterWarnings()
+		{
+			auto fixture = createFixture(&quot;filter_warn&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:02Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:03Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 3&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:04Z&quot;);
+
+			// Get only warnings (minimum level = Warning)
+			auto pWarnings = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::Warning);
+			assertTrue(pWarnings-&gt;Count() == 3, &quot;Should have 3 warnings&quot;);
+		}
+
+		void testFilterErrors()
+		{
+			auto fixture = createFixture(&quot;filter_err&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Warning 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Warning, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Error 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:02Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Fatal 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:03Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Error 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::CriticalError, &quot;2025-01-01T12:00:04Z&quot;);
+
+			// Get only critical errors and above
+			auto pErrors = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 5, LibMCData::eLogLevel::CriticalError);
+			assertTrue(pErrors-&gt;Count() == 3, &quot;Should have 3 critical errors and fatals&quot;);
+		}
+
+		void testSequentialTimestamps()
+		{
+			auto fixture = createFixture(&quot;seq_timestamps&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;First&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Second&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:01Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Third&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:02Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 3, LibMCData::eLogLevel::Debug);
+			assertTrue(pEntryList-&gt;Count() == 3, &quot;Should have 3 entries&quot;);
+
+			// Verify timestamps are in order
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(sTimestamp == &quot;2025-01-01T12:00:00Z&quot;, &quot;First timestamp mismatch&quot;);
+
+			pEntryList-&gt;GetEntryByIndex(2, nID, sMessage, sSubsystem, level, sTimestamp);
+			assertTrue(sTimestamp == &quot;2025-01-01T12:00:02Z&quot;, &quot;Third timestamp mismatch&quot;);
+		}
+
+		void testSpecialCharacters()
+		{
+			auto fixture = createFixture(&quot;special_chars&quot;);
+
+			std::string sSpecialMsg = &quot;Message with special chars: \&quot;quotes\&quot;, &#x27;apostrophe&#x27;, &lt;angle&gt;, &amp;ampersand, newline\n, tab\t&quot;;
+
+			fixture.m_pLogSession-&gt;AddEntry(sSpecialMsg, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+			assertTrue(sMessage == sSpecialMsg, &quot;Special characters message mismatch&quot;);
+		}
+
+		// ============= Additional Logging Tests for Coverage (6 tests) =============
+
+		void testUnicodeMessages()
+		{
+			auto fixture = createFixture(&quot;unicode&quot;);
+
+			// Test various Unicode characters
+			std::string sUnicodeMsg = u8&quot;Unicode test: äöü ñ 日本語 中文 한국어 🎉&quot;;
+
+			fixture.m_pLogSession-&gt;AddEntry(sUnicodeMsg, &quot;unicode_subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+			assertTrue(sMessage == sUnicodeMsg, &quot;Unicode message should be preserved&quot;);
+		}
+
+		void testMaxMessageLength()
+		{
+			auto fixture = createFixture(&quot;max_length&quot;);
+
+			// Create a very long message (10KB)
+			std::string sVeryLongMsg(10240, &#x27;L&#x27;);
+
+			fixture.m_pLogSession-&gt;AddEntry(sVeryLongMsg, &quot;subsystem&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+			assertTrue(sMessage.size() == sVeryLongMsg.size(), &quot;Very long message should be preserved&quot;);
+		}
+
+		void testLogSessionUUID()
+		{
+			auto fixture = createFixture(&quot;session_uuid&quot;);
+
+			std::string sSessionUUID = fixture.m_pLogSession-&gt;GetSessionUUID();
+
+			// UUID should be valid format
+			assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+			assertTrue(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters&quot;);
+			assertTrue(sSessionUUID[8] == &#x27;-&#x27; &amp;&amp; sSessionUUID[13] == &#x27;-&#x27; &amp;&amp; sSessionUUID[18] == &#x27;-&#x27; &amp;&amp; sSessionUUID[23] == &#x27;-&#x27;, &quot;UUID should have dashes in correct positions&quot;);
+		}
+
+		void testLongSubsystemName()
+		{
+			auto fixture = createFixture(&quot;long_subsystem&quot;);
+
+			std::string sLongSubsystem(200, &#x27;S&#x27;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Test message&quot;, sLongSubsystem, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+			assertTrue(sSubsystem == sLongSubsystem, &quot;Long subsystem name should be preserved&quot;);
+		}
+
+		void testFatalErrorLevel()
+		{
+			auto fixture = createFixture(&quot;fatal&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Fatal message 1&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:00Z&quot;);
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Fatal message 2&quot;, &quot;subsystem&quot;, LibMCData::eLogLevel::FatalError, &quot;2025-01-01T12:00:01Z&quot;);
+
+			// Retrieve only FatalError level
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 2, LibMCData::eLogLevel::FatalError);
+
+			assertTrue(pEntryList-&gt;Count() == 2, &quot;Should have 2 fatal error entries&quot;);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+			assertTrue(level == LibMCData::eLogLevel::FatalError, &quot;Level should be FatalError&quot;);
+		}
+
+		void testEmptySubsystem()
+		{
+			auto fixture = createFixture(&quot;empty_sub&quot;);
+
+			fixture.m_pLogSession-&gt;AddEntry(&quot;Message with empty subsystem&quot;, &quot;&quot;, LibMCData::eLogLevel::Message, &quot;2025-01-01T12:00:00Z&quot;);
+
+			auto pEntryList = fixture.m_pLogSession-&gt;RetrieveLogEntriesByID(1, 1, LibMCData::eLogLevel::Debug);
+
+			uint32_t nID;
+			std::string sMessage, sSubsystem, sTimestamp;
+			LibMCData::eLogLevel level;
+			pEntryList-&gt;GetEntryByIndex(0, nID, sMessage, sSubsystem, level, sTimestamp);
+
+			assertTrue(sSubsystem.empty(), &quot;Empty subsystem should be preserved&quot;);
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_LOGGING</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

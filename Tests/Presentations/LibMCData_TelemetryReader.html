@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_TelemetryReader">
+<meta name="amcf-group-title" content="Telemetry reader">
+<meta name="amcf-group-summary" content="Inspect channels, time ranges, marker queries, session metadata and interval totals.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_telemetryreader.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="693fe8b157b18facb3f8537da7851d21bef729e0">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_TelemetryReader · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_TelemetryReader</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="CreateChannel" data-line="53" data-description="Create telemetry channel" aria-labelledby="heading-CreateChannel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>01 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>CreateChannel</div>
+          <h1 id="heading-CreateChannel">Recover a channel’s identifier and type</h1>
+          <p class="explain">The fixture creates test_channel in a telemetry session and opens a reader for its journal. The test inspects the channel at index zero.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader reports one channel named test_channel with type CustomMarker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — test_channel → Reader → CustomMarker. The reader reports one channel named test_channel with type CustomMarker.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">test_channel</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">CustomMarker</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_TelemetryReader   ·   CreateChannel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(eType == LibMCData::eTelemetryChannelType::CustomMarker, &quot;Channel type mismatch&quot;);</code>
+        <template>registerTest(&quot;CreateChannel&quot;, &quot;Create telemetry channel&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testCreateChannel, this));
+
+void testCreateChannel()
+{
+	auto fixture = createFixture(&quot;create_channel&quot;);
+
+	createChannel(fixture, &quot;test_channel&quot;, 1);
+
+	// Create reader and verify
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	uint32_t nCount = pReader-&gt;GetChannelCount();
+	assertTrue(nCount == 1, &quot;Should have 1 channel&quot;);
+
+	std::string sUUID, sIdentifier, sDescription;
+	LibMCData::eTelemetryChannelType eType;
+	pReader-&gt;GetChannelInformation(0, sUUID, eType, sIdentifier, sDescription);
+
+	assertTrue(sIdentifier == &quot;test_channel&quot;, &quot;Channel identifier mismatch&quot;);
+	assertTrue(eType == LibMCData::eTelemetryChannelType::CustomMarker, &quot;Channel type mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleChannels" data-line="54" data-description="Create multiple channels" aria-labelledby="heading-MultipleChannels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>02 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>MultipleChannels</div>
+          <h1 id="heading-MultipleChannels">Count registered channels</h1>
+          <p class="explain">A loop creates five channels before opening the telemetry reader. The count reveals whether registration lost or overwrote a channel.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader reports exactly five channels.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Register 5 → Open reader → Count 5. The reader reports exactly five channels.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register 5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Open reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">LibMCData_TelemetryReader   ·   MultipleChannels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pReader-&gt;GetChannelCount() == 5, &quot;Should have 5 channels&quot;);</code>
+        <template>registerTest(&quot;MultipleChannels&quot;, &quot;Create multiple channels&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testMultipleChannels, this));
+
+void testMultipleChannels()
+{
+	auto fixture = createFixture(&quot;multi_channels&quot;);
+
+	for (uint32_t i = 1; i &lt;= 5; i++) {
+		createChannel(fixture, &quot;channel_&quot; + std::to_string(i), i);
+	}
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+	assertTrue(pReader-&gt;GetChannelCount() == 5, &quot;Should have 5 channels&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindChannelByIdentifier" data-line="55" data-description="Find channel by identifier" aria-labelledby="heading-FindChannelByIdentifier">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>03 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>FindChannelByIdentifier</div>
+          <h1 id="heading-FindChannelByIdentifier">Look up a channel by name</h1>
+          <p class="explain">Two channels are present when the reader searches for findme_channel and then for a name that was never registered.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first search returns true. The nonexistent name returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Two channels → Search → Hit or miss. The first search returns true. The nonexistent name returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Two channels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Search</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Hit or miss</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">LibMCData_TelemetryReader   ·   FindChannelByIdentifier</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(bFound, &quot;Non-existent channel should not be found&quot;);</code>
+        <template>registerTest(&quot;FindChannelByIdentifier&quot;, &quot;Find channel by identifier&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testFindChannelByIdentifier, this));
+
+void testFindChannelByIdentifier()
+{
+	auto fixture = createFixture(&quot;find_channel&quot;);
+
+	createChannel(fixture, &quot;findme_channel&quot;, 1);
+	createChannel(fixture, &quot;other_channel&quot;, 2);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	uint32_t nIndex;
+	bool bFound = pReader-&gt;FindChannelByIdentifier(&quot;findme_channel&quot;, nIndex);
+	assertTrue(bFound, &quot;Channel should be found&quot;);
+
+	bFound = pReader-&gt;FindChannelByIdentifier(&quot;nonexistent&quot;, nIndex);
+	assertFalse(bFound, &quot;Non-existent channel should not be found&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="WriteAndReadChunk" data-line="58" data-description="Write and read telemetry chunk" aria-labelledby="heading-WriteAndReadChunk">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>04 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>WriteAndReadChunk</div>
+          <h1 id="heading-WriteAndReadChunk">Retrieve a recorded chunk</h1>
+          <p class="explain">A telemetry chunk spans timestamps 1000 to 2000. The fixture opens a reader, counts chunks and retrieves chunk data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least one chunk exists. Its data object is present and contains at least one entry.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Write chunk → Read → ≥ 1 entry. At least one chunk exists. Its data object is present and contains at least one entry.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write chunk</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 1 entry</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_TelemetryReader   ·   WriteAndReadChunk</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChunkData-&gt;GetEntryCount() &gt;= 1, &quot;Chunk should have at least 1 entry&quot;);</code>
+        <template>registerTest(&quot;WriteAndReadChunk&quot;, &quot;Write and read telemetry chunk&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testWriteAndReadChunk, this));
+
+void testWriteAndReadChunk()
+{
+	auto fixture = createFixture(&quot;write_read_chunk&quot;);
+
+	createChannel(fixture, &quot;chunk_channel&quot;, 1);
+
+	// Write chunk with entries - use chunk ID 0 for the first chunk
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+	LibMCData::sTelemetryChunkEntry entry1;
+	entry1.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+	entry1.m_ChannelIndex = 1;
+	entry1.m_MarkerID = 100;
+	entry1.m_TimeStamp = 1000;
+	entry1.m_ContextData = 42;
+	entries.push_back(entry1);
+
+	// WriteTelemetryChunk(nChunkID, nStartTimeStamp, nEndTimeStamp, entries)
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 1000, 2000, entries);
+
+	// Read back
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+	uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+	assertTrue(nChunkCount &gt;= 1, &quot;Should have at least 1 chunk&quot;);
+
+	if (nChunkCount &gt; 0) {
+		auto pChunkData = pReader-&gt;ReadChunkData(0);
+		assertAssigned(pChunkData.get(), &quot;Chunk data should be returned&quot;);
+		assertTrue(pChunkData-&gt;GetEntryCount() &gt;= 1, &quot;Chunk should have at least 1 entry&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChunkTimeStamps" data-line="59" data-description="Verify chunk timestamps" aria-labelledby="heading-ChunkTimeStamps">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>05 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ChunkTimeStamps</div>
+          <h1 id="heading-ChunkTimeStamps">Keep chunk times in order</h1>
+          <p class="explain">A chunk is written with explicit timestamps. The reader retrieves its time bounds and compares their order.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least one chunk exists and the returned end is no earlier than the start. Exact timestamps are unchecked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Start → Interval → End ≥ start. At least one chunk exists and the returned end is no earlier than the start. Exact timestamps are unchecked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Interval</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">End ≥ start</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">LibMCData_TelemetryReader   ·   ChunkTimeStamps</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nReadEnd &gt;= nReadStart, &quot;End time should be &gt;= start time&quot;);</code>
+        <template>registerTest(&quot;ChunkTimeStamps&quot;, &quot;Verify chunk timestamps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testChunkTimeStamps, this));
+
+void testChunkTimeStamps()
+{
+	auto fixture = createFixture(&quot;chunk_times&quot;);
+
+	createChannel(fixture, &quot;time_channel&quot;, 1);
+
+	uint64_t nStartTime = 5000;
+	uint64_t nEndTime = 10000;
+
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+	LibMCData::sTelemetryChunkEntry entry;
+	entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+	entry.m_ChannelIndex = 1;
+	entry.m_MarkerID = 1;
+	entry.m_TimeStamp = 7500;
+	entry.m_ContextData = 0;
+	entries.push_back(entry);
+
+	// Use chunk ID 0
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, nStartTime, nEndTime, entries);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+	assertTrue(nChunkCount &gt;= 1, &quot;Should have at least 1 chunk&quot;);
+
+	if (nChunkCount &gt; 0) {
+		uint64_t nReadStart, nReadEnd, nEntryCount;
+		pReader-&gt;GetChunkInformation(0, nReadStart, nReadEnd, nEntryCount);
+
+		// Just verify we got valid timestamps back
+		assertTrue(nReadEnd &gt;= nReadStart, &quot;End time should be &gt;= start time&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleChunks" data-line="60" data-description="Write and read multiple chunks" aria-labelledby="heading-MultipleChunks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>06 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>MultipleChunks</div>
+          <h1 id="heading-MultipleChunks">Read successive chunks</h1>
+          <p class="explain">The fixture writes chunks with increasing indices in adjacent time windows and opens a reader on the same journal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader sees at least five chunks.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Write series → Read → ≥ 5 chunks. The reader sees at least five chunks.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write series</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 5 chunks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">LibMCData_TelemetryReader   ·   MultipleChunks</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nChunkCount &gt;= 5, &quot;Should have at least 5 chunks&quot;);</code>
+        <template>registerTest(&quot;MultipleChunks&quot;, &quot;Write and read multiple chunks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testMultipleChunks, this));
+
+void testMultipleChunks()
+{
+	auto fixture = createFixture(&quot;multi_chunks&quot;);
+
+	createChannel(fixture, &quot;multi_chunk_channel&quot;, 1);
+
+	// Write multiple chunks with 0-indexed chunk IDs
+	for (uint64_t i = 0; i &lt; 5; i++) {
+		std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+		LibMCData::sTelemetryChunkEntry entry;
+		entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+		entry.m_ChannelIndex = 1;
+		entry.m_MarkerID = i + 1;
+		entry.m_TimeStamp = (i + 1) * 1000;
+		entry.m_ContextData = 0;
+		entries.push_back(entry);
+
+		fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(i, i * 1000, (i + 1) * 1000, entries);
+	}
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+	uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+	assertTrue(nChunkCount &gt;= 5, &quot;Should have at least 5 chunks&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindChunksInTimeRange" data-line="63" data-description="Find chunks in time range" aria-labelledby="heading-FindChunksInTimeRange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>07 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>FindChunksInTimeRange</div>
+          <h1 id="heading-FindChunksInTimeRange">Find overlapping time windows</h1>
+          <p class="explain">Three chunks cover 0 to 3000 in equal intervals. The query from 1500 to 2500 spans the second and third windows.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The assertion requires at least one match. It leaves the precise set of matching indices unchecked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — 1,500 → 2,000 → 2,500. The assertion requires at least one match. It leaves the precise set of matching indices unchecked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1,500</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2,000</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2,500</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">LibMCData_TelemetryReader   ·   FindChunksInTimeRange</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(chunkIndices.size() &gt;= 1, &quot;Should find at least 1 chunk in range&quot;);</code>
+        <template>registerTest(&quot;FindChunksInTimeRange&quot;, &quot;Find chunks in time range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testFindChunksInTimeRange, this));
+
+void testFindChunksInTimeRange()
+{
+	auto fixture = createFixture(&quot;time_range&quot;);
+
+	createChannel(fixture, &quot;range_channel&quot;, 1);
+
+	// Create chunks at different time ranges (0-indexed)
+	// Chunk 0: 0-1000
+	// Chunk 1: 1000-2000
+	// Chunk 2: 2000-3000
+	for (uint64_t i = 0; i &lt; 3; i++) {
+		std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+		LibMCData::sTelemetryChunkEntry entry;
+		entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+		entry.m_ChannelIndex = 1;
+		entry.m_MarkerID = i + 1;
+		entry.m_TimeStamp = i * 1000 + 500;
+		entry.m_ContextData = 0;
+		entries.push_back(entry);
+
+		fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(i, i * 1000, (i + 1) * 1000, entries);
+	}
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	// Query range that overlaps chunks 1 and 2 (1500-2500)
+	std::vector&lt;uint32_t&gt; chunkIndices;
+	pReader-&gt;FindChunksInTimeRange(1500, 2500, chunkIndices);
+
+	assertTrue(chunkIndices.size() &gt;= 1, &quot;Should find at least 1 chunk in range&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="QueryIntervalsBasic" data-line="66" data-description="Query basic intervals" aria-labelledby="heading-QueryIntervalsBasic">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>08 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>QueryIntervalsBasic</div>
+          <h1 id="heading-QueryIntervalsBasic">Recover intervals from markers</h1>
+          <p class="explain">The fixture writes start and end markers into a chunk covering 0 through 4000, then asks the reader for intervals.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The query returns at least two intervals.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Start + end → Query → ≥ 2 intervals. The query returns at least two intervals.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start + end</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Query</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">≥ 2 intervals</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_TelemetryReader   ·   QueryIntervalsBasic</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(intervals.size() &gt;= 2, &quot;Should find at least 2 intervals&quot;);</code>
+        <template>registerTest(&quot;QueryIntervalsBasic&quot;, &quot;Query basic intervals&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testQueryIntervalsBasic, this));
+
+void testQueryIntervalsBasic()
+{
+	auto fixture = createFixture(&quot;intervals_basic&quot;);
+
+	createChannel(fixture, &quot;interval_channel&quot;, 1);
+
+	// Create start/end marker pairs
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+	// Interval 1: 1000-1500 (duration 500)
+	LibMCData::sTelemetryChunkEntry start1;
+	start1.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalStartMarker;
+	start1.m_ChannelIndex = 1;
+	start1.m_MarkerID = 100;
+	start1.m_TimeStamp = 1000;
+	start1.m_ContextData = 10;
+	entries.push_back(start1);
+
+	LibMCData::sTelemetryChunkEntry end1;
+	end1.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalEndMarker;
+	end1.m_ChannelIndex = 1;
+	end1.m_MarkerID = 100;
+	end1.m_TimeStamp = 1500;
+	end1.m_ContextData = 0;
+	entries.push_back(end1);
+
+	// Interval 2: 2000-3000 (duration 1000)
+	LibMCData::sTelemetryChunkEntry start2;
+	start2.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalStartMarker;
+	start2.m_ChannelIndex = 1;
+	start2.m_MarkerID = 101;
+	start2.m_TimeStamp = 2000;
+	start2.m_ContextData = 20;
+	entries.push_back(start2);
+
+	LibMCData::sTelemetryChunkEntry end2;
+	end2.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalEndMarker;
+	end2.m_ChannelIndex = 1;
+	end2.m_MarkerID = 101;
+	end2.m_TimeStamp = 3000;
+	end2.m_ContextData = 0;
+	entries.push_back(end2);
+
+	// Use chunk ID 0
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 4000, entries);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	std::vector&lt;LibMCData::sTelemetryIntervalData&gt; intervals;
+	// QueryIntervals(nStartTime, nEndTime, nChannelIndex, intervalsBuffer)
+	// Use 0xFFFFFFFF for all channels
+	pReader-&gt;QueryIntervals(0, 5000, 0xFFFFFFFF, intervals);
+
+	assertTrue(intervals.size() &gt;= 2, &quot;Should find at least 2 intervals&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="QueryInstantMarkers" data-line="67" data-description="Query instant markers" aria-labelledby="heading-QueryInstantMarkers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>09 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>QueryInstantMarkers</div>
+          <h1 id="heading-QueryInstantMarkers">Find instantaneous events</h1>
+          <p class="explain">Five instant markers are written into the same chunk. The fixture queries for these point events independently of duration-based intervals.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least five instant markers are returned.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — 5 markers → Query → ≥ 5 markers. At least five instant markers are returned.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 markers</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Query</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 5 markers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_TelemetryReader   ·   QueryInstantMarkers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(markers.size() &gt;= 5, &quot;Should find at least 5 instant markers&quot;);</code>
+        <template>registerTest(&quot;QueryInstantMarkers&quot;, &quot;Query instant markers&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testQueryInstantMarkers, this));
+
+void testQueryInstantMarkers()
+{
+	auto fixture = createFixture(&quot;instant_markers&quot;);
+
+	createChannel(fixture, &quot;instant_channel&quot;, 1);
+
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+	for (uint64_t i = 1; i &lt;= 5; i++) {
+		LibMCData::sTelemetryChunkEntry entry;
+		entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+		entry.m_ChannelIndex = 1;
+		entry.m_MarkerID = i;
+		entry.m_TimeStamp = i * 100;
+		entry.m_ContextData = i;
+		entries.push_back(entry);
+	}
+
+	// Use chunk ID 0
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 600, entries);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; markers;
+	pReader-&gt;QueryInstantMarkers(0, 1000, 0xFFFFFFFF, markers);
+
+	assertTrue(markers.size() &gt;= 5, &quot;Should find at least 5 instant markers&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelStatistics" data-line="70" data-description="Calculate channel statistics" aria-labelledby="heading-ChannelStatistics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>10 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ChannelStatistics</div>
+          <h1 id="heading-ChannelStatistics">Sum interval durations</h1>
+          <p class="explain">The stats_channel fixture records intervals of 100, 200 and 300 time units. The reader finds the channel and computes aggregate statistics.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The count is at least three and the total duration is at least 600.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — 100 + 200 → + 300 → ≥ 600. The count is at least three and the total duration is at least 600.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Interval</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Duration</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">100</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">2</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">200</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">3</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">300</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Minimum total duration 600</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nTotalDuration &gt;= 600, &quot;Total duration should be at least 600&quot;);</code>
+        <template>registerTest(&quot;ChannelStatistics&quot;, &quot;Calculate channel statistics&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testChannelStatistics, this));
+
+void testChannelStatistics()
+{
+	auto fixture = createFixture(&quot;statistics&quot;);
+
+	createChannel(fixture, &quot;stats_channel&quot;, 1);
+
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+	// Create intervals with durations: 100, 200, 300
+	uint64_t durations[] = {100, 200, 300};
+	for (int i = 0; i &lt; 3; i++) {
+		uint64_t startTime = i * 500;
+		uint64_t endTime = startTime + durations[i];
+
+		LibMCData::sTelemetryChunkEntry start;
+		start.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalStartMarker;
+		start.m_ChannelIndex = 1;
+		start.m_MarkerID = 300 + i;
+		start.m_TimeStamp = startTime;
+		start.m_ContextData = 0;
+		entries.push_back(start);
+
+		LibMCData::sTelemetryChunkEntry end;
+		end.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalEndMarker;
+		end.m_ChannelIndex = 1;
+		end.m_MarkerID = 300 + i;
+		end.m_TimeStamp = endTime;
+		end.m_ContextData = 0;
+		entries.push_back(end);
+	}
+
+	// Use chunk ID 0
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 2000, entries);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	uint32_t nChannelIndex;
+	bool bFound = pReader-&gt;FindChannelByIdentifier(&quot;stats_channel&quot;, nChannelIndex);
+	assertTrue(bFound, &quot;Should find stats_channel&quot;);
+
+	uint64_t nIntervalCount, nInstantCount, nTotalDuration, nMinDuration, nMaxDuration, nAvgDuration;
+	pReader-&gt;GetChannelStatistics(nChannelIndex, 0, 5000, nIntervalCount, nInstantCount, nTotalDuration, nMinDuration, nMaxDuration, nAvgDuration);
+
+	assertTrue(nIntervalCount &gt;= 3, &quot;Should have at least 3 intervals&quot;);
+	assertTrue(nTotalDuration &gt;= 600, &quot;Total duration should be at least 600&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetStartTime" data-line="73" data-description="Get reader start time" aria-labelledby="heading-ReaderGetStartTime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>11 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReaderGetStartTime</div>
+          <h1 id="heading-ReaderGetStartTime">Expose a session start time</h1>
+          <p class="explain">A marker is written to the session before the reader requests its start time. The check looks for a populated result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The start-time string is nonempty. Its exact value and format are unchecked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Marker → Read start → Text present. The start-time string is nonempty. Its exact value and format are unchecked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Marker</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read start</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Text present</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_TelemetryReader   ·   ReaderGetStartTime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sStartTime.empty(), &quot;Start time should not be empty&quot;);</code>
+        <template>registerTest(&quot;ReaderGetStartTime&quot;, &quot;Get reader start time&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testReaderGetStartTime, this));
+
+void testReaderGetStartTime()
+{
+	auto fixture = createFixture(&quot;start_time&quot;);
+
+	createChannel(fixture, &quot;starttime_channel&quot;, 1);
+
+	// Write a chunk
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+	LibMCData::sTelemetryChunkEntry entry;
+	entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+	entry.m_ChannelIndex = 1;
+	entry.m_MarkerID = 1;
+	entry.m_TimeStamp = 1000;
+	entry.m_ContextData = 0;
+	entries.push_back(entry);
+
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 2000, entries);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	std::string sStartTime = pReader-&gt;GetStartTime();
+	assertFalse(sStartTime.empty(), &quot;Start time should not be empty&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetSessionUUID" data-line="74" data-description="Get reader session UUID" aria-labelledby="heading-ReaderGetSessionUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>12 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ReaderGetSessionUUID</div>
+          <h1 id="heading-ReaderGetSessionUUID">Identify the source journal</h1>
+          <p class="explain">The fixture opens a reader with its journal UUID and asks the reader for its session UUID. The comparison ties the result to that journal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The value is nonempty and equals the fixture’s journal UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — Journal ID → Reader → Same ID. The value is nonempty and equals the fixture’s journal UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Journal ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_TelemetryReader   ·   ReaderGetSessionUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSessionUUID == fixture.m_sJournalUUID, &quot;Session UUID should match journal UUID&quot;);</code>
+        <template>registerTest(&quot;ReaderGetSessionUUID&quot;, &quot;Get reader session UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testReaderGetSessionUUID, this));
+
+void testReaderGetSessionUUID()
+{
+	auto fixture = createFixture(&quot;session_uuid&quot;);
+
+	createChannel(fixture, &quot;sessionuuid_channel&quot;, 1);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	std::string sSessionUUID = pReader-&gt;GetSessionUUID();
+	assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+	assertTrue(sSessionUUID == fixture.m_sJournalUUID, &quot;Session UUID should match journal UUID&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetLifeTime" data-line="75" data-description="Get reader lifetime" aria-labelledby="heading-ReaderGetLifeTime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_TelemetryReader</b><span>13 / 13</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ReaderGetLifeTime</div>
+          <h1 id="heading-ReaderGetLifeTime">Inspect the lifetime check</h1>
+          <p class="explain">The reader returns a lifetime in microseconds after a chunk is written. The test compares an unsigned 64-bit result against zero.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Every unsigned result passes this comparison, including zero. The actual elapsed time remains unverified.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry reader</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry reader — uint64_t → Value ≥ 0 → Always true. Every unsigned result passes this comparison, including zero. The actual elapsed time remains unverified.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">uint64_t</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Value ≥ 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Always true</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">LibMCData_TelemetryReader   ·   ReaderGetLifeTime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nLifeTime &gt;= 0, &quot;Lifetime should be non-negative&quot;);</code>
+        <template>registerTest(&quot;ReaderGetLifeTime&quot;, &quot;Get reader lifetime&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testReaderGetLifeTime, this));
+
+void testReaderGetLifeTime()
+{
+	auto fixture = createFixture(&quot;lifetime&quot;);
+
+	createChannel(fixture, &quot;lifetime_channel&quot;, 1);
+
+	// Write a chunk
+	std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+	LibMCData::sTelemetryChunkEntry entry;
+	entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+	entry.m_ChannelIndex = 1;
+	entry.m_MarkerID = 1;
+	entry.m_TimeStamp = 1000;
+	entry.m_ContextData = 0;
+	entries.push_back(entry);
+
+	fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 2000, entries);
+
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+	uint64_t nLifeTime = pReader-&gt;GetLifeTimeInMicroseconds();
+	// Lifetime should be non-negative
+	assertTrue(nLifeTime &gt;= 0, &quot;Lifetime should be non-negative&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 13</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_TelemetryReader · 13 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_telemetryreader.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_telemetryreader.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 693fe8b157b18facb3f8537da7851d21bef729e0">Source e852c313553c · Git blob 693fe8b157b1</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_TELEMETRYREADER
+#define __AMCTEST_UNITTEST_LIBMCDATA_TELEMETRYREADER
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_TelemetryReader : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_TelemetryReader&quot;;
+		}
+
+		void registerTests() override {
+			// Channel tests
+			registerTest(&quot;CreateChannel&quot;, &quot;Create telemetry channel&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testCreateChannel, this));
+			registerTest(&quot;MultipleChannels&quot;, &quot;Create multiple channels&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testMultipleChannels, this));
+			registerTest(&quot;FindChannelByIdentifier&quot;, &quot;Find channel by identifier&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testFindChannelByIdentifier, this));
+
+			// Chunk tests
+			registerTest(&quot;WriteAndReadChunk&quot;, &quot;Write and read telemetry chunk&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testWriteAndReadChunk, this));
+			registerTest(&quot;ChunkTimeStamps&quot;, &quot;Verify chunk timestamps&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testChunkTimeStamps, this));
+			registerTest(&quot;MultipleChunks&quot;, &quot;Write and read multiple chunks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testMultipleChunks, this));
+
+			// Time range query tests
+			registerTest(&quot;FindChunksInTimeRange&quot;, &quot;Find chunks in time range&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testFindChunksInTimeRange, this));
+
+			// Interval tests
+			registerTest(&quot;QueryIntervalsBasic&quot;, &quot;Query basic intervals&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testQueryIntervalsBasic, this));
+			registerTest(&quot;QueryInstantMarkers&quot;, &quot;Query instant markers&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testQueryInstantMarkers, this));
+
+			// Statistics tests
+			registerTest(&quot;ChannelStatistics&quot;, &quot;Calculate channel statistics&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testChannelStatistics, this));
+
+			// Additional TelemetryReader tests for coverage
+			registerTest(&quot;ReaderGetStartTime&quot;, &quot;Get reader start time&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testReaderGetStartTime, this));
+			registerTest(&quot;ReaderGetSessionUUID&quot;, &quot;Get reader session UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testReaderGetSessionUUID, this));
+			registerTest(&quot;ReaderGetLifeTime&quot;, &quot;Get reader lifetime&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_TelemetryReader::testReaderGetLifeTime, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct STelemetryReaderFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PTelemetrySession m_pTelemetrySession;
+			std::string m_sBasePath;
+			std::string m_sJournalUUID;
+		};
+
+		STelemetryReaderFixture createFixture(const std::string&amp; sSuffix)
+		{
+			STelemetryReaderFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_telreader_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/telemetry.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pTelemetrySession = fixture.m_pDataModel-&gt;CreateTelemetrySession();
+
+			// Get journal UUID for reader access
+			auto pJournalSession = fixture.m_pDataModel-&gt;CreateJournalSession();
+			fixture.m_sJournalUUID = pJournalSession-&gt;GetSessionUUID();
+
+			return fixture;
+		}
+
+		void createChannel(STelemetryReaderFixture&amp; fixture, const std::string&amp; sIdentifier, uint32_t nIndex)
+		{
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			// CreateChannelInDB(sUUID, eChannelType, nChannelIndex, sChannelIdentifier, sChannelDescription)
+			fixture.m_pTelemetrySession-&gt;CreateChannelInDB(sUUID, LibMCData::eTelemetryChannelType::CustomMarker, nIndex, sIdentifier, &quot;Description for &quot; + sIdentifier);
+		}
+
+		void testCreateChannel()
+		{
+			auto fixture = createFixture(&quot;create_channel&quot;);
+
+			createChannel(fixture, &quot;test_channel&quot;, 1);
+
+			// Create reader and verify
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			uint32_t nCount = pReader-&gt;GetChannelCount();
+			assertTrue(nCount == 1, &quot;Should have 1 channel&quot;);
+
+			std::string sUUID, sIdentifier, sDescription;
+			LibMCData::eTelemetryChannelType eType;
+			pReader-&gt;GetChannelInformation(0, sUUID, eType, sIdentifier, sDescription);
+
+			assertTrue(sIdentifier == &quot;test_channel&quot;, &quot;Channel identifier mismatch&quot;);
+			assertTrue(eType == LibMCData::eTelemetryChannelType::CustomMarker, &quot;Channel type mismatch&quot;);
+		}
+
+		void testMultipleChannels()
+		{
+			auto fixture = createFixture(&quot;multi_channels&quot;);
+
+			for (uint32_t i = 1; i &lt;= 5; i++) {
+				createChannel(fixture, &quot;channel_&quot; + std::to_string(i), i);
+			}
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+			assertTrue(pReader-&gt;GetChannelCount() == 5, &quot;Should have 5 channels&quot;);
+		}
+
+		void testFindChannelByIdentifier()
+		{
+			auto fixture = createFixture(&quot;find_channel&quot;);
+
+			createChannel(fixture, &quot;findme_channel&quot;, 1);
+			createChannel(fixture, &quot;other_channel&quot;, 2);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			uint32_t nIndex;
+			bool bFound = pReader-&gt;FindChannelByIdentifier(&quot;findme_channel&quot;, nIndex);
+			assertTrue(bFound, &quot;Channel should be found&quot;);
+
+			bFound = pReader-&gt;FindChannelByIdentifier(&quot;nonexistent&quot;, nIndex);
+			assertFalse(bFound, &quot;Non-existent channel should not be found&quot;);
+		}
+
+		void testWriteAndReadChunk()
+		{
+			auto fixture = createFixture(&quot;write_read_chunk&quot;);
+
+			createChannel(fixture, &quot;chunk_channel&quot;, 1);
+
+			// Write chunk with entries - use chunk ID 0 for the first chunk
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+			LibMCData::sTelemetryChunkEntry entry1;
+			entry1.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+			entry1.m_ChannelIndex = 1;
+			entry1.m_MarkerID = 100;
+			entry1.m_TimeStamp = 1000;
+			entry1.m_ContextData = 42;
+			entries.push_back(entry1);
+
+			// WriteTelemetryChunk(nChunkID, nStartTimeStamp, nEndTimeStamp, entries)
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 1000, 2000, entries);
+
+			// Read back
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+			uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+			assertTrue(nChunkCount &gt;= 1, &quot;Should have at least 1 chunk&quot;);
+
+			if (nChunkCount &gt; 0) {
+				auto pChunkData = pReader-&gt;ReadChunkData(0);
+				assertAssigned(pChunkData.get(), &quot;Chunk data should be returned&quot;);
+				assertTrue(pChunkData-&gt;GetEntryCount() &gt;= 1, &quot;Chunk should have at least 1 entry&quot;);
+			}
+		}
+
+		void testChunkTimeStamps()
+		{
+			auto fixture = createFixture(&quot;chunk_times&quot;);
+
+			createChannel(fixture, &quot;time_channel&quot;, 1);
+
+			uint64_t nStartTime = 5000;
+			uint64_t nEndTime = 10000;
+
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+			LibMCData::sTelemetryChunkEntry entry;
+			entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+			entry.m_ChannelIndex = 1;
+			entry.m_MarkerID = 1;
+			entry.m_TimeStamp = 7500;
+			entry.m_ContextData = 0;
+			entries.push_back(entry);
+
+			// Use chunk ID 0
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, nStartTime, nEndTime, entries);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+			assertTrue(nChunkCount &gt;= 1, &quot;Should have at least 1 chunk&quot;);
+
+			if (nChunkCount &gt; 0) {
+				uint64_t nReadStart, nReadEnd, nEntryCount;
+				pReader-&gt;GetChunkInformation(0, nReadStart, nReadEnd, nEntryCount);
+
+				// Just verify we got valid timestamps back
+				assertTrue(nReadEnd &gt;= nReadStart, &quot;End time should be &gt;= start time&quot;);
+			}
+		}
+
+		void testMultipleChunks()
+		{
+			auto fixture = createFixture(&quot;multi_chunks&quot;);
+
+			createChannel(fixture, &quot;multi_chunk_channel&quot;, 1);
+
+			// Write multiple chunks with 0-indexed chunk IDs
+			for (uint64_t i = 0; i &lt; 5; i++) {
+				std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+				LibMCData::sTelemetryChunkEntry entry;
+				entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+				entry.m_ChannelIndex = 1;
+				entry.m_MarkerID = i + 1;
+				entry.m_TimeStamp = (i + 1) * 1000;
+				entry.m_ContextData = 0;
+				entries.push_back(entry);
+
+				fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(i, i * 1000, (i + 1) * 1000, entries);
+			}
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+			uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+			assertTrue(nChunkCount &gt;= 5, &quot;Should have at least 5 chunks&quot;);
+		}
+
+		void testFindChunksInTimeRange()
+		{
+			auto fixture = createFixture(&quot;time_range&quot;);
+
+			createChannel(fixture, &quot;range_channel&quot;, 1);
+
+			// Create chunks at different time ranges (0-indexed)
+			// Chunk 0: 0-1000
+			// Chunk 1: 1000-2000
+			// Chunk 2: 2000-3000
+			for (uint64_t i = 0; i &lt; 3; i++) {
+				std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+				LibMCData::sTelemetryChunkEntry entry;
+				entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+				entry.m_ChannelIndex = 1;
+				entry.m_MarkerID = i + 1;
+				entry.m_TimeStamp = i * 1000 + 500;
+				entry.m_ContextData = 0;
+				entries.push_back(entry);
+
+				fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(i, i * 1000, (i + 1) * 1000, entries);
+			}
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			// Query range that overlaps chunks 1 and 2 (1500-2500)
+			std::vector&lt;uint32_t&gt; chunkIndices;
+			pReader-&gt;FindChunksInTimeRange(1500, 2500, chunkIndices);
+
+			assertTrue(chunkIndices.size() &gt;= 1, &quot;Should find at least 1 chunk in range&quot;);
+		}
+
+		void testQueryIntervalsBasic()
+		{
+			auto fixture = createFixture(&quot;intervals_basic&quot;);
+
+			createChannel(fixture, &quot;interval_channel&quot;, 1);
+
+			// Create start/end marker pairs
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+			// Interval 1: 1000-1500 (duration 500)
+			LibMCData::sTelemetryChunkEntry start1;
+			start1.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalStartMarker;
+			start1.m_ChannelIndex = 1;
+			start1.m_MarkerID = 100;
+			start1.m_TimeStamp = 1000;
+			start1.m_ContextData = 10;
+			entries.push_back(start1);
+
+			LibMCData::sTelemetryChunkEntry end1;
+			end1.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalEndMarker;
+			end1.m_ChannelIndex = 1;
+			end1.m_MarkerID = 100;
+			end1.m_TimeStamp = 1500;
+			end1.m_ContextData = 0;
+			entries.push_back(end1);
+
+			// Interval 2: 2000-3000 (duration 1000)
+			LibMCData::sTelemetryChunkEntry start2;
+			start2.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalStartMarker;
+			start2.m_ChannelIndex = 1;
+			start2.m_MarkerID = 101;
+			start2.m_TimeStamp = 2000;
+			start2.m_ContextData = 20;
+			entries.push_back(start2);
+
+			LibMCData::sTelemetryChunkEntry end2;
+			end2.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalEndMarker;
+			end2.m_ChannelIndex = 1;
+			end2.m_MarkerID = 101;
+			end2.m_TimeStamp = 3000;
+			end2.m_ContextData = 0;
+			entries.push_back(end2);
+
+			// Use chunk ID 0
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 4000, entries);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			std::vector&lt;LibMCData::sTelemetryIntervalData&gt; intervals;
+			// QueryIntervals(nStartTime, nEndTime, nChannelIndex, intervalsBuffer)
+			// Use 0xFFFFFFFF for all channels
+			pReader-&gt;QueryIntervals(0, 5000, 0xFFFFFFFF, intervals);
+
+			assertTrue(intervals.size() &gt;= 2, &quot;Should find at least 2 intervals&quot;);
+		}
+
+		void testQueryInstantMarkers()
+		{
+			auto fixture = createFixture(&quot;instant_markers&quot;);
+
+			createChannel(fixture, &quot;instant_channel&quot;, 1);
+
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+			for (uint64_t i = 1; i &lt;= 5; i++) {
+				LibMCData::sTelemetryChunkEntry entry;
+				entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+				entry.m_ChannelIndex = 1;
+				entry.m_MarkerID = i;
+				entry.m_TimeStamp = i * 100;
+				entry.m_ContextData = i;
+				entries.push_back(entry);
+			}
+
+			// Use chunk ID 0
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 600, entries);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; markers;
+			pReader-&gt;QueryInstantMarkers(0, 1000, 0xFFFFFFFF, markers);
+
+			assertTrue(markers.size() &gt;= 5, &quot;Should find at least 5 instant markers&quot;);
+		}
+
+		void testChannelStatistics()
+		{
+			auto fixture = createFixture(&quot;statistics&quot;);
+
+			createChannel(fixture, &quot;stats_channel&quot;, 1);
+
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+
+			// Create intervals with durations: 100, 200, 300
+			uint64_t durations[] = {100, 200, 300};
+			for (int i = 0; i &lt; 3; i++) {
+				uint64_t startTime = i * 500;
+				uint64_t endTime = startTime + durations[i];
+
+				LibMCData::sTelemetryChunkEntry start;
+				start.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalStartMarker;
+				start.m_ChannelIndex = 1;
+				start.m_MarkerID = 300 + i;
+				start.m_TimeStamp = startTime;
+				start.m_ContextData = 0;
+				entries.push_back(start);
+
+				LibMCData::sTelemetryChunkEntry end;
+				end.m_EntryType = LibMCData::eTelemetryChunkEntryType::IntervalEndMarker;
+				end.m_ChannelIndex = 1;
+				end.m_MarkerID = 300 + i;
+				end.m_TimeStamp = endTime;
+				end.m_ContextData = 0;
+				entries.push_back(end);
+			}
+
+			// Use chunk ID 0
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 2000, entries);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			uint32_t nChannelIndex;
+			bool bFound = pReader-&gt;FindChannelByIdentifier(&quot;stats_channel&quot;, nChannelIndex);
+			assertTrue(bFound, &quot;Should find stats_channel&quot;);
+
+			uint64_t nIntervalCount, nInstantCount, nTotalDuration, nMinDuration, nMaxDuration, nAvgDuration;
+			pReader-&gt;GetChannelStatistics(nChannelIndex, 0, 5000, nIntervalCount, nInstantCount, nTotalDuration, nMinDuration, nMaxDuration, nAvgDuration);
+
+			assertTrue(nIntervalCount &gt;= 3, &quot;Should have at least 3 intervals&quot;);
+			assertTrue(nTotalDuration &gt;= 600, &quot;Total duration should be at least 600&quot;);
+		}
+
+		// ============= Additional TelemetryReader Tests =============
+
+		void testReaderGetStartTime()
+		{
+			auto fixture = createFixture(&quot;start_time&quot;);
+
+			createChannel(fixture, &quot;starttime_channel&quot;, 1);
+
+			// Write a chunk
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+			LibMCData::sTelemetryChunkEntry entry;
+			entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+			entry.m_ChannelIndex = 1;
+			entry.m_MarkerID = 1;
+			entry.m_TimeStamp = 1000;
+			entry.m_ContextData = 0;
+			entries.push_back(entry);
+
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 2000, entries);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			std::string sStartTime = pReader-&gt;GetStartTime();
+			assertFalse(sStartTime.empty(), &quot;Start time should not be empty&quot;);
+		}
+
+		void testReaderGetSessionUUID()
+		{
+			auto fixture = createFixture(&quot;session_uuid&quot;);
+
+			createChannel(fixture, &quot;sessionuuid_channel&quot;, 1);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			std::string sSessionUUID = pReader-&gt;GetSessionUUID();
+			assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+			assertTrue(sSessionUUID == fixture.m_sJournalUUID, &quot;Session UUID should match journal UUID&quot;);
+		}
+
+		void testReaderGetLifeTime()
+		{
+			auto fixture = createFixture(&quot;lifetime&quot;);
+
+			createChannel(fixture, &quot;lifetime_channel&quot;, 1);
+
+			// Write a chunk
+			std::vector&lt;LibMCData::sTelemetryChunkEntry&gt; entries;
+			LibMCData::sTelemetryChunkEntry entry;
+			entry.m_EntryType = LibMCData::eTelemetryChunkEntryType::InstantMarker;
+			entry.m_ChannelIndex = 1;
+			entry.m_MarkerID = 1;
+			entry.m_TimeStamp = 1000;
+			entry.m_ContextData = 0;
+			entries.push_back(entry);
+
+			fixture.m_pTelemetrySession-&gt;WriteTelemetryChunk(0, 0, 2000, entries);
+
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+
+			uint64_t nLifeTime = pReader-&gt;GetLifeTimeInMicroseconds();
+			// Lifetime should be non-negative
+			assertTrue(nLifeTime &gt;= 0, &quot;Lifetime should be non-negative&quot;);
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_TELEMETRYREADER</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

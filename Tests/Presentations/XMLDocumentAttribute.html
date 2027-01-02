@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="XMLDocumentAttribute">
+<meta name="amcf-group-title" content="XML attributes">
+<meta name="amcf-group-summary" content="Check attribute names, values, parent pointers and namespace qualification.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_xmldocumentattribute.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="0f94aeeadb6db930ce04dea19f81bcf8f47bcd12">
+<meta name="amcf-source-state" content="committed">
+<title>XMLDocumentAttribute · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">XMLDocumentAttribute</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="CreateAndRetrieveAttribute" data-line="47" data-description="Create attribute and retrieve name, value, namespace" aria-labelledby="heading-CreateAndRetrieveAttribute">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>01 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>CreateAndRetrieveAttribute</div>
+          <h1 id="heading-CreateAndRetrieveAttribute">Keep the three attribute fields together</h1>
+          <p class="explain">The root receives a version attribute in a known namespace. The test reads its local name, namespace object and value independently.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name is version, the namespace matches and the value is 1.0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Namespace → version → 1.0. The name is version, the namespace matches and the value is 1.0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Namespace</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">version</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1.0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">XMLDocumentAttribute   ·   CreateAndRetrieveAttribute</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == &quot;1.0&quot;);</code>
+        <template>registerTest(&quot;CreateAndRetrieveAttribute&quot;, &quot;Create attribute and retrieve name, value, namespace&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testCreateAndRetrieveAttribute, this));
+
+void testCreateAndRetrieveAttribute() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto attr = root-&gt;AddAttribute(ns, &quot;version&quot;, &quot;1.0&quot;);
+
+    assertTrue(attr-&gt;getAttributeName() == &quot;version&quot;);
+    assertTrue(attr-&gt;getNameSpace() == ns);
+    assertTrue(attr-&gt;getValue() == &quot;1.0&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetAndGetValue" data-line="48" data-description="Set and retrieve attribute value" aria-labelledby="heading-SetAndGetValue">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>02 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>SetAndGetValue</div>
+          <h1 id="heading-SetAndGetValue">Read an edited attribute</h1>
+          <p class="explain">An existing attribute receives a replacement value. Reading the same object checks whether the change is immediately visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The getter returns updated.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Attribute → Set → updated. The getter returns updated.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Attribute</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">updated</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">XMLDocumentAttribute   ·   SetAndGetValue</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == &quot;updated&quot;);</code>
+        <template>registerTest(&quot;SetAndGetValue&quot;, &quot;Set and retrieve attribute value&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testSetAndGetValue, this));
+
+void testSetAndGetValue() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto attr = root-&gt;AddAttribute(ns, &quot;status&quot;, &quot;ok&quot;);
+    attr-&gt;setValue(&quot;updated&quot;);
+    assertTrue(attr-&gt;getValue() == &quot;updated&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PrefixedNameSameNamespace" data-line="49" data-description="Prefix omitted if node and attribute namespace match" aria-labelledby="heading-PrefixedNameSameNamespace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>03 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>PrefixedNameSameNamespace</div>
+          <h1 id="heading-PrefixedNameSameNamespace">Omit a redundant prefix</h1>
+          <p class="explain">The node and its id attribute share a namespace. The fixture requests the attribute’s display name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The result is the bare name id.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Same URI → Format → id. The result is the bare name id.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Same URI</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Format</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">id</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">XMLDocumentAttribute   ·   PrefixedNameSameNamespace</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getPrefixedName() == &quot;id&quot;);</code>
+        <template>registerTest(&quot;PrefixedNameSameNamespace&quot;, &quot;Prefix omitted if node and attribute namespace match&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testPrefixedNameSameNamespace, this));
+
+void testPrefixedNameSameNamespace() {
+    auto doc = createBaseDocWithRoot();
+    auto ns = doc-&gt;GetDefaultNamespace();
+    auto root = doc-&gt;GetRootNode();
+    auto attr = root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;42&quot;);
+
+    // root and attr have same namespace prefix -&gt; no prefix
+    assertTrue(attr-&gt;getPrefixedName() == &quot;id&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PrefixedNameDifferentNamespace" data-line="50" data-description="Prefix included if namespaces differ" aria-labelledby="heading-PrefixedNameDifferentNamespace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>04 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>PrefixedNameDifferentNamespace</div>
+          <h1 id="heading-PrefixedNameDifferentNamespace">Qualify a different namespace</h1>
+          <p class="explain">The config attribute belongs to a different namespace from its parent. Formatting must expose that distinction.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name includes the other prefix and reads ns2:config.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Other URI → Format → ns2:config. The name includes the other prefix and reads ns2:config.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Other URI</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Format</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ns2:config</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="13">XMLDocumentAttribute   ·   PrefixedNameDifferentNamespace</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getPrefixedName() == &quot;ns2:config&quot;);</code>
+        <template>registerTest(&quot;PrefixedNameDifferentNamespace&quot;, &quot;Prefix included if namespaces differ&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testPrefixedNameDifferentNamespace, this));
+
+void testPrefixedNameDifferentNamespace() {
+    auto doc = createBaseDocWithRoot();
+    doc-&gt;RegisterNamespace(&quot;http://ns1.com&quot;, &quot;ns1&quot;);
+    doc-&gt;RegisterNamespace(&quot;http://ns2.com&quot;, &quot;ns2&quot;);
+
+    auto ns1 = doc-&gt;FindNamespaceByPrefix(&quot;ns1&quot;, true);
+    auto ns2 = doc-&gt;FindNamespaceByPrefix(&quot;ns2&quot;, true);
+    auto root = doc-&gt;GetRootNode();
+
+    auto attr = std::make_shared&lt;AMC::CXMLDocumentAttributeInstance&gt;(doc.get(), root.get(), ns2, &quot;config&quot;);
+    attr-&gt;setValue(&quot;value&quot;);
+
+    assertTrue(attr-&gt;getPrefixedName() == &quot;ns2:config&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidNamespaceShouldThrow" data-line="51" data-description="Constructor throws if namespace is nullptr" aria-labelledby="heading-InvalidNamespaceShouldThrow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>05 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>InvalidNamespaceShouldThrow</div>
+          <h1 id="heading-InvalidNamespaceShouldThrow">Require a namespace object</h1>
+          <p class="explain">The constructor receives a null namespace pointer. A usable attribute needs a namespace object even when no prefix is displayed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Construction throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Null pointer → Construct → Rejected. Construction throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Null pointer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Construct</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">XMLDocumentAttribute   ·   InvalidNamespaceShouldThrow</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected exception for null namespace&quot;);</code>
+        <template>registerTest(&quot;InvalidNamespaceShouldThrow&quot;, &quot;Constructor throws if namespace is nullptr&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testInvalidNamespaceShouldThrow, this));
+
+void testInvalidNamespaceShouldThrow() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+
+    bool thrown = false;
+    try {
+        auto invalidAttr = std::make_shared&lt;AMC::CXMLDocumentAttributeInstance&gt;(doc.get(), root.get(), nullptr, &quot;bad&quot;);
+    } catch (...) {
+        thrown = true;
+    }
+
+    assertTrue(thrown, &quot;Expected exception for null namespace&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyValueIsAccepted" data-line="52" data-description="Setting an empty value should be allowed" aria-labelledby="heading-EmptyValueIsAccepted">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>06 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>EmptyValueIsAccepted</div>
+          <h1 id="heading-EmptyValueIsAccepted">Allow an empty value</h1>
+          <p class="explain">The fixture assigns a zero-length string to an attribute and reads it back. Empty content is a valid stored value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The getter returns an empty string.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Attribute → Set empty → 0 characters. The getter returns an empty string.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Attribute</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set empty</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 characters</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">XMLDocumentAttribute   ·   EmptyValueIsAccepted</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == &quot;&quot;, &quot;Empty attribute value should be allowed&quot;);</code>
+        <template>registerTest(&quot;EmptyValueIsAccepted&quot;, &quot;Setting an empty value should be allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testEmptyValueIsAccepted, this));
+
+void testEmptyValueIsAccepted() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto attr = root-&gt;AddAttribute(ns, &quot;empty&quot;, &quot;&quot;);
+    assertTrue(attr-&gt;getValue() == &quot;&quot;, &quot;Empty attribute value should be allowed&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongAttributeValue" data-line="53" data-description="Handle very long attribute values" aria-labelledby="heading-LongAttributeValue">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>07 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>LongAttributeValue</div>
+          <h1 id="heading-LongAttributeValue">Keep a long value intact</h1>
+          <p class="explain">The node receives an attribute containing 2,048 copies of A. Comparing the complete value catches truncation anywhere in the string.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All 2,048 characters match the original.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — 2,048 × A → Read → 2,048 × A. All 2,048 characters match the original.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2,048 × A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2,048 × A</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">XMLDocumentAttribute   ·   LongAttributeValue</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == longValue, &quot;Long value mismatch&quot;);</code>
+        <template>registerTest(&quot;LongAttributeValue&quot;, &quot;Handle very long attribute values&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testLongAttributeValue, this));
+
+void testLongAttributeValue() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    std::string longValue(2048, &#x27;A&#x27;);
+    auto attr = root-&gt;AddAttribute(ns, &quot;long&quot;, longValue);
+    assertTrue(attr-&gt;getValue() == longValue, &quot;Long value mismatch&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SpecialCharacterValue" data-line="54" data-description="Handle special XML characters in attribute values" aria-labelledby="heading-SpecialCharacterValue">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>08 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>SpecialCharacterValue</div>
+          <h1 id="heading-SpecialCharacterValue">Preserve XML punctuation in memory</h1>
+          <p class="explain">The stored string contains angle brackets, an ampersand and both quote characters. This case checks the in-memory getter before serialization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The getter returns the exact five original characters.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — 5 symbols → Store → 5 symbols. The getter returns the exact five original characters.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 symbols</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 symbols</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">XMLDocumentAttribute   ·   SpecialCharacterValue</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == special, &quot;Special characters should be retained&quot;);</code>
+        <template>registerTest(&quot;SpecialCharacterValue&quot;, &quot;Handle special XML characters in attribute values&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testSpecialCharacterValue, this));
+
+void testSpecialCharacterValue() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    std::string special = &quot;&lt;&gt;&amp;\&quot;&#x27;&quot;;
+    auto attr = root-&gt;AddAttribute(ns, &quot;specialchars&quot;, special);
+    assertTrue(attr-&gt;getValue() == special, &quot;Special characters should be retained&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AttributeBoundToCorrectNode" data-line="55" data-description="Ensure attributes are bound to their nodes correctly" aria-labelledby="heading-AttributeBoundToCorrectNode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>09 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>AttributeBoundToCorrectNode</div>
+          <h1 id="heading-AttributeBoundToCorrectNode">Keep the owning node</h1>
+          <p class="explain">The fixture asks an attribute for its parent after adding it to the root. Pointer identity detects accidental attachment to a different node.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The owner pointer equals the original root pointer.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Root → Attribute → Same root. The owner pointer equals the original root pointer.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Root</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Attribute</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same root</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">XMLDocumentAttribute   ·   AttributeBoundToCorrectNode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nodePtr == root.get(), &quot;Attribute node pointer should match parent node&quot;);</code>
+        <template>registerTest(&quot;AttributeBoundToCorrectNode&quot;, &quot;Ensure attributes are bound to their nodes correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testAttributeBoundToCorrectNode, this));
+
+void testAttributeBoundToCorrectNode() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    auto attr = root-&gt;AddAttribute(ns, &quot;nodeCheck&quot;, &quot;yes&quot;);
+    auto nodePtr = attr-&gt;getNode();
+    assertTrue(nodePtr == root.get(), &quot;Attribute node pointer should match parent node&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AttributeNameCaseSensitive" data-line="56" data-description="Attribute names should be case-sensitive" aria-labelledby="heading-AttributeNameCaseSensitive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>10 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>AttributeNameCaseSensitive</div>
+          <h1 id="heading-AttributeNameCaseSensitive">Distinguish names by case</h1>
+          <p class="explain">The root receives case and Case in the same namespace. The pair differs only in the first letter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both lookups succeed and the node contains two attributes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — case → Case → Count 2. Both lookups succeed and the node contains two attributes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">case</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Case</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">XMLDocumentAttribute   ·   AttributeNameCaseSensitive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(root-&gt;GetAttributeCount() == 2, &quot;Attributes should be case-sensitive&quot;);</code>
+        <template>registerTest(&quot;AttributeNameCaseSensitive&quot;, &quot;Attribute names should be case-sensitive&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testAttributeNameCaseSensitive, this));
+
+void testAttributeNameCaseSensitive() {
+    auto doc = createBaseDocWithRoot();
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    root-&gt;AddAttribute(ns, &quot;case&quot;, &quot;lower&quot;);
+    root-&gt;AddAttribute(ns, &quot;Case&quot;, &quot;upper&quot;);
+
+    assertTrue(root-&gt;HasAttribute(ns.get(), &quot;case&quot;));
+    assertTrue(root-&gt;HasAttribute(ns.get(), &quot;Case&quot;));
+    assertTrue(root-&gt;GetAttributeCount() == 2, &quot;Attributes should be case-sensitive&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AttributeSerializationRoundtrip" data-line="57" data-description="Ensure attributes survive roundtrip through XML" aria-labelledby="heading-AttributeSerializationRoundtrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>11 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>AttributeSerializationRoundtrip</div>
+          <h1 id="heading-AttributeSerializationRoundtrip">Recover an attribute from XML</h1>
+          <p class="explain">The document goes through serialization and reparsing. The fixture looks up the resulting attribute and compares its value with the original input.</p>
+          <div class="outcome"><span class="kicker">Expected result · Optional test</span>The value survives the round trip unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Value → XML → Same value. The value survives the round trip unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Value</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">XML</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same value</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="13">XMLDocumentAttribute   ·   AttributeSerializationRoundtrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == value, &quot;Attribute value was not preserved after roundtrip&quot;);</code>
+        <template>registerTest(&quot;AttributeSerializationRoundtrip&quot;, &quot;Ensure attributes survive roundtrip through XML&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testAttributeSerializationRoundtrip, this));
+
+void testAttributeSerializationRoundtrip() {
+    auto doc = createBaseDocWithRoot(&quot;http://example.com&quot;, &quot;root&quot;);
+    auto root = doc-&gt;GetRootNode();
+    auto ns = doc-&gt;GetDefaultNamespace();
+
+    std::string value = &quot;A&amp;B&lt;C&gt;\&quot;&#x27;\xE2\x9C\x93\xC3\xBC&quot;; // includes ✓ (U+2713) and ü (U+00FC)
+    root-&gt;AddAttribute(ns, &quot;data&quot;, value);
+
+    std::string xmlString = doc-&gt;SaveToString(true);
+
+    AMC::CXMLDocumentInstance doc2;
+    doc2.parseXMLString(xmlString);
+    auto root2 = doc2.GetRootNode();
+    auto ns2 = doc2.GetDefaultNamespace();
+
+    auto attr = root2-&gt;FindAttribute(ns2.get(), &quot;data&quot;, true);
+    assertTrue(attr-&gt;getValue() == value, &quot;Attribute value was not preserved after roundtrip&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FuzzedAttributeValues" data-line="58" data-description="Feed fuzzed data into attribute values" aria-labelledby="heading-FuzzedAttributeValues">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; XMLDocumentAttribute</b><span>12 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>FuzzedAttributeValues</div>
+          <h1 id="heading-FuzzedAttributeValues">Exercise unusual attribute values</h1>
+          <p class="explain">The fixture loops through a fixed collection of unusual strings and stores each under its own key. It checks each result against the corresponding sample.</p>
+          <div class="outcome"><span class="kicker">Expected result · Optional test</span>Every retrieved string equals its input. A mismatch identifies the sample index.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">XML attributes</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="XML attributes — Sample i → Store by key → Sample i. Every retrieved string equals its input. A mismatch identifies the sample index.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Sample i</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Store by key</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Sample i</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">XMLDocumentAttribute   ·   FuzzedAttributeValues</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(attr-&gt;getValue() == fuzzSamples[i], &quot;Fuzz test failed at index &quot; + std::to_string(i));</code>
+        <template>registerTest(&quot;FuzzedAttributeValues&quot;, &quot;Feed fuzzed data into attribute values&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testFuzzedAttributeValues, this));
+
+void testFuzzedAttributeValues() {
+    std::vector&lt;std::string&gt; fuzzSamples = {
+        &quot;normalText&quot;,
+        &quot;1234567890&quot;,
+        &quot;!@#$%^&amp;*()_+&quot;,
+        &quot;&lt;&gt;&amp;\&quot;&#x27;&quot;,
+        &quot;unicode_check&quot;,
+        std::string(512, &#x27;x&#x27;),
+        &quot;&quot;,
+        &quot;      &quot;,
+        &quot;\t\n\r&quot;,
+        &quot;\xE2\x9C\x94\xF0\x9F\xA6\x80\xF0\x9F\x9A\x80&quot; // ✓🦀🚀 in UTF-8 hex
+    };
+
+    for (size_t i = 0; i &lt; fuzzSamples.size(); ++i) {
+        auto doc = createBaseDocWithRoot();
+        auto root = doc-&gt;GetRootNode();
+        auto ns = doc-&gt;GetDefaultNamespace();
+
+        std::string key = &quot;attr&quot; + std::to_string(i);
+        root-&gt;AddAttribute(ns, key, fuzzSamples[i]);
+        auto attr = root-&gt;FindAttribute(ns.get(), key, true);
+        assertTrue(attr-&gt;getValue() == fuzzSamples[i], &quot;Fuzz test failed at index &quot; + std::to_string(i));
+    }
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 12</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">XMLDocumentAttribute · 12 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_xmldocumentattribute.hpp" data-file="Implementation/UnitTest/amc_unittests_xmldocumentattribute.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 0f94aeeadb6db930ce04dea19f81bcf8f47bcd12">Source e852c313553c · Git blob 0f94aeeadb6d</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_XMLDOCUMENTATTRIBUTE
+#define __AMCTEST_UNITTEST_XMLDOCUMENTATTRIBUTE
+
+#include &quot;amc_xmldocument.hpp&quot;
+#include &quot;amc_xmldocumentattribute.hpp&quot;
+
+namespace AMCUnitTest {
+
+    class CUnitTestGroup_XMLDocumentAttribute : public CUnitTestGroup {
+    public:
+
+        std::string getTestGroupName() override {
+            return &quot;XMLDocumentAttribute&quot;;
+        }
+
+        void registerTests() override {
+            registerTest(&quot;CreateAndRetrieveAttribute&quot;, &quot;Create attribute and retrieve name, value, namespace&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testCreateAndRetrieveAttribute, this));
+            registerTest(&quot;SetAndGetValue&quot;, &quot;Set and retrieve attribute value&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testSetAndGetValue, this));
+            registerTest(&quot;PrefixedNameSameNamespace&quot;, &quot;Prefix omitted if node and attribute namespace match&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testPrefixedNameSameNamespace, this));
+            registerTest(&quot;PrefixedNameDifferentNamespace&quot;, &quot;Prefix included if namespaces differ&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testPrefixedNameDifferentNamespace, this));
+            registerTest(&quot;InvalidNamespaceShouldThrow&quot;, &quot;Constructor throws if namespace is nullptr&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testInvalidNamespaceShouldThrow, this));
+            registerTest(&quot;EmptyValueIsAccepted&quot;, &quot;Setting an empty value should be allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testEmptyValueIsAccepted, this));
+            registerTest(&quot;LongAttributeValue&quot;, &quot;Handle very long attribute values&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testLongAttributeValue, this));
+            registerTest(&quot;SpecialCharacterValue&quot;, &quot;Handle special XML characters in attribute values&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testSpecialCharacterValue, this));
+            registerTest(&quot;AttributeBoundToCorrectNode&quot;, &quot;Ensure attributes are bound to their nodes correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testAttributeBoundToCorrectNode, this));
+            registerTest(&quot;AttributeNameCaseSensitive&quot;, &quot;Attribute names should be case-sensitive&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testAttributeNameCaseSensitive, this));
+            registerTest(&quot;AttributeSerializationRoundtrip&quot;, &quot;Ensure attributes survive roundtrip through XML&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testAttributeSerializationRoundtrip, this));
+            registerTest(&quot;FuzzedAttributeValues&quot;, &quot;Feed fuzzed data into attribute values&quot;, eUnitTestCategory::utOptionalPass, std::bind(&amp;CUnitTestGroup_XMLDocumentAttribute::testFuzzedAttributeValues, this));
+
+        }
+
+        void initializeTests() override {
+            // No special setup needed
+        }
+
+    private:
+
+        AMC::PXMLDocumentInstance createBaseDocWithRoot(const std::string&amp; nsURI = &quot;http://example.com&quot;, const std::string&amp; rootName = &quot;root&quot;) {
+            auto doc = std::make_shared&lt;AMC::CXMLDocumentInstance&gt;();
+            doc-&gt;createEmptyDocument(rootName, nsURI);
+            return doc;
+        }
+
+        void testCreateAndRetrieveAttribute() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto attr = root-&gt;AddAttribute(ns, &quot;version&quot;, &quot;1.0&quot;);
+
+            assertTrue(attr-&gt;getAttributeName() == &quot;version&quot;);
+            assertTrue(attr-&gt;getNameSpace() == ns);
+            assertTrue(attr-&gt;getValue() == &quot;1.0&quot;);
+        }
+
+        void testSetAndGetValue() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto attr = root-&gt;AddAttribute(ns, &quot;status&quot;, &quot;ok&quot;);
+            attr-&gt;setValue(&quot;updated&quot;);
+            assertTrue(attr-&gt;getValue() == &quot;updated&quot;);
+        }
+
+        void testPrefixedNameSameNamespace() {
+            auto doc = createBaseDocWithRoot();
+            auto ns = doc-&gt;GetDefaultNamespace();
+            auto root = doc-&gt;GetRootNode();
+            auto attr = root-&gt;AddAttribute(ns, &quot;id&quot;, &quot;42&quot;);
+
+            // root and attr have same namespace prefix -&gt; no prefix
+            assertTrue(attr-&gt;getPrefixedName() == &quot;id&quot;);
+        }
+
+        void testPrefixedNameDifferentNamespace() {
+            auto doc = createBaseDocWithRoot();
+            doc-&gt;RegisterNamespace(&quot;http://ns1.com&quot;, &quot;ns1&quot;);
+            doc-&gt;RegisterNamespace(&quot;http://ns2.com&quot;, &quot;ns2&quot;);
+
+            auto ns1 = doc-&gt;FindNamespaceByPrefix(&quot;ns1&quot;, true);
+            auto ns2 = doc-&gt;FindNamespaceByPrefix(&quot;ns2&quot;, true);
+            auto root = doc-&gt;GetRootNode();
+
+            auto attr = std::make_shared&lt;AMC::CXMLDocumentAttributeInstance&gt;(doc.get(), root.get(), ns2, &quot;config&quot;);
+            attr-&gt;setValue(&quot;value&quot;);
+
+            assertTrue(attr-&gt;getPrefixedName() == &quot;ns2:config&quot;);
+        }
+
+        void testInvalidNamespaceShouldThrow() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+
+            bool thrown = false;
+            try {
+                auto invalidAttr = std::make_shared&lt;AMC::CXMLDocumentAttributeInstance&gt;(doc.get(), root.get(), nullptr, &quot;bad&quot;);
+            } catch (...) {
+                thrown = true;
+            }
+
+            assertTrue(thrown, &quot;Expected exception for null namespace&quot;);
+        }
+
+        void testEmptyValueIsAccepted() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto attr = root-&gt;AddAttribute(ns, &quot;empty&quot;, &quot;&quot;);
+            assertTrue(attr-&gt;getValue() == &quot;&quot;, &quot;Empty attribute value should be allowed&quot;);
+        }
+
+
+        void testLongAttributeValue() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            std::string longValue(2048, &#x27;A&#x27;);
+            auto attr = root-&gt;AddAttribute(ns, &quot;long&quot;, longValue);
+            assertTrue(attr-&gt;getValue() == longValue, &quot;Long value mismatch&quot;);
+        }
+
+        void testSpecialCharacterValue() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            std::string special = &quot;&lt;&gt;&amp;\&quot;&#x27;&quot;;
+            auto attr = root-&gt;AddAttribute(ns, &quot;specialchars&quot;, special);
+            assertTrue(attr-&gt;getValue() == special, &quot;Special characters should be retained&quot;);
+        }
+
+
+        void testAttributeBoundToCorrectNode() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            auto attr = root-&gt;AddAttribute(ns, &quot;nodeCheck&quot;, &quot;yes&quot;);
+            auto nodePtr = attr-&gt;getNode();
+            assertTrue(nodePtr == root.get(), &quot;Attribute node pointer should match parent node&quot;);
+        }
+
+
+        void testAttributeNameCaseSensitive() {
+            auto doc = createBaseDocWithRoot();
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            root-&gt;AddAttribute(ns, &quot;case&quot;, &quot;lower&quot;);
+            root-&gt;AddAttribute(ns, &quot;Case&quot;, &quot;upper&quot;);
+
+            assertTrue(root-&gt;HasAttribute(ns.get(), &quot;case&quot;));
+            assertTrue(root-&gt;HasAttribute(ns.get(), &quot;Case&quot;));
+            assertTrue(root-&gt;GetAttributeCount() == 2, &quot;Attributes should be case-sensitive&quot;);
+        }
+
+
+
+        void testAttributeSerializationRoundtrip() {
+            auto doc = createBaseDocWithRoot(&quot;http://example.com&quot;, &quot;root&quot;);
+            auto root = doc-&gt;GetRootNode();
+            auto ns = doc-&gt;GetDefaultNamespace();
+
+            std::string value = &quot;A&amp;B&lt;C&gt;\&quot;&#x27;\xE2\x9C\x93\xC3\xBC&quot;; // includes ✓ (U+2713) and ü (U+00FC)
+            root-&gt;AddAttribute(ns, &quot;data&quot;, value);
+
+            std::string xmlString = doc-&gt;SaveToString(true);
+
+            AMC::CXMLDocumentInstance doc2;
+            doc2.parseXMLString(xmlString);
+            auto root2 = doc2.GetRootNode();
+            auto ns2 = doc2.GetDefaultNamespace();
+
+            auto attr = root2-&gt;FindAttribute(ns2.get(), &quot;data&quot;, true);
+            assertTrue(attr-&gt;getValue() == value, &quot;Attribute value was not preserved after roundtrip&quot;);
+        }
+
+        void testFuzzedAttributeValues() {
+            std::vector&lt;std::string&gt; fuzzSamples = {
+                &quot;normalText&quot;,
+                &quot;1234567890&quot;,
+                &quot;!@#$%^&amp;*()_+&quot;,
+                &quot;&lt;&gt;&amp;\&quot;&#x27;&quot;,
+                &quot;unicode_check&quot;,
+                std::string(512, &#x27;x&#x27;),
+                &quot;&quot;,
+                &quot;      &quot;,
+                &quot;\t\n\r&quot;,
+                &quot;\xE2\x9C\x94\xF0\x9F\xA6\x80\xF0\x9F\x9A\x80&quot; // ✓🦀🚀 in UTF-8 hex
+            };
+
+            for (size_t i = 0; i &lt; fuzzSamples.size(); ++i) {
+                auto doc = createBaseDocWithRoot();
+                auto root = doc-&gt;GetRootNode();
+                auto ns = doc-&gt;GetDefaultNamespace();
+
+                std::string key = &quot;attr&quot; + std::to_string(i);
+                root-&gt;AddAttribute(ns, key, fuzzSamples[i]);
+                auto attr = root-&gt;FindAttribute(ns.get(), key, true);
+                assertTrue(attr-&gt;getValue() == fuzzSamples[i], &quot;Fuzz test failed at index &quot; + std::to_string(i));
+            }
+        }
+
+
+    };
+
+}
+
+
+#endif // __AMCTEST_UNITTEST_XMLDOCUMENTATTRIBUTE</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

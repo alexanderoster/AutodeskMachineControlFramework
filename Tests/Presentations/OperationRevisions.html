@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="OperationRevisions">
+<meta name="amcf-group-title" content="Operation revisions">
+<meta name="amcf-group-summary" content="Track publication conflicts, immutable history and recovery from stale or obsolete sequences.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_operations.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="226672d60b417869bada92cb6c89aee88d3ab722">
+<meta name="amcf-source-state" content="committed">
+<title>OperationRevisions · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">OperationRevisions</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Validation" data-line="90" data-description="Identify invalid sequence and operation fields before publishing" aria-labelledby="heading-Validation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationRevisions</b><span>01 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Validation</div>
+          <h1 id="heading-Validation">Locate invalid sequence fields</h1>
+          <p class="explain">The fixture alters sequence and operation fields individually and tries to publish each invalid draft. A separate draft exercises a warning.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each invalid edit identifies one field and leaves no sequence. The warning still allows revision 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation revisions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation revisions — Draft → Field check → Issue. Each invalid edit identifies one field and leaves no sequence. The warning still allows revision 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Draft</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Field check</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Issue</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;publishSequence(valid, &quot;&quot;, false)-&gt;getRevision() == 1);</code>
+        <template>registerTest(&quot;Validation&quot;, &quot;Identify invalid sequence and operation fields before publishing&quot;, mandatory, [this]() { validation(); });
+
+void validation()
+{
+	COperationFixture f;
+	auto valid = f.draft();
+	assertTrue(f.registry-&gt;validateSequence(valid)-&gt;getIssueCount() == 0);
+	auto reject = [&amp;](AMC::POperationSequence draft, const std::string&amp; field, bool operation, LibMCResult error) {
+		auto result = f.registry-&gt;validateSequence(draft);
+		assertFalse(result-&gt;isValid(), field);
+		assertTrue(result-&gt;getIssueCount() == 1, result-&gt;getSummary(true));
+		auto&amp; issue = result-&gt;getIssue(0);
+		assertTrue(issue.m_sParameterName == field, issue.m_sMessage);
+		assertTrue(issue.m_sOperationUUID == (operation ? draft-&gt;getOperation(0)-&gt;getUUID() : &quot;&quot;), field);
+		expectError(error, [&amp;]() { f.registry-&gt;publishSequence(draft, &quot;&quot;, false); });
+		assertFalse(f.registry-&gt;hasSequence(&quot;path&quot;));
+	};
+	const auto invalid = LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED;
+	auto draft = f.draft();
+	draft-&gt;setName(&quot;invalid name&quot;);
+	reject(draft, &quot;name&quot;, false, LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME);
+	reject(f.draft(&quot;removed&quot;), &quot;type&quot;, true, invalid);
+	draft = f.draft();
+	draft-&gt;setContext(&quot;maintenance&quot;);
+	reject(draft, &quot;type&quot;, true, invalid);
+	draft-&gt;setContext(&quot;&quot;);
+	auto warning = f.registry-&gt;validateSequence(draft);
+	assertTrue(warning-&gt;isValid() &amp;&amp; warning-&gt;getIssueCount() == 1);
+	assertTrue(warning-&gt;getIssue(0).m_Severity == AMC::eOperationSequenceIssueSeverity::Warning);
+	draft = f.draft();
+	draft-&gt;setBindingGroup(&quot;missing&quot;);
+	reject(draft, &quot;bindinggroup&quot;, false, invalid);
+	draft = f.draft();
+	draft-&gt;getOperation(0)-&gt;addItem(&quot;points&quot;);
+	reject(draft, &quot;points&quot;, true, invalid);
+	assertTrue(f.registry-&gt;publishSequence(valid, &quot;&quot;, false)-&gt;getRevision() == 1);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ConcurrentEdits" data-line="91" data-description="Only one edit from a shared base wins without explicit overwrite" aria-labelledby="heading-ConcurrentEdits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationRevisions</b><span>02 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ConcurrentEdits</div>
+          <h1 id="heading-ConcurrentEdits">Resolve two edits of one revision</h1>
+          <p class="explain">Two writers start from the same base. After they compete to publish, the stale writer retries with explicit overwrite.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One writer creates revision 2. Overwrite creates revision 3 and history lists 3, 2, 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation revisions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation revisions — Shared v1 → Winner v2 → Override v3. One writer creates revision 2. Overwrite creates revision 3 and history lists 3, 2, 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Shared v1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Winner v2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Override v3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bool(a) != bool(b), &quot;Expected one conflict and one successful publish&quot;);</code>
+        <template>registerTest(&quot;ConcurrentEdits&quot;, &quot;Only one edit from a shared base wins without explicit overwrite&quot;, mandatory, [this]() { concurrentEdits(); });
+
+void concurrentEdits()
+{
+	CTemporaryDatabase database;
+	COperationFixture f(database.open());
+	auto original = f.registry-&gt;publishSequence(f.draft(), &quot;&quot;, false);
+	auto first = original-&gt;createWorkingCopy(Origin::Code);
+	auto second = original-&gt;createWorkingCopy(Origin::Code);
+	first-&gt;setDescription(&quot;first&quot;);
+	second-&gt;setDescription(&quot;second&quot;);
+	auto publish = [&amp;](AMC::POperationSequence edit) {
+		try {
+			return f.registry-&gt;publishSequence(edit, &quot;&quot;, false);
+		}
+		catch (ELibMCInterfaceException&amp; error) {
+			if (error.getErrorCode() != LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT)
+				throw;
+			return AMC::POperationSequence();
+		}
+	};
+	auto pending = std::async(std::launch::async, publish, first);
+	auto b = publish(second);
+	auto a = pending.get();
+	assertTrue(bool(a) != bool(b), &quot;Expected one conflict and one successful publish&quot;);
+	auto winner = a ? a : b;
+	auto stale = a ? second : first;
+	assertTrue(winner-&gt;getRevision() == 2 &amp;&amp; f.registry-&gt;getSequence(&quot;path&quot;) == winner);
+	assertTrue(winner-&gt;getDescription() != stale-&gt;getDescription());
+	auto overwrite = f.registry-&gt;publishSequence(stale, &quot;&quot;, true);
+	assertTrue(overwrite-&gt;getDescription() == stale-&gt;getDescription());
+	assertTrue(overwrite-&gt;getRevision() == 3);
+	auto history = f.registry-&gt;listSequenceRevisions(&quot;path&quot;);
+	assertTrue(history == std::vector&lt;AMC::POperationSequence&gt;({overwrite, winner, original}));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PublishedSnapshot" data-line="92" data-description="Published revisions and nested values are isolated from working copies" aria-labelledby="heading-PublishedSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationRevisions</b><span>03 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>PublishedSnapshot</div>
+          <h1 id="heading-PublishedSnapshot">Freeze published operations</h1>
+          <p class="explain">A working copy changes after publication. The fixture also attempts to modify the published sequence directly and through a plugin operation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Published edits fail. The saved XML stays identical and the original operation comment stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation revisions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation revisions — Draft → Publish → Frozen XML. Published edits fail. The saved XML stays identical and the original operation comment stays empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Draft</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Publish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Frozen XML</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_OPERATIONSEQUENCEISPUBLISHED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(published-&gt;serializeToXMLString() == xml);</code>
+        <template>registerTest(&quot;PublishedSnapshot&quot;, &quot;Published revisions and nested values are isolated from working copies&quot;, mandatory, [this]() { publishedSnapshot(); });
+
+void publishedSnapshot()
+{
+	COperationFixture f;
+	auto draft = f.draft();
+	auto published = f.registry-&gt;publishSequence(draft, &quot;&quot;, false);
+	auto xml = published-&gt;serializeToXMLString();
+	draft-&gt;getOperation(0)-&gt;getItem(&quot;points&quot;, 0)-&gt;values().setValue(&quot;position&quot;, &quot;42&quot;);
+	auto copy = published-&gt;createWorkingCopy(Origin::Code);
+	copy-&gt;getOperation(0)-&gt;setComment(&quot;new comment&quot;);
+	assertTrue(xml != draft-&gt;serializeToXMLString());
+	expectError(LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED, [&amp;]() { published-&gt;setDescription(&quot;changed&quot;); });
+	expectError(LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED, [&amp;]() { published-&gt;removeOperation(published-&gt;getOperation(0)-&gt;getUUID()); });
+	LibMCEnv::Impl::COperation operation(published-&gt;getOperation(0), published, f.registry);
+	try {
+		operation.SetComment(&quot;forbidden&quot;);
+		assertTrue(false, &quot;Plugin modified a published operation&quot;);
+	}
+	catch (ELibMCEnvInterfaceException&amp; error) {
+		assertTrue(error.getErrorCode() == LIBMCENV_ERROR_OPERATIONSEQUENCEISPUBLISHED);
+	}
+	assertTrue(published-&gt;serializeToXMLString() == xml);
+	assertTrue(published-&gt;getOperation(0)-&gt;getComment().empty());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StoreFailure" data-line="93" data-description="A competing database write must not advance the local cache" aria-labelledby="heading-StoreFailure">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationRevisions</b><span>04 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>StoreFailure</div>
+          <h1 id="heading-StoreFailure">Keep the cache behind a failed write</h1>
+          <p class="explain">Another database writer takes revision 2 before a local edit can publish. The fixture checks the local registry before reloading the stored revision.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The failed write leaves revision 1 cached. Reload finds the competing revision 2 and its next edit produces 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation revisions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation revisions — Cached v1 → Write fails → Still v1. The failed write leaves revision 1 cached. Reload finds the competing revision 2 and its next edit produces 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Cached v1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Write fails</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Still v1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getLatestRevisionNumber(&quot;path&quot;) == 1);</code>
+        <template>registerTest(&quot;StoreFailure&quot;, &quot;A competing database write must not advance the local cache&quot;, mandatory, [this]() { storeFailure(); });
+
+void storeFailure()
+{
+	CTemporaryDatabase database;
+	COperationFixture f(database.open());
+	auto one = f.registry-&gt;publishSequence(f.draft(), &quot;&quot;, false);
+	// A second registry advances SQLite independently. The first writer&#x27;s
+	// local base is still valid, so the duplicate reaches StoreRevision.
+	auto competing = f.createRegistry();
+	competing-&gt;loadFromStore();
+	auto edit = one-&gt;createWorkingCopy(Origin::Code);
+	edit-&gt;setDescription(&quot;stored&quot;);
+	auto two = competing-&gt;publishSequence(edit, &quot;&quot;, false);
+	edit-&gt;setDescription(&quot;rejected&quot;);
+	expectError(LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED, [&amp;]() { f.registry-&gt;publishSequence(edit, &quot;&quot;, false); });
+	assertTrue(f.registry-&gt;getLatestRevisionNumber(&quot;path&quot;) == 1);
+	assertTrue(f.registry-&gt;getSequence(&quot;path&quot;) == one);
+	assertTrue(f.registry-&gt;getSequenceRevision(&quot;path&quot;, 1) == one);
+	auto stored = f.registry-&gt;getSequenceRevision(&quot;path&quot;, 2);
+	assertTrue(stored-&gt;getRevisionUUID() == two-&gt;getRevisionUUID());
+	assertTrue(stored-&gt;getDescription() == &quot;stored&quot;);
+	f.registry-&gt;loadFromStore();
+	assertTrue(f.registry-&gt;publishSequence(stored-&gt;createWorkingCopy(Origin::Code), &quot;&quot;, false)-&gt;getRevision() == 3);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReopenHistory" data-line="94" data-description="Recover history and reject reused revision UUIDs after restart" aria-labelledby="heading-ReopenHistory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationRevisions</b><span>05 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ReopenHistory</div>
+          <h1 id="heading-ReopenHistory">Reopen history without reusing IDs</h1>
+          <p class="explain">After reopening storage, the fixture retrieves an earlier revision by UUID and number. It also tries to reuse an existing revision UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old XML survives. The duplicate raises OPERATIONSEQUENCEREVISIONEXISTS and history still contains two revisions.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation revisions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation revisions — v1 · v2 → Reopen → 2 revisions. The old XML survives. The duplicate raises OPERATIONSEQUENCEREVISIONEXISTS and history still contains two revisions.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">v1 · v2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 revisions</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(error.getErrorCode() == <span class="fn">LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS</span>);</code>
+        <template>registerTest(&quot;ReopenHistory&quot;, &quot;Recover history and reject reused revision UUIDs after restart&quot;, mandatory, [this]() { reopenHistory(); });
+
+void reopenHistory()
+{
+	CTemporaryDatabase database;
+	std::string id, xml;
+	{
+		COperationFixture f(database.open());
+		auto one = f.registry-&gt;publishSequence(f.draft(), &quot;&quot;, false);
+		id = one-&gt;getRevisionUUID();
+		xml = one-&gt;serializeToXMLString();
+		auto edit = one-&gt;createWorkingCopy(Origin::Code);
+		edit-&gt;setDescription(&quot;second&quot;);
+		f.registry-&gt;publishSequence(edit, &quot;&quot;, false);
+	}
+	COperationFixture f(database.open());
+	f.registry-&gt;loadFromStore();
+	assertTrue(f.registry-&gt;getSequence(&quot;path&quot;)-&gt;getDescription() == &quot;second&quot;);
+	auto restored = f.registry-&gt;findSequenceRevisionByUUID(id, true);
+	assertTrue(restored-&gt;getRevision() == 1 &amp;&amp; restored-&gt;serializeToXMLString() == xml);
+	assertTrue(f.registry-&gt;getSequenceRevision(&quot;path&quot;, 1) == restored);
+	try {
+		f.store-&gt;StoreRevision(id, &quot;controller&quot;, &quot;path&quot;, 3, uint32_t(Origin::Code), xml, &quot;&quot;, 1700000000000000ULL);
+		assertTrue(false, &quot;Reused revision UUID accepted&quot;);
+	}
+	catch (const LibMCData::ELibMCDataException&amp; error) {
+		assertTrue(error.getErrorCode() == LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS);
+	}
+	assertTrue(f.store-&gt;GetLatestRevisionNumber(&quot;controller&quot;, &quot;path&quot;) == 2);
+	assertTrue(f.registry-&gt;listSequenceRevisions(&quot;path&quot;).size() == 2);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FactoryRecovery" data-line="95" data-description="Replace an invalid stored sequence while preserving its history" aria-labelledby="heading-FactoryRecovery">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationRevisions</b><span>06 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>FactoryRecovery</div>
+          <h1 id="heading-FactoryRecovery">Recover an obsolete operation</h1>
+          <p class="explain">A stored sequence references an obsolete operation. A resource factory supplies a usable replacement and is consulted again to check repeat behavior.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Revision 2 uses travel and a warning is recorded. The old UUID still returns obsolete and no third revision appears.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation revisions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation revisions — Obsolete → Factory → Travel. Revision 2 uses travel and a warning is recorded. The old UUID still returns obsolete and no third revision appears.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Obsolete</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Factory</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Travel</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationRevisions   ·   FactoryRecovery</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.store-&gt;GetLatestRevisionNumber(&quot;controller&quot;, &quot;path&quot;) == 2);</code>
+        <template>registerTest(&quot;FactoryRecovery&quot;, &quot;Replace an invalid stored sequence while preserving its history&quot;, mandatory, [this]() { factoryRecovery(); });
+
+void factoryRecovery()
+{
+	CTemporaryDatabase database;
+	auto id = AMCCommon::CUtils::createUUID();
+	{
+		COperationFixture f(database.open());
+		f.store-&gt;StoreRevision(id, &quot;controller&quot;, &quot;path&quot;, 1, uint32_t(Origin::Code),
+			f.draft(&quot;obsolete&quot;)-&gt;serializeToXMLString(), &quot;&quot;, 1700000000000000ULL);
+	}
+	COperationFixture f(database.open());
+	f.registry-&gt;loadFromStore();
+	auto factory = f.draft()-&gt;serializeToXMLString();
+	auto replacement = f.registry-&gt;ensureSequence(&quot;path&quot;, &quot;default.xml&quot;, factory);
+	assertTrue(replacement-&gt;getRevision() == 2 &amp;&amp; replacement-&gt;getOrigin() == Origin::Resource);
+	assertTrue(replacement-&gt;getOperation(0)-&gt;getTypeName() == &quot;travel&quot;);
+	assertTrue(!f.logger-&gt;warnings.empty());
+	assertTrue(f.registry-&gt;findSequenceRevisionByUUID(id, true)-&gt;getOperation(0)-&gt;getTypeName() == &quot;obsolete&quot;);
+	assertTrue(f.registry-&gt;ensureSequence(&quot;path&quot;, &quot;default.xml&quot;, factory) == replacement);
+	assertTrue(f.store-&gt;GetLatestRevisionNumber(&quot;controller&quot;, &quot;path&quot;) == 2);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 6</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">OperationRevisions · 6 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_operations.cpp" data-file="Implementation/UnitTest/amc_unittests_operations.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 226672d60b417869bada92cb6c89aee88d3ab722">Source e852c313553c · Git blob 226672d60b41</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_systemfixture.hpp&quot;
+
+#include &quot;amc_operationsequencehandler.hpp&quot;
+#include &quot;amc_parameterhandler.hpp&quot;
+#include &quot;amc_statemachinedata.hpp&quot;
+#include &quot;libmcenv_operationsequence.hpp&quot;
+#include &quot;libmcenv_interfaceexception.hpp&quot;
+
+#include &lt;future&gt;
+
+namespace AMCUnitTest {
+
+	using Origin = AMC::eOperationSequenceOrigin;
+
+	struct COperationFixture {
+		AMCCommon::PChrono clock = std::make_shared&lt;AMCCommon::CChrono&gt;();
+		std::shared_ptr&lt;CRecordingLogger&gt; logger = std::make_shared&lt;CRecordingLogger&gt;(clock);
+		AMC::PStateMachineData data = std::make_shared&lt;AMC::CStateMachineData&gt;();
+		LibMCData::PDataModel model;
+		LibMCData::POperationSequenceStore store;
+		AMC::POperationSequenceRegistry registry;
+
+		explicit COperationFixture(LibMCData::PDataModel dataModel = nullptr)
+			: model(dataModel), store(model ? model-&gt;CreateOperationSequenceStore() : nullptr)
+		{
+			auto parameters = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;Controller&quot;, clock, data-&gt;getFrontendChangeCounter());
+			parameters-&gt;addGroup(&quot;settings&quot;, &quot;Settings&quot;);
+			data-&gt;registerParameterHandler(&quot;controller&quot;, parameters, clock);
+			registry = createRegistry();
+		}
+
+		AMC::POperationSequenceRegistry createRegistry()
+		{
+			auto result = std::make_shared&lt;AMC::COperationSequenceRegistry&gt;(&quot;controller&quot;, data, logger, store, clock);
+			result-&gt;registerState(&quot;move&quot;, {});
+			auto type = result-&gt;registerOperationType(&quot;travel&quot;, &quot;move&quot;);
+			type-&gt;setAllowedContexts(&quot;build&quot;);
+			type-&gt;addItemList(&quot;points&quot;, &quot;Points&quot;, 1)-&gt;addIntegerParameter(&quot;position&quot;, &quot;Position&quot;, 0, 0, 100);
+			return result;
+		}
+
+		AMC::POperationSequence draft(const std::string&amp; type = &quot;travel&quot;)
+		{
+			auto sequence = registry-&gt;createSequence(&quot;path&quot;);
+			sequence-&gt;setBindingGroup(&quot;settings&quot;);
+			sequence-&gt;setContext(&quot;build&quot;);
+			auto op = sequence-&gt;insertOperation(0, type, &quot;&quot;);
+			op-&gt;addItem(&quot;points&quot;)-&gt;values().setValue(&quot;position&quot;, &quot;12&quot;);
+			return sequence;
+		}
+	};
+
+	class COperationTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;OperationRevisions&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;Validation&quot;, &quot;Identify invalid sequence and operation fields before publishing&quot;, mandatory, [this]() { validation(); });
+			registerTest(&quot;ConcurrentEdits&quot;, &quot;Only one edit from a shared base wins without explicit overwrite&quot;, mandatory, [this]() { concurrentEdits(); });
+			registerTest(&quot;PublishedSnapshot&quot;, &quot;Published revisions and nested values are isolated from working copies&quot;, mandatory, [this]() { publishedSnapshot(); });
+			registerTest(&quot;StoreFailure&quot;, &quot;A competing database write must not advance the local cache&quot;, mandatory, [this]() { storeFailure(); });
+			registerTest(&quot;ReopenHistory&quot;, &quot;Recover history and reject reused revision UUIDs after restart&quot;, mandatory, [this]() { reopenHistory(); });
+			registerTest(&quot;FactoryRecovery&quot;, &quot;Replace an invalid stored sequence while preserving its history&quot;, mandatory, [this]() { factoryRecovery(); });
+		}
+
+	private:
+		void validation()
+		{
+			COperationFixture f;
+			auto valid = f.draft();
+			assertTrue(f.registry-&gt;validateSequence(valid)-&gt;getIssueCount() == 0);
+			auto reject = [&amp;](AMC::POperationSequence draft, const std::string&amp; field, bool operation, LibMCResult error) {
+				auto result = f.registry-&gt;validateSequence(draft);
+				assertFalse(result-&gt;isValid(), field);
+				assertTrue(result-&gt;getIssueCount() == 1, result-&gt;getSummary(true));
+				auto&amp; issue = result-&gt;getIssue(0);
+				assertTrue(issue.m_sParameterName == field, issue.m_sMessage);
+				assertTrue(issue.m_sOperationUUID == (operation ? draft-&gt;getOperation(0)-&gt;getUUID() : &quot;&quot;), field);
+				expectError(error, [&amp;]() { f.registry-&gt;publishSequence(draft, &quot;&quot;, false); });
+				assertFalse(f.registry-&gt;hasSequence(&quot;path&quot;));
+			};
+			const auto invalid = LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED;
+			auto draft = f.draft();
+			draft-&gt;setName(&quot;invalid name&quot;);
+			reject(draft, &quot;name&quot;, false, LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME);
+			reject(f.draft(&quot;removed&quot;), &quot;type&quot;, true, invalid);
+			draft = f.draft();
+			draft-&gt;setContext(&quot;maintenance&quot;);
+			reject(draft, &quot;type&quot;, true, invalid);
+			draft-&gt;setContext(&quot;&quot;);
+			auto warning = f.registry-&gt;validateSequence(draft);
+			assertTrue(warning-&gt;isValid() &amp;&amp; warning-&gt;getIssueCount() == 1);
+			assertTrue(warning-&gt;getIssue(0).m_Severity == AMC::eOperationSequenceIssueSeverity::Warning);
+			draft = f.draft();
+			draft-&gt;setBindingGroup(&quot;missing&quot;);
+			reject(draft, &quot;bindinggroup&quot;, false, invalid);
+			draft = f.draft();
+			draft-&gt;getOperation(0)-&gt;addItem(&quot;points&quot;);
+			reject(draft, &quot;points&quot;, true, invalid);
+			assertTrue(f.registry-&gt;publishSequence(valid, &quot;&quot;, false)-&gt;getRevision() == 1);
+		}
+
+		void concurrentEdits()
+		{
+			CTemporaryDatabase database;
+			COperationFixture f(database.open());
+			auto original = f.registry-&gt;publishSequence(f.draft(), &quot;&quot;, false);
+			auto first = original-&gt;createWorkingCopy(Origin::Code);
+			auto second = original-&gt;createWorkingCopy(Origin::Code);
+			first-&gt;setDescription(&quot;first&quot;);
+			second-&gt;setDescription(&quot;second&quot;);
+			auto publish = [&amp;](AMC::POperationSequence edit) {
+				try {
+					return f.registry-&gt;publishSequence(edit, &quot;&quot;, false);
+				}
+				catch (ELibMCInterfaceException&amp; error) {
+					if (error.getErrorCode() != LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT)
+						throw;
+					return AMC::POperationSequence();
+				}
+			};
+			auto pending = std::async(std::launch::async, publish, first);
+			auto b = publish(second);
+			auto a = pending.get();
+			assertTrue(bool(a) != bool(b), &quot;Expected one conflict and one successful publish&quot;);
+			auto winner = a ? a : b;
+			auto stale = a ? second : first;
+			assertTrue(winner-&gt;getRevision() == 2 &amp;&amp; f.registry-&gt;getSequence(&quot;path&quot;) == winner);
+			assertTrue(winner-&gt;getDescription() != stale-&gt;getDescription());
+			auto overwrite = f.registry-&gt;publishSequence(stale, &quot;&quot;, true);
+			assertTrue(overwrite-&gt;getDescription() == stale-&gt;getDescription());
+			assertTrue(overwrite-&gt;getRevision() == 3);
+			auto history = f.registry-&gt;listSequenceRevisions(&quot;path&quot;);
+			assertTrue(history == std::vector&lt;AMC::POperationSequence&gt;({overwrite, winner, original}));
+		}
+
+		void publishedSnapshot()
+		{
+			COperationFixture f;
+			auto draft = f.draft();
+			auto published = f.registry-&gt;publishSequence(draft, &quot;&quot;, false);
+			auto xml = published-&gt;serializeToXMLString();
+			draft-&gt;getOperation(0)-&gt;getItem(&quot;points&quot;, 0)-&gt;values().setValue(&quot;position&quot;, &quot;42&quot;);
+			auto copy = published-&gt;createWorkingCopy(Origin::Code);
+			copy-&gt;getOperation(0)-&gt;setComment(&quot;new comment&quot;);
+			assertTrue(xml != draft-&gt;serializeToXMLString());
+			expectError(LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED, [&amp;]() { published-&gt;setDescription(&quot;changed&quot;); });
+			expectError(LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED, [&amp;]() { published-&gt;removeOperation(published-&gt;getOperation(0)-&gt;getUUID()); });
+			LibMCEnv::Impl::COperation operation(published-&gt;getOperation(0), published, f.registry);
+			try {
+				operation.SetComment(&quot;forbidden&quot;);
+				assertTrue(false, &quot;Plugin modified a published operation&quot;);
+			}
+			catch (ELibMCEnvInterfaceException&amp; error) {
+				assertTrue(error.getErrorCode() == LIBMCENV_ERROR_OPERATIONSEQUENCEISPUBLISHED);
+			}
+			assertTrue(published-&gt;serializeToXMLString() == xml);
+			assertTrue(published-&gt;getOperation(0)-&gt;getComment().empty());
+		}
+
+		void storeFailure()
+		{
+			CTemporaryDatabase database;
+			COperationFixture f(database.open());
+			auto one = f.registry-&gt;publishSequence(f.draft(), &quot;&quot;, false);
+			// A second registry advances SQLite independently. The first writer&#x27;s
+			// local base is still valid, so the duplicate reaches StoreRevision.
+			auto competing = f.createRegistry();
+			competing-&gt;loadFromStore();
+			auto edit = one-&gt;createWorkingCopy(Origin::Code);
+			edit-&gt;setDescription(&quot;stored&quot;);
+			auto two = competing-&gt;publishSequence(edit, &quot;&quot;, false);
+			edit-&gt;setDescription(&quot;rejected&quot;);
+			expectError(LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED, [&amp;]() { f.registry-&gt;publishSequence(edit, &quot;&quot;, false); });
+			assertTrue(f.registry-&gt;getLatestRevisionNumber(&quot;path&quot;) == 1);
+			assertTrue(f.registry-&gt;getSequence(&quot;path&quot;) == one);
+			assertTrue(f.registry-&gt;getSequenceRevision(&quot;path&quot;, 1) == one);
+			auto stored = f.registry-&gt;getSequenceRevision(&quot;path&quot;, 2);
+			assertTrue(stored-&gt;getRevisionUUID() == two-&gt;getRevisionUUID());
+			assertTrue(stored-&gt;getDescription() == &quot;stored&quot;);
+			f.registry-&gt;loadFromStore();
+			assertTrue(f.registry-&gt;publishSequence(stored-&gt;createWorkingCopy(Origin::Code), &quot;&quot;, false)-&gt;getRevision() == 3);
+		}
+
+		void reopenHistory()
+		{
+			CTemporaryDatabase database;
+			std::string id, xml;
+			{
+				COperationFixture f(database.open());
+				auto one = f.registry-&gt;publishSequence(f.draft(), &quot;&quot;, false);
+				id = one-&gt;getRevisionUUID();
+				xml = one-&gt;serializeToXMLString();
+				auto edit = one-&gt;createWorkingCopy(Origin::Code);
+				edit-&gt;setDescription(&quot;second&quot;);
+				f.registry-&gt;publishSequence(edit, &quot;&quot;, false);
+			}
+			COperationFixture f(database.open());
+			f.registry-&gt;loadFromStore();
+			assertTrue(f.registry-&gt;getSequence(&quot;path&quot;)-&gt;getDescription() == &quot;second&quot;);
+			auto restored = f.registry-&gt;findSequenceRevisionByUUID(id, true);
+			assertTrue(restored-&gt;getRevision() == 1 &amp;&amp; restored-&gt;serializeToXMLString() == xml);
+			assertTrue(f.registry-&gt;getSequenceRevision(&quot;path&quot;, 1) == restored);
+			try {
+				f.store-&gt;StoreRevision(id, &quot;controller&quot;, &quot;path&quot;, 3, uint32_t(Origin::Code), xml, &quot;&quot;, 1700000000000000ULL);
+				assertTrue(false, &quot;Reused revision UUID accepted&quot;);
+			}
+			catch (const LibMCData::ELibMCDataException&amp; error) {
+				assertTrue(error.getErrorCode() == LIBMCDATA_ERROR_OPERATIONSEQUENCEREVISIONEXISTS);
+			}
+			assertTrue(f.store-&gt;GetLatestRevisionNumber(&quot;controller&quot;, &quot;path&quot;) == 2);
+			assertTrue(f.registry-&gt;listSequenceRevisions(&quot;path&quot;).size() == 2);
+		}
+
+		void factoryRecovery()
+		{
+			CTemporaryDatabase database;
+			auto id = AMCCommon::CUtils::createUUID();
+			{
+				COperationFixture f(database.open());
+				f.store-&gt;StoreRevision(id, &quot;controller&quot;, &quot;path&quot;, 1, uint32_t(Origin::Code),
+					f.draft(&quot;obsolete&quot;)-&gt;serializeToXMLString(), &quot;&quot;, 1700000000000000ULL);
+			}
+			COperationFixture f(database.open());
+			f.registry-&gt;loadFromStore();
+			auto factory = f.draft()-&gt;serializeToXMLString();
+			auto replacement = f.registry-&gt;ensureSequence(&quot;path&quot;, &quot;default.xml&quot;, factory);
+			assertTrue(replacement-&gt;getRevision() == 2 &amp;&amp; replacement-&gt;getOrigin() == Origin::Resource);
+			assertTrue(replacement-&gt;getOperation(0)-&gt;getTypeName() == &quot;travel&quot;);
+			assertTrue(!f.logger-&gt;warnings.empty());
+			assertTrue(f.registry-&gt;findSequenceRevisionByUUID(id, true)-&gt;getOperation(0)-&gt;getTypeName() == &quot;obsolete&quot;);
+			assertTrue(f.registry-&gt;ensureSequence(&quot;path&quot;, &quot;default.xml&quot;, factory) == replacement);
+			assertTrue(f.store-&gt;GetLatestRevisionNumber(&quot;controller&quot;, &quot;path&quot;) == 2);
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerOperationTests()
+{
+	registerTestGroup(std::make_shared&lt;COperationTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

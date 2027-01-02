@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_DataCapture">
+<meta name="amcf-group-title" content="Capture storage">
+<meta name="amcf-group-summary" content="Follow capture manifests and segments from recording through retention and deletion.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_datacapture.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="58dc47d368b0bfa47e3b8ada7359cd76555b9abe">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_DataCapture · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_DataCapture</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SchemaVersion" data-line="54" data-description="Data model schema contains the data capture tables" aria-labelledby="heading-SchemaVersion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>01 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SchemaVersion</div>
+          <h1 id="heading-SchemaVersion">Check a fresh capture store</h1>
+          <p class="explain">A newly opened model is queried for its schema version, an unknown capture and total capture storage.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The schema version is at least 27, the capture is absent and stored capture size is zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — Schema ≥ 27 → Empty store → 0 bytes. The schema version is at least 27, the capture is absent and stored capture size is zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Schema ≥ 27</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Empty store</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_DataCapture   ·   SchemaVersion</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;no capture data is stored initially&quot;);</code>
+        <template>registerTest(&quot;SchemaVersion&quot;, &quot;Data model schema contains the data capture tables&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testSchemaVersion, this));
+
+void testSchemaVersion()
+{
+	auto fixture = createFixture(&quot;schema&quot;);
+	assertTrue(fixture.m_pDataModel-&gt;GetDataModelVersion() &gt;= 27, &quot;schema version includes the data capture tables&quot;);
+
+	// The tables exist: an unknown capture is reported as not found and not as an SQL error.
+	assertFalse(fixture.m_pExecution-&gt;HasDataCapture(&quot;missing&quot;), &quot;unknown capture does not exist&quot;);
+	assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;no capture data is stored initially&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CreateAndRetrieve" data-line="55" data-description="Create, find and retrieve a capture manifest" aria-labelledby="heading-CreateAndRetrieve">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>02 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CreateAndRetrieve</div>
+          <h1 id="heading-CreateAndRetrieve">Scope capture names to an execution</h1>
+          <p class="explain">A pyrometer trace is created and looked up through its owner. A second execution uses the same identifier to check isolation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first capture begins Recording with no rows or segments. The second execution receives a distinct capture.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — Execution A → pyrometer → Execution B. The first capture begins Recording with no rows or segments. The second execution receives a distinct capture.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Execution A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">pyrometer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Execution B</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_DataCapture   ·   CreateAndRetrieve</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pRetrieved-&gt;GetName() == &quot;Build pyrometer trace&quot;, &quot;retrieved capture name&quot;);</code>
+        <template>registerTest(&quot;CreateAndRetrieve&quot;, &quot;Create, find and retrieve a capture manifest&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testCreateAndRetrieve, this));
+
+void testCreateAndRetrieve()
+{
+	auto fixture = createFixture(&quot;create&quot;);
+
+	auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;pyrometer&quot;, &quot;Build pyrometer trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+	assertAssigned(pCapture.get(), &quot;capture is created&quot;);
+	assertTrue(pCapture-&gt;GetIdentifier() == &quot;pyrometer&quot;, &quot;capture identifier&quot;);
+	assertTrue(pCapture-&gt;GetName() == &quot;Build pyrometer trace&quot;, &quot;capture name&quot;);
+	assertTrue(pCapture-&gt;GetExecutionUUID() == fixture.m_pExecution-&gt;GetExecutionUUID(), &quot;capture belongs to the execution&quot;);
+	assertTrue(pCapture-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;new capture is recording&quot;);
+	assertTrue(pCapture-&gt;GetSegmentCount() == 0, &quot;new capture has no segments&quot;);
+	assertTrue(pCapture-&gt;GetRowCount() == 0, &quot;new capture has no rows&quot;);
+	assertTrue(pCapture-&gt;GetColumnCount() == 0, &quot;new capture has no columns&quot;);
+
+	assertTrue(fixture.m_pExecution-&gt;HasDataCapture(&quot;pyrometer&quot;), &quot;capture is found by identifier&quot;);
+	assertFalse(fixture.m_pExecution-&gt;HasDataCapture(&quot;other&quot;), &quot;other identifier is not found&quot;);
+
+	auto pRetrieved = fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;pyrometer&quot;);
+	assertTrue(pRetrieved-&gt;GetUUID() == pCapture-&gt;GetUUID(), &quot;retrieved capture has the same uuid&quot;);
+	assertTrue(pRetrieved-&gt;GetName() == &quot;Build pyrometer trace&quot;, &quot;retrieved capture name&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;pyrometer&quot;, &quot;Duplicate&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTUREIDENTIFIER, &quot;duplicate identifier is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;bad id!&quot;, &quot;Invalid&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_INVALIDDATACAPTUREIDENTIFIER, &quot;invalid identifier is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;&quot;, &quot;Empty&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_INVALIDDATACAPTUREIDENTIFIER, &quot;empty identifier is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;unnamed&quot;, &quot;&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURENAME, &quot;empty name is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;missing&quot;); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;unknown capture is not found&quot;);
+
+	// The identifier is unique per execution, not globally.
+	auto pOtherExecution = createExecution(fixture, &quot;Other Job&quot;);
+	assertFalse(pOtherExecution-&gt;HasDataCapture(&quot;pyrometer&quot;), &quot;capture is not visible in another execution&quot;);
+	auto pOtherCapture = pOtherExecution-&gt;CreateDataCapture(&quot;pyrometer&quot;, &quot;Other trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+	assertTrue(pOtherCapture-&gt;GetUUID() != pCapture-&gt;GetUUID(), &quot;same identifier in another execution is a different capture&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Columns" data-line="56" data-description="Register and read back the capture schema" aria-labelledby="heading-Columns">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>03 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Columns</div>
+          <h1 id="heading-Columns">Freeze the capture schema</h1>
+          <p class="explain">The fixture adds time, temperature and laser columns. It checks the stored metadata and tries duplicate identifiers, duplicate indices and edits after completion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Three columns remain. The temperature column has type 6 and the finished capture refuses schema changes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — 3 columns → Finish → Frozen. Three columns remain. The temperature column has type 6 and the finished capture refuses schema changes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Frozen</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="13">DUPLICATEDATACAPTURECOLUMN</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="12">INVALIDDATACAPTURECOLUMNINDEX</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">DATACAPTURENOTRECORDING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nColumnType == 6, &quot;column type&quot;);</code>
+        <template>registerTest(&quot;Columns&quot;, &quot;Register and read back the capture schema&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testColumns, this));
+
+void testColumns()
+{
+	auto fixture = createFixture(&quot;columns&quot;);
+	auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;trace&quot;, &quot;Trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+	pCapture-&gt;AddColumn(0, &quot;t&quot;, &quot;Time&quot;, 8);
+	pCapture-&gt;AddColumn(1, &quot;temp&quot;, &quot;Temperature in C&quot;, 6);
+	pCapture-&gt;AddColumn(2, &quot;laser&quot;, &quot;Laser active&quot;, 7);
+	assertTrue(pCapture-&gt;GetColumnCount() == 3, &quot;three columns registered&quot;);
+
+	std::string sIdentifier;
+	std::string sDescription;
+	uint32_t nColumnType = 0;
+	pCapture-&gt;GetColumnInformation(1, sIdentifier, sDescription, nColumnType);
+	assertTrue(sIdentifier == &quot;temp&quot;, &quot;column identifier&quot;);
+	assertTrue(sDescription == &quot;Temperature in C&quot;, &quot;column description&quot;);
+	assertTrue(nColumnType == 6, &quot;column type&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddColumn(1, &quot;other&quot;, &quot;Other&quot;, 1); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTURECOLUMN, &quot;duplicate column index is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddColumn(3, &quot;temp&quot;, &quot;Again&quot;, 1); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTURECOLUMN, &quot;duplicate column identifier is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;GetColumnInformation(9, sIdentifier, sDescription, nColumnType); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURECOLUMNINDEX, &quot;unknown column index is rejected&quot;);
+
+	pCapture-&gt;Finish(getCurrentTimestamp());
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddColumn(3, &quot;late&quot;, &quot;Late&quot;, 1); }) == LIBMCDATA_ERROR_DATACAPTURENOTRECORDING, &quot;schema is frozen after finish&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SegmentsAndFinish" data-line="57" data-description="Register segments and finish the capture" aria-labelledby="heading-SegmentsAndFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>04 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SegmentsAndFinish</div>
+          <h1 id="heading-SegmentsAndFinish">Add segment totals at finish</h1>
+          <p class="explain">Two segments contribute 500 and 300 rows and consume 1,000 and 600 bytes. The fixture finishes the capture and retrieves it again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The capture totals 800 rows and 1,600 bytes. Both segments survive retrieval and a second finish fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — 500 + 300 → Finish → 800 rows. The capture totals 800 rows and 1,600 bytes. Both segments survive retrieval and a second finish fails.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Segment</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Rows</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Bytes</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">500</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">1,000</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">300</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">600</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Total</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">800</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">1,600</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Two stored segments after finish</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pCapture-&gt;GetRowCount() == 800, &quot;row count is the sum of the segments&quot;);</code>
+        <template>registerTest(&quot;SegmentsAndFinish&quot;, &quot;Register segments and finish the capture&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testSegmentsAndFinish, this));
+
+void testSegmentsAndFinish()
+{
+	auto fixture = createFixture(&quot;segments&quot;);
+	auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;trace&quot;, &quot;Trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+	std::string sStream0 = createSegmentStream(fixture, 1000);
+	std::string sStream1 = createSegmentStream(fixture, 600);
+
+	uint64_t nTime = getCurrentTimestamp();
+	pCapture-&gt;AddSegment(0, sStream0, 0, 500, 5, 1000, nTime, nTime + 10);
+	pCapture-&gt;AddSegment(1, sStream1, 500, 300, 3, 600, nTime + 10, nTime + 20);
+
+	assertTrue(pCapture-&gt;GetSegmentCount() == 2, &quot;two segments registered&quot;);
+	assertTrue(pCapture-&gt;GetRowCount() == 800, &quot;row count is the sum of the segments&quot;);
+	assertTrue(pCapture-&gt;GetStoredSizeInBytes() == 1600, &quot;stored size is the sum of the segments&quot;);
+	assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 1600, &quot;global stored size&quot;);
+
+	std::string sStreamUUID;
+	uint64_t nFirstRow = 0;
+	uint64_t nRowCount = 0;
+	uint64_t nSizeInBytes = 0;
+	bool bIsPurged = true;
+	pCapture-&gt;GetSegmentInformation(1, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+	assertTrue(AMCCommon::CUtils::normalizeUUIDString(sStreamUUID) == AMCCommon::CUtils::normalizeUUIDString(sStream1), &quot;segment stream uuid&quot;);
+	assertTrue(nFirstRow == 500, &quot;segment first row&quot;);
+	assertTrue(nRowCount == 300, &quot;segment row count&quot;);
+	assertTrue(nSizeInBytes == 600, &quot;segment size&quot;);
+	assertFalse(bIsPurged, &quot;segment is stored&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddSegment(1, sStream1, 800, 1, 1, 1, nTime, nTime); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTURESEGMENT, &quot;duplicate segment index is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddSegment(2, AMCCommon::CUtils::createUUID(), 800, 1, 1, 1, nTime, nTime); }) == LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND, &quot;unknown stream is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;GetSegmentInformation(7, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURESEGMENTINDEX, &quot;unknown segment index is rejected&quot;);
+
+	pCapture-&gt;Finish(getCurrentTimestamp());
+	assertTrue(pCapture-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Finished, &quot;capture is finished&quot;);
+
+	std::string sStream2 = createSegmentStream(fixture, 100);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddSegment(2, sStream2, 800, 1, 1, 100, nTime, nTime); }) == LIBMCDATA_ERROR_DATACAPTURENOTRECORDING, &quot;no segments after finish&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;Finish(getCurrentTimestamp()); }) == LIBMCDATA_ERROR_DATACAPTURENOTRECORDING, &quot;second finish is rejected&quot;);
+
+	// The status is read from the database, so another manifest instance sees it.
+	auto pRetrieved = fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;trace&quot;);
+	assertTrue(pRetrieved-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Finished, &quot;retrieved capture is finished&quot;);
+	assertTrue(pRetrieved-&gt;GetSegmentCount() == 2, &quot;retrieved capture has its segments&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AbortPurgesSegments" data-line="58" data-description="Abort deletes the stored segments and keeps the manifest" aria-labelledby="heading-AbortPurgesSegments">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>05 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>AbortPurgesSegments</div>
+          <h1 id="heading-AbortPurgesSegments">Purge files but keep capture history</h1>
+          <p class="explain">The test aborts a capture with two stored segments. It checks the files, stream lookup, retained manifest and storage counters separately.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both files disappear and stored bytes fall to zero. The aborted manifest keeps two segment records and refuses a second abort.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — 2 segments → Abort → 0 bytes. Both files disappear and stored bytes fall to zero. The aborted manifest keeps two segment records and refuses a second abort.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 segments</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Abort</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_DATACAPTUREALREADYABORTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pCapture-&gt;GetStoredSizeInBytes() == 0, &quot;nothing is stored after abort&quot;);</code>
+        <template>registerTest(&quot;AbortPurgesSegments&quot;, &quot;Abort deletes the stored segments and keeps the manifest&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testAbortPurgesSegments, this));
+
+void testAbortPurgesSegments()
+{
+	auto fixture = createFixture(&quot;abort&quot;);
+	auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;trace&quot;, &quot;Trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+	std::string sStream0 = createSegmentStream(fixture, 1000);
+	std::string sStream1 = createSegmentStream(fixture, 600);
+	uint64_t nTime = getCurrentTimestamp();
+	pCapture-&gt;AddSegment(0, sStream0, 0, 500, 5, 1000, nTime, nTime + 10);
+	pCapture-&gt;AddSegment(1, sStream1, 500, 300, 3, 600, nTime + 10, nTime + 20);
+
+	assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStream0)), &quot;segment file exists before abort&quot;);
+
+	pCapture-&gt;Abort(getCurrentTimestamp());
+
+	assertTrue(pCapture-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Aborted, &quot;capture is aborted&quot;);
+	assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStream0)), &quot;first segment file is deleted&quot;);
+	assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStream1)), &quot;second segment file is deleted&quot;);
+	assertTrue(pCapture-&gt;GetStoredSizeInBytes() == 0, &quot;nothing is stored after abort&quot;);
+	assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;global stored size is zero after abort&quot;);
+
+	// The manifest keeps telling which rows have existed.
+	assertTrue(pCapture-&gt;GetSegmentCount() == 2, &quot;manifest keeps the purged segments&quot;);
+	assertTrue(pCapture-&gt;GetRowCount() == 800, &quot;manifest keeps the row count&quot;);
+
+	std::string sStreamUUID;
+	uint64_t nFirstRow = 0;
+	uint64_t nRowCount = 0;
+	uint64_t nSizeInBytes = 0;
+	bool bIsPurged = false;
+	pCapture-&gt;GetSegmentInformation(0, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+	assertTrue(bIsPurged, &quot;segment is marked as purged&quot;);
+
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;RetrieveStream(sStream0); }) == LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND, &quot;purged stream is not found anymore&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;Abort(getCurrentTimestamp()); }) == LIBMCDATA_ERROR_DATACAPTUREALREADYABORTED, &quot;second abort is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StorageLimit" data-line="59" data-description="Retention deletes the oldest segments across captures" aria-labelledby="heading-StorageLimit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>06 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>StorageLimit</div>
+          <h1 id="heading-StorageLimit">Evict the oldest segment across captures</h1>
+          <p class="explain">Two captures interleave three 1,000-byte segments. The storage limit starts at the exact total and then decreases to force eviction.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At 3,000 bytes nothing is removed. The oldest segment goes first and progressively tighter limits can empty storage.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — 3,000 bytes → Purge oldest → 2,000 bytes. At 3,000 bytes nothing is removed. The oldest segment goes first and progressively tighter limits can empty storage.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3,000 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Purge oldest</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2,000 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_DataCapture   ·   StorageLimit</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nPurged == 1, &quot;one segment is purged to get below the limit&quot;);</code>
+        <template>registerTest(&quot;StorageLimit&quot;, &quot;Retention deletes the oldest segments across captures&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testStorageLimit, this));
+
+void testStorageLimit()
+{
+	auto fixture = createFixture(&quot;limit&quot;);
+	auto pCaptureA = fixture.m_pExecution-&gt;CreateDataCapture(&quot;first&quot;, &quot;First&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+	auto pCaptureB = fixture.m_pExecution-&gt;CreateDataCapture(&quot;second&quot;, &quot;Second&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+	std::string sStreamA0 = createSegmentStream(fixture, 1000);
+	std::string sStreamB0 = createSegmentStream(fixture, 1000);
+	std::string sStreamA1 = createSegmentStream(fixture, 1000);
+
+	// Age is given by the end time stamp of the segment: A0 is the oldest, A1 the newest.
+	uint64_t nTime = getCurrentTimestamp();
+	pCaptureA-&gt;AddSegment(0, sStreamA0, 0, 100, 1, 1000, nTime, nTime + 10);
+	pCaptureB-&gt;AddSegment(0, sStreamB0, 0, 100, 1, 1000, nTime + 10, nTime + 20);
+	pCaptureA-&gt;AddSegment(1, sStreamA1, 100, 100, 1, 1000, nTime + 20, nTime + 30);
+
+	assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 3000, &quot;three segments stored&quot;);
+	assertTrue(fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(3000) == 0, &quot;nothing is purged within the limit&quot;);
+
+	uint32_t nPurged = fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(2500);
+	assertTrue(nPurged == 1, &quot;one segment is purged to get below the limit&quot;);
+	assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 2000, &quot;two segments remain&quot;);
+	assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamA0)), &quot;the oldest segment file is deleted&quot;);
+	assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamB0)), &quot;the second oldest segment file is kept&quot;);
+	assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamA1)), &quot;the newest segment file is kept&quot;);
+
+	std::string sStreamUUID;
+	uint64_t nFirstRow = 0;
+	uint64_t nRowCount = 0;
+	uint64_t nSizeInBytes = 0;
+	bool bIsPurged = false;
+	pCaptureA-&gt;GetSegmentInformation(0, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+	assertTrue(bIsPurged, &quot;the oldest segment is marked as purged&quot;);
+	pCaptureA-&gt;GetSegmentInformation(1, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+	assertFalse(bIsPurged, &quot;the newest segment is still stored&quot;);
+	assertTrue(pCaptureA-&gt;GetStoredSizeInBytes() == 1000, &quot;capture stored size follows the purge&quot;);
+	assertTrue(pCaptureA-&gt;GetRowCount() == 200, &quot;capture row count is unchanged by the purge&quot;);
+	assertTrue(pCaptureA-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;retention does not change the capture status&quot;);
+
+	// Oldest first across captures: B0 goes before A1.
+	nPurged = fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(1000);
+	assertTrue(nPurged == 1, &quot;one more segment is purged&quot;);
+	assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamB0)), &quot;the second oldest segment file is deleted&quot;);
+	assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamA1)), &quot;the newest segment file is still kept&quot;);
+
+	nPurged = fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(999);
+	assertTrue(nPurged == 1, &quot;the last segment is purged&quot;);
+	assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;nothing remains&quot;);
+	assertTrue(fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(0) == 0, &quot;nothing left to purge&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DiscardRandomWriteStream" data-line="60" data-description="Discard an unfinished random write stream" aria-labelledby="heading-DiscardRandomWriteStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>07 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>DiscardRandomWriteStream</div>
+          <h1 id="heading-DiscardRandomWriteStream">Discard only unfinished streams</h1>
+          <p class="explain">The fixture discards a 500-byte random-write stream and checks both its file and storage record. It also tries a second discard, an unknown ID and a finished stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The unfinished stream disappears. Repeat and unknown calls fail and the completed stream remains ready.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — 500 bytes → Discard → Removed. The unfinished stream disappears. Repeat and unknown calls fail and the completed stream remains ready.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">500 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Discard</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Removed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(fixture.m_pStorage-&gt;GetRandomWriteStreamSize(sUUID) == 500, &quot;unfinished stream holds the data&quot;);</code>
+        <template>registerTest(&quot;DiscardRandomWriteStream&quot;, &quot;Discard an unfinished random write stream&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testDiscardRandomWriteStream, this));
+
+void testDiscardRandomWriteStream()
+{
+	auto fixture = createFixture(&quot;discard&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	std::vector&lt;uint8_t&gt; buffer(500, 0x11);
+	fixture.m_pStorage-&gt;BeginRandomWriteStream(sUUID, &quot;unfinished&quot;, &quot;application/amcf-datatable&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+	fixture.m_pStorage-&gt;StoreRandomWriteStream(sUUID, 0, buffer);
+	assertTrue(fixture.m_pStorage-&gt;GetRandomWriteStreamSize(sUUID) == 500, &quot;unfinished stream holds the data&quot;);
+	assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sUUID)), &quot;unfinished stream file exists&quot;);
+
+	fixture.m_pStorage-&gt;DiscardRandomWriteStream(sUUID);
+
+	assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sUUID)), &quot;discarded stream file is deleted&quot;);
+	assertFalse(fixture.m_pStorage-&gt;StreamIsReady(sUUID), &quot;discarded stream is not ready&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;RetrieveStream(sUUID); }) == LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND, &quot;discarded stream entry is deleted&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;DiscardRandomWriteStream(sUUID); }) == LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND, &quot;second discard is rejected&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;DiscardRandomWriteStream(AMCCommon::CUtils::createUUID()); }) == LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND, &quot;unknown stream is rejected&quot;);
+
+	// A finished stream is not a random write stream anymore and is left untouched.
+	std::string sFinished = createSegmentStream(fixture, 100);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;DiscardRandomWriteStream(sFinished); }) == LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND, &quot;finished stream can not be discarded&quot;);
+	assertTrue(fixture.m_pStorage-&gt;StreamIsReady(sFinished), &quot;finished stream is still ready&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ListingAndLookup" data-line="61" data-description="List the captures of an execution and find a capture by uuid" aria-labelledby="heading-ListingAndLookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_DataCapture</b><span>08 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ListingAndLookup</div>
+          <h1 id="heading-ListingAndLookup">Find captures by index and UUID</h1>
+          <p class="explain">An empty execution gains two captures. The fixture checks index order, UUID lookup and the separate list of another execution, then inspects segment information.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second capture is beta. Index 2 fails, UUID lookup finds the stored capture and invalid segment indices fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Capture storage</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Capture storage — Index 0 → Index 1 → 2 rejected. The second capture is beta. Index 2 fails, UUID lookup finds the stored capture and invalid segment indices fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Index 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_DATACAPTURENOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCDATA_ERROR_INVALIDDATACAPTURESEGMENTINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pFirst-&gt;GetSegmentChunkCount(0) == 3, &quot;segment chunk count&quot;);</code>
+        <template>registerTest(&quot;ListingAndLookup&quot;, &quot;List the captures of an execution and find a capture by uuid&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testListingAndLookup, this));
+
+void testListingAndLookup()
+{
+	auto fixture = createFixture(&quot;listing&quot;);
+
+	assertTrue(fixture.m_pExecution-&gt;GetDataCaptureCount() == 0, &quot;new execution has no captures&quot;);
+
+	uint64_t nTime = getCurrentTimestamp();
+	auto pFirst = fixture.m_pExecution-&gt;CreateDataCapture(&quot;alpha&quot;, &quot;First capture&quot;, fixture.m_sUserUUID, nTime);
+	auto pSecond = fixture.m_pExecution-&gt;CreateDataCapture(&quot;beta&quot;, &quot;Second capture&quot;, fixture.m_sUserUUID, nTime + 1000000);
+
+	assertTrue(fixture.m_pExecution-&gt;GetDataCaptureCount() == 2, &quot;two captures in the execution&quot;);
+
+	// Captures are ordered by their creation time.
+	auto pByIndex0 = fixture.m_pExecution-&gt;RetrieveDataCaptureByIndex(0);
+	auto pByIndex1 = fixture.m_pExecution-&gt;RetrieveDataCaptureByIndex(1);
+	assertTrue(pByIndex0-&gt;GetUUID() == pFirst-&gt;GetUUID(), &quot;first capture by index&quot;);
+	assertTrue(pByIndex1-&gt;GetIdentifier() == &quot;beta&quot;, &quot;second capture by index&quot;);
+	assertTrue(!pByIndex0-&gt;GetTimeStamp().empty(), &quot;capture has a creation time stamp&quot;);
+	assertTrue(pByIndex0-&gt;GetTimeStamp() &lt; pByIndex1-&gt;GetTimeStamp(), &quot;creation time stamps are ordered&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;RetrieveDataCaptureByIndex(2); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;index out of bounds is rejected&quot;);
+
+	// A capture is found by its uuid without knowing the execution.
+	auto pByUUID = fixture.m_pBuildJobHandler-&gt;RetrieveDataCapture(pSecond-&gt;GetUUID());
+	assertTrue(pByUUID-&gt;GetIdentifier() == &quot;beta&quot;, &quot;capture found by uuid&quot;);
+	assertTrue(pByUUID-&gt;GetName() == &quot;Second capture&quot;, &quot;capture name by uuid&quot;);
+	assertTrue(pByUUID-&gt;GetExecutionUUID() == fixture.m_pExecution-&gt;GetExecutionUUID(), &quot;execution of the capture found by uuid&quot;);
+	assertTrue(errorCodeOf([&amp;]() { fixture.m_pBuildJobHandler-&gt;RetrieveDataCapture(AMCCommon::CUtils::createUUID()); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;unknown uuid is not found&quot;);
+
+	// Captures of another execution are not listed.
+	auto pOtherExecution = createExecution(fixture, &quot;Other Job&quot;);
+	assertTrue(pOtherExecution-&gt;GetDataCaptureCount() == 0, &quot;another execution has its own captures&quot;);
+
+	// The chunk count of a segment is part of the manifest.
+	std::string sStream = createSegmentStream(fixture, 500);
+	pFirst-&gt;AddSegment(0, sStream, 0, 300, 3, 500, nTime, nTime + 10);
+	assertTrue(pFirst-&gt;GetSegmentChunkCount(0) == 3, &quot;segment chunk count&quot;);
+	assertTrue(errorCodeOf([&amp;]() { pFirst-&gt;GetSegmentChunkCount(1); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURESEGMENTINDEX, &quot;unknown segment index is rejected&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 8</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_DataCapture · 8 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_datacapture.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_datacapture.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 58dc47d368b0bfa47e3b8ada7359cd76555b9abe">Source e852c313553c · Git blob 58dc47d368b0</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2020 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the Autodesk Inc. nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_DATACAPTURE
+#define __AMCTEST_UNITTEST_LIBMCDATA_DATACAPTURE
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;chrono&gt;
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_DataCapture : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_DataCapture&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;SchemaVersion&quot;, &quot;Data model schema contains the data capture tables&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testSchemaVersion, this));
+			registerTest(&quot;CreateAndRetrieve&quot;, &quot;Create, find and retrieve a capture manifest&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testCreateAndRetrieve, this));
+			registerTest(&quot;Columns&quot;, &quot;Register and read back the capture schema&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testColumns, this));
+			registerTest(&quot;SegmentsAndFinish&quot;, &quot;Register segments and finish the capture&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testSegmentsAndFinish, this));
+			registerTest(&quot;AbortPurgesSegments&quot;, &quot;Abort deletes the stored segments and keeps the manifest&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testAbortPurgesSegments, this));
+			registerTest(&quot;StorageLimit&quot;, &quot;Retention deletes the oldest segments across captures&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testStorageLimit, this));
+			registerTest(&quot;DiscardRandomWriteStream&quot;, &quot;Discard an unfinished random write stream&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testDiscardRandomWriteStream, this));
+			registerTest(&quot;ListingAndLookup&quot;, &quot;List the captures of an execution and find a capture by uuid&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_DataCapture::testListingAndLookup, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PBuildJobHandler m_pBuildJobHandler;
+			LibMCData::PStorage m_pStorage;
+			LibMCData::PLoginHandler m_pLoginHandler;
+			LibMCData::PBuildJobExecution m_pExecution;
+			std::string m_sBasePath;
+			std::string m_sUserUUID;
+		};
+
+		uint64_t getCurrentTimestamp()
+		{
+			return static_cast&lt;uint64_t&gt;(std::chrono::duration_cast&lt;std::chrono::microseconds&gt;(
+				std::chrono::system_clock::now().time_since_epoch()).count());
+		}
+
+		SFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_datacapture_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/datacapture.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pBuildJobHandler = fixture.m_pDataModel-&gt;CreateBuildJobHandler();
+			fixture.m_pStorage = fixture.m_pDataModel-&gt;CreateStorage();
+			fixture.m_pLoginHandler = fixture.m_pDataModel-&gt;CreateLoginHandler();
+
+			std::string sSalt = &quot;0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&quot;;
+			std::string sHash = &quot;fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210&quot;;
+			fixture.m_sUserUUID = fixture.m_pLoginHandler-&gt;CreateUser(&quot;testuser&quot;, &quot;operator&quot;, sSalt, sHash, &quot;Test User&quot;);
+
+			fixture.m_pExecution = createExecution(fixture, &quot;Capture Job&quot;);
+
+			return fixture;
+		}
+
+		LibMCData::PBuildJobExecution createExecution(SFixture&amp; fixture, const std::string&amp; sJobName)
+		{
+			std::string sContent = &quot;job content for &quot; + sJobName;
+			std::vector&lt;uint8_t&gt; buffer(sContent.begin(), sContent.end());
+			std::string sStreamUUID = AMCCommon::CUtils::createUUID();
+			fixture.m_pStorage-&gt;StoreNewStream(sStreamUUID, &quot;job.bin&quot;, &quot;application/octet-stream&quot;, buffer, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			auto pJob = fixture.m_pBuildJobHandler-&gt;CreateJob(AMCCommon::CUtils::createUUID(), sJobName, fixture.m_sUserUUID, sStreamUUID, getCurrentTimestamp());
+			pJob-&gt;StartValidating();
+			pJob-&gt;FinishValidating(10);
+
+			return pJob-&gt;CreateBuildJobExecution(&quot;Execution&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+		}
+
+		// Stores a finished random write stream of the given size and returns its UUID.
+		std::string createSegmentStream(SFixture&amp; fixture, size_t nSize)
+		{
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			std::vector&lt;uint8_t&gt; buffer(nSize, 0x5A);
+
+			fixture.m_pStorage-&gt;BeginRandomWriteStream(sUUID, &quot;segment&quot;, &quot;application/amcf-datatable&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			fixture.m_pStorage-&gt;StoreRandomWriteStream(sUUID, 0, buffer);
+			fixture.m_pStorage-&gt;FinishRandomWriteStream(sUUID);
+
+			return sUUID;
+		}
+
+		std::string streamPath(SFixture&amp; fixture, const std::string&amp; sStreamUUID)
+		{
+			return fixture.m_sBasePath + &quot;/&quot; + AMCCommon::CUtils::normalizeUUIDString(sStreamUUID) + &quot;.stream&quot;;
+		}
+
+		template &lt;typename F&gt;
+		int32_t errorCodeOf(F&amp;&amp; fn)
+		{
+			try {
+				fn();
+			}
+			catch (LibMCData::ELibMCDataException&amp; dataException) {
+				return dataException.getErrorCode();
+			}
+			return 0;
+		}
+
+		void testSchemaVersion()
+		{
+			auto fixture = createFixture(&quot;schema&quot;);
+			assertTrue(fixture.m_pDataModel-&gt;GetDataModelVersion() &gt;= 27, &quot;schema version includes the data capture tables&quot;);
+
+			// The tables exist: an unknown capture is reported as not found and not as an SQL error.
+			assertFalse(fixture.m_pExecution-&gt;HasDataCapture(&quot;missing&quot;), &quot;unknown capture does not exist&quot;);
+			assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;no capture data is stored initially&quot;);
+		}
+
+		void testCreateAndRetrieve()
+		{
+			auto fixture = createFixture(&quot;create&quot;);
+
+			auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;pyrometer&quot;, &quot;Build pyrometer trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			assertAssigned(pCapture.get(), &quot;capture is created&quot;);
+			assertTrue(pCapture-&gt;GetIdentifier() == &quot;pyrometer&quot;, &quot;capture identifier&quot;);
+			assertTrue(pCapture-&gt;GetName() == &quot;Build pyrometer trace&quot;, &quot;capture name&quot;);
+			assertTrue(pCapture-&gt;GetExecutionUUID() == fixture.m_pExecution-&gt;GetExecutionUUID(), &quot;capture belongs to the execution&quot;);
+			assertTrue(pCapture-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;new capture is recording&quot;);
+			assertTrue(pCapture-&gt;GetSegmentCount() == 0, &quot;new capture has no segments&quot;);
+			assertTrue(pCapture-&gt;GetRowCount() == 0, &quot;new capture has no rows&quot;);
+			assertTrue(pCapture-&gt;GetColumnCount() == 0, &quot;new capture has no columns&quot;);
+
+			assertTrue(fixture.m_pExecution-&gt;HasDataCapture(&quot;pyrometer&quot;), &quot;capture is found by identifier&quot;);
+			assertFalse(fixture.m_pExecution-&gt;HasDataCapture(&quot;other&quot;), &quot;other identifier is not found&quot;);
+
+			auto pRetrieved = fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;pyrometer&quot;);
+			assertTrue(pRetrieved-&gt;GetUUID() == pCapture-&gt;GetUUID(), &quot;retrieved capture has the same uuid&quot;);
+			assertTrue(pRetrieved-&gt;GetName() == &quot;Build pyrometer trace&quot;, &quot;retrieved capture name&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;pyrometer&quot;, &quot;Duplicate&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTUREIDENTIFIER, &quot;duplicate identifier is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;bad id!&quot;, &quot;Invalid&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_INVALIDDATACAPTUREIDENTIFIER, &quot;invalid identifier is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;&quot;, &quot;Empty&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_INVALIDDATACAPTUREIDENTIFIER, &quot;empty identifier is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;CreateDataCapture(&quot;unnamed&quot;, &quot;&quot;, fixture.m_sUserUUID, getCurrentTimestamp()); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURENAME, &quot;empty name is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;missing&quot;); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;unknown capture is not found&quot;);
+
+			// The identifier is unique per execution, not globally.
+			auto pOtherExecution = createExecution(fixture, &quot;Other Job&quot;);
+			assertFalse(pOtherExecution-&gt;HasDataCapture(&quot;pyrometer&quot;), &quot;capture is not visible in another execution&quot;);
+			auto pOtherCapture = pOtherExecution-&gt;CreateDataCapture(&quot;pyrometer&quot;, &quot;Other trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			assertTrue(pOtherCapture-&gt;GetUUID() != pCapture-&gt;GetUUID(), &quot;same identifier in another execution is a different capture&quot;);
+		}
+
+		void testColumns()
+		{
+			auto fixture = createFixture(&quot;columns&quot;);
+			auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;trace&quot;, &quot;Trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			pCapture-&gt;AddColumn(0, &quot;t&quot;, &quot;Time&quot;, 8);
+			pCapture-&gt;AddColumn(1, &quot;temp&quot;, &quot;Temperature in C&quot;, 6);
+			pCapture-&gt;AddColumn(2, &quot;laser&quot;, &quot;Laser active&quot;, 7);
+			assertTrue(pCapture-&gt;GetColumnCount() == 3, &quot;three columns registered&quot;);
+
+			std::string sIdentifier;
+			std::string sDescription;
+			uint32_t nColumnType = 0;
+			pCapture-&gt;GetColumnInformation(1, sIdentifier, sDescription, nColumnType);
+			assertTrue(sIdentifier == &quot;temp&quot;, &quot;column identifier&quot;);
+			assertTrue(sDescription == &quot;Temperature in C&quot;, &quot;column description&quot;);
+			assertTrue(nColumnType == 6, &quot;column type&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddColumn(1, &quot;other&quot;, &quot;Other&quot;, 1); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTURECOLUMN, &quot;duplicate column index is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddColumn(3, &quot;temp&quot;, &quot;Again&quot;, 1); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTURECOLUMN, &quot;duplicate column identifier is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;GetColumnInformation(9, sIdentifier, sDescription, nColumnType); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURECOLUMNINDEX, &quot;unknown column index is rejected&quot;);
+
+			pCapture-&gt;Finish(getCurrentTimestamp());
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddColumn(3, &quot;late&quot;, &quot;Late&quot;, 1); }) == LIBMCDATA_ERROR_DATACAPTURENOTRECORDING, &quot;schema is frozen after finish&quot;);
+		}
+
+		void testSegmentsAndFinish()
+		{
+			auto fixture = createFixture(&quot;segments&quot;);
+			auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;trace&quot;, &quot;Trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			std::string sStream0 = createSegmentStream(fixture, 1000);
+			std::string sStream1 = createSegmentStream(fixture, 600);
+
+			uint64_t nTime = getCurrentTimestamp();
+			pCapture-&gt;AddSegment(0, sStream0, 0, 500, 5, 1000, nTime, nTime + 10);
+			pCapture-&gt;AddSegment(1, sStream1, 500, 300, 3, 600, nTime + 10, nTime + 20);
+
+			assertTrue(pCapture-&gt;GetSegmentCount() == 2, &quot;two segments registered&quot;);
+			assertTrue(pCapture-&gt;GetRowCount() == 800, &quot;row count is the sum of the segments&quot;);
+			assertTrue(pCapture-&gt;GetStoredSizeInBytes() == 1600, &quot;stored size is the sum of the segments&quot;);
+			assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 1600, &quot;global stored size&quot;);
+
+			std::string sStreamUUID;
+			uint64_t nFirstRow = 0;
+			uint64_t nRowCount = 0;
+			uint64_t nSizeInBytes = 0;
+			bool bIsPurged = true;
+			pCapture-&gt;GetSegmentInformation(1, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+			assertTrue(AMCCommon::CUtils::normalizeUUIDString(sStreamUUID) == AMCCommon::CUtils::normalizeUUIDString(sStream1), &quot;segment stream uuid&quot;);
+			assertTrue(nFirstRow == 500, &quot;segment first row&quot;);
+			assertTrue(nRowCount == 300, &quot;segment row count&quot;);
+			assertTrue(nSizeInBytes == 600, &quot;segment size&quot;);
+			assertFalse(bIsPurged, &quot;segment is stored&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddSegment(1, sStream1, 800, 1, 1, 1, nTime, nTime); }) == LIBMCDATA_ERROR_DUPLICATEDATACAPTURESEGMENT, &quot;duplicate segment index is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddSegment(2, AMCCommon::CUtils::createUUID(), 800, 1, 1, 1, nTime, nTime); }) == LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND, &quot;unknown stream is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;GetSegmentInformation(7, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURESEGMENTINDEX, &quot;unknown segment index is rejected&quot;);
+
+			pCapture-&gt;Finish(getCurrentTimestamp());
+			assertTrue(pCapture-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Finished, &quot;capture is finished&quot;);
+
+			std::string sStream2 = createSegmentStream(fixture, 100);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;AddSegment(2, sStream2, 800, 1, 1, 100, nTime, nTime); }) == LIBMCDATA_ERROR_DATACAPTURENOTRECORDING, &quot;no segments after finish&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;Finish(getCurrentTimestamp()); }) == LIBMCDATA_ERROR_DATACAPTURENOTRECORDING, &quot;second finish is rejected&quot;);
+
+			// The status is read from the database, so another manifest instance sees it.
+			auto pRetrieved = fixture.m_pExecution-&gt;RetrieveDataCapture(&quot;trace&quot;);
+			assertTrue(pRetrieved-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Finished, &quot;retrieved capture is finished&quot;);
+			assertTrue(pRetrieved-&gt;GetSegmentCount() == 2, &quot;retrieved capture has its segments&quot;);
+		}
+
+		void testAbortPurgesSegments()
+		{
+			auto fixture = createFixture(&quot;abort&quot;);
+			auto pCapture = fixture.m_pExecution-&gt;CreateDataCapture(&quot;trace&quot;, &quot;Trace&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			std::string sStream0 = createSegmentStream(fixture, 1000);
+			std::string sStream1 = createSegmentStream(fixture, 600);
+			uint64_t nTime = getCurrentTimestamp();
+			pCapture-&gt;AddSegment(0, sStream0, 0, 500, 5, 1000, nTime, nTime + 10);
+			pCapture-&gt;AddSegment(1, sStream1, 500, 300, 3, 600, nTime + 10, nTime + 20);
+
+			assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStream0)), &quot;segment file exists before abort&quot;);
+
+			pCapture-&gt;Abort(getCurrentTimestamp());
+
+			assertTrue(pCapture-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Aborted, &quot;capture is aborted&quot;);
+			assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStream0)), &quot;first segment file is deleted&quot;);
+			assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStream1)), &quot;second segment file is deleted&quot;);
+			assertTrue(pCapture-&gt;GetStoredSizeInBytes() == 0, &quot;nothing is stored after abort&quot;);
+			assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;global stored size is zero after abort&quot;);
+
+			// The manifest keeps telling which rows have existed.
+			assertTrue(pCapture-&gt;GetSegmentCount() == 2, &quot;manifest keeps the purged segments&quot;);
+			assertTrue(pCapture-&gt;GetRowCount() == 800, &quot;manifest keeps the row count&quot;);
+
+			std::string sStreamUUID;
+			uint64_t nFirstRow = 0;
+			uint64_t nRowCount = 0;
+			uint64_t nSizeInBytes = 0;
+			bool bIsPurged = false;
+			pCapture-&gt;GetSegmentInformation(0, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+			assertTrue(bIsPurged, &quot;segment is marked as purged&quot;);
+
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;RetrieveStream(sStream0); }) == LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND, &quot;purged stream is not found anymore&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pCapture-&gt;Abort(getCurrentTimestamp()); }) == LIBMCDATA_ERROR_DATACAPTUREALREADYABORTED, &quot;second abort is rejected&quot;);
+		}
+
+		void testStorageLimit()
+		{
+			auto fixture = createFixture(&quot;limit&quot;);
+			auto pCaptureA = fixture.m_pExecution-&gt;CreateDataCapture(&quot;first&quot;, &quot;First&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			auto pCaptureB = fixture.m_pExecution-&gt;CreateDataCapture(&quot;second&quot;, &quot;Second&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			std::string sStreamA0 = createSegmentStream(fixture, 1000);
+			std::string sStreamB0 = createSegmentStream(fixture, 1000);
+			std::string sStreamA1 = createSegmentStream(fixture, 1000);
+
+			// Age is given by the end time stamp of the segment: A0 is the oldest, A1 the newest.
+			uint64_t nTime = getCurrentTimestamp();
+			pCaptureA-&gt;AddSegment(0, sStreamA0, 0, 100, 1, 1000, nTime, nTime + 10);
+			pCaptureB-&gt;AddSegment(0, sStreamB0, 0, 100, 1, 1000, nTime + 10, nTime + 20);
+			pCaptureA-&gt;AddSegment(1, sStreamA1, 100, 100, 1, 1000, nTime + 20, nTime + 30);
+
+			assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 3000, &quot;three segments stored&quot;);
+			assertTrue(fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(3000) == 0, &quot;nothing is purged within the limit&quot;);
+
+			uint32_t nPurged = fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(2500);
+			assertTrue(nPurged == 1, &quot;one segment is purged to get below the limit&quot;);
+			assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 2000, &quot;two segments remain&quot;);
+			assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamA0)), &quot;the oldest segment file is deleted&quot;);
+			assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamB0)), &quot;the second oldest segment file is kept&quot;);
+			assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamA1)), &quot;the newest segment file is kept&quot;);
+
+			std::string sStreamUUID;
+			uint64_t nFirstRow = 0;
+			uint64_t nRowCount = 0;
+			uint64_t nSizeInBytes = 0;
+			bool bIsPurged = false;
+			pCaptureA-&gt;GetSegmentInformation(0, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+			assertTrue(bIsPurged, &quot;the oldest segment is marked as purged&quot;);
+			pCaptureA-&gt;GetSegmentInformation(1, sStreamUUID, nFirstRow, nRowCount, nSizeInBytes, bIsPurged);
+			assertFalse(bIsPurged, &quot;the newest segment is still stored&quot;);
+			assertTrue(pCaptureA-&gt;GetStoredSizeInBytes() == 1000, &quot;capture stored size follows the purge&quot;);
+			assertTrue(pCaptureA-&gt;GetRowCount() == 200, &quot;capture row count is unchanged by the purge&quot;);
+			assertTrue(pCaptureA-&gt;GetStatus() == LibMCData::eDataCaptureStatus::Recording, &quot;retention does not change the capture status&quot;);
+
+			// Oldest first across captures: B0 goes before A1.
+			nPurged = fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(1000);
+			assertTrue(nPurged == 1, &quot;one more segment is purged&quot;);
+			assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamB0)), &quot;the second oldest segment file is deleted&quot;);
+			assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sStreamA1)), &quot;the newest segment file is still kept&quot;);
+
+			nPurged = fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(999);
+			assertTrue(nPurged == 1, &quot;the last segment is purged&quot;);
+			assertTrue(fixture.m_pStorage-&gt;GetDataCaptureStorageSize() == 0, &quot;nothing remains&quot;);
+			assertTrue(fixture.m_pStorage-&gt;EnforceDataCaptureStorageLimit(0) == 0, &quot;nothing left to purge&quot;);
+		}
+
+		void testListingAndLookup()
+		{
+			auto fixture = createFixture(&quot;listing&quot;);
+
+			assertTrue(fixture.m_pExecution-&gt;GetDataCaptureCount() == 0, &quot;new execution has no captures&quot;);
+
+			uint64_t nTime = getCurrentTimestamp();
+			auto pFirst = fixture.m_pExecution-&gt;CreateDataCapture(&quot;alpha&quot;, &quot;First capture&quot;, fixture.m_sUserUUID, nTime);
+			auto pSecond = fixture.m_pExecution-&gt;CreateDataCapture(&quot;beta&quot;, &quot;Second capture&quot;, fixture.m_sUserUUID, nTime + 1000000);
+
+			assertTrue(fixture.m_pExecution-&gt;GetDataCaptureCount() == 2, &quot;two captures in the execution&quot;);
+
+			// Captures are ordered by their creation time.
+			auto pByIndex0 = fixture.m_pExecution-&gt;RetrieveDataCaptureByIndex(0);
+			auto pByIndex1 = fixture.m_pExecution-&gt;RetrieveDataCaptureByIndex(1);
+			assertTrue(pByIndex0-&gt;GetUUID() == pFirst-&gt;GetUUID(), &quot;first capture by index&quot;);
+			assertTrue(pByIndex1-&gt;GetIdentifier() == &quot;beta&quot;, &quot;second capture by index&quot;);
+			assertTrue(!pByIndex0-&gt;GetTimeStamp().empty(), &quot;capture has a creation time stamp&quot;);
+			assertTrue(pByIndex0-&gt;GetTimeStamp() &lt; pByIndex1-&gt;GetTimeStamp(), &quot;creation time stamps are ordered&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pExecution-&gt;RetrieveDataCaptureByIndex(2); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;index out of bounds is rejected&quot;);
+
+			// A capture is found by its uuid without knowing the execution.
+			auto pByUUID = fixture.m_pBuildJobHandler-&gt;RetrieveDataCapture(pSecond-&gt;GetUUID());
+			assertTrue(pByUUID-&gt;GetIdentifier() == &quot;beta&quot;, &quot;capture found by uuid&quot;);
+			assertTrue(pByUUID-&gt;GetName() == &quot;Second capture&quot;, &quot;capture name by uuid&quot;);
+			assertTrue(pByUUID-&gt;GetExecutionUUID() == fixture.m_pExecution-&gt;GetExecutionUUID(), &quot;execution of the capture found by uuid&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pBuildJobHandler-&gt;RetrieveDataCapture(AMCCommon::CUtils::createUUID()); }) == LIBMCDATA_ERROR_DATACAPTURENOTFOUND, &quot;unknown uuid is not found&quot;);
+
+			// Captures of another execution are not listed.
+			auto pOtherExecution = createExecution(fixture, &quot;Other Job&quot;);
+			assertTrue(pOtherExecution-&gt;GetDataCaptureCount() == 0, &quot;another execution has its own captures&quot;);
+
+			// The chunk count of a segment is part of the manifest.
+			std::string sStream = createSegmentStream(fixture, 500);
+			pFirst-&gt;AddSegment(0, sStream, 0, 300, 3, 500, nTime, nTime + 10);
+			assertTrue(pFirst-&gt;GetSegmentChunkCount(0) == 3, &quot;segment chunk count&quot;);
+			assertTrue(errorCodeOf([&amp;]() { pFirst-&gt;GetSegmentChunkCount(1); }) == LIBMCDATA_ERROR_INVALIDDATACAPTURESEGMENTINDEX, &quot;unknown segment index is rejected&quot;);
+		}
+
+		void testDiscardRandomWriteStream()
+		{
+			auto fixture = createFixture(&quot;discard&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			std::vector&lt;uint8_t&gt; buffer(500, 0x11);
+			fixture.m_pStorage-&gt;BeginRandomWriteStream(sUUID, &quot;unfinished&quot;, &quot;application/amcf-datatable&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			fixture.m_pStorage-&gt;StoreRandomWriteStream(sUUID, 0, buffer);
+			assertTrue(fixture.m_pStorage-&gt;GetRandomWriteStreamSize(sUUID) == 500, &quot;unfinished stream holds the data&quot;);
+			assertTrue(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sUUID)), &quot;unfinished stream file exists&quot;);
+
+			fixture.m_pStorage-&gt;DiscardRandomWriteStream(sUUID);
+
+			assertFalse(AMCCommon::CUtils::fileOrPathExistsOnDisk(streamPath(fixture, sUUID)), &quot;discarded stream file is deleted&quot;);
+			assertFalse(fixture.m_pStorage-&gt;StreamIsReady(sUUID), &quot;discarded stream is not ready&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;RetrieveStream(sUUID); }) == LIBMCDATA_ERROR_STORAGESTREAMNOTFOUND, &quot;discarded stream entry is deleted&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;DiscardRandomWriteStream(sUUID); }) == LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND, &quot;second discard is rejected&quot;);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;DiscardRandomWriteStream(AMCCommon::CUtils::createUUID()); }) == LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND, &quot;unknown stream is rejected&quot;);
+
+			// A finished stream is not a random write stream anymore and is left untouched.
+			std::string sFinished = createSegmentStream(fixture, 100);
+			assertTrue(errorCodeOf([&amp;]() { fixture.m_pStorage-&gt;DiscardRandomWriteStream(sFinished); }) == LIBMCDATA_ERROR_RANDOMWRITESTREAMNOTFOUND, &quot;finished stream can not be discarded&quot;);
+			assertTrue(fixture.m_pStorage-&gt;StreamIsReady(sFinished), &quot;finished stream is still ready&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_DATACAPTURE</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

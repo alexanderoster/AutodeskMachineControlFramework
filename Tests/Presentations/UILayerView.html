@@ -1,0 +1,2114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UILayerView">
+<meta name="amcf-group-title" content="Layer view">
+<meta name="amcf-group-summary" content="Inspect build layers, toolpath display and platform setup in the layer viewer.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_advancedui.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="2023642f5c51d1c28f96159737ae71b9d734b4f9">
+<meta name="amcf-source-state" content="committed">
+<title>UILayerView · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UILayerView</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="MissingPlatform" data-line="543" data-description="Require platform geometry" aria-labelledby="heading-MissingPlatform">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>01 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>MissingPlatform</div>
+          <h1 id="heading-MissingPlatform">Require platform geometry</h1>
+          <p class="explain">The configuration contains a layer view without a platform element.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Setup raises PLATFORMINFORMATIONMISSING.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — No platform → Setup → Rejected. Setup raises PLATFORMINFORMATIONMISSING.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No platform</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Setup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_PLATFORMINFORMATIONMISSING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_PLATFORMINFORMATIONMISSING</span>, [&amp;]() { f.configure(R&quot;(&lt;layerview name=&quot;layers&quot;/&gt;)&quot;); });</code>
+        <template>registerTest(&quot;MissingPlatform&quot;, &quot;Require platform geometry&quot;, mandatory, [this]() {
+	CUIFixture f;
+	expectError(LIBMC_ERROR_PLATFORMINFORMATIONMISSING, [&amp;]() { f.configure(R&quot;(&lt;layerview name=&quot;layers&quot;/&gt;)&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyBuild" data-line="547" data-description="Render an empty platform without a selected build" aria-labelledby="heading-EmptyBuild">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>02 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>EmptyBuild</div>
+          <h1 id="heading-EmptyBuild">Render an empty platform without a selected build</h1>
+          <p class="explain">A configured platform is rendered before any build is selected.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The build UUID is empty while the platform has its own nonempty UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Platform → No build → Empty view. The build UUID is empty while the platform has its own nonempty UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Platform</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No build</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty view</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   EmptyBuild</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;builduuid&quot;) == Utils::createEmptyUUID() &amp;&amp; Utils::stringIsNonEmptyUUIDString(f.platform));</code>
+        <template>registerTest(&quot;EmptyBuild&quot;, &quot;Render an empty platform without a selected build&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view();
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(member(a, &quot;layercount&quot;) == 0 &amp;&amp; member(a, &quot;partstateversion&quot;) == 0);
+	assertTrue(str(a, &quot;builduuid&quot;) == Utils::createEmptyUUID() &amp;&amp; Utils::stringIsNonEmptyUUIDString(f.platform));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingJob" data-line="555" data-description="Keep an unavailable job reference without inventing layers" aria-labelledby="heading-MissingJob">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>03 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MissingJob</div>
+          <h1 class="compact" id="heading-MissingJob">Keep an unavailable job reference without inventing layers</h1>
+          <p class="explain">The configured build UUID has no corresponding job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The rendered view retains that UUID and reports zero layers.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Unknown job → Render → 0 layers. The rendered view retains that UUID and reports zero layers.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown job</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Render</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 layers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   MissingJob</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;builduuid&quot;) == id &amp;&amp; member(a, &quot;layercount&quot;) == 0);</code>
+        <template>registerTest(&quot;MissingJob&quot;, &quot;Keep an unavailable job reference without inventing layers&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto id = Utils::createUUID();
+	f.view(&quot;&quot;, R&quot;(&lt;references builduuid=&quot;)&quot; + id + R&quot;(&quot;/&gt;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(str(a, &quot;builduuid&quot;) == id &amp;&amp; member(a, &quot;layercount&quot;) == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Coordinates" data-line="563" data-description="Expose plate dimensions, origin and padding" aria-labelledby="heading-Coordinates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>04 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Coordinates</div>
+          <h1 id="heading-Coordinates">Expose plate dimensions, origin and padding</h1>
+          <p class="explain">A plate definition supplies dimensions, an offset origin and separate axis padding.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The view reports size 200 × 100, origin (−5, 10) and padding (4, 6).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — 200 × 100 → −5 · 10 → 4 · 6. The view reports size 200 × 100, origin (−5, 10) and padding (4, 6).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Plate</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">X</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Y</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Size</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">200</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">100</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Origin</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">-5</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">10</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Padding</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">4</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">6</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The viewer keeps each axis independent</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;paddingx&quot;) == 4 &amp;&amp; member(a, &quot;paddingy&quot;) == 6);</code>
+        <template>registerTest(&quot;Coordinates&quot;, &quot;Expose plate dimensions, origin and padding&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view(R&quot;(paddingx=&quot;4&quot; paddingy=&quot;6&quot;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(member(a, &quot;sizex&quot;) == 200 &amp;&amp; member(a, &quot;sizey&quot;) == 100);
+	assertTrue(member(a, &quot;originx&quot;) == -5 &amp;&amp; member(a, &quot;originy&quot;) == 10);
+	assertTrue(member(a, &quot;paddingx&quot;) == 4 &amp;&amp; member(a, &quot;paddingy&quot;) == 6);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Transform" data-line="572" data-description="Serialize rotation, pivot and translation independently" aria-labelledby="heading-Transform">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>05 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Transform</div>
+          <h1 id="heading-Transform">Serialize rotation, pivot and translation independently</h1>
+          <p class="explain">The view receives rotation, a center point and translation with coordinates enabled.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The angle is 45°, pivot (1, 2) and translation (−3, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — 45° → Pivot 1 · 2 → Move −3 · 4. The angle is 45°, pivot (1, 2) and translation (−3, 4).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">45°</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Pivot 1 · 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Move −3 · 4</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   Transform</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(a, &quot;translationx&quot;) == -3 &amp;&amp; member(a, &quot;translationy&quot;) == 4);</code>
+        <template>registerTest(&quot;Transform&quot;, &quot;Serialize rotation, pivot and translation independently&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view(R&quot;(transformangle=&quot;45&quot; rotationcenterx=&quot;1&quot; rotationcentery=&quot;2&quot; translationx=&quot;-3&quot; translationy=&quot;4&quot; showcoordinatesystem=&quot;1&quot;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(member(a, &quot;transformangle&quot;) == 45 &amp;&amp; member(a, &quot;showcoordinatesystem&quot;) == true);
+	assertTrue(member(a, &quot;rotationcenterx&quot;) == 1 &amp;&amp; member(a, &quot;rotationcentery&quot;) == 2);
+	assertTrue(member(a, &quot;translationx&quot;) == -3 &amp;&amp; member(a, &quot;translationy&quot;) == 4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ColorFallback" data-line="581" data-description="Use theme defaults for omitted toolpath colors" aria-labelledby="heading-ColorFallback">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>06 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ColorFallback</div>
+          <h1 id="heading-ColorFallback">Use theme defaults for omitted toolpath colors</h1>
+          <p class="explain">Toolpath colors are left unspecified while the fixture supplies theme values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The contour resolves to #00aa88 and the dark grid to #333344.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — No override → Theme → 2 colors. The contour resolves to #00aa88 and the dark grid to #333344.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No override</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Theme</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 colors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   ColorFallback</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;color_contour&quot;) == &quot;#00aa88&quot; &amp;&amp; str(a, &quot;darkcolor_grid&quot;) == &quot;#333344&quot;);</code>
+        <template>registerTest(&quot;ColorFallback&quot;, &quot;Use theme defaults for omitted toolpath colors&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view(&quot;&quot;, R&quot;(&lt;colors grid=&quot;#123456&quot; dark_travel=&quot;#112233&quot;/&gt;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(str(a, &quot;color_grid&quot;) == &quot;#123456&quot; &amp;&amp; str(a, &quot;darkcolor_travel&quot;) == &quot;#112233&quot;);
+	assertTrue(str(a, &quot;color_contour&quot;) == &quot;#00aa88&quot; &amp;&amp; str(a, &quot;darkcolor_grid&quot;) == &quot;#333344&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PointDisplay" data-line="589" data-description="Round trip power range, point sizes and time slider" aria-labelledby="heading-PointDisplay">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>07 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>PointDisplay</div>
+          <h1 id="heading-PointDisplay">Round trip power range, point sizes and time slider</h1>
+          <p class="explain">Point rendering settings include power labels and a visible time slider.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The base is 3 with factor 0.5 and limits 1 to 8. Power ranges from low to high.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — 1 minimum → 3 base → 8 maximum. The base is 3 with factor 0.5 and limits 1 to 8. Power ranges from low to high.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 minimum</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 base</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">8 maximum</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   PointDisplay</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;powerrangemin&quot;) == &quot;low&quot; &amp;&amp; str(a, &quot;powerrangemax&quot;) == &quot;high&quot;);</code>
+        <template>registerTest(&quot;PointDisplay&quot;, &quot;Round trip power range, point sizes and time slider&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view(R&quot;(showtimeslider=&quot;1&quot; pointsizebase=&quot;3&quot; pointsizefactor=&quot;0.5&quot; pointsizemin=&quot;1&quot; pointsizemax=&quot;8&quot; powerrangemin=&quot;low&quot; powerrangemax=&quot;high&quot;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(member(a, &quot;showtimeslider&quot;) == true &amp;&amp; member(a, &quot;pointsizefactor&quot;) == 0.5);
+	assertTrue(member(a, &quot;pointsizebase&quot;) == 3 &amp;&amp; member(a, &quot;pointsizemin&quot;) == 1 &amp;&amp; member(a, &quot;pointsizemax&quot;) == 8);
+	assertTrue(str(a, &quot;powerrangemin&quot;) == &quot;low&quot; &amp;&amp; str(a, &quot;powerrangemax&quot;) == &quot;high&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LabelSlider" data-line="598" data-description="Bind the slider event and platform label to the view" aria-labelledby="heading-LabelSlider">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>08 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>LabelSlider</div>
+          <h1 id="heading-LabelSlider">Bind the slider event and platform label to the view</h1>
+          <p class="explain">A fixed slider and a labeled platform are rendered together.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The visible Plate label uses grid and the slider invokes apply.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Plate → Slider → apply. The visible Plate label uses grid and the slider invokes apply.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Plate</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Slider</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">apply</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   LabelSlider</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;sliderchangeevent&quot;) == &quot;apply&quot; &amp;&amp; member(a, &quot;sliderfixed&quot;) == true);</code>
+        <template>registerTest(&quot;LabelSlider&quot;, &quot;Bind the slider event and platform label to the view&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view(&quot;&quot;, R&quot;(&lt;label caption=&quot;Plate&quot; visible=&quot;1&quot; icon=&quot;grid&quot;/&gt;&lt;slider fixed=&quot;1&quot; changeevent=&quot;apply&quot;/&gt;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(str(a, &quot;labelcaption&quot;) == &quot;Plate&quot; &amp;&amp; str(a, &quot;labelicon&quot;) == &quot;grid&quot; &amp;&amp; member(a, &quot;labelvisible&quot;) == true);
+	assertTrue(str(a, &quot;sliderchangeevent&quot;) == &quot;apply&quot; &amp;&amp; member(a, &quot;sliderfixed&quot;) == true);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CardVisibility" data-line="606" data-description="Keep the card title and subtitle on a hidden layer view" aria-labelledby="heading-CardVisibility">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>09 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>CardVisibility</div>
+          <h1 id="heading-CardVisibility">Keep the card title and subtitle on a hidden layer view</h1>
+          <p class="explain">The layer card is hidden before its display metadata is read.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The flat card retains title Build and subtitle Preview.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Hidden → Build → Preview. The flat card retains title Build and subtitle Preview.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Hidden</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Build</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Preview</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   CardVisibility</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;title&quot;) == &quot;Build&quot; &amp;&amp; str(a, &quot;subtitle&quot;) == &quot;Preview&quot;);</code>
+        <template>registerTest(&quot;CardVisibility&quot;, &quot;Keep the card title and subtitle on a hidden layer view&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view(&quot;&quot;, &quot;&quot;, R&quot;(visible=&quot;0&quot; cardstyle=&quot;flat&quot; title=&quot;Build&quot; subtitle=&quot;Preview&quot;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(member(a, &quot;visible&quot;) == false &amp;&amp; str(a, &quot;cardstyle&quot;) == &quot;flat&quot;);
+	assertTrue(str(a, &quot;title&quot;) == &quot;Build&quot; &amp;&amp; str(a, &quot;subtitle&quot;) == &quot;Preview&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="References" data-line="614" data-description="Read explicit execution and fallback scatterplot references" aria-labelledby="heading-References">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>10 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>References</div>
+          <h1 class="compact" id="heading-References">Read explicit execution and fallback scatterplot references</h1>
+          <p class="explain">An explicit execution and a fallback scatterplot are supplied as separate references.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The view emits the expected UUID for each.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Execution → View → Scatterplot. The view emits the expected UUID for each.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Execution</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">View</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Scatterplot</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   References</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;executionuuid&quot;) == execution &amp;&amp; str(a, &quot;scatterplotuuid&quot;) == plot);</code>
+        <template>registerTest(&quot;References&quot;, &quot;Read explicit execution and fallback scatterplot references&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto execution = Utils::createUUID();
+	auto plot = Utils::createUUID();
+	f.view(R&quot;(scatterplotuuid=&quot;)&quot; + plot + &quot;\&quot;&quot;, R&quot;(&lt;references executionuuid=&quot;)&quot; + execution + R&quot;(&quot;/&gt;)&quot;);
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(str(a, &quot;executionuuid&quot;) == execution &amp;&amp; str(a, &quot;scatterplotuuid&quot;) == plot);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownBaseImage" data-line="623" data-description="Report missing platform artwork during UI setup" aria-labelledby="heading-UnknownBaseImage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>11 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>UnknownBaseImage</div>
+          <h1 id="heading-UnknownBaseImage">Report missing platform artwork during UI setup</h1>
+          <p class="explain">The platform requests a base image named unknown that is absent from the resources.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Setup raises RESOURCEENTRYNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — unknown → Artwork → Missing. Setup raises RESOURCEENTRYNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">unknown</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Artwork</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Missing</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_RESOURCEENTRYNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_RESOURCEENTRYNOTFOUND</span>, [&amp;]() {
+		f.configure(R&quot;(&lt;layerview name=&quot;layers&quot;&gt;&lt;platform sizex=&quot;5&quot; sizey=&quot;5&quot; originx=&quot;0&quot; originy=&quot;0&quot; baseimage=&quot;unknown&quot;/&gt;&lt;/layerview&gt;)&quot;);
+	});</code>
+        <template>registerTest(&quot;UnknownBaseImage&quot;, &quot;Report missing platform artwork during UI setup&quot;, mandatory, [this]() {
+	CUIFixture f;
+	expectError(LIBMC_ERROR_RESOURCEENTRYNOTFOUND, [&amp;]() {
+		f.configure(R&quot;(&lt;layerview name=&quot;layers&quot;&gt;&lt;platform sizex=&quot;5&quot; sizey=&quot;5&quot; originx=&quot;0&quot; originy=&quot;0&quot; baseimage=&quot;unknown&quot;/&gt;&lt;/layerview&gt;)&quot;);
+	});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildLayers" data-line="629" data-description="Derive the layer count from an uploaded 3MF" aria-labelledby="heading-BuildLayers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>12 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>BuildLayers</div>
+          <h1 id="heading-BuildLayers">Derive the layer count from an uploaded 3MF</h1>
+          <p class="explain">The view is connected to an uploaded three-layer 3MF job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The rendered UUID matches the job and layer count is 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — 3MF → Load → 3 layers. The rendered UUID matches the job and layer count is 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3MF</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 layers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   BuildLayers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(a, &quot;builduuid&quot;) == build-&gt;GetBuildUUID() &amp;&amp; member(a, &quot;layercount&quot;) == 3);</code>
+        <template>registerTest(&quot;BuildLayers&quot;, &quot;Derive the layer count from an uploaded 3MF&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto build = f.showBuild();
+	auto doc = f.render();
+	auto&amp; a = attrs(rootModule(doc));
+	assertTrue(str(a, &quot;builduuid&quot;) == build-&gt;GetBuildUUID() &amp;&amp; member(a, &quot;layercount&quot;) == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PartState" data-line="636" data-description="Reflect disabled parts in the platform version" aria-labelledby="heading-PartState">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>13 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>PartState</div>
+          <h1 id="heading-PartState">Reflect disabled parts in the platform version</h1>
+          <p class="explain">The test records the part-state version before disabling a build part.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The next render reports a larger part-state version.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Version → Disable → Increment. The next render reports a larger part-state version.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Version</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Disable</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Increment</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   PartState</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(attrs(rootModule(f.render())), &quot;partstateversion&quot;) &gt; before);</code>
+        <template>registerTest(&quot;PartState&quot;, &quot;Reflect disabled parts in the platform version&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto build = f.showBuild();
+	auto path = own(build-&gt;CreateToolpathAccessor());
+	auto before = numberField(attrs(rootModule(f.render())), &quot;partstateversion&quot;);
+	auto part = own(path-&gt;GetPart(0));
+	build-&gt;DisablePart(part-&gt;GetUUID());
+	assertTrue(numberField(attrs(rootModule(f.render())), &quot;partstateversion&quot;) &gt; before);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Navigate" data-line="645" data-description="Move between the first and last layers of a real build" aria-labelledby="heading-Navigate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>14 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Navigate</div>
+          <h1 id="heading-Navigate">Move between the first and last layers of a real build</h1>
+          <p class="explain">The fixture moves to the final layer of a three-layer build and then back to the first.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The current index changes to 2 and then 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — 0 → 2 → 0. The current index changes to 2 and then 0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   Navigate</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.current() == 0);</code>
+        <template>registerTest(&quot;Navigate&quot;, &quot;Move between the first and last layers of a real build&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto build = f.showBuild();
+	f.change(2);
+	assertTrue(f.current() == 2);
+	f.change(0);
+	assertTrue(f.current() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionLayers" data-line="653" data-description="Keep layer selection local to the initiating viewer" aria-labelledby="heading-SessionLayers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>15 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>SessionLayers</div>
+          <h1 id="heading-SessionLayers">Keep layer selection local to the initiating viewer</h1>
+          <p class="explain">One viewer selects the middle layer. Another session reads the same view.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first viewer sees index 1 and the other still sees 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Session A → Layer 1 → B stays 0. The first viewer sees index 1 and the other still sees 0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Session A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Layer 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">B stays 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UILayerView   ·   SessionLayers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.current() == 0);</code>
+        <template>registerTest(&quot;SessionLayers&quot;, &quot;Keep layer selection local to the initiating viewer&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto build = f.showBuild();
+	auto other = f.session();
+	f.change(1);
+	assertTrue(f.current() == 1);
+	f.auth = other;
+	assertTrue(f.current() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LastIndex" data-line="662" data-description="Reject the exclusive upper bound without moving the slider" aria-labelledby="heading-LastIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>16 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>LastIndex</div>
+          <h1 class="compact" id="heading-LastIndex">Reject the exclusive upper bound without moving the slider</h1>
+          <p class="explain">The current layer is 1 when the caller requests the first index past the end.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>INVALIDLAYERINDEX leaves the selection at 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Layer 1 → Index 3 → Still 1. INVALIDLAYERINDEX leaves the selection at 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Layer 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index 3</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Still 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDLAYERINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(error, &quot;errorcode&quot;) == <span class="fn">LIBMC_ERROR_INVALIDLAYERINDEX</span> &amp;&amp; f.current() == 1);</code>
+        <template>registerTest(&quot;LastIndex&quot;, &quot;Reject the exclusive upper bound without moving the slider&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto build = f.showBuild();
+	f.change(1);
+	auto error = f.route(f.platform + &quot;/changelayer&quot;, R&quot;({&quot;targetlayer&quot;:3})&quot;, 400);
+	assertTrue(numberField(error, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLAYERINDEX &amp;&amp; f.current() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NoBuildSelection" data-line="669" data-description="Reject navigation before a build is available" aria-labelledby="heading-NoBuildSelection">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>17 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>NoBuildSelection</div>
+          <h1 id="heading-NoBuildSelection">Reject navigation before a build is available</h1>
+          <p class="explain">The client requests target layer zero with no build selected.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The API reports HTTP 400 with INVALIDLAYERINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — No build → Layer 0 → 400. The API reports HTTP 400 with INVALIDLAYERINDEX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No build</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Layer 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">400</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDLAYERINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, &quot;errorcode&quot;) == <span class="fn">LIBMC_ERROR_INVALIDLAYERINDEX</span>);</code>
+        <template>registerTest(&quot;NoBuildSelection&quot;, &quot;Reject navigation before a build is available&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	f.view();
+	auto doc = f.route(f.platform + &quot;/changelayer&quot;, R&quot;({&quot;targetlayer&quot;:0})&quot;, 400);
+	assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLAYERINDEX);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidTarget" data-line="675" data-description="Reject missing, negative, oversized and fractional indices" aria-labelledby="heading-InvalidTarget">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>18 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>InvalidTarget</div>
+          <h1 class="compact" id="heading-InvalidTarget">Reject missing, negative, oversized and fractional indices</h1>
+          <p class="explain">The caller sends missing, negative, oversized and fractional targets.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>MISSINGCUSTOMREQUESTLAYER is reported and the current layer remains 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Layer 2 → Bad target → Still 2. MISSINGCUSTOMREQUESTLAYER is reported and the current layer remains 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Layer 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bad target</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Still 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_MISSINGCUSTOMREQUESTLAYER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(doc, &quot;errorcode&quot;) == <span class="fn">LIBMC_ERROR_MISSINGCUSTOMREQUESTLAYER</span> &amp;&amp; f.current() == 2);</code>
+        <template>registerTest(&quot;InvalidTarget&quot;, &quot;Reject missing, negative, oversized and fractional indices&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto build = f.showBuild();
+	f.change(2);
+	for (auto body : {&quot;{}&quot;, R&quot;({&quot;targetlayer&quot;:-1})&quot;, R&quot;({&quot;targetlayer&quot;:4294967296})&quot;, R&quot;({&quot;targetlayer&quot;:1.5})&quot;}) {
+		auto doc = f.route(f.platform + &quot;/changelayer&quot;, body, 400);
+		assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_MISSINGCUSTOMREQUESTLAYER &amp;&amp; f.current() == 2);
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SyncedLayer" data-line="684" data-description="Apply machine changes once and preserve manual navigation between changes" aria-labelledby="heading-SyncedLayer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UILayerView</b><span>19 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>SyncedLayer</div>
+          <h1 class="compact" id="heading-SyncedLayer">Apply machine changes once and preserve manual navigation between changes</h1>
+          <p class="explain">A machine parameter selects layer 1. The user moves to 2 before the machine changes again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The manual choice survives until the parameter changes to 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Layer view</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Layer view — Machine 1 → User 2 → Machine 0. The manual choice survives until the parameter changes to 0.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Change</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Viewer layer</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Machine selects 1</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">1</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">User selects 2</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">2</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Machine selects 0</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">0</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Only a new machine value resets the selection</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.current() == 0);</code>
+        <template>registerTest(&quot;SyncedLayer&quot;, &quot;Apply machine changes once and preserve manual navigation between changes&quot;, mandatory, [this]() {
+	CLayerFixture f;
+	auto group = f.parameters-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+	group-&gt;addNewIntParameter(&quot;layer&quot;, &quot;Layer&quot;, 1);
+	f.system()-&gt;stateMachineData()-&gt;registerParameterHandler(&quot;main&quot;, f.parameters, f.clock);
+	auto build = f.build(3);
+	build-&gt;LoadToolpath();
+	f.view(R&quot;(sync:layerindex=&quot;main.job.layer&quot;)&quot;, R&quot;(&lt;references builduuid=&quot;)&quot; + build-&gt;GetBuildUUID() + R&quot;(&quot;/&gt;)&quot;);
+	assertTrue(f.current() == 1);
+	f.change(2);
+	assertTrue(f.current() == 2);
+	group-&gt;setIntParameterValueByName(&quot;layer&quot;, 0);
+	assertTrue(f.current() == 0);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 19</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UILayerView · 19 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_advancedui.cpp" data-file="Implementation/UnitTest/amc_unittests_advancedui.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 2023642f5c51d1c28f96159737ae71b9d734b4f9">Source e852c313553c · Git blob 2023642f5c51</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_uifixture.hpp&quot;
+#include &quot;amc_unittests_environmentfixture.hpp&quot;
+#ifndef __AMCIMPL_UI_MODULE
+#define __AMCIMPL_UI_MODULE
+#endif
+#include &quot;amc_ui_module.hpp&quot;
+#include &quot;amc_ui_module_glscene.hpp&quot;
+#include &quot;amc_meshhandler.hpp&quot;
+#include &quot;amc_meshentity.hpp&quot;
+#include &quot;amc_enumdefinition.hpp&quot;
+#include &quot;amc_assetdefinition.hpp&quot;
+#include &quot;amc_scalarfunction.hpp&quot;
+#include &quot;amc_uuidlist.hpp&quot;
+
+namespace AMCUnitTest {
+	namespace {
+		struct CWidgetFixture : CEnvironmentFixture, CUIContext {
+			using CEnvironmentFixture::parameters;
+
+			CWidgetFixture() : CUIContext(system()-&gt;uiHandler()) {}
+
+			void open(const std::string&amp; xml)
+			{
+				configure(xml);
+				auth = std::make_shared&lt;AMC::CAPIAuth&gt;(Utils::createUUID(), std::string(64, &#x27;b&#x27;), user, true, auth-&gt;getFrontendState());
+			}
+
+			rapidjson::Document route(const std::string&amp; suffix, const std::string&amp; body = &quot;{}&quot;, uint32_t status = 200,
+				Request method = Request::rtPost)
+			{
+				return send(&quot;widget/&quot; + suffix, body, status, method);
+			}
+
+			rapidjson::Document send(const std::string&amp; path, const std::string&amp; body, uint32_t status = 200,
+				Request method = Request::rtPost)
+			{
+				AMC::CAPIFormFields fields;
+				auto result = api()-&gt;handleRequest(&quot;api/&quot; + path, method, reinterpret_cast&lt;const uint8_t*&gt;(body.data()),
+					body.size(), fields, auth, nullptr);
+				std::string json(reinterpret_cast&lt;const char*&gt;(result-&gt;getStreamData()), result-&gt;getStreamSize());
+				if (result-&gt;getHTTPCode() != status)
+					throw std::runtime_error(path + &quot; returned &quot; + std::to_string(result-&gt;getHTTPCode()) + &quot; &quot; + json);
+				return parseJSON(json);
+			}
+
+			AMC::PParameterGroup group(const std::string&amp; path)
+			{
+				return auth-&gt;getLegacyParameterHandler(true)-&gt;findGroup(&quot;home.&quot; + path, true);
+			}
+		};
+
+		struct CSceneFixture : CWidgetFixture {
+			CSceneFixture()
+			{
+				open(R&quot;(&lt;glscene name=&quot;scene&quot; caption=&quot;Parts&quot;/&gt;)&quot;);
+			}
+
+			void select(const std::string&amp; id)
+			{
+				group(&quot;scene&quot;)-&gt;setParameterValueByName(&quot;builduuid&quot;, id);
+			}
+
+			std::string mesh()
+			{
+				return str(entry(attrs(rootModule(render())), &quot;instances&quot;), &quot;meshuuid&quot;);
+			}
+		};
+
+		struct CBoundFormFixture : CUIFixture {
+			AMC::PParameterGroup group;
+
+			CBoundFormFixture()
+			{
+				auto data = system-&gt;stateMachineData();
+				auto handler = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;main&quot;, clock, data-&gt;getFrontendChangeCounter());
+				group = handler-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+				group-&gt;setJournal(nullptr, &quot;main&quot;);
+				group-&gt;addNewIntParameter(&quot;count&quot;, &quot;Copies&quot;, 2);
+				group-&gt;addNewBoolParameter(&quot;busy&quot;, &quot;Busy&quot;, false);
+				group-&gt;addNewStringParameter(&quot;unit&quot;, &quot;Unit&quot;, &quot;mm&quot;);
+				data-&gt;registerParameterHandler(&quot;main&quot;, handler, clock);
+			}
+
+			void addEnum()
+			{
+				auto options = std::make_shared&lt;AMC::CEnumDefinition&gt;(&quot;mode&quot;, &quot;Mode&quot;);
+				options-&gt;addOption(&quot;run&quot;, &quot;Run&quot;, AMC::eEnumOptionStatus::Active, &quot;&quot;, &quot;&quot;);
+				options-&gt;addOption(&quot;slow&quot;, &quot;Slow&quot;, AMC::eEnumOptionStatus::Deprecated, &quot;&quot;, &quot;Use run&quot;);
+				options-&gt;addOption(&quot;old&quot;, &quot;Old&quot;, AMC::eEnumOptionStatus::Retired, &quot;run&quot;, &quot;&quot;);
+				group-&gt;addNewEnumParameter(&quot;mode&quot;, &quot;Mode&quot;, options, &quot;run&quot;);
+			}
+
+			void form(const std::string&amp; fields)
+			{
+				configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;)&quot; + fields + &quot;&lt;/form&gt;&quot;);
+			}
+		};
+
+		const JSON&amp; control(const JSON&amp; doc, unsigned index = 0)
+		{
+			return attrs(child(item(rootModule(doc)), index));
+		}
+
+		struct CMotionFixture : CUIFixture {
+			AMC::PParameterGroup axis;
+
+			CMotionFixture()
+			{
+				auto data = system-&gt;stateMachineData();
+				auto handler = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;main&quot;, clock, data-&gt;getFrontendChangeCounter());
+				axis = handler-&gt;addGroup(&quot;stage&quot;, &quot;Stage&quot;);
+				axis-&gt;setJournal(nullptr, &quot;main&quot;);
+				axis-&gt;addNewDoubleParameter(&quot;position&quot;, &quot;Position&quot;, 5, 0.001);
+				data-&gt;registerParameterHandler(&quot;main&quot;, handler, clock);
+			}
+
+			void motion(const std::string&amp; settings, const std::string&amp; extra = &quot;&quot;)
+			{
+				configure(R&quot;(&lt;graphic name=&quot;bed&quot;&gt;&lt;svgimage name=&quot;head&quot; resource=&quot;laser&quot; x=&quot;3&quot; y=&quot;4&quot;&gt;
+					&lt;linearmotion parameter=&quot;main.stage.position&quot; )&quot; + settings + &quot;/&gt;&quot; + extra + &quot;&lt;/svgimage&gt;&lt;/graphic&gt;&quot;);
+			}
+
+			bool at(double x, double y)
+			{
+				auto doc = render();
+				auto&amp; a = attrs(child(rootModule(doc)));
+				return member(a, &quot;x&quot;) == x &amp;&amp; member(a, &quot;y&quot;) == y;
+			}
+		};
+
+		AMC::PUIModule_GLSceneModel sceneModel()
+		{
+			return std::make_shared&lt;AMC::CUIModule_GLSceneModel&gt;(Utils::createUUID(), &quot;part&quot;, &quot;sample&quot;, Utils::createUUID());
+		}
+
+		struct CLayerFixture : CWidgetFixture {
+			std::string platform;
+
+			void view(const std::string&amp; extra = &quot;&quot;, const std::string&amp; children = &quot;&quot;, const std::string&amp; options = &quot;&quot;)
+			{
+				open(R&quot;(&lt;layerview name=&quot;layers&quot; )&quot; + options +
+					R&quot;(&gt;&lt;platform sizex=&quot;200&quot; sizey=&quot;100&quot; originx=&quot;-5&quot; originy=&quot;10&quot; baseimage=&quot;&quot; )&quot; + extra +
+					&quot;/&gt;&quot; + children + &quot;&lt;/layerview&gt;&quot;);
+				platform = str(attrs(rootModule(render())), &quot;platformuuid&quot;);
+			}
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IBuild&gt; showBuild()
+			{
+				auto job = build(3);
+				job-&gt;LoadToolpath();
+				view(&quot;&quot;, R&quot;(&lt;references builduuid=&quot;)&quot; + job-&gt;GetBuildUUID() + R&quot;(&quot;/&gt;)&quot;);
+				return job;
+			}
+
+			void change(unsigned layer)
+			{
+				route(platform + &quot;/changelayer&quot;, R&quot;({&quot;targetlayer&quot;:)&quot; + std::to_string(layer) + &quot;}&quot;);
+			}
+
+			unsigned current()
+			{
+				return numberField(attrs(rootModule(render())), &quot;currentlayer&quot;);
+			}
+		};
+
+		struct CLibraryFixture : CWidgetFixture {
+			std::unique_ptr&lt;LibMCEnv::Impl::ILibraryKind&gt; kind;
+			std::string widget;
+
+			explicit CLibraryFixture(const std::string&amp; options = &quot;&quot;)
+			{
+				AMC::CLanguageString title(&quot;roles.operator&quot;, &quot;Operator&quot;);
+				system()-&gt;accessControl()-&gt;addRole(&quot;operator&quot;, title, title);
+				auto group = parameters-&gt;addGroup(&quot;recipe&quot;, &quot;Recipe&quot;);
+				group-&gt;setJournal(nullptr, &quot;main&quot;);
+				group-&gt;addNewIntParameter(&quot;speed&quot;, &quot;Speed&quot;, 10);
+				group-&gt;setParameterConfigurationMapping(&quot;speed&quot;, &quot;com.autodesk.unittest.material&quot;, &quot;Speed&quot;);
+				system()-&gt;stateMachineData()-&gt;registerParameterHandler(&quot;main&quot;, parameters, clock);
+				auto library = own(state.CreateLibraryHandler());
+				kind = own(library-&gt;RegisterKind(&quot;com.autodesk.unittest.material&quot;, &quot;Materials&quot;));
+				kind-&gt;EnsureXSDVersion(R&quot;(&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;&lt;xs:element name=&quot;Configuration&quot;/&gt;&lt;/xs:schema&gt;)&quot;,
+					1, R&quot;(&lt;Configuration xmlns=&quot;com.autodesk.unittest.material&quot;&gt;&lt;Speed value=&quot;10&quot;/&gt;&lt;/Configuration&gt;)&quot;);
+				open(R&quot;(&lt;library name=&quot;materials&quot; kind=&quot;com.autodesk.unittest.material&quot; )&quot; + options + &quot;/&gt;&quot;);
+				widget = str(item(rootModule(render())), &quot;uuid&quot;);
+			}
+
+			rapidjson::Document post(const std::string&amp; command, const std::string&amp; body, uint32_t status = 200)
+			{
+				return route(widget + &quot;/&quot; + command, body, status);
+			}
+
+			void registerSlot()
+			{
+				auto registry = system()-&gt;operationSequenceHandler()-&gt;createRegistry(&quot;cell&quot;);
+				registry-&gt;registerState(&quot;move&quot;, {});
+				registry-&gt;registerOperationType(&quot;travel&quot;, &quot;move&quot;);
+				kind-&gt;RegisterSlot(&quot;path&quot;, &quot;cell&quot;, false, &quot;&quot;);
+			}
+
+			std::string create()
+			{
+				return str(post(&quot;createentry&quot;, R&quot;({&quot;name&quot;:&quot;Steel&quot;,&quot;description&quot;:&quot;316L&quot;})&quot;), &quot;entryuuid&quot;);
+			}
+
+			rapidjson::Document withEntry(const std::string&amp; command, const std::string&amp; id,
+				const std::string&amp; extra = &quot;&quot;, uint32_t status = 200)
+			{
+				return post(command, R&quot;({&quot;entryuuid&quot;:&quot;)&quot; + id + &quot;\&quot;&quot; + extra + &quot;}&quot;, status);
+			}
+
+			rapidjson::Document browse(const std::string&amp; entryID = &quot;&quot;)
+			{
+				AMC::CAPIFormFields query;
+				query.addRequestParameter(&quot;kind&quot;, kind-&gt;GetSchemaType());
+				if (!entryID.empty())
+					query.addRequestParameter(&quot;entry&quot;, entryID);
+				return request(Request::rtGet, entryID.empty() ? &quot;api/library/entries&quot; : &quot;api/library/versions&quot;, &quot;&quot;, 200, true, query);
+			}
+		};
+	}
+
+	class CUILibraryTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UILibrary&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;CreateEntry&quot;, &quot;Open a new material with its original description and revision&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto doc = f.withEntry(&quot;loadentry&quot;, id);
+				assertTrue(str(member(doc, &quot;entry&quot;), &quot;description&quot;) == &quot;316L&quot;);
+				assertTrue(member(member(doc, &quot;version&quot;), &quot;iscurrent&quot;) == true);
+			});
+			registerTest(&quot;Catalog&quot;, &quot;Render the registered kind, permissions and a stable head ID&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.render();
+				auto&amp; a = attrs(item(rootModule(doc)));
+				assertTrue(str(a, &quot;kind&quot;) == f.kind-&gt;GetSchemaType());
+				assertTrue(member(a, &quot;canedit&quot;) == true &amp;&amp; member(a, &quot;canselect&quot;) == true);
+				assertTrue(numberField(a, &quot;libraryheadid&quot;) == numberField(attrs(item(rootModule(f.render()))), &quot;libraryheadid&quot;));
+			});
+			registerTest(&quot;EmptyLibrary&quot;, &quot;Browse an empty material catalog&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.browse();
+				assertTrue(member(doc, &quot;groups&quot;).Empty() &amp;&amp; member(doc, &quot;entries&quot;).Empty());
+			});
+			registerTest(&quot;GroupOrder&quot;, &quot;Order groups by their configured priority&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				f.post(&quot;creategroup&quot;, R&quot;({&quot;name&quot;:&quot;Other&quot;,&quot;sortorder&quot;:10})&quot;);
+				auto id = str(f.post(&quot;creategroup&quot;, R&quot;({&quot;name&quot;:&quot;Metals&quot;})&quot;), &quot;groupuuid&quot;);
+				assertTrue(str(entry(f.browse(), &quot;groups&quot;), &quot;uuid&quot;) == id);
+			});
+			registerTest(&quot;UpdateGroup&quot;, &quot;Persist both display name and order on an existing group&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.kind-&gt;CreateGroup(&quot;Other&quot;, 1);
+				f.post(&quot;updategroup&quot;, R&quot;({&quot;groupuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;name&quot;:&quot;Alloys&quot;,&quot;sortorder&quot;:4})&quot;);
+				auto doc = f.browse();
+				assertTrue(str(entry(doc, &quot;groups&quot;), &quot;name&quot;) == &quot;Alloys&quot; &amp;&amp; numberField(entry(doc, &quot;groups&quot;), &quot;sortorder&quot;) == 4);
+			});
+			registerTest(&quot;DeleteGroup&quot;, &quot;Remove a group from the catalog&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.kind-&gt;CreateGroup(&quot;Other&quot;, 1);
+				f.post(&quot;deletegroup&quot;, R&quot;({&quot;groupuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;})&quot;);
+				assertTrue(member(f.browse(), &quot;groups&quot;).Empty());
+			});
+			registerTest(&quot;MoveEntry&quot;, &quot;Change a material name, description and group&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto group = f.kind-&gt;CreateGroup(&quot;Metals&quot;, 2);
+				f.withEntry(&quot;updateentry&quot;, id, R&quot;(,&quot;name&quot;:&quot;Alloy&quot;,&quot;description&quot;:&quot;A&quot;,&quot;groupuuid&quot;:&quot;)&quot; + group + &quot;\&quot;&quot;);
+				auto doc = f.withEntry(&quot;loadentry&quot;, id);
+				auto&amp; row = member(doc, &quot;entry&quot;);
+				assertTrue(str(row, &quot;name&quot;) == &quot;Alloy&quot; &amp;&amp; str(row, &quot;description&quot;) == &quot;A&quot; &amp;&amp; str(row, &quot;groupuuid&quot;) == group);
+			});
+			registerTest(&quot;ArchiveFilter&quot;, &quot;Hide archived entries unless explicitly requested&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				f.withEntry(&quot;updateentry&quot;, id, R&quot;(,&quot;name&quot;:&quot;Steel&quot;,&quot;archived&quot;:&quot;1&quot;)&quot;);
+				assertTrue(member(f.browse(), &quot;entries&quot;).Empty());
+				AMC::CAPIFormFields query;
+				query.addRequestParameter(&quot;kind&quot;, f.kind-&gt;GetSchemaType());
+				query.addRequestParameter(&quot;archived&quot;, &quot;1&quot;);
+				auto doc = f.request(Request::rtGet, &quot;api/library/entries&quot;, &quot;&quot;, 200, true, query);
+				assertTrue(member(entry(doc, &quot;entries&quot;), &quot;archived&quot;) == true &amp;&amp; str(entry(doc, &quot;entries&quot;), &quot;uuid&quot;) == id);
+			});
+			registerTest(&quot;SelectEntry&quot;, &quot;Publish selection to the catalog and initiating session&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				assertTrue(str(f.withEntry(&quot;selectentry&quot;, id), &quot;status&quot;) == &quot;selected&quot;);
+				assertTrue(str(f.browse(), &quot;selectedentryuuid&quot;) == id);
+				auto group = f.group(&quot;materials&quot;);
+				assertTrue(group-&gt;getParameterValueByName(&quot;selectedentry&quot;) == id &amp;&amp; group-&gt;getParameterValueByName(&quot;selectedversion&quot;).empty());
+			});
+			registerTest(&quot;SelectionSessions&quot;, &quot;Keep the last clicked material local to each session&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto other = f.session();
+				f.withEntry(&quot;selectentry&quot;, f.create());
+				auto group = other-&gt;getLegacyParameterHandler(true)-&gt;findGroup(&quot;home.materials&quot;, true);
+				assertTrue(group-&gt;getParameterValueByName(&quot;selectedentry&quot;).empty());
+			});
+			registerTest(&quot;NoChange&quot;, &quot;Skip revision creation when saving an untouched entry&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto result = f.withEntry(&quot;commit&quot;, id);
+				assertTrue(str(result, &quot;status&quot;) == &quot;nochanges&quot; &amp;&amp; member(f.browse(id), &quot;versions&quot;).Size() == 1);
+			});
+			registerTest(&quot;Commit&quot;, &quot;Read committed settings through a fresh SDK working copy&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto doc = f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;name&quot;:&quot;Fast&quot;,&quot;parameters&quot;:{&quot;Speed&quot;:&quot;17&quot;})&quot;);
+				assertTrue(str(doc, &quot;status&quot;) == &quot;committed&quot; &amp;&amp; member(doc, &quot;versionnumber&quot;) == 2 &amp;&amp; member(doc, &quot;reloaded&quot;) == false);
+				auto material = own(f.kind-&gt;FindEntry(id));
+				assertTrue(own(material-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Speed&quot;) == 17);
+			});
+			registerTest(&quot;CustomValues&quot;, &quot;Escape custom values and replace the old map on commit&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;A&amp;B&quot;,&quot;supplier&quot;:&quot;local&quot;})&quot;);
+				assertTrue(str(entry(f.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;), &quot;value&quot;) == &quot;A&amp;B&quot;);
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;supplier&quot;:&quot;other&quot;})&quot;);
+				auto doc = f.withEntry(&quot;loadentry&quot;, id);
+				assertTrue(member(doc, &quot;custom&quot;).Size() == 1 &amp;&amp; str(entry(doc, &quot;custom&quot;), &quot;value&quot;) == &quot;other&quot;);
+			});
+			registerTest(&quot;ClearCustom&quot;, &quot;Distinguish omitted custom settings from an explicit empty map&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;B&quot;})&quot;);
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;parameters&quot;:{&quot;Speed&quot;:&quot;20&quot;})&quot;);
+				assertTrue(member(f.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;).Size() == 1);
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{})&quot;);
+				assertTrue(member(f.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;).Empty());
+			});
+			registerTest(&quot;StaleCommit&quot;, &quot;Report the winning revision and preserve its settings&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto old = str(entry(f.browse(), &quot;entries&quot;), &quot;currentuuid&quot;);
+				auto winner = f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;A&quot;})&quot;);
+				auto doc = f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{},&quot;baseversionuuid&quot;:&quot;)&quot; + old + &quot;\&quot;&quot;);
+				assertTrue(str(doc, &quot;status&quot;) == &quot;conflict&quot; &amp;&amp; str(doc, &quot;currentuuid&quot;) == str(winner, &quot;versionuuid&quot;));
+				assertTrue(str(entry(f.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;), &quot;value&quot;) == &quot;A&quot;);
+			});
+			registerTest(&quot;History&quot;, &quot;Read historical content without moving the head&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto old = str(entry(f.browse(), &quot;entries&quot;), &quot;currentuuid&quot;);
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;B&quot;})&quot;);
+				auto doc = f.withEntry(&quot;loadentry&quot;, id, R&quot;(,&quot;versionuuid&quot;:&quot;)&quot; + old + &quot;\&quot;&quot;);
+				assertTrue(member(member(doc, &quot;version&quot;), &quot;iscurrent&quot;) == false &amp;&amp; member(doc, &quot;custom&quot;).Empty());
+				assertTrue(member(f.browse(id), &quot;versions&quot;).Size() == 2);
+			});
+			registerTest(&quot;Restore&quot;, &quot;Restoring appends a new current revision with the original content&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto old = str(entry(f.browse(), &quot;entries&quot;), &quot;currentuuid&quot;);
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;B&quot;})&quot;);
+				auto doc = f.withEntry(&quot;restoreversion&quot;, id, R&quot;(,&quot;versionuuid&quot;:&quot;)&quot; + old + &quot;\&quot;&quot;);
+				auto current = f.withEntry(&quot;loadentry&quot;, id);
+				assertTrue(str(doc, &quot;versionuuid&quot;) == str(member(current, &quot;version&quot;), &quot;uuid&quot;) &amp;&amp; str(doc, &quot;versionuuid&quot;) != old);
+				assertTrue(member(current, &quot;custom&quot;).Empty() &amp;&amp; member(f.browse(id), &quot;versions&quot;).Size() == 3);
+			});
+			registerTest(&quot;Duplicate&quot;, &quot;Duplicate the latest content under a new identity&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;X&quot;})&quot;);
+				auto copy = str(f.withEntry(&quot;duplicateentry&quot;, id, R&quot;(,&quot;name&quot;:&quot;Copy&quot;)&quot;), &quot;entryuuid&quot;);
+				assertTrue(copy != id &amp;&amp; str(entry(f.withEntry(&quot;loadentry&quot;, copy), &quot;custom&quot;), &quot;value&quot;) == &quot;X&quot;);
+			});
+			registerTest(&quot;Package&quot;, &quot;Export an entry and import it into a separate database&quot;, mandatory, [this]() {
+				AMC::CJSONWriter package;
+				std::string id;
+				{
+					CLibraryFixture source;
+					id = source.create();
+					source.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;316L&quot;})&quot;);
+					package.addString(&quot;xml&quot;, str(source.withEntry(&quot;exportentry&quot;, id), &quot;xml&quot;));
+				}
+				CLibraryFixture target;
+				assertTrue(str(target.post(&quot;importentry&quot;, package.saveToString()), &quot;entryuuid&quot;) == id);
+				assertTrue(str(entry(target.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;), &quot;value&quot;) == &quot;316L&quot;);
+			});
+			registerTest(&quot;VersionEnvelope&quot;, &quot;Keep protocol metadata separate from the revision object&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto created = f.post(&quot;createentry&quot;, R&quot;({&quot;name&quot;:&quot;Steel&quot;})&quot;);
+				auto doc = f.withEntry(&quot;loadentry&quot;, str(created, &quot;entryuuid&quot;));
+				assertTrue(str(created, &quot;version&quot;) == str(doc, &quot;protocolversion&quot;));
+				unsigned count = 0;
+				for (auto it = doc.MemberBegin(); it != doc.MemberEnd(); ++it)
+					if (it-&gt;name == &quot;version&quot;)
+						++count;
+				assertTrue(count == 1 &amp;&amp; member(doc, &quot;version&quot;).IsObject());
+			});
+			registerTest(&quot;MissingKind&quot;, &quot;Require a library schema in XML&quot;, mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_MISSINGLIBRARYKIND, [&amp;]() { f.configure(R&quot;(&lt;library name=&quot;materials&quot;/&gt;)&quot;); });
+			});
+			registerTest(&quot;InvalidSelectEvent&quot;, &quot;Reject an invalid selection event name&quot;, mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_INVALIDEVENTNAME, [&amp;]() { f.configure(R&quot;(&lt;library name=&quot;materials&quot; kind=&quot;test&quot; selectevent=&quot;bad event&quot;/&gt;)&quot;); });
+			});
+			registerTest(&quot;UnknownKind&quot;, &quot;Report missing runtime registration at request time&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.open(R&quot;(&lt;library name=&quot;materials&quot; kind=&quot;unknown&quot;/&gt;)&quot;);
+				auto id = str(item(rootModule(f.render())), &quot;uuid&quot;);
+				auto doc = f.route(id + &quot;/loadentry&quot;, &quot;{}&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_LIBRARYKINDNOTREGISTERED);
+			});
+			registerTest(&quot;EditPermission&quot;, &quot;Deny writes from a reader and keep the catalog empty&quot;, mandatory, [this]() {
+				CLibraryFixture f(R&quot;(editpermission=&quot;editmaterials&quot;)&quot;);
+				auto doc = f.post(&quot;createentry&quot;, R&quot;({&quot;name&quot;:&quot;Steel&quot;})&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_LIBRARYEDITNOTPERMITTED);
+				assertTrue(member(f.browse(), &quot;entries&quot;).Empty());
+			});
+			registerTest(&quot;SelectPermission&quot;, &quot;Reject selection without blocking the editor&quot;, mandatory, [this]() {
+				CLibraryFixture f(R&quot;(selectpermission=&quot;selectmaterials&quot;)&quot;);
+				auto id = f.create();
+				auto doc = f.withEntry(&quot;selectentry&quot;, id, &quot;&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED);
+				assertTrue(f.group(&quot;materials&quot;)-&gt;getParameterValueByName(&quot;selectedentry&quot;).empty());
+			});
+			registerTest(&quot;CommitPermission&quot;, &quot;Allow reading a protected entry while denying direct commits&quot;, mandatory, [this]() {
+				CLibraryFixture f(R&quot;(editpermission=&quot;editmaterials&quot;)&quot;);
+				auto id = own(f.kind-&gt;CreateEntry(&quot;Steel&quot;, &quot;&quot;, &quot;&quot;, f.user-&gt;getUUID()))-&gt;GetUUID();
+				auto doc = f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;X&quot;})&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_LIBRARYEDITNOTPERMITTED);
+				assertTrue(member(f.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;).Empty());
+			});
+			registerTest(&quot;UnknownCommand&quot;, &quot;Reject unsupported actions on an existing entry&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.withEntry(&quot;invent&quot;, f.create(), &quot;&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_CUSTOMREQUESTNOTSUPPORTED);
+			});
+			registerTest(&quot;MissingEntry&quot;, &quot;Report an unregistered entry ID&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.withEntry(&quot;loadentry&quot;, Utils::createUUID(), &quot;&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLIBRARYREQUEST);
+			});
+			registerTest(&quot;InvalidCustom&quot;, &quot;Reject non-string metadata without committing a partial edit&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto doc = f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;parameters&quot;:{&quot;Speed&quot;:&quot;15&quot;},&quot;custom&quot;:{&quot;grade&quot;:4})&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLIBRARYREQUEST);
+				assertTrue(member(f.browse(id), &quot;versions&quot;).Size() == 1);
+			});
+			registerTest(&quot;InvalidSequenceMap&quot;, &quot;Require a slot map and preserve the original revision on failure&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto id = f.create();
+				auto doc = f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;custom&quot;:{&quot;grade&quot;:&quot;X&quot;},&quot;sequences&quot;:[])&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLIBRARYREQUEST);
+				assertTrue(member(f.withEntry(&quot;loadentry&quot;, id), &quot;custom&quot;).Empty());
+			});
+			auto reject = [this, mandatory](const std::string&amp; name, const std::string&amp; command, const std::string&amp; body) {
+				registerTest(name, &quot;Reject malformed &quot; + command + &quot; fields&quot;, mandatory, [this, command, body]() {
+					CLibraryFixture f;
+					auto doc = f.post(command, body, 400);
+					assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLIBRARYREQUEST);
+					assertTrue(member(f.browse(), &quot;entries&quot;).Empty());
+				});
+			};
+			reject(&quot;MissingName&quot;, &quot;createentry&quot;, &quot;{}&quot;);
+			reject(&quot;InvalidGroupID&quot;, &quot;createentry&quot;, R&quot;({&quot;name&quot;:&quot;Steel&quot;,&quot;groupuuid&quot;:&quot;invalid&quot;})&quot;);
+			reject(&quot;GroupOrderLimit&quot;, &quot;creategroup&quot;, R&quot;({&quot;name&quot;:&quot;Metals&quot;,&quot;sortorder&quot;:1000001})&quot;);
+			reject(&quot;EmptyEntryID&quot;, &quot;selectentry&quot;, R&quot;({&quot;entryuuid&quot;:&quot;&quot;})&quot;);
+			reject(&quot;MissingPackage&quot;, &quot;importentry&quot;, R&quot;({&quot;xml&quot;:false})&quot;);
+			reject(&quot;MissingSlot&quot;, &quot;validatesequence&quot;, R&quot;({&quot;sequence&quot;:{}})&quot;);
+			registerTest(&quot;ParameterDescriptor&quot;, &quot;Expose the mapped integer path and default&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.withEntry(&quot;loadentry&quot;, f.create());
+				auto&amp; param = entry(doc, &quot;parameters&quot;);
+				assertTrue(str(param, &quot;path&quot;) == &quot;Speed&quot; &amp;&amp; str(param, &quot;type&quot;) == &quot;integer&quot; &amp;&amp; str(param, &quot;value&quot;) == &quot;10&quot;);
+			});
+			registerTest(&quot;SlotCatalog&quot;, &quot;Link optional slots to the matching machine catalog&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				f.registerSlot();
+				auto doc = f.withEntry(&quot;loadentry&quot;, f.create());
+				auto&amp; slot = entry(doc, &quot;slots&quot;);
+				assertTrue(str(slot, &quot;name&quot;) == &quot;path&quot; &amp;&amp; member(slot, &quot;required&quot;) == false &amp;&amp; member(slot, &quot;hasdefault&quot;) == false);
+				assertTrue(str(entry(member(doc, &quot;catalogs&quot;), &quot;cell&quot;), &quot;type&quot;) == &quot;travel&quot;);
+			});
+			registerTest(&quot;DefaultSlot&quot;, &quot;An optional slot with no resource has no factory sequence&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				f.registerSlot();
+				auto doc = f.post(&quot;defaultsequence&quot;, R&quot;({&quot;slot&quot;:&quot;path&quot;})&quot;);
+				assertTrue(member(member(doc, &quot;slot&quot;), &quot;hassequence&quot;) == false);
+			});
+			registerTest(&quot;ValidateSlot&quot;, &quot;Report an unregistered operation without saving it&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				f.registerSlot();
+				auto doc = f.post(&quot;validatesequence&quot;, R&quot;({&quot;slot&quot;:&quot;path&quot;,&quot;sequence&quot;:{&quot;name&quot;:&quot;path&quot;,&quot;operations&quot;:[{&quot;type&quot;:&quot;unknown&quot;}]}})&quot;);
+				assertTrue(member(member(doc, &quot;validation&quot;), &quot;valid&quot;) == false);
+			});
+			registerTest(&quot;SaveSlot&quot;, &quot;Persist a validated sequence and read its steps back&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				f.registerSlot();
+				auto id = f.create();
+				f.withEntry(&quot;commit&quot;, id, R&quot;(,&quot;sequences&quot;:{&quot;path&quot;:{&quot;name&quot;:&quot;path&quot;,&quot;operations&quot;:[{&quot;type&quot;:&quot;travel&quot;}]}})&quot;);
+				auto doc = f.withEntry(&quot;loadentry&quot;, id);
+				auto&amp; slot = entry(doc, &quot;slots&quot;);
+				assertTrue(member(member(slot, &quot;validation&quot;), &quot;valid&quot;) == true);
+				assertTrue(str(entry(member(slot, &quot;sequence&quot;), &quot;operations&quot;), &quot;type&quot;) == &quot;travel&quot;);
+			});
+		}
+	};
+
+	class CUILayerViewTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UILayerView&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;MissingPlatform&quot;, &quot;Require platform geometry&quot;, mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_PLATFORMINFORMATIONMISSING, [&amp;]() { f.configure(R&quot;(&lt;layerview name=&quot;layers&quot;/&gt;)&quot;); });
+			});
+			registerTest(&quot;EmptyBuild&quot;, &quot;Render an empty platform without a selected build&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view();
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(member(a, &quot;layercount&quot;) == 0 &amp;&amp; member(a, &quot;partstateversion&quot;) == 0);
+				assertTrue(str(a, &quot;builduuid&quot;) == Utils::createEmptyUUID() &amp;&amp; Utils::stringIsNonEmptyUUIDString(f.platform));
+			});
+			registerTest(&quot;MissingJob&quot;, &quot;Keep an unavailable job reference without inventing layers&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto id = Utils::createUUID();
+				f.view(&quot;&quot;, R&quot;(&lt;references builduuid=&quot;)&quot; + id + R&quot;(&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;builduuid&quot;) == id &amp;&amp; member(a, &quot;layercount&quot;) == 0);
+			});
+			registerTest(&quot;Coordinates&quot;, &quot;Expose plate dimensions, origin and padding&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view(R&quot;(paddingx=&quot;4&quot; paddingy=&quot;6&quot;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(member(a, &quot;sizex&quot;) == 200 &amp;&amp; member(a, &quot;sizey&quot;) == 100);
+				assertTrue(member(a, &quot;originx&quot;) == -5 &amp;&amp; member(a, &quot;originy&quot;) == 10);
+				assertTrue(member(a, &quot;paddingx&quot;) == 4 &amp;&amp; member(a, &quot;paddingy&quot;) == 6);
+			});
+			registerTest(&quot;Transform&quot;, &quot;Serialize rotation, pivot and translation independently&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view(R&quot;(transformangle=&quot;45&quot; rotationcenterx=&quot;1&quot; rotationcentery=&quot;2&quot; translationx=&quot;-3&quot; translationy=&quot;4&quot; showcoordinatesystem=&quot;1&quot;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(member(a, &quot;transformangle&quot;) == 45 &amp;&amp; member(a, &quot;showcoordinatesystem&quot;) == true);
+				assertTrue(member(a, &quot;rotationcenterx&quot;) == 1 &amp;&amp; member(a, &quot;rotationcentery&quot;) == 2);
+				assertTrue(member(a, &quot;translationx&quot;) == -3 &amp;&amp; member(a, &quot;translationy&quot;) == 4);
+			});
+			registerTest(&quot;ColorFallback&quot;, &quot;Use theme defaults for omitted toolpath colors&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view(&quot;&quot;, R&quot;(&lt;colors grid=&quot;#123456&quot; dark_travel=&quot;#112233&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;color_grid&quot;) == &quot;#123456&quot; &amp;&amp; str(a, &quot;darkcolor_travel&quot;) == &quot;#112233&quot;);
+				assertTrue(str(a, &quot;color_contour&quot;) == &quot;#00aa88&quot; &amp;&amp; str(a, &quot;darkcolor_grid&quot;) == &quot;#333344&quot;);
+			});
+			registerTest(&quot;PointDisplay&quot;, &quot;Round trip power range, point sizes and time slider&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view(R&quot;(showtimeslider=&quot;1&quot; pointsizebase=&quot;3&quot; pointsizefactor=&quot;0.5&quot; pointsizemin=&quot;1&quot; pointsizemax=&quot;8&quot; powerrangemin=&quot;low&quot; powerrangemax=&quot;high&quot;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(member(a, &quot;showtimeslider&quot;) == true &amp;&amp; member(a, &quot;pointsizefactor&quot;) == 0.5);
+				assertTrue(member(a, &quot;pointsizebase&quot;) == 3 &amp;&amp; member(a, &quot;pointsizemin&quot;) == 1 &amp;&amp; member(a, &quot;pointsizemax&quot;) == 8);
+				assertTrue(str(a, &quot;powerrangemin&quot;) == &quot;low&quot; &amp;&amp; str(a, &quot;powerrangemax&quot;) == &quot;high&quot;);
+			});
+			registerTest(&quot;LabelSlider&quot;, &quot;Bind the slider event and platform label to the view&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view(&quot;&quot;, R&quot;(&lt;label caption=&quot;Plate&quot; visible=&quot;1&quot; icon=&quot;grid&quot;/&gt;&lt;slider fixed=&quot;1&quot; changeevent=&quot;apply&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;labelcaption&quot;) == &quot;Plate&quot; &amp;&amp; str(a, &quot;labelicon&quot;) == &quot;grid&quot; &amp;&amp; member(a, &quot;labelvisible&quot;) == true);
+				assertTrue(str(a, &quot;sliderchangeevent&quot;) == &quot;apply&quot; &amp;&amp; member(a, &quot;sliderfixed&quot;) == true);
+			});
+			registerTest(&quot;CardVisibility&quot;, &quot;Keep the card title and subtitle on a hidden layer view&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view(&quot;&quot;, &quot;&quot;, R&quot;(visible=&quot;0&quot; cardstyle=&quot;flat&quot; title=&quot;Build&quot; subtitle=&quot;Preview&quot;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(member(a, &quot;visible&quot;) == false &amp;&amp; str(a, &quot;cardstyle&quot;) == &quot;flat&quot;);
+				assertTrue(str(a, &quot;title&quot;) == &quot;Build&quot; &amp;&amp; str(a, &quot;subtitle&quot;) == &quot;Preview&quot;);
+			});
+			registerTest(&quot;References&quot;, &quot;Read explicit execution and fallback scatterplot references&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto execution = Utils::createUUID();
+				auto plot = Utils::createUUID();
+				f.view(R&quot;(scatterplotuuid=&quot;)&quot; + plot + &quot;\&quot;&quot;, R&quot;(&lt;references executionuuid=&quot;)&quot; + execution + R&quot;(&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;executionuuid&quot;) == execution &amp;&amp; str(a, &quot;scatterplotuuid&quot;) == plot);
+			});
+			registerTest(&quot;UnknownBaseImage&quot;, &quot;Report missing platform artwork during UI setup&quot;, mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_RESOURCEENTRYNOTFOUND, [&amp;]() {
+					f.configure(R&quot;(&lt;layerview name=&quot;layers&quot;&gt;&lt;platform sizex=&quot;5&quot; sizey=&quot;5&quot; originx=&quot;0&quot; originy=&quot;0&quot; baseimage=&quot;unknown&quot;/&gt;&lt;/layerview&gt;)&quot;);
+				});
+			});
+			registerTest(&quot;BuildLayers&quot;, &quot;Derive the layer count from an uploaded 3MF&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto build = f.showBuild();
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;builduuid&quot;) == build-&gt;GetBuildUUID() &amp;&amp; member(a, &quot;layercount&quot;) == 3);
+			});
+			registerTest(&quot;PartState&quot;, &quot;Reflect disabled parts in the platform version&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto build = f.showBuild();
+				auto path = own(build-&gt;CreateToolpathAccessor());
+				auto before = numberField(attrs(rootModule(f.render())), &quot;partstateversion&quot;);
+				auto part = own(path-&gt;GetPart(0));
+				build-&gt;DisablePart(part-&gt;GetUUID());
+				assertTrue(numberField(attrs(rootModule(f.render())), &quot;partstateversion&quot;) &gt; before);
+			});
+			registerTest(&quot;Navigate&quot;, &quot;Move between the first and last layers of a real build&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto build = f.showBuild();
+				f.change(2);
+				assertTrue(f.current() == 2);
+				f.change(0);
+				assertTrue(f.current() == 0);
+			});
+			registerTest(&quot;SessionLayers&quot;, &quot;Keep layer selection local to the initiating viewer&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto build = f.showBuild();
+				auto other = f.session();
+				f.change(1);
+				assertTrue(f.current() == 1);
+				f.auth = other;
+				assertTrue(f.current() == 0);
+			});
+			registerTest(&quot;LastIndex&quot;, &quot;Reject the exclusive upper bound without moving the slider&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto build = f.showBuild();
+				f.change(1);
+				auto error = f.route(f.platform + &quot;/changelayer&quot;, R&quot;({&quot;targetlayer&quot;:3})&quot;, 400);
+				assertTrue(numberField(error, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLAYERINDEX &amp;&amp; f.current() == 1);
+			});
+			registerTest(&quot;NoBuildSelection&quot;, &quot;Reject navigation before a build is available&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				f.view();
+				auto doc = f.route(f.platform + &quot;/changelayer&quot;, R&quot;({&quot;targetlayer&quot;:0})&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDLAYERINDEX);
+			});
+			registerTest(&quot;InvalidTarget&quot;, &quot;Reject missing, negative, oversized and fractional indices&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto build = f.showBuild();
+				f.change(2);
+				for (auto body : {&quot;{}&quot;, R&quot;({&quot;targetlayer&quot;:-1})&quot;, R&quot;({&quot;targetlayer&quot;:4294967296})&quot;, R&quot;({&quot;targetlayer&quot;:1.5})&quot;}) {
+					auto doc = f.route(f.platform + &quot;/changelayer&quot;, body, 400);
+					assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_MISSINGCUSTOMREQUESTLAYER &amp;&amp; f.current() == 2);
+				}
+			});
+			registerTest(&quot;SyncedLayer&quot;, &quot;Apply machine changes once and preserve manual navigation between changes&quot;, mandatory, [this]() {
+				CLayerFixture f;
+				auto group = f.parameters-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+				group-&gt;addNewIntParameter(&quot;layer&quot;, &quot;Layer&quot;, 1);
+				f.system()-&gt;stateMachineData()-&gt;registerParameterHandler(&quot;main&quot;, f.parameters, f.clock);
+				auto build = f.build(3);
+				build-&gt;LoadToolpath();
+				f.view(R&quot;(sync:layerindex=&quot;main.job.layer&quot;)&quot;, R&quot;(&lt;references builduuid=&quot;)&quot; + build-&gt;GetBuildUUID() + R&quot;(&quot;/&gt;)&quot;);
+				assertTrue(f.current() == 1);
+				f.change(2);
+				assertTrue(f.current() == 2);
+				group-&gt;setIntParameterValueByName(&quot;layer&quot;, 0);
+				assertTrue(f.current() == 0);
+			});
+		}
+	};
+
+	class CUISceneTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UIScene&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;EmptyScene&quot;, &quot;Start a visible scene without instances&quot;, mandatory, [this]() {
+				CSceneFixture f;
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;caption&quot;) == &quot;Parts&quot; &amp;&amp; member(a, &quot;visible&quot;) == true &amp;&amp; member(a, &quot;instances&quot;).Empty());
+			});
+			registerTest(&quot;MissingSceneBuild&quot;, &quot;Leave the scene usable when the job has disappeared&quot;, mandatory, [this]() {
+				CSceneFixture f;
+				f.select(Utils::createUUID());
+				assertTrue(member(attrs(rootModule(f.render())), &quot;instances&quot;).Empty());
+				auto build = f.build();
+				f.select(build-&gt;GetBuildUUID());
+				assertTrue(Utils::stringIsNonEmptyUUIDString(f.mesh()));
+			});
+			registerTest(&quot;BuildMesh&quot;, &quot;Register the tetrahedron from the uploaded toolpath in the mesh handler&quot;, mandatory, [this]() {
+				CSceneFixture f;
+				auto build = f.build();
+				f.select(build-&gt;GetBuildUUID());
+				auto id = f.mesh();
+				auto mesh = f.system()-&gt;getMeshHandlerInstance()-&gt;findMeshEntity(id, true);
+				assertTrue(mesh-&gt;getNodeCount() == 4 &amp;&amp; mesh-&gt;getFaceCount() == 4 &amp;&amp; mesh-&gt;getEdgeCount() == 6);
+			});
+			registerTest(&quot;ReuseMesh&quot;, &quot;Repeated renders reuse the registered mesh and instance UUID&quot;, mandatory, [this]() {
+				CSceneFixture f;
+				auto build = f.build();
+				f.select(build-&gt;GetBuildUUID());
+				auto id = f.mesh();
+				auto doc = f.render();
+				auto&amp; instance = entry(attrs(rootModule(doc)), &quot;instances&quot;);
+				assertTrue(str(instance, &quot;uuid&quot;) == id &amp;&amp; str(instance, &quot;meshuuid&quot;) == id &amp;&amp; str(instance, &quot;type&quot;) == &quot;glsceneinstance&quot;);
+			});
+			registerTest(&quot;ClearScene&quot;, &quot;Remove displayed geometry when the build is cleared&quot;, mandatory, [this]() {
+				CSceneFixture f;
+				auto build = f.build();
+				f.select(build-&gt;GetBuildUUID());
+				assertTrue(Utils::stringIsNonEmptyUUIDString(f.mesh()));
+				f.select(Utils::createEmptyUUID());
+				assertTrue(member(attrs(rootModule(f.render())), &quot;instances&quot;).Empty());
+			});
+			registerTest(&quot;SessionScene&quot;, &quot;Share geometry without sharing the selected build&quot;, mandatory, [this]() {
+				CSceneFixture f;
+				auto build = f.build();
+				f.select(build-&gt;GetBuildUUID());
+				auto id = f.mesh();
+				f.auth = f.session();
+				assertTrue(member(attrs(rootModule(f.render())), &quot;instances&quot;).Empty());
+				f.select(build-&gt;GetBuildUUID());
+				assertTrue(f.mesh() == id);
+			});
+			registerTest(&quot;ModelIdentity&quot;, &quot;Keep the mesh, model and instance identifiers distinct&quot;, mandatory, [this]() {
+				auto model = sceneModel();
+				auto id = Utils::createUUID();
+				AMC::CUIModule_GLSceneInstance instance(id, &quot;first&quot;, model);
+				assertTrue(instance.getModel() == model &amp;&amp; instance.getUUID() == id &amp;&amp; instance.getName() == &quot;first&quot;);
+				assertTrue(model-&gt;getName() == &quot;part&quot; &amp;&amp; model-&gt;getResourceName() == &quot;sample&quot; &amp;&amp; model-&gt;getUUID() != model-&gt;getMeshUUID());
+			});
+			registerTest(&quot;IdentityMatrix&quot;, &quot;Initialize all nine components of the identity transform&quot;, mandatory, [this]() {
+				CUIFixture f;
+				AMC::CUIModule_GLSceneInstance instance(Utils::createUUID(), &quot;first&quot;, sceneModel());
+				for (unsigned row = 0; row &lt; 3; ++row)
+					for (unsigned col = 0; col &lt; 3; ++col)
+						assertTrue(instance.getMatrix(row, col).evaluateNumberValue(f.system-&gt;stateMachineData()) == (row == col ? 1 : 0));
+			});
+			registerTest(&quot;MatrixBounds&quot;, &quot;Reject invalid matrix coordinates without changing adjacent values&quot;, mandatory, [this]() {
+				CUIFixture f;
+				AMC::CUIModule_GLSceneInstance instance(Utils::createUUID(), &quot;first&quot;, sceneModel());
+				AMC::CUIExpression value;
+				value.setFixedValue(&quot;-2&quot;);
+				instance.setMatrix(1, 2, value);
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { instance.setMatrix(3, 2, value); });
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { instance.getMatrix(0, 3); });
+				assertTrue(instance.getMatrix(1, 2).evaluateNumberValue(f.system-&gt;stateMachineData()) == -2);
+				assertTrue(instance.getMatrix(2, 1).evaluateNumberValue(f.system-&gt;stateMachineData()) == 0);
+			});
+			registerTest(&quot;Position&quot;, &quot;Round trip independent XYZ expressions&quot;, mandatory, [this]() {
+				CUIFixture f;
+				AMC::CUIModule_GLSceneInstance instance(Utils::createUUID(), &quot;first&quot;, sceneModel());
+				AMC::CUIExpression x, y, z;
+				x.setFixedValue(&quot;1.5&quot;);
+				y.setFixedValue(&quot;-2&quot;);
+				z.setFixedValue(&quot;7&quot;);
+				instance.setPosition(x, y, z);
+				instance.getPosition(z, x, y);
+				auto data = f.system-&gt;stateMachineData();
+				assertTrue(z.evaluateNumberValue(data) == 1.5 &amp;&amp; x.evaluateNumberValue(data) == -2 &amp;&amp; y.evaluateNumberValue(data) == 7);
+			});
+			registerTest(&quot;MissingModel&quot;, &quot;An instance must own a model&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { AMC::CUIModule_GLSceneInstance instance(Utils::createUUID(), &quot;part&quot;, nullptr); });
+			});
+			auto reject = [this, mandatory](const std::string&amp; name, const std::string&amp; xml, LibMCResult error) {
+				registerTest(name, &quot;Reject invalid glscene configuration&quot;, mandatory, [this, xml, error]() {
+					CWidgetFixture f;
+					expectError(error, [&amp;]() { f.open(R&quot;(&lt;glscene name=&quot;scene&quot;&gt;)&quot; + xml + &quot;&lt;/glscene&gt;&quot;); });
+				});
+			};
+			reject(&quot;UnnamedModel&quot;, R&quot;(&lt;models&gt;&lt;model resource=&quot;piece&quot;/&gt;&lt;/models&gt;)&quot;, LIBMC_ERROR_EMPTYGLMODELNAME);
+			reject(&quot;InvalidModelName&quot;, R&quot;(&lt;models&gt;&lt;model name=&quot;bad name&quot; resource=&quot;piece&quot;/&gt;&lt;/models&gt;)&quot;, LIBMC_ERROR_INVALIDGLMODELNAME);
+			reject(&quot;UnknownResource&quot;, R&quot;(&lt;models&gt;&lt;model name=&quot;part&quot; resource=&quot;missing&quot;/&gt;&lt;/models&gt;)&quot;, LIBMC_ERROR_MODELGLRESOURCENOTFOUND);
+			reject(&quot;UnnamedInstance&quot;, R&quot;(&lt;scene&gt;&lt;instance model=&quot;part&quot;/&gt;&lt;/scene&gt;)&quot;, LIBMC_ERROR_EMPTYGLINSTANCENAME);
+			reject(&quot;MissingReference&quot;, R&quot;(&lt;scene&gt;&lt;instance name=&quot;first&quot;/&gt;&lt;/scene&gt;)&quot;, LIBMC_ERROR_EMPTYGLINSTANCEMODEL);
+			reject(&quot;InvalidReference&quot;, R&quot;(&lt;scene&gt;&lt;instance name=&quot;first&quot; model=&quot;bad name&quot;/&gt;&lt;/scene&gt;)&quot;, LIBMC_ERROR_INVALIDGLINSTANCEMODEL);
+			reject(&quot;UnknownReference&quot;, R&quot;(&lt;scene&gt;&lt;instance name=&quot;first&quot; model=&quot;missing&quot;/&gt;&lt;/scene&gt;)&quot;, LIBMC_ERROR_GLINSTANCEMODELNOTFOUND);
+		}
+	};
+
+	class CUIGraphicsTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UIGraphics&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;DefaultViewport&quot;, &quot;Use a hundred-unit viewport with the grid hidden&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;graphic name=&quot;bed&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(member(a, &quot;viewminx&quot;) == 0 &amp;&amp; member(a, &quot;viewmaxy&quot;) == 100 &amp;&amp; member(a, &quot;showgrid&quot;) == false);
+			});
+			registerTest(&quot;Viewport&quot;, &quot;Serialize negative coordinates and grid visibility&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;graphic name=&quot;bed&quot; caption=&quot;XY&quot;&gt;&lt;view minx=&quot;-10&quot; miny=&quot;-20&quot; maxx=&quot;5&quot; maxy=&quot;8&quot; showgrid=&quot;true&quot;/&gt;&lt;/graphic&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(rootModule(doc));
+				assertTrue(str(a, &quot;caption&quot;) == &quot;XY&quot; &amp;&amp; member(a, &quot;showgrid&quot;) == true);
+				assertTrue(member(a, &quot;viewminx&quot;) == -10 &amp;&amp; member(a, &quot;viewminy&quot;) == -20 &amp;&amp; member(a, &quot;viewmaxx&quot;) == 5 &amp;&amp; member(a, &quot;viewmaxy&quot;) == 8);
+			});
+			registerTest(&quot;ImageStack&quot;, &quot;Preserve raster size limits and SVG drawing order&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;graphic name=&quot;bed&quot;&gt;&lt;image resource=&quot;plate&quot; x=&quot;1&quot; y=&quot;2&quot; maxwidth=&quot;30&quot; maxheight=&quot;60&quot;/&gt;&lt;svgimage resource=&quot;head&quot;/&gt;&lt;/graphic&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; image = attrs(child(rootModule(doc)));
+				auto&amp; svg = attrs(child(rootModule(doc), 1));
+				assertTrue(str(image, &quot;resource&quot;) == &quot;plate&quot; &amp;&amp; member(image, &quot;maxwidth&quot;) == 30 &amp;&amp; member(image, &quot;maxheight&quot;) == 60);
+				assertTrue(str(svg, &quot;resource&quot;) == &quot;head&quot; &amp;&amp; member(svg, &quot;z&quot;) == 50 &amp;&amp; member(svg, &quot;scalex&quot;) == 1);
+			});
+			registerTest(&quot;SVGTransform&quot;, &quot;Preserve SVG scale, depth and rotation&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;graphic name=&quot;bed&quot;&gt;&lt;svgimage resource=&quot;laser&quot; z=&quot;7&quot; scalex=&quot;2&quot; scaley=&quot;0.5&quot; angle=&quot;90&quot;/&gt;&lt;/graphic&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = attrs(child(rootModule(doc)));
+				assertTrue(member(a, &quot;z&quot;) == 7 &amp;&amp; member(a, &quot;angle&quot;) == 90 &amp;&amp; member(a, &quot;scalex&quot;) == 2 &amp;&amp; member(a, &quot;scaley&quot;) == 0.5);
+			});
+			registerTest(&quot;LinearMotion&quot;, &quot;Interpolate both coordinates and clamp motion outside its interval&quot;, mandatory, [this]() {
+				CMotionFixture f;
+				f.motion(R&quot;(from=&quot;0&quot; to=&quot;10&quot; deltax=&quot;20&quot; deltay=&quot;-6&quot;)&quot;);
+				assertTrue(f.at(13, 1));
+				f.axis-&gt;setDoubleParameterValueByName(&quot;position&quot;, -1);
+				assertTrue(f.at(3, 4));
+				f.axis-&gt;setDoubleParameterValueByName(&quot;position&quot;, 12);
+				assertTrue(f.at(23, -2));
+			});
+			registerTest(&quot;ReverseMotion&quot;, &quot;Support descending parameter ranges&quot;, mandatory, [this]() {
+				CMotionFixture f;
+				f.motion(R&quot;(from=&quot;10&quot; to=&quot;0&quot; deltax=&quot;10&quot; deltay=&quot;0&quot;)&quot;);
+				f.axis-&gt;setDoubleParameterValueByName(&quot;position&quot;, 8);
+				assertTrue(f.at(5, 4));
+			});
+			registerTest(&quot;ComposeMotion&quot;, &quot;Accumulate transforms against the original position&quot;, mandatory, [this]() {
+				CMotionFixture f;
+				f.motion(R&quot;(from=&quot;0&quot; to=&quot;10&quot; deltax=&quot;4&quot; deltay=&quot;6&quot;)&quot;,
+					R&quot;(&lt;linearmotion parameter=&quot;main.stage.position&quot; from=&quot;0&quot; to=&quot;5&quot; deltax=&quot;2&quot; deltay=&quot;-3&quot;/&gt;)&quot;);
+				assertTrue(f.at(7, 4));
+			});
+			registerTest(&quot;StationaryMotion&quot;, &quot;Leave coordinates unchanged for a zero-width interval&quot;, mandatory, [this]() {
+				CMotionFixture f;
+				f.motion(R&quot;(from=&quot;5&quot; to=&quot;5&quot; deltax=&quot;20&quot; deltay=&quot;-6&quot;)&quot;);
+				assertTrue(f.at(3, 4));
+			});
+			registerTest(&quot;InvalidMotion&quot;, &quot;Require the interval and displacement for a mapped axis&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_INVALIDTRANSFORMINTERVAL, [&amp;]() { CMotionFixture().motion(R&quot;(from=&quot;0&quot;)&quot;); });
+				expectError(LIBMC_ERROR_INVALIDTRANSFORMCOORDINATE, [&amp;]() { CMotionFixture().motion(R&quot;(from=&quot;0&quot; to=&quot;5&quot; deltax=&quot;1&quot;)&quot;); });
+			});
+			auto reject = [this, mandatory](const std::string&amp; name, const std::string&amp; xml, LibMCResult error) {
+				registerTest(name, &quot;Reject invalid graphic configuration&quot;, mandatory, [this, xml, error]() {
+					CUIFixture f;
+					expectError(error, [&amp;]() { f.configure(R&quot;(&lt;graphic name=&quot;bed&quot;&gt;)&quot; + xml + &quot;&lt;/graphic&gt;&quot;); });
+				});
+			};
+			reject(&quot;IncompleteView&quot;, R&quot;(&lt;view minx=&quot;0&quot; miny=&quot;0&quot; maxx=&quot;5&quot;/&gt;)&quot;, LIBMC_ERROR_VIEWPORTCOORDMISSING);
+			reject(&quot;ReversedView&quot;, R&quot;(&lt;view minx=&quot;1&quot; miny=&quot;2&quot; maxx=&quot;0&quot; maxy=&quot;5&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDVIEWPORTCOORD);
+			reject(&quot;ExtremeView&quot;, R&quot;(&lt;view minx=&quot;0&quot; miny=&quot;0&quot; maxx=&quot;1&quot; maxy=&quot;1000001&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDVIEWPORTCOORD);
+			reject(&quot;InvalidImageName&quot;, R&quot;(&lt;svgimage name=&quot;bad name&quot; resource=&quot;laser&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDITEMPATH);
+			reject(&quot;MissingSVGResource&quot;, R&quot;(&lt;svgimage name=&quot;head&quot;/&gt;)&quot;, LIBMC_ERROR_EXPRESSIONVALUEMISSING);
+			reject(&quot;MissingMotionParameter&quot;, R&quot;(&lt;svgimage resource=&quot;laser&quot;&gt;&lt;linearmotion/&gt;&lt;/svgimage&gt;)&quot;, LIBMC_ERROR_INVALIDPARAMETERPATH);
+		}
+	};
+
+	class CUIFormsTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UIForms&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;NumericValidation&quot;, &quot;Send the validation message, limits, and units without rounding&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;&lt;edit name=&quot;power&quot; prefix=&quot;P&quot; suffix=&quot;W&quot; validation=&quot;double&quot; validationmessage=&quot;Range&quot; minvalue=&quot;-0.5&quot; maxvalue=&quot;1.25&quot;/&gt;&lt;/form&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = control(doc);
+				assertTrue(str(a, &quot;validation&quot;) == &quot;double&quot; &amp;&amp; str(a, &quot;validationmessage&quot;) == &quot;Range&quot;);
+				assertTrue(str(a, &quot;prefix&quot;) == &quot;P&quot; &amp;&amp; str(a, &quot;suffix&quot;) == &quot;W&quot;);
+				assertTrue(str(a, &quot;minvalue&quot;) == &quot;-0.5&quot; &amp;&amp; str(a, &quot;maxvalue&quot;) == &quot;1.25&quot;);
+			});
+			registerTest(&quot;MemoOptions&quot;, &quot;Allow a hundred visible rows with automatic scrolling&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;&lt;memo name=&quot;log&quot; rows=&quot;100&quot; autoscroll=&quot;1&quot; readonly=&quot;1&quot;/&gt;&lt;/form&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = control(doc);
+				assertTrue(member(a, &quot;rows&quot;) == 100 &amp;&amp; member(a, &quot;autoscroll&quot;) == true &amp;&amp; member(a, &quot;readonly&quot;) == true);
+			});
+			registerTest(&quot;ActionDefaults&quot;, &quot;Provide the built-in save and cancel captions&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;&lt;actionbar/&gt;&lt;/form&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = control(doc);
+				assertTrue(str(a, &quot;submitcaption&quot;) == &quot;Save&quot; &amp;&amp; str(a, &quot;cancelcaption&quot;) == &quot;Cancel&quot; &amp;&amp; member(a, &quot;optimistic&quot;) == false);
+			});
+			registerTest(&quot;ActionEvents&quot;, &quot;Keep submit, cancel and validate event destinations distinct&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;&lt;actionbar submitevent=&quot;apply&quot; cancelevent=&quot;close&quot; validateevent=&quot;inspect&quot; optimistic=&quot;1&quot; submitcaption=&quot;Publish&quot;/&gt;&lt;/form&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; a = control(doc);
+				assertTrue(str(a, &quot;submitevent&quot;) == &quot;apply&quot; &amp;&amp; str(a, &quot;cancelevent&quot;) == &quot;close&quot; &amp;&amp; str(a, &quot;validateevent&quot;) == &quot;inspect&quot;);
+				assertTrue(str(a, &quot;submitcaption&quot;) == &quot;Publish&quot; &amp;&amp; member(a, &quot;optimistic&quot;) == true);
+			});
+			registerTest(&quot;IntegerCombo&quot;, &quot;Serialize numeric choices as integers&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;&lt;combobox name=&quot;count&quot; value=&quot;2&quot;&gt;&lt;item value=&quot;2&quot; text=&quot;Two&quot;/&gt;&lt;/combobox&gt;&lt;/form&gt;)&quot;);
+				auto doc = f.render();
+				assertTrue(member(control(doc), &quot;value&quot;) == 2 &amp;&amp; member(attrs(child(child(item(rootModule(doc))))), &quot;value&quot;) == 2);
+			});
+			registerTest(&quot;EnumBinding&quot;, &quot;Expose deprecated choices with notes and omit retired ones&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.addEnum();
+				f.form(R&quot;(&lt;combobox name=&quot;mode&quot; sync:value=&quot;main.job.mode&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; combo = child(item(rootModule(doc)));
+				assertTrue(str(attrs(combo), &quot;value&quot;) == &quot;run&quot; &amp;&amp; member(combo, &quot;submodules&quot;).Size() == 2);
+				auto&amp; option = attrs(child(combo, 1));
+				assertTrue(str(option, &quot;value&quot;) == &quot;slow&quot; &amp;&amp; str(option, &quot;status&quot;) == &quot;deprecated&quot; &amp;&amp; str(option, &quot;note&quot;) == &quot;Use run&quot;);
+			});
+			registerTest(&quot;EnumConflict&quot;, &quot;Reject manual choices on a parameter-defined enumeration&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.addEnum();
+				expectError(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, [&amp;]() {
+					f.form(R&quot;(&lt;combobox name=&quot;mode&quot; sync:value=&quot;main.job.mode&quot;&gt;&lt;item value=&quot;manual&quot; text=&quot;Manual&quot;/&gt;&lt;/combobox&gt;)&quot;);
+				});
+			});
+			registerTest(&quot;LiveControls&quot;, &quot;Update a numeric input and its calculated readout together&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.form(R&quot;(&lt;number name=&quot;copies&quot; sync:value=&quot;main.job.count&quot; sync:unit=&quot;main.job.unit&quot; stepbuttons=&quot;1&quot;/&gt;)&quot;
+					R&quot;(&lt;calculated name=&quot;result&quot; sync:value=&quot;main.job.count&quot; format=&quot;integer&quot; sync:unit=&quot;main.job.unit&quot;/&gt;)&quot;);
+				auto first = f.render();
+				assertTrue(str(control(first), &quot;value&quot;) == &quot;2&quot; &amp;&amp; member(control(first), &quot;stepbuttons&quot;) == true);
+				f.group-&gt;setIntParameterValueByName(&quot;count&quot;, 9);
+				f.group-&gt;setParameterValueByName(&quot;unit&quot;, &quot;cm&quot;);
+				auto updated = f.render();
+				assertTrue(str(control(updated), &quot;value&quot;) == &quot;9&quot; &amp;&amp; str(control(updated, 1), &quot;value&quot;) == &quot;9&quot;);
+				assertTrue(str(control(updated, 1), &quot;format&quot;) == &quot;integer&quot; &amp;&amp; str(control(updated, 1), &quot;unit&quot;) == &quot;cm&quot;);
+			});
+			registerTest(&quot;ConditionalControls&quot;, &quot;Reflect machine activity in both disabled and read-only flags&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.form(R&quot;(&lt;edit name=&quot;label&quot; sync:disabled=&quot;main.job.busy&quot;/&gt;&lt;slider name=&quot;speed&quot; sync:readonly=&quot;main.job.busy&quot;/&gt;)&quot;);
+				auto first = f.render();
+				assertTrue(member(control(first), &quot;disabled&quot;) == false &amp;&amp; member(control(first, 1), &quot;readonly&quot;) == false);
+				f.group-&gt;setBoolParameterValueByName(&quot;busy&quot;, true);
+				auto busy = f.render();
+				assertTrue(member(control(busy), &quot;disabled&quot;) == true &amp;&amp; member(control(busy, 1), &quot;readonly&quot;) == true);
+			});
+			registerTest(&quot;SessionPanel&quot;, &quot;Toggle an editor and its enabled state independently across sessions&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;content name=&quot;panel&quot; sync:visible=&quot;session.open&quot;&gt;&lt;form name=&quot;editor&quot;&gt;&lt;edit name=&quot;title&quot; sync:disabled=&quot;not session.open&quot;/&gt;&lt;/form&gt;&lt;/content&gt;)&quot;,
+					R&quot;(&lt;sessionvariables&gt;&lt;parameter name=&quot;open&quot; type=&quot;bool&quot; default=&quot;0&quot;/&gt;&lt;/sessionvariables&gt;)&quot;);
+				auto other = f.session();
+				f.auth-&gt;getFrontendState()-&gt;setSessionVariableAsBool(&quot;open&quot;, true);
+				auto visible = f.render();
+				assertTrue(member(attrs(rootModule(visible)), &quot;visible&quot;) == true &amp;&amp; member(attrs(child(item(child(rootModule(visible))))), &quot;disabled&quot;) == false);
+				f.auth = other;
+				auto hidden = f.render();
+				assertTrue(member(attrs(rootModule(hidden)), &quot;visible&quot;) == false &amp;&amp; member(attrs(child(item(child(rootModule(hidden))))), &quot;disabled&quot;) == true);
+			});
+			registerTest(&quot;ScalarBinding&quot;, &quot;Expose a scalar function editor for a mapped calibration&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				auto curve = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+				curve-&gt;setDefaultPoints({{0, 0}, {100, 25}});
+				f.group-&gt;addNewScalarFunctionParameter(&quot;power&quot;, &quot;Power&quot;, curve);
+				f.group-&gt;setParameterConfigurationMapping(&quot;power&quot;, &quot;test.settings&quot;, &quot;Laser/Power&quot;);
+				f.form(R&quot;(&lt;scalarfunction name=&quot;curve&quot; sync:value=&quot;main.job.power&quot; changeevent=&quot;apply&quot; showinverse=&quot;1&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				assertTrue(str(control(doc), &quot;changeevent&quot;) == &quot;apply&quot; &amp;&amp; !str(control(doc), &quot;value&quot;).empty());
+			});
+			registerTest(&quot;FileBinding&quot;, &quot;Expose a mapped file input with an empty initial asset&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.group-&gt;addNewAssetParameter(&quot;asset&quot;, &quot;Correction&quot;, std::make_shared&lt;AMC::CAssetDefinition&gt;(&quot;correction&quot;, &quot;.ct5&quot;, 4, &quot;&quot;));
+				f.group-&gt;setParameterConfigurationMapping(&quot;asset&quot;, &quot;test.settings&quot;, &quot;Laser/File&quot;);
+				f.form(R&quot;(&lt;file name=&quot;upload&quot; sync:value=&quot;main.job.asset&quot; changeevent=&quot;apply&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				assertTrue(str(control(doc), &quot;changeevent&quot;) == &quot;apply&quot; &amp;&amp; !Utils::stringIsNonEmptyUUIDString(str(control(doc), &quot;value&quot;)));
+			});
+			registerTest(&quot;UnmappedAsset&quot;, &quot;Require a configuration mapping for an upload control&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.group-&gt;addNewAssetParameter(&quot;asset&quot;, &quot;Correction&quot;, std::make_shared&lt;AMC::CAssetDefinition&gt;(&quot;correction&quot;, &quot;.ct5&quot;, 4, &quot;&quot;));
+				expectError(LIBMC_ERROR_INVALIDASSETDEFINITION, [&amp;]() { f.form(R&quot;(&lt;file name=&quot;upload&quot; sync:value=&quot;main.job.asset&quot;/&gt;)&quot;); });
+			});
+			registerTest(&quot;UUIDListBinding&quot;, &quot;Bind a bounded UUID list and preserve its serialized value&quot;, mandatory, [this]() {
+				CBoundFormFixture f;
+				f.group-&gt;addNewUUIDListParameter(&quot;parts&quot;, &quot;Parts&quot;, std::make_shared&lt;AMC::CUUIDListDefinition&gt;(true, 0, 5));
+				f.form(R&quot;(&lt;uuidlist name=&quot;selected&quot; sync:value=&quot;main.job.parts&quot; changeevent=&quot;inspect&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				assertTrue(str(control(doc), &quot;changeevent&quot;) == &quot;inspect&quot; &amp;&amp; str(control(doc), &quot;value&quot;) == f.group-&gt;getParameterValueByName(&quot;parts&quot;));
+			});
+			registerTest(&quot;InvalidLayout&quot;, &quot;Reject unsupported form arrangements&quot;, mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { f.configure(R&quot;(&lt;form name=&quot;editor&quot; layout=&quot;diagonal&quot;/&gt;)&quot;); });
+			});
+			registerTest(&quot;RejectedEdit&quot;, &quot;Keep the last accepted field and session value after a rejected post&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto id = str(child(item(rootModule(f.render()))), &quot;uuid&quot;);
+				auto prefix = &quot;{\&quot;&quot; + id + &quot;\&quot;:&quot;;
+				auto applied = f.ui-&gt;handleEvent(&quot;apply&quot;, id, prefix + R&quot;(&quot;accepted&quot;})&quot;, &quot;&quot;, f.auth);
+				assertTrue(applied.getErrorCode() == 0);
+				auto rejected = f.ui-&gt;handleEvent(&quot;apply&quot;, id, prefix + &quot;[]}&quot;, &quot;&quot;, f.auth);
+				assertTrue(rejected.getErrorCode() == LIBMC_ERROR_INVALIDEVENTPARAMETERS);
+				assertTrue(f.auth-&gt;getFrontendState()-&gt;getSessionVariable(&quot;label&quot;) == &quot;accepted&quot;);
+				assertTrue(str(control(f.render()), &quot;value&quot;) == &quot;accepted&quot;);
+			});
+			auto reject = [this, mandatory](const std::string&amp; name, const std::string&amp; xml, LibMCResult error) {
+				registerTest(name, &quot;Reject invalid form configuration&quot;, mandatory, [this, xml, error]() {
+					CBoundFormFixture f;
+					expectError(error, [&amp;]() { f.form(xml); });
+				});
+			};
+			reject(&quot;MemoOverflow&quot;, R&quot;(&lt;memo name=&quot;log&quot; rows=&quot;101&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDPARAM);
+			reject(&quot;MissingControlName&quot;, R&quot;(&lt;number/&gt;)&quot;, LIBMC_ERROR_FORMENTITYNAMEMISSING);
+			reject(&quot;DuplicateNestedField&quot;, R&quot;(&lt;section name=&quot;group&quot;&gt;&lt;edit name=&quot;x&quot;/&gt;&lt;number name=&quot;x&quot;/&gt;&lt;/section&gt;)&quot;, LIBMC_ERROR_DUPLICATEPARAMETERGROUPNAME);
+			reject(&quot;UnboundCurve&quot;, R&quot;(&lt;scalarfunction name=&quot;curve&quot; value=&quot;constant&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDEXPRESSIONVALUE);
+			reject(&quot;WrongCurveType&quot;, R&quot;(&lt;scalarfunction name=&quot;curve&quot; sync:value=&quot;main.job.count&quot;/&gt;)&quot;, LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION);
+			reject(&quot;WrongAssetType&quot;, R&quot;(&lt;file name=&quot;file&quot; sync:value=&quot;main.job.count&quot;/&gt;)&quot;, LIBMC_ERROR_PARAMETERISNOTANASSET);
+			reject(&quot;WrongListType&quot;, R&quot;(&lt;uuidlist name=&quot;parts&quot; sync:value=&quot;main.job.count&quot;/&gt;)&quot;, LIBMC_ERROR_PARAMETERISNOTAUUIDLIST);
+		}
+	};
+
+	class CUIRequestsTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UIRequests&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;WidgetMethod&quot;, &quot;Restrict widget commands to POST&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto error = f.route(f.widget + &quot;/createentry&quot;, &quot;{}&quot;, 400, Request::rtGet);
+				assertTrue(numberField(error, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+			});
+			registerTest(&quot;WidgetCommand&quot;, &quot;Normalize mixed-case commands before dispatch&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.post(&quot;CrEaTeEnTrY&quot;, R&quot;({&quot;name&quot;:&quot;Steel&quot;})&quot;);
+				assertTrue(str(doc, &quot;entryuuid&quot;) == str(entry(f.browse(), &quot;entries&quot;), &quot;uuid&quot;));
+			});
+			registerTest(&quot;WidgetPath&quot;, &quot;Reject incomplete paths, missing separators and extra segments&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				for (const auto&amp; path : {std::string(&quot;short&quot;), f.widget + &quot;/&quot;, f.widget + &quot;-loadentry&quot;, f.widget + &quot;/load/entry&quot;}) {
+					auto doc = f.route(path, &quot;{}&quot;, 400);
+					assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDWIDGETREQUEST, path);
+				}
+			});
+			registerTest(&quot;UnknownWidget&quot;, &quot;Reject a well-formed UUID that belongs to no widget&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.route(Utils::createUUID() + &quot;/createentry&quot;, R&quot;({&quot;name&quot;:&quot;Steel&quot;})&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_MODULEITEMNOTFOUND &amp;&amp; member(f.browse(), &quot;entries&quot;).Empty());
+			});
+			registerTest(&quot;UnauthorizedWidget&quot;, &quot;Reject an unauthorized write before attempting to decode the body&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				auto doc = f.request(Request::rtPost, &quot;api/widget/&quot; + f.widget + &quot;/createentry&quot;, &quot;[&quot;, 403, false);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_SESSIONNOTAUTHORIZED &amp;&amp; member(f.browse(), &quot;entries&quot;).Empty());
+			});
+			registerTest(&quot;MalformedWidget&quot;, &quot;Reject truncated and non-object widget payloads before dispatch&quot;, mandatory, [this]() {
+				CLibraryFixture f;
+				for (auto body : {&quot;{&quot;, &quot;[]&quot;, &quot;true&quot;, &quot;null&quot;, &quot;42&quot;, R&quot;(&quot;text&quot;)&quot;}) {
+					auto doc = f.post(&quot;createentry&quot;, body, 400);
+					assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST, body);
+				}
+				assertTrue(member(f.browse(), &quot;entries&quot;).Empty());
+			});
+			registerTest(&quot;LegacyRoute&quot;, &quot;Leave the unregistered UI endpoint inaccessible&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				auto doc = f.request(Request::rtGet, &quot;api/ui&quot;, &quot;&quot;, 404);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_URLNOTFOUND);
+			});
+			registerTest(&quot;SessionRequired&quot;, &quot;Authorize frontend, event and validation requests before dispatch&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				for (auto path : {&quot;api/frontend/metrics&quot;, &quot;api/event&quot;, &quot;api/validate&quot;}) {
+					auto doc = f.request(Request::rtPost, path, &quot;{}&quot;, 403, false);
+					assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_SESSIONNOTAUTHORIZED, path);
+				}
+			});
+			registerTest(&quot;FrontendMetricsShape&quot;, &quot;Reject non-object metrics at the shared JSON boundary&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto doc = f.send(&quot;frontend/metrics&quot;, &quot;[]&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
+			});
+			registerTest(&quot;StreamScopeShape&quot;, &quot;Require a string for the active page scope&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto body = R&quot;({&quot;client&quot;:&quot;)&quot; + Utils::createUUID() + R&quot;(&quot;,&quot;pages&quot;:[&quot;home&quot;]})&quot;;
+				auto doc = f.send(&quot;frontend/streamscope&quot;, body, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDPARAM);
+			});
+			registerTest(&quot;EventName&quot;, &quot;Require an event name on both dispatch routes&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				for (auto path : {&quot;event&quot;, &quot;validate&quot;})
+					assertTrue(numberField(f.send(path, &quot;{}&quot;, 400), &quot;errorcode&quot;) == LIBMC_ERROR_EVENTNAMENOTFOUND);
+			});
+			registerTest(&quot;EventValues&quot;, &quot;Reject arrays in place of the form field map&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				for (auto path : {&quot;event&quot;, &quot;validate&quot;}) {
+					auto doc = f.send(path, R&quot;({&quot;eventname&quot;:&quot;apply&quot;,&quot;formvalues&quot;:[]})&quot;, 400);
+					assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFORMVALUES, path);
+				}
+			});
+			registerTest(&quot;EventParameters&quot;, &quot;Reject scalar event parameter containers&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto doc = f.send(&quot;event&quot;, R&quot;({&quot;eventname&quot;:&quot;inspect&quot;,&quot;parameters&quot;:false})&quot;, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDFORMVALUES);
+			});
+			registerTest(&quot;ApplyForm&quot;, &quot;Route a typed event field to the real UI plugin&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto id = str(child(item(rootModule(f.render()))), &quot;uuid&quot;);
+				auto body = R&quot;({&quot;eventname&quot;:&quot;apply&quot;,&quot;senderuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;formvalues&quot;:{&quot;)&quot; + id + R&quot;(&quot;:17}})&quot;;
+				auto doc = f.send(&quot;event&quot;, body);
+				assertTrue(member(doc, &quot;actions&quot;).IsArray() &amp;&amp; f.auth-&gt;getFrontendState()-&gt;getSessionVariable(&quot;label&quot;) == &quot;17&quot;);
+			});
+			registerTest(&quot;EventError&quot;, &quot;Expose dispatch errors without emitting actions&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto body = R&quot;({&quot;eventname&quot;:&quot;inspect&quot;,&quot;senderuuid&quot;:&quot;)&quot; + Utils::createUUID() + R&quot;(&quot;})&quot;;
+				auto doc = f.send(&quot;event&quot;, body);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTFINDEVENTSENDERPAGE &amp;&amp; !doc.HasMember(&quot;actions&quot;));
+			});
+			registerTest(&quot;ValidationSuccess&quot;, &quot;Accept a successful event from a registered form sender&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto id = str(child(item(rootModule(f.render()))), &quot;uuid&quot;);
+				auto doc = f.send(&quot;validate&quot;, R&quot;({&quot;eventname&quot;:&quot;inspect&quot;,&quot;senderuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;})&quot;);
+				assertTrue(member(doc, &quot;valid&quot;) == true &amp;&amp; !doc.HasMember(&quot;errors&quot;));
+			});
+			registerTest(&quot;ValidationSender&quot;, &quot;Prevent an unresolved sender from reporting successful validation&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto body = R&quot;({&quot;eventname&quot;:&quot;inspect&quot;,&quot;senderuuid&quot;:&quot;)&quot; + Utils::createUUID() + R&quot;(&quot;})&quot;;
+				auto doc = f.send(&quot;validate&quot;, body, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_COULDNOTFINDEVENTSENDERPAGE &amp;&amp; !doc.HasMember(&quot;valid&quot;));
+			});
+			registerTest(&quot;ValidationPayload&quot;, &quot;Preserve session state when validation rejects a nested field&quot;, mandatory, [this]() {
+				CWidgetFixture f;
+				f.configureForm();
+				auto id = str(child(item(rootModule(f.render()))), &quot;uuid&quot;);
+				auto body = R&quot;({&quot;eventname&quot;:&quot;apply&quot;,&quot;senderuuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;formvalues&quot;:{&quot;)&quot; + id + R&quot;(&quot;:{}}})&quot;;
+				auto doc = f.send(&quot;validate&quot;, body, 400);
+				assertTrue(numberField(doc, &quot;errorcode&quot;) == LIBMC_ERROR_INVALIDEVENTPARAMETERS);
+				assertTrue(f.auth-&gt;getFrontendState()-&gt;getSessionVariable(&quot;label&quot;) == &quot;initial&quot;);
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerAdvancedUITests()
+{
+	registerTestGroup(std::make_shared&lt;CUILibraryTests&gt;());
+	registerTestGroup(std::make_shared&lt;CUILayerViewTests&gt;());
+	registerTestGroup(std::make_shared&lt;CUISceneTests&gt;());
+	registerTestGroup(std::make_shared&lt;CUIGraphicsTests&gt;());
+	registerTestGroup(std::make_shared&lt;CUIFormsTests&gt;());
+	registerTestGroup(std::make_shared&lt;CUIRequestsTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

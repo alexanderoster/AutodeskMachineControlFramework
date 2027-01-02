@@ -1,0 +1,1748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="EnvironmentSDK">
+<meta name="amcf-group-title" content="Environment SDK">
+<meta name="amcf-group-summary" content="Follow the SDK from plugin calls to stored data, shared state and user-visible results.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_environment.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="373b8e4e406a350dbd30af9a418faaa453cb9513">
+<meta name="amcf-source-state" content="committed">
+<title>EnvironmentSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">EnvironmentSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Parameters" data-line="516" data-description="Typed state parameters and transition identity" aria-labelledby="heading-Parameters">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Parameters</div>
+          <h1 id="heading-Parameters">Typed state parameters and transition identity</h1>
+          <p class="explain">The state environment exposes typed job parameters while the callback requests a transition.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The previous state is idle, the next is build and job contains five parameters.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — idle → 5 fields → build. The previous state is idle, the next is build and job contains five parameters.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">idle</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">5 fields</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">build</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_PARAMETERNOTFOUND</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(state.GetParameterGroupParameterCount(&quot;job&quot;) == 5);</code>
+        <template>registerTest(&quot;Parameters&quot;, &quot;Typed state parameters and transition identity&quot;, mandatory, [this]() { parameters(); });
+
+void parameters()
+{
+	CEnvironmentFixture f;
+	auto group = f.parameters-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+	group-&gt;setJournal(nullptr, &quot;main&quot;);
+	group-&gt;addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;untitled&quot;);
+	group-&gt;addNewIntParameter(&quot;layers&quot;, &quot;Layers&quot;, 1);
+	group-&gt;addNewDoubleParameter(&quot;speed&quot;, &quot;Speed&quot;, 0.0, 0.001);
+	group-&gt;addNewBoolParameter(&quot;ready&quot;, &quot;Ready&quot;, false);
+	group-&gt;addNewUUIDParameter(&quot;id&quot;, &quot;ID&quot;, Utils::createEmptyUUID());
+	auto&amp; state = f.state;
+	assertTrue(state.GetPreviousState() == &quot;idle&quot;);
+	state.SetNextState(&quot;build&quot;);
+	assertTrue(state.getNextState() == &quot;build&quot;);
+	assertTrue(state.HasParameterGroup(&quot;job&quot;) &amp;&amp; state.HasParameter(&quot;job&quot;, &quot;name&quot;));
+	assertFalse(state.HasParameter(&quot;missing&quot;, &quot;name&quot;));
+	assertTrue(state.GetParameterGroupParameterCount(&quot;job&quot;) == 5);
+	assertTrue(state.GetParameterGroupParameterType(&quot;job&quot;, &quot;layers&quot;) == LibMCEnv::eParameterDataType::Integer);
+	auto id = Utils::createUUID();
+	state.SetUUIDParameter(&quot;job&quot;, &quot;id&quot;, id);
+	state.SetStringParameter(&quot;job&quot;, &quot;name&quot;, &quot;Sample&quot;);
+	state.SetIntegerParameter(&quot;job&quot;, &quot;layers&quot;, 123);
+	state.SetDoubleParameter(&quot;job&quot;, &quot;speed&quot;, 12.5);
+	state.SetBoolParameter(&quot;job&quot;, &quot;ready&quot;, true);
+	assertTrue(state.GetUUIDParameter(&quot;job&quot;, &quot;id&quot;) == id &amp;&amp; state.GetStringParameter(&quot;job&quot;, &quot;name&quot;) == &quot;Sample&quot;);
+	assertTrue(state.GetIntegerParameter(&quot;job&quot;, &quot;layers&quot;) == 123 &amp;&amp; state.GetDoubleParameter(&quot;job&quot;, &quot;speed&quot;) == 12.5);
+	assertTrue(state.GetBoolParameter(&quot;job&quot;, &quot;ready&quot;));
+	expectSDKError(LIBMCENV_ERROR_PARAMETERNOTFOUND, [&amp;]() { state.SetIntegerParameter(&quot;job&quot;, &quot;missing&quot;, 2); });
+	expectSDKError(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND, [&amp;]() { state.GetStringParameter(&quot;missing&quot;, &quot;name&quot;); });
+	assertTrue(state.GetParameterGroupParameterCount(&quot;job&quot;) == 5);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="JSONValues" data-line="517" data-description="Typed SDK JSON values survive binary serialization" aria-labelledby="heading-JSONValues">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>JSONValues</div>
+          <h1 id="heading-JSONValues">Typed SDK JSON values survive binary serialization</h1>
+          <p class="explain">A JSON object passes through binary serialization with a UUID, Boolean, large integer and decimal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Five members survive, including count 5,000,000,000 and speed 1.25. Malformed input fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Object → Binary → 5 members. Five members survive, including count 5,000,000,000 and speed 1.25. Malformed input fails.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Object</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Binary</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 members</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnvironmentSDK   ·   JSONValues</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy-&gt;GetBoolValue(&quot;ready&quot;) &amp;&amp; copy-&gt;GetIntegerValue(&quot;count&quot;) == 5000000000LL);</code>
+        <template>registerTest(&quot;JSONValues&quot;, &quot;Typed SDK JSON values survive binary serialization&quot;, mandatory, [this]() { jsonValues(); });
+
+void jsonValues()
+{
+	CEnvironmentFixture f;
+	auto object = own(f.state.CreateJSONObject());
+	auto id = Utils::createUUID();
+	object-&gt;AddValue(&quot;id&quot;, id);
+	object-&gt;AddBoolValue(&quot;ready&quot;, true);
+	object-&gt;AddIntegerValue(&quot;count&quot;, 5000000000LL);
+	object-&gt;AddDoubleValue(&quot;speed&quot;, 1.25);
+	own(object-&gt;AddObjectValue(&quot;job&quot;))-&gt;AddValue(&quot;name&quot;, &quot;Part&quot;);
+	auto json = object-&gt;SerializeToString();
+	auto copy = own(f.state.ParseJSONData(json.size(), reinterpret_cast&lt;const uint8_t*&gt;(json.data())));
+	assertTrue(copy-&gt;GetMemberCount() == 5 &amp;&amp; copy-&gt;GetUUIDValue(&quot;id&quot;) == id);
+	assertTrue(copy-&gt;GetBoolValue(&quot;ready&quot;) &amp;&amp; copy-&gt;GetIntegerValue(&quot;count&quot;) == 5000000000LL);
+	assertTrue(copy-&gt;GetDoubleValue(&quot;speed&quot;) == 1.25);
+	assertTrue(own(copy-&gt;GetObjectValue(&quot;job&quot;))-&gt;GetValue(&quot;name&quot;) == &quot;Part&quot;);
+	copy-&gt;RemoveMember(&quot;job&quot;);
+	assertFalse(copy-&gt;HasMember(&quot;job&quot;));
+	expectSDKError(LIBMCENV_ERROR_JSONMEMBERNOTFOUND, [&amp;]() { copy-&gt;GetValue(&quot;job&quot;); });
+	expectSDKError(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE, [&amp;]() { copy-&gt;GetValue(&quot;speed&quot;); });
+	expectSDKError(LIBMCENV_ERROR_COULDNOTPARSEJSONSTRING, [&amp;]() { own(f.state.ParseJSONString(&quot;{&quot;)); });
+	expectSDKError(LIBMCENV_ERROR_JSONSTRINGISNOTOFTYPEOBJECT, [&amp;]() { own(f.state.ParseJSONString(&quot;[]&quot;)); });
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="JSONArray" data-line="518" data-description="Nested JSON arrays preserve order on removal" aria-labelledby="heading-JSONArray">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>JSONArray</div>
+          <h1 id="heading-JSONArray">Nested JSON arrays preserve order on removal</h1>
+          <p class="explain">The SDK removes items from a mixed array containing nested values and checks the remaining indices.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Order is preserved and invalid indices or incompatible array access fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — 6 entries → Remove → Ordered. Order is preserved and invalid indices or incompatible array access fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">6 entries</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Ordered</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnvironmentSDK   ·   JSONArray</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data-&gt;GetElementCount() == 6 &amp;&amp; data-&gt;GetValue(0) == &quot;first&quot;);</code>
+        <template>registerTest(&quot;JSONArray&quot;, &quot;Nested JSON arrays preserve order on removal&quot;, mandatory, [this]() { jsonArray(); });
+
+void jsonArray()
+{
+	CEnvironmentFixture f;
+	auto object = own(f.state.CreateJSONObject());
+	auto array = own(object-&gt;AddArrayValue(&quot;data&quot;));
+	array-&gt;AddValue(&quot;first&quot;);
+	array-&gt;AddIntegerValue(42);
+	array-&gt;AddBoolValue(false);
+	array-&gt;AddDoubleValue(2.5);
+	own(array-&gt;AddArrayValue())-&gt;AddValue(&quot;nested&quot;);
+	own(array-&gt;AddObjectValue())-&gt;AddValue(&quot;unit&quot;, &quot;mm&quot;);
+	auto copy = own(f.state.ParseJSONString(object-&gt;SerializeToString()));
+	auto data = own(copy-&gt;GetArrayValue(&quot;data&quot;));
+	assertTrue(data-&gt;GetElementCount() == 6 &amp;&amp; data-&gt;GetValue(0) == &quot;first&quot;);
+	assertTrue(data-&gt;GetIntegerValue(1) == 42 &amp;&amp; data-&gt;GetDoubleValue(3) == 2.5);
+	assertFalse(data-&gt;GetBoolValue(2));
+	assertTrue(data-&gt;GetElementType(4) == LibMCEnv::eJSONObjectType::ArrayType);
+	assertTrue(own(data-&gt;GetArrayValue(4))-&gt;GetValue(0) == &quot;nested&quot;);
+	assertTrue(own(data-&gt;GetObjectValue(5))-&gt;GetValue(&quot;unit&quot;) == &quot;mm&quot;);
+	data-&gt;RemoveElement(1);
+	assertTrue(data-&gt;GetElementCount() == 5 &amp;&amp; data-&gt;GetDoubleValue(2) == 2.5);
+	assertFalse(data-&gt;GetBoolValue(1));
+	expectSDKError(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, [&amp;]() { data-&gt;RemoveElement(5); });
+	expectSDKError(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE, [&amp;]() { data-&gt;GetValue(2); });
+	expectSDKError(LIBMCENV_ERROR_JSONMEMBERISNOTARRAY, [&amp;]() { own(data-&gt;GetArrayValue(0)); });
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UUIDList" data-line="519" data-description="UUID lists enforce uniqueness and bounds" aria-labelledby="heading-UUIDList">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>UUIDList</div>
+          <h1 id="heading-UUIDList">UUID lists enforce uniqueness and bounds</h1>
+          <p class="explain">The fixture inserts UUIDs, repeats an identifier and tests access after removal and clearing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Duplicates and invalid indices fail. The cleared list serializes to [].</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — UUIDs → Clear → []. Duplicates and invalid indices fail. The cleared list serializes to [].">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UUIDs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">[]</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDUUIDLIST</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDUUIDLISTINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(list-&gt;ToJSON() == &quot;[]&quot;);</code>
+        <template>registerTest(&quot;UUIDList&quot;, &quot;UUID lists enforce uniqueness and bounds&quot;, mandatory, [this]() { uuidList(); });
+
+void uuidList()
+{
+	CEnvironmentFixture f;
+	auto list = own(f.state.CreateUUIDList());
+	auto first = Utils::createUUID(), second = Utils::createUUID();
+	list-&gt;Add(first);
+	list-&gt;Add(second);
+	expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() { list-&gt;Add(first); });
+	assertTrue(list-&gt;GetCount() == 2 &amp;&amp; list-&gt;GetUUID(1) == second);
+	assertTrue(list-&gt;Remove(first) &amp;&amp; !list-&gt;Contains(first));
+	assertFalse(list-&gt;Remove(first));
+	assertTrue(list-&gt;GetUUID(0) == second);
+	expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLISTINDEX, [&amp;]() { list-&gt;GetUUID(1); });
+	list-&gt;Clear();
+	assertTrue(list-&gt;ToJSON() == &quot;[]&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DateTime" data-line="520" data-description="Leap day rollover and absolute duration arithmetic" aria-labelledby="heading-DateTime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>DateTime</div>
+          <h1 id="heading-DateTime">Leap day rollover and absolute duration arithmetic</h1>
+          <p class="explain">A leap-day timestamp crosses midnight. The test compares dates, durations and a Unix timestamp.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The next date is March 1, 2024 at exactly midnight.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Feb 29 → Midnight → Mar 1. The next date is March 1, 2024 at exactly midnight.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Feb 29</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Midnight</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Mar 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_DATETIMEOUTOFBOUNDS</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(year == 2024 &amp;&amp; month == 3 &amp;&amp; day == 1);</code>
+        <template>registerTest(&quot;DateTime&quot;, &quot;Leap day rollover and absolute duration arithmetic&quot;, mandatory, [this]() { dateTime(); });
+
+void dateTime()
+{
+	CEnvironmentFixture f;
+	auto leap = own(f.state.GetCustomDateTime(2024, 2, 29, 23, 59, 59, 999999));
+	assertTrue(leap-&gt;IsLeapYear());
+	auto next = own(leap-&gt;Duplicate());
+	next-&gt;ShiftByMicroseconds(1);
+	uint32_t year, month, day, hour, minute, second, micros;
+	next-&gt;GetDate(year, month, day);
+	next-&gt;GetTime(hour, minute, second, micros);
+	assertTrue(year == 2024 &amp;&amp; month == 3 &amp;&amp; day == 1);
+	assertTrue(hour == 0 &amp;&amp; minute == 0 &amp;&amp; second == 0 &amp;&amp; micros == 0);
+	assertTrue(leap-&gt;IsEarlierThan(next.get()) &amp;&amp; next-&gt;IsLaterThan(leap.get()));
+	auto delta = own(next-&gt;GetTimeDifference(leap.get()));
+	assertTrue(delta-&gt;ToMicroseconds() == 1);
+	next-&gt;SubtractDuration(delta.get());
+	assertTrue(leap-&gt;IsEqualTo(next.get()));
+	next-&gt;AddDuration(delta.get());
+	auto epoch = own(f.state.GetCustomDateTime(1970, 1, 1, 0, 0, 0, 0));
+	expectSDKError(LIBMCENV_ERROR_DATETIMEOUTOFBOUNDS, [&amp;]() { epoch-&gt;SubtractDuration(delta.get()); });
+	assertTrue(epoch-&gt;ToMicrosecondsSince1970() == 0);
+	leap-&gt;RoundUpToMonth();
+	assertTrue(leap-&gt;IsEqualTo(next.get()));
+	next-&gt;ShiftByDays(-1);
+	next-&gt;RoundDownToMonth();
+	next-&gt;GetDate(year, month, day);
+	assertTrue(month == 2 &amp;&amp; day == 1);
+	next-&gt;RoundDownToYear();
+	assertTrue(next-&gt;ToUnixTimestamp() == 1704067200);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { next-&gt;IsEqualTo(nullptr); });
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DataSeries" data-line="521" data-description="Rejected sample updates preserve published data" aria-labelledby="heading-DataSeries">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>DataSeries</div>
+          <h1 id="heading-DataSeries">Rejected sample updates preserve published data</h1>
+          <p class="explain">Temperature samples occupy timestamps 100 through 300 when a nonincreasing update is attempted.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The update fails without losing published data. A second release reports DATASERIESNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — 100 to 300 → Bad update → Preserved. The update fails without losing published data. A second release reports DATASERIESNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">100 to 300</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bad update</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Preserved</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnvironmentSDK   ·   DataSeries</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(view-&gt;GetVersion() == version, &quot;Rejected samples must leave the published series unchanged&quot;);</code>
+        <template>registerTest(&quot;DataSeries&quot;, &quot;Rejected sample updates preserve published data&quot;, mandatory, [this]() { dataSeries(); });
+
+void dataSeries()
+{
+	CEnvironmentFixture f;
+	auto series = own(f.state.CreateDataSeries(&quot;temperature&quot;));
+	auto id = series-&gt;GetUUID();
+	assertTrue(f.state.HasDataSeries(id) &amp;&amp; series-&gt;IsEmpty());
+	LibMCEnv::sTimeStreamEntry entries[] = {{100, 1.5}, {200, -2.0}, {300, 10.0}};
+	series-&gt;SetAllEntries(3, entries);
+	auto view = own(f.state.FindDataSeries(id));
+	assertTrue(view-&gt;GetName() == &quot;temperature&quot; &amp;&amp; view-&gt;GetMinimum() == 100 &amp;&amp; view-&gt;GetMaximum() == 300);
+	auto version = view-&gt;GetVersion();
+	LibMCEnv::sTimeStreamEntry invalid[] = {{10, 4.0}, {10, 5.0}};
+	expectSDKError(LIBMCENV_ERROR_DATASERIESTIMESTAMPSNOTINCREMENTING, [&amp;]() { series-&gt;SetAllEntries(2, invalid); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { series-&gt;SetAllEntries(1, nullptr); });
+	assertTrue(view-&gt;GetVersion() == version, &quot;Rejected samples must leave the published series unchanged&quot;);
+	LibMCEnv::sTimeStreamEntry result[3]{};
+	uint64_t needed = 0;
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { view-&gt;GetAllEntries(2, &amp;needed, result); });
+	view-&gt;GetAllEntries(3, &amp;needed, result);
+	assertTrue(needed == 3 &amp;&amp; result[1].m_Value == -2.0 &amp;&amp; result[2].m_TimestampInMicroSeconds == 300);
+	series-&gt;Clear();
+	assertTrue(view-&gt;IsEmpty());
+	f.state.ReleaseDataSeries(id);
+	assertFalse(f.state.HasDataSeries(id));
+	expectError(LIBMC_ERROR_DATASERIESNOTFOUND, [&amp;]() { f.state.ReleaseDataSeries(id); });
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FieldData" data-line="522" data-description="Clamped fields and duplicates retain independent values" aria-labelledby="heading-FieldData">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>FieldData</div>
+          <h1 id="heading-FieldData">Clamped fields and duplicates retain independent values</h1>
+          <p class="explain">The fixture clamps a field, duplicates it and clears only the copy to 9.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Pixel (1, 0) reads 9 in the copy and 2 in the original.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Value 2 → Duplicate → 9 and 2. Pixel (1, 0) reads 9 in the copy and 2 in the original.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Value 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Duplicate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">9 and 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnvironmentSDK   ·   FieldData</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy-&gt;GetPixel(1, 0) == 9.0 &amp;&amp; data-&gt;GetPixel(1, 0) == 2.0);</code>
+        <template>registerTest(&quot;FieldData&quot;, &quot;Clamped fields and duplicates retain independent values&quot;, mandatory, [this]() { fieldData(); });
+
+void fieldData()
+{
+	CEnvironmentFixture f;
+	auto data = own(f.state.CreateDiscreteField2D(3, 2, 25.4, 25.4, 5, 6, 0.0));
+	data-&gt;SetPixel(1, 0, 4.5);
+	data-&gt;SetPixel(2, 1, -3);
+	auto copy = own(data-&gt;Duplicate());
+	data-&gt;Clamp(0.0, 2.0);
+	assertTrue(data-&gt;GetPixel(1, 0) == 2 &amp;&amp; data-&gt;GetPixel(2, 1) == 0);
+	assertTrue(copy-&gt;GetPixel(1, 0) == 4.5 &amp;&amp; copy-&gt;GetPixel(2, 1) == -3);
+	double x, y;
+	copy-&gt;GetOriginInMM(x, y);
+	assertTrue(x == 5 &amp;&amp; y == 6);
+	copy-&gt;GetSizeInMM(x, y);
+	assertTrue(std::abs(x - 3.0) &lt; 1e-6 &amp;&amp; std::abs(y - 2.0) &lt; 1e-6);
+	copy-&gt;Clear(9.0);
+	assertTrue(copy-&gt;GetPixel(1, 0) == 9.0 &amp;&amp; data-&gt;GetPixel(1, 0) == 2.0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Streams" data-line="523" data-description="Temporary stream cursor and read limits" aria-labelledby="heading-Streams">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Streams</div>
+          <h1 id="heading-Streams">Temporary stream cursor and read limits</h1>
+          <p class="explain">Temporary stream reads exercise cursor movement, requested lengths and a complete reread.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The final three-byte read returns abc with count 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — abc → Seek → abc. The final three-byte read returns abc with count 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">abc</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Seek</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">abc</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_EMPTYJOURNALSTREAMNAME</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(count == 3 &amp;&amp; std::string(bytes.begin(), bytes.end()) == &quot;abc&quot;);</code>
+        <template>registerTest(&quot;Streams&quot;, &quot;Temporary stream cursor and read limits&quot;, mandatory, [this]() { streams(); });
+
+void streams()
+{
+	CEnvironmentFixture f;
+	expectSDKError(LIBMCENV_ERROR_EMPTYJOURNALSTREAMNAME, [&amp;]() { own(f.state.CreateTemporaryStream(&quot;&quot;, &quot;text/plain&quot;)); });
+	auto writer = own(f.state.CreateTemporaryStream(&quot;job.txt&quot;, &quot;text/plain&quot;));
+	writer-&gt;WriteString(&quot;abc&quot;);
+	assertTrue(writer-&gt;GetWritePosition() == 3 &amp;&amp; !writer-&gt;IsFinished());
+	writer-&gt;Finish();
+	assertTrue(writer-&gt;IsFinished());
+	auto reader = own(writer-&gt;GetStreamReader());
+	assertTrue(reader-&gt;GetSize() == 3 &amp;&amp; reader-&gt;GetUUID() == writer-&gt;GetUUID());
+	Bytes bytes(3);
+	uint64_t count = 0;
+	reader-&gt;ReadData(2, 0, &amp;count, nullptr);
+	assertTrue(count == 2 &amp;&amp; reader-&gt;GetReadPosition() == 0);
+	reader-&gt;ReadData(2, bytes.size(), &amp;count, bytes.data());
+	assertTrue(bytes[0] == &#x27;a&#x27; &amp;&amp; bytes[1] == &#x27;b&#x27; &amp;&amp; reader-&gt;GetReadPosition() == 2);
+	expectSDKError(LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE, [&amp;]() { reader-&gt;ReadData(2, 3, nullptr, bytes.data()); });
+	reader-&gt;ReadAllData(3, &amp;count, bytes.data());
+	assertTrue(count == 3 &amp;&amp; std::string(bytes.begin(), bytes.end()) == &quot;abc&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Users" data-line="524" data-description="SDK user edits persist through login storage" aria-labelledby="heading-Users">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Users</div>
+          <h1 id="heading-Users">SDK user edits persist through login storage</h1>
+          <p class="explain">A user profile is edited through the SDK and inspected through login storage.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored record reads worker, Edited and default.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — worker → Edit → Edited. The stored record reads worker, Edited and default.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">worker</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Edited</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDUSERROLE</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_EMPTYUSERLOGIN</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(name == &quot;worker&quot; &amp;&amp; description == &quot;Edited&quot; &amp;&amp; role == &quot;default&quot;);</code>
+        <template>registerTest(&quot;Users&quot;, &quot;SDK user edits persist through login storage&quot;, mandatory, [this]() { users(); });
+
+void users()
+{
+	CEnvironmentFixture f;
+	auto users = own(f.state.CreateUserManagement());
+	auto create = [&amp;](const std::string&amp; role) {
+		return users-&gt;CreateUser(&quot;worker&quot;, role, std::string(64, &#x27;c&#x27;), std::string(64, &#x27;d&#x27;), &quot;Test Worker&quot;);
+	};
+	expectSDKError(LIBMCENV_ERROR_INVALIDUSERROLE, [&amp;]() { create(&quot;unknown&quot;); });
+	assertFalse(users-&gt;UserExists(&quot;worker&quot;));
+	auto id = create(&quot;default&quot;);
+	assertTrue(users-&gt;UserUUIDExists(id) &amp;&amp; users-&gt;GetUserUUID(&quot;worker&quot;) == id);
+	assertTrue(users-&gt;GetUsernameByUUID(id) == &quot;worker&quot; &amp;&amp; users-&gt;GetUserRoleByUUID(id) == &quot;default&quot;);
+	users-&gt;SetUserDescriptionByUUID(id, &quot;Updated&quot;);
+	assertTrue(users-&gt;GetUserDescription(&quot;worker&quot;) == &quot;Updated&quot;);
+	users-&gt;SetUserDescription(&quot;worker&quot;, &quot;Edited&quot;);
+	assertTrue(users-&gt;GetUserDescriptionByUUID(id) == &quot;Edited&quot;);
+	auto active = own(users-&gt;GetActiveUsers());
+	assertTrue(active-&gt;Count() == 2);
+	auto index = active-&gt;GetUUID(0) == id ? 0u : 1u;
+	assertTrue(active-&gt;GetUUID(index) == id &amp;&amp; active-&gt;GetUsername(index) == &quot;worker&quot;);
+	assertTrue(active-&gt;GetRole(index) == &quot;default&quot; &amp;&amp; active-&gt;GetDescription(index) == &quot;Edited&quot;);
+	expectSDKError(LIBMCENV_ERROR_INVALIDUSERROLE, [&amp;]() { users-&gt;SetUserRole(&quot;worker&quot;, &quot;unknown&quot;); });
+	expectSDKError(LIBMCENV_ERROR_EMPTYUSERLOGIN, [&amp;]() { users-&gt;GetUserRole(&quot;&quot;); });
+	std::string name, description, role, language;
+	f.model-&gt;CreateLoginHandler()-&gt;GetUserPropertiesByUUID(id, name, description, role, language);
+	assertTrue(name == &quot;worker&quot; &amp;&amp; description == &quot;Edited&quot; &amp;&amp; role == &quot;default&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UIEvents" data-line="525" data-description="External UI event arguments and typed replies" aria-labelledby="heading-UIEvents">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>UIEvents</div>
+          <h1 id="heading-UIEvents">External UI event arguments and typed replies</h1>
+          <p class="explain">The UI plugin reads the caller, sender and mode from an external event and constructs a typed reply.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Mode is run. The reply contains phase ready, count 42 and speed 0.5. Malformed JSON fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — mode run → Plugin → ready · 42. Mode is run. The reply contains phase ready, count 42 and speed 0.5. Malformed JSON fails.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">mode run</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Plugin</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ready · 42</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnvironmentSDK   ·   UIEvents</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textField(result, &quot;phase&quot;) == &quot;ready&quot; &amp;&amp; numberField(result, &quot;count&quot;) == 42);</code>
+        <template>registerTest(&quot;UIEvents&quot;, &quot;External UI event arguments and typed replies&quot;, mandatory, [this]() { uiEvents(); });
+
+void uiEvents()
+{
+	CEnvironmentFixture f;
+	auto session = Utils::createUUID(), sender = Utils::createUUID();
+	auto auth = std::make_shared&lt;AMC::CAPIAuth&gt;(session, std::string(64, &#x27;a&#x27;), f.user, true, nullptr);
+	LibMCEnv::Impl::CUIEnvironment ui(f.system()-&gt;uiHandler(), sender, &quot;main.controls.run&quot;, auth, &quot;&quot;);
+	assertTrue(ui.GetSessionUUID() == session &amp;&amp; ui.GetCurrentUserUUID() == f.user-&gt;getUUID());
+	assertTrue(ui.GetCurrentUserLogin() == &quot;tester&quot; &amp;&amp; ui.GetCurrentUserDescription() == &quot;Test User&quot;);
+	assertTrue(ui.RetrieveEventSenderUUID() == sender &amp;&amp; ui.RetrieveEventSenderPage() == &quot;main&quot;);
+	ui.setExternalEventParameters(R&quot;({&quot;mode&quot;:&quot;run&quot;,&quot;count&quot;:42})&quot;);
+	assertTrue(ui.HasExternalEventParameter(&quot;mode&quot;) &amp;&amp; ui.GetExternalEventParameter(&quot;mode&quot;) == &quot;run&quot;);
+	expectSDKError(LIBMCENV_ERROR_EXTERNALEVENTPARAMETERISNOTSTRING, [&amp;]() { ui.GetExternalEventParameter(&quot;count&quot;); });
+	expectSDKError(LIBMCENV_ERROR_COULDNOTFINDEXTERNALEVENTPARAMETER, [&amp;]() { ui.GetExternalEventParameter(&quot;missing&quot;); });
+	ui.SetStringResult(&quot;phase&quot;, &quot;ready&quot;);
+	ui.SetIntegerResult(&quot;count&quot;, 42);
+	ui.SetBoolResult(&quot;enabled&quot;, true);
+	ui.SetDoubleResult(&quot;speed&quot;, 0.5);
+	expectSDKError(LIBMCENV_ERROR_DUPLICATEEXTERNALEVENTRETURNKEY, [&amp;]() { ui.SetIntegerResult(&quot;count&quot;, 0); });
+	rapidjson::Document result;
+	result.Parse(ui.getExternalEventReturnValues().c_str());
+	assertTrue(textField(result, &quot;phase&quot;) == &quot;ready&quot; &amp;&amp; numberField(result, &quot;count&quot;) == 42);
+	field(result, &quot;enabled&quot;, rapidjson::kTrueType);
+	assertTrue(field(result, &quot;speed&quot;, rapidjson::kNumberType).GetDouble() == 0.5);
+	expectSDKError(LIBMCENV_ERROR_COULDNOTPARSEEVENTPARAMETERJSON, [&amp;]() { ui.setExternalEventParameters(&quot;{&quot;); });
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildData" data-line="526" data-description="Job attachments and metadata persist on reopen" aria-labelledby="heading-BuildData">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>BuildData</div>
+          <h1 id="heading-BuildData">Job attachments and metadata persist on reopen</h1>
+          <p class="explain">The fixture attaches data and metadata to a job, reopens it and reads the stored stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The recovered attachment bytes match the source payload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Attach → Reopen → Same bytes. The recovered attachment bytes match the source payload.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Attach</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">EnvironmentSDK   ·   BuildData</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes == content);</code>
+        <template>registerTest(&quot;BuildData&quot;, &quot;Job attachments and metadata persist on reopen&quot;, mandatory, [this]() { buildData(); });
+
+void buildData()
+{
+	CEnvironmentFixture f;
+	auto build = f.build();
+	assertTrue(build-&gt;GetName() == &quot;test.3mf&quot; &amp;&amp; build-&gt;GetLayerCount() == 1);
+	auto stored = f.model-&gt;CreateBuildJobHandler()-&gt;RetrieveJob(build-&gt;GetBuildUUID());
+	assertTrue(build-&gt;GetStorageUUID() == stored-&gt;GetStorageStreamUUID());
+	build-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;tester&quot;);
+	auto reopened = own(f.state.GetBuildJob(build-&gt;GetBuildUUID()));
+	assertTrue(reopened-&gt;HasMetaDataString(&quot;operator&quot;) &amp;&amp; reopened-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;tester&quot;);
+	Bytes content{0, 1, 255, 0};
+	auto id = build-&gt;AddBinaryData(&quot;result&quot;, &quot;Result&quot;, &quot;application/octet-stream&quot;, f.user-&gt;getUUID(), content.size(), content.data());
+	assertTrue(build-&gt;HasAttachment(id) &amp;&amp; build-&gt;HasAttachmentIdentifier(&quot;result&quot;));
+	assertTrue(stored-&gt;RetrieveJobDataByIdentifier(&quot;result&quot;)-&gt;GetDataUUID() == id);
+	auto reader = own(reopened-&gt;LoadStreamByIdentifier(&quot;result&quot;));
+	auto other = own(build-&gt;LoadStreamByUUID(id));
+	assertTrue(reader-&gt;GetUUID() == other-&gt;GetUUID());
+	Bytes bytes(content.size());
+	reader-&gt;ReadAllData(bytes.size(), nullptr, bytes.data());
+	assertTrue(bytes == content);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildLayers" data-line="527" data-description="Layer geometry, profile values and part selection" aria-labelledby="heading-BuildLayers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>BuildLayers</div>
+          <h1 id="heading-BuildLayers">Layer geometry, profile values and part selection</h1>
+          <p class="explain">A one-layer build loads its toolpath and exercises profile and part controls before unloading.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One part and one layer are visible. The part is reenabled and the path unloads.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Load → 1 layer → Unload. One part and one layer are visible. The part is reenabled and the path unloads.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Load</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 layer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unload</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(path-&gt;GetLayerCount() == 1 &amp;&amp; path-&gt;GetPartCount() == 1);</code>
+        <template>registerTest(&quot;BuildLayers&quot;, &quot;Layer geometry, profile values and part selection&quot;, mandatory, [this]() { buildLayers(); });
+
+void buildLayers()
+{
+	CEnvironmentFixture f;
+	auto build = f.build();
+	build-&gt;LoadToolpath();
+	assertTrue(build-&gt;ToolpathIsLoaded());
+	auto path = own(build-&gt;CreateToolpathAccessor());
+	assertTrue(path-&gt;GetBuildUUID() == build-&gt;GetBuildUUID() &amp;&amp; path-&gt;GetStorageUUID() == build-&gt;GetStorageUUID());
+	assertTrue(path-&gt;GetLayerCount() == 1 &amp;&amp; path-&gt;GetPartCount() == 1);
+	auto layer = own(path-&gt;LoadLayer(0));
+	assertTrue(layer-&gt;GetSegmentCount() == 1 &amp;&amp; layer-&gt;SegmentIsPolyline(0) &amp;&amp; !layer-&gt;SegmentIsHatchSegment(0));
+	assertTrue(layer-&gt;GetZValueInMM() == build-&gt;GetZValueInMM(0) &amp;&amp; layer-&gt;GetUnits() == path-&gt;GetUnits());
+	auto part = own(path-&gt;GetPart(0));
+	assertTrue(part-&gt;GetUUID() == layer-&gt;GetSegmentPartUUID(0));
+	assertTrue(own(path-&gt;FindPartByUUID(part-&gt;GetUUID()))-&gt;GetUUID() == part-&gt;GetUUID());
+	assertTrue(layer-&gt;GetSegmentProfileDoubleValueDef(0, &quot;&quot;, &quot;laserpower&quot;, 0) == 100);
+	assertTrue(layer-&gt;GetSegmentProfileDoubleValueDef(0, &quot;&quot;, &quot;missing&quot;, -1) == -1);
+	uint64_t count = 0;
+	layer-&gt;GetSegmentPolylineDataInMM(0, 0, &amp;count, nullptr);
+	assertTrue(count == 3 &amp;&amp; layer-&gt;GetSegmentPolylinePointCount(0) == count);
+	LibMCEnv::sFloatPosition2D points[3]{};
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { layer-&gt;GetSegmentPolylineDataInMM(0, 2, nullptr, points); });
+	layer-&gt;GetSegmentPolylineDataInMM(0, 3, nullptr, points);
+	double minX, minY, maxX, maxY;
+	layer-&gt;CalculateExtentsInMM(minX, minY, maxX, maxY);
+	assertTrue(minX == 0 &amp;&amp; minY == 0 &amp;&amp; maxX &gt; 0 &amp;&amp; maxY &gt; 0);
+	assertTrue(maxX == points[1].m_Coordinates[0] &amp;&amp; maxY == points[2].m_Coordinates[1]);
+	build-&gt;DisablePart(part-&gt;GetUUID());
+	assertTrue(build-&gt;PartIsDisabled(part-&gt;GetUUID()));
+	build-&gt;EnableAllParts();
+	assertFalse(build-&gt;PartIsDisabled(part-&gt;GetUUID()));
+	build-&gt;UnloadToolpath();
+	assertFalse(build-&gt;ToolpathIsLoaded());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LibraryVersions" data-line="528" data-description="Version edits, stale commits and restores agree with the API history" aria-labelledby="heading-LibraryVersions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>LibraryVersions</div>
+          <h1 class="compact" id="heading-LibraryVersions">Version edits, stale commits and restores agree with the API history</h1>
+          <p class="explain">The SDK edits a version, attempts a stale commit and restores an earlier version. The API reads history.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The API exposes version number 2 with the saved settings XML.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Edit → Restore → History. The API exposes version number 2 with the saved settings XML.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Edit</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Restore</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">History</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(numberField(version, &quot;versionnumber&quot;) == 2);</code>
+        <template>registerTest(&quot;LibraryVersions&quot;, &quot;Version edits, stale commits and restores agree with the API history&quot;, mandatory, [this]() { libraryVersions(); });
+
+void libraryVersions()
+{
+	CEnvironmentFixture f;
+	auto kind = materialKind(f);
+	auto group = kind-&gt;CreateGroup(&quot;Metals&quot;, 1);
+	auto user = f.user-&gt;getUUID();
+	auto entry = own(kind-&gt;CreateEntry(&quot;Ti64&quot;, &quot;Titanium&quot;, group, user));
+	assertTrue(entry-&gt;GetGroupUUID() == group);
+	auto original = entry-&gt;GetCurrentVersionUUID();
+	auto edit = own(entry-&gt;CreateWorkingCopy());
+	auto stale = own(entry-&gt;CreateWorkingCopy());
+	assertTrue(edit-&gt;GetBaseVersionUUID() == original &amp;&amp; edit-&gt;GetIntegerParameter(&quot;Speed&quot;) == 10);
+	edit-&gt;SetIntegerParameter(&quot;Speed&quot;, 15);
+	edit-&gt;SetCustomParameter(&quot;supplier&quot;, &quot;A&quot;);
+	assertTrue(edit-&gt;HasChanges() &amp;&amp; edit-&gt;GetCustomParameterCount() == 1);
+	auto saved = own(edit-&gt;Commit(user, &quot;Faster&quot;));
+	assertTrue(saved-&gt;GetParentUUID() == original &amp;&amp; saved-&gt;GetVersionNumber() == 2);
+	stale-&gt;SetIntegerParameter(&quot;Speed&quot;, 3);
+	expectSDKError(LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT, [&amp;]() { own(stale-&gt;Commit(user, &quot;Stale&quot;)); });
+	auto updated = own(entry-&gt;CreateWorkingCopy());
+	assertTrue(updated-&gt;GetIntegerParameter(&quot;Speed&quot;) == 15 &amp;&amp; updated-&gt;GetCustomParameter(&quot;supplier&quot;) == &quot;A&quot;);
+	auto restored = own(entry-&gt;RestoreVersion(original, user));
+	assertTrue(restored-&gt;GetRestoredFromUUID() == original &amp;&amp; restored-&gt;GetVersionNumber() == 3);
+	assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Speed&quot;) == 10);
+	kind-&gt;SelectEntry(entry-&gt;GetUUID());
+	auto list = f.request(Request::rtGet, &quot;api/library&quot;);
+	auto&amp; kinds = field(list, &quot;kinds&quot;, rapidjson::kArrayType);
+	assertTrue(kinds.Size() == 1 &amp;&amp; textField(kinds[0], &quot;selectedentryuuid&quot;) == entry-&gt;GetUUID());
+	AMC::CAPIFormFields query;
+	query.addRequestParameter(&quot;kind&quot;, kind-&gt;GetSchemaType());
+	auto entries = f.request(Request::rtGet, &quot;api/library/entries&quot;, &quot;&quot;, 200, true, query);
+	assertTrue(field(entries, &quot;groups&quot;, rapidjson::kArrayType).Size() == 1);
+	auto&amp; rows = field(entries, &quot;entries&quot;, rapidjson::kArrayType);
+	assertTrue(rows.Size() == 1 &amp;&amp; textField(rows[0], &quot;uuid&quot;) == entry-&gt;GetUUID());
+	query.addRequestParameter(&quot;entry&quot;, entry-&gt;GetUUID());
+	auto history = f.request(Request::rtGet, &quot;api/library/versions&quot;, &quot;&quot;, 200, true, query);
+	assertTrue(field(history, &quot;versions&quot;, rapidjson::kArrayType).Size() == 3);
+	assertTrue(textField(history, &quot;currentuuid&quot;) == restored-&gt;GetUUID());
+	query.addRequestParameter(&quot;version&quot;, saved-&gt;GetUUID());
+	auto version = f.request(Request::rtGet, &quot;api/library/version&quot;, &quot;&quot;, 200, true, query);
+	assertTrue(textField(version, &quot;settings&quot;) == saved-&gt;GetSettingsXML());
+	assertTrue(numberField(version, &quot;versionnumber&quot;) == 2);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LibraryPackage" data-line="529" data-description="Export and import preserve settings across independent databases" aria-labelledby="heading-LibraryPackage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>LibraryPackage</div>
+          <h1 class="compact" id="heading-LibraryPackage">Export and import preserve settings across independent databases</h1>
+          <p class="explain">A package crosses two independent databases. The imported entry is then duplicated.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The copy has its own identity and retains Speed 45.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Export → Import → Speed 45. The copy has its own identity and retains Speed 45.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Export</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Import</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Speed 45</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(duplicate-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Speed&quot;) == 45);</code>
+        <template>registerTest(&quot;LibraryPackage&quot;, &quot;Export and import preserve settings across independent databases&quot;, mandatory, [this]() { libraryPackage(); });
+
+void libraryPackage()
+{
+	CEnvironmentFixture source;
+	auto kind = materialKind(source);
+	auto entry = own(kind-&gt;CreateEntry(&quot;Steel&quot;, &quot;Steel grade&quot;, &quot;&quot;, source.user-&gt;getUUID()));
+	auto edit = own(entry-&gt;CreateWorkingCopy());
+	edit-&gt;SetIntegerParameter(&quot;Speed&quot;, 45);
+	edit-&gt;SetCustomParameter(&quot;grade&quot;, &quot;316L&quot;);
+	auto version = own(edit-&gt;Commit(source.user-&gt;getUUID(), &quot;Calibrated&quot;));
+	auto package = entry-&gt;Export(version-&gt;GetUUID());
+	CEnvironmentFixture target;
+	auto destination = materialKind(target);
+	auto user = target.user-&gt;getUUID();
+	expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { own(destination-&gt;ImportEntry(&quot;&lt;broken&gt;&quot;, user)); });
+	auto imported = own(destination-&gt;ImportEntry(package, user));
+	assertTrue(imported-&gt;GetName() == entry-&gt;GetName() &amp;&amp; imported-&gt;GetUUID() == entry-&gt;GetUUID());
+	auto copy = own(imported-&gt;CreateWorkingCopy());
+	assertTrue(copy-&gt;GetCustomParameter(&quot;grade&quot;) == &quot;316L&quot; &amp;&amp; copy-&gt;GetIntegerParameter(&quot;Speed&quot;) == 45);
+	auto duplicate = own(destination-&gt;DuplicateEntry(imported-&gt;GetUUID(), &quot;Second&quot;, user));
+	assertTrue(duplicate-&gt;GetUUID() != imported-&gt;GetUUID());
+	assertTrue(own(duplicate-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Speed&quot;) == 45);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ExecutionData" data-line="530" data-description="Execution attachments and terminal status survive reopening the job" aria-labelledby="heading-ExecutionData">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>ExecutionData</div>
+          <h1 class="compact" id="heading-ExecutionData">Execution attachments and terminal status survive reopening the job</h1>
+          <p class="explain">A trace belongs to a job execution. The test finishes Trial and reopens its stored data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The trace stays execution-specific, its bytes match and the finished timestamp is at least the start.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Trial → Finish → Reopen. The trace stays execution-specific, its bytes match and the finished timestamp is at least the start.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Trial</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Reopen</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="15">LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(saved-&gt;GetEndTimeStampInMicroseconds() &gt;= saved-&gt;GetStartTimeStampInMicroseconds());</code>
+        <template>registerTest(&quot;ExecutionData&quot;, &quot;Execution attachments and terminal status survive reopening the job&quot;, mandatory, [this]() { executionData(); });
+
+void executionData()
+{
+	CEnvironmentFixture f;
+	auto build = f.build();
+	auto user = f.user-&gt;getUUID();
+	auto execution = own(build-&gt;StartExecution(&quot;Trial&quot;, user));
+	auto id = execution-&gt;GetUUID();
+	assertTrue(build-&gt;HasExecution(id) &amp;&amp; f.state.HasBuildExecution(id));
+	assertTrue(execution-&gt;IsInProcess() &amp;&amp; execution-&gt;GetBuildUUID() == build-&gt;GetBuildUUID());
+	assertTrue(execution-&gt;HasAttachedUser() &amp;&amp; execution-&gt;GetUserUUID() == user);
+	Bytes bytes{0, 7, 42};
+	auto dataID = execution-&gt;AddBinaryData(&quot;trace&quot;, &quot;Trace&quot;, &quot;application/octet-stream&quot;, user, bytes.size(), bytes.data());
+	assertTrue(execution-&gt;HasAttachment(dataID) &amp;&amp; execution-&gt;HasAttachmentIdentifier(&quot;trace&quot;), &quot;Expected the execution attachment ID&quot;);
+	assertFalse(build-&gt;HasAttachment(dataID));
+	auto reader = own(execution-&gt;LoadStreamByUUID(dataID));
+	Bytes copy(bytes.size());
+	reader-&gt;ReadAllData(copy.size(), nullptr, copy.data());
+	assertTrue(copy == bytes);
+	execution-&gt;SetStatusToFinished();
+	expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { execution-&gt;SetStatusToFinished(); });
+	auto saved = own(f.state.GetBuildExecution(id));
+	assertTrue(saved-&gt;IsFinished() &amp;&amp; saved-&gt;GetDescription() == &quot;Trial&quot;);
+	assertTrue(saved-&gt;GetEndTimeStampInMicroseconds() &gt;= saved-&gt;GetStartTimeStampInMicroseconds());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DriverStatus" data-line="531" data-description="Driver status updates are visible to state code after initialization" aria-labelledby="heading-DriverStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>DriverStatus</div>
+          <h1 class="compact" id="heading-DriverStatus">Driver status updates are visible to state code after initialization</h1>
+          <p class="explain">The driver initializes status parameters and updates them before state code reads the values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The state sees position 12, mode holding, speed zero and ready false. Late registration fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Driver → Update → holding. The state sees position 12, mode holding, speed zero and ready false. Late registration fails.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Driver</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Update</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">holding</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_DRIVERISNOTINITIALISING</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetDoubleParameter(&quot;drive&quot;, &quot;speed&quot;) == 0.0 &amp;&amp; !f.state.GetBoolParameter(&quot;drive&quot;, &quot;ready&quot;));</code>
+        <template>registerTest(&quot;DriverStatus&quot;, &quot;Driver status updates are visible to state code after initialization&quot;, mandatory, [this]() { driverStatus(); });
+
+void driverStatus()
+{
+	CEnvironmentFixture f;
+	auto driver = makeDriver(f);
+	assertTrue(driver-&gt;ParameterNameIsValid(&quot;speed&quot;));
+	assertFalse(driver-&gt;ParameterNameIsValid(&quot;bad name&quot;));
+	driver-&gt;setIsInitializing(true);
+	driver-&gt;RegisterIntegerParameter(&quot;position&quot;, &quot;Position&quot;, 0);
+	driver-&gt;RegisterStringParameter(&quot;mode&quot;, &quot;Mode&quot;, &quot;idle&quot;);
+	driver-&gt;RegisterBoolParameter(&quot;ready&quot;, &quot;Ready&quot;, false);
+	driver-&gt;RegisterDoubleParameterWithUnits(&quot;speed&quot;, &quot;Speed&quot;, 0, 0.001);
+	driver-&gt;RegisterUUIDParameter(&quot;job&quot;, &quot;Job&quot;, Utils::createEmptyUUID());
+	driver-&gt;setIsInitializing(false);
+	expectSDKError(LIBMCENV_ERROR_DRIVERISNOTINITIALISING, [&amp;]() { driver-&gt;RegisterBoolParameter(&quot;late&quot;, &quot;Late&quot;, false); });
+	assertFalse(f.state.HasParameter(&quot;drive&quot;, &quot;late&quot;));
+	auto session = own(driver-&gt;CreateStatusUpdateSession());
+	assertTrue(session-&gt;GetIntegerParameter(&quot;position&quot;) == 0 &amp;&amp; !session-&gt;GetBoolParameter(&quot;ready&quot;));
+	driver-&gt;SetIntegerParameter(&quot;position&quot;, 8);
+	driver-&gt;SetStringParameter(&quot;mode&quot;, &quot;running&quot;);
+	driver-&gt;SetDoubleParameter(&quot;speed&quot;, 0.5);
+	driver-&gt;SetBoolParameter(&quot;ready&quot;, true);
+	auto job = Utils::createUUID();
+	driver-&gt;SetUUIDParameter(&quot;job&quot;, job);
+	assertTrue(session-&gt;GetIntegerParameter(&quot;position&quot;) == 8 &amp;&amp; session-&gt;GetStringParameter(&quot;mode&quot;) == &quot;running&quot;);
+	assertTrue(session-&gt;GetDoubleParameter(&quot;speed&quot;) == 0.5 &amp;&amp; session-&gt;GetBoolParameter(&quot;ready&quot;));
+	assertTrue(session-&gt;GetUUIDParameter(&quot;job&quot;) == job);
+	session-&gt;SetIntegerParameter(&quot;position&quot;, 12);
+	session-&gt;SetStringParameter(&quot;mode&quot;, &quot;holding&quot;);
+	session-&gt;SetDoubleParameter(&quot;speed&quot;, 0.0);
+	session-&gt;SetBoolParameter(&quot;ready&quot;, false);
+	assertTrue(f.state.GetIntegerParameter(&quot;drive&quot;, &quot;position&quot;) == 12 &amp;&amp; f.state.GetStringParameter(&quot;drive&quot;, &quot;mode&quot;) == &quot;holding&quot;);
+	assertTrue(f.state.GetDoubleParameter(&quot;drive&quot;, &quot;speed&quot;) == 0.0 &amp;&amp; !f.state.GetBoolParameter(&quot;drive&quot;, &quot;ready&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryLookup" data-line="532" data-description="Optional and mandatory telemetry lookups honor owner namespaces" aria-labelledby="heading-TelemetryLookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnvironmentSDK</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>TelemetryLookup</div>
+          <h1 class="compact" id="heading-TelemetryLookup">Optional and mandatory telemetry lookups honor owner namespaces</h1>
+          <p class="explain">State and driver owners query a channel called cycle in their own namespaces.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>An optional miss returns null and a mandatory miss throws. The state identifier is main.cycle.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Environment SDK</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Environment SDK — Owner → cycle → main.cycle. An optional miss returns null and a mandatory miss throws. The state identifier is main.cycle.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Owner</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">cycle</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">main.cycle</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_TELEMETRYCHANNELNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(driver-&gt;FindTelemetryChannel(&quot;cycle&quot;, true))-&gt;GetIdentifier() == &quot;cycle&quot;);</code>
+        <template>registerTest(&quot;TelemetryLookup&quot;, &quot;Optional and mandatory telemetry lookups honor owner namespaces&quot;, mandatory, [this]() { telemetryLookup(); });
+
+void telemetryLookup()
+{
+	CEnvironmentFixture f;
+	auto driver = makeDriver(f);
+	auto session = own(driver-&gt;CreateStatusUpdateSession());
+	auto checkMissing = [&amp;](auto&amp; owner) {
+		std::unique_ptr&lt;LibMCEnv::Impl::ITelemetryChannel&gt; missing(owner.FindTelemetryChannel(&quot;cycle&quot;, false));
+		assertTrue(missing == nullptr);
+		expectError(LIBMC_ERROR_TELEMETRYCHANNELNOTFOUND, [&amp;]() { own(owner.FindTelemetryChannel(&quot;cycle&quot;, true)); });
+	};
+	checkMissing(f.state);
+	checkMissing(*driver);
+	checkMissing(*session);
+	const auto marker = LibMCEnv::eTelemetryChannelType::CustomMarker;
+	auto stateChannel = own(f.state.RegisterTelemetryChannel(&quot;cycle&quot;, &quot;Cycle&quot;, marker));
+	auto driverChannel = own(driver-&gt;RegisterTelemetryChannel(&quot;cycle&quot;, &quot;Cycle&quot;, marker));
+	assertTrue(stateChannel-&gt;GetGlobalIdentifier() == &quot;main.cycle&quot;);
+	assertTrue(driverChannel-&gt;GetGlobalIdentifier() == &quot;drive.cycle&quot;);
+	assertTrue(own(session-&gt;FindTelemetryChannel(&quot;cycle&quot;, false))-&gt;GetGlobalIdentifier() == &quot;drive.cycle&quot;);
+	assertTrue(own(f.state.FindTelemetryChannel(&quot;cycle&quot;, true))-&gt;GetParent() == &quot;main&quot;);
+	assertTrue(own(driver-&gt;FindTelemetryChannel(&quot;cycle&quot;, true))-&gt;GetIdentifier() == &quot;cycle&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">EnvironmentSDK · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_environment.cpp" data-file="Implementation/UnitTest/amc_unittests_environment.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 373b8e4e406a350dbd30af9a418faaa453cb9513">Source e852c313553c · Git blob 373b8e4e406a</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_environmentfixture.hpp&quot;
+
+namespace AMCUnitTest {
+
+	class CEnvironmentTests : public CEnvironmentChecks {
+
+		void parameters()
+		{
+			CEnvironmentFixture f;
+			auto group = f.parameters-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+			group-&gt;setJournal(nullptr, &quot;main&quot;);
+			group-&gt;addNewStringParameter(&quot;name&quot;, &quot;Name&quot;, &quot;untitled&quot;);
+			group-&gt;addNewIntParameter(&quot;layers&quot;, &quot;Layers&quot;, 1);
+			group-&gt;addNewDoubleParameter(&quot;speed&quot;, &quot;Speed&quot;, 0.0, 0.001);
+			group-&gt;addNewBoolParameter(&quot;ready&quot;, &quot;Ready&quot;, false);
+			group-&gt;addNewUUIDParameter(&quot;id&quot;, &quot;ID&quot;, Utils::createEmptyUUID());
+			auto&amp; state = f.state;
+			assertTrue(state.GetPreviousState() == &quot;idle&quot;);
+			state.SetNextState(&quot;build&quot;);
+			assertTrue(state.getNextState() == &quot;build&quot;);
+			assertTrue(state.HasParameterGroup(&quot;job&quot;) &amp;&amp; state.HasParameter(&quot;job&quot;, &quot;name&quot;));
+			assertFalse(state.HasParameter(&quot;missing&quot;, &quot;name&quot;));
+			assertTrue(state.GetParameterGroupParameterCount(&quot;job&quot;) == 5);
+			assertTrue(state.GetParameterGroupParameterType(&quot;job&quot;, &quot;layers&quot;) == LibMCEnv::eParameterDataType::Integer);
+			auto id = Utils::createUUID();
+			state.SetUUIDParameter(&quot;job&quot;, &quot;id&quot;, id);
+			state.SetStringParameter(&quot;job&quot;, &quot;name&quot;, &quot;Sample&quot;);
+			state.SetIntegerParameter(&quot;job&quot;, &quot;layers&quot;, 123);
+			state.SetDoubleParameter(&quot;job&quot;, &quot;speed&quot;, 12.5);
+			state.SetBoolParameter(&quot;job&quot;, &quot;ready&quot;, true);
+			assertTrue(state.GetUUIDParameter(&quot;job&quot;, &quot;id&quot;) == id &amp;&amp; state.GetStringParameter(&quot;job&quot;, &quot;name&quot;) == &quot;Sample&quot;);
+			assertTrue(state.GetIntegerParameter(&quot;job&quot;, &quot;layers&quot;) == 123 &amp;&amp; state.GetDoubleParameter(&quot;job&quot;, &quot;speed&quot;) == 12.5);
+			assertTrue(state.GetBoolParameter(&quot;job&quot;, &quot;ready&quot;));
+			expectSDKError(LIBMCENV_ERROR_PARAMETERNOTFOUND, [&amp;]() { state.SetIntegerParameter(&quot;job&quot;, &quot;missing&quot;, 2); });
+			expectSDKError(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND, [&amp;]() { state.GetStringParameter(&quot;missing&quot;, &quot;name&quot;); });
+			assertTrue(state.GetParameterGroupParameterCount(&quot;job&quot;) == 5);
+		}
+
+		void jsonValues()
+		{
+			CEnvironmentFixture f;
+			auto object = own(f.state.CreateJSONObject());
+			auto id = Utils::createUUID();
+			object-&gt;AddValue(&quot;id&quot;, id);
+			object-&gt;AddBoolValue(&quot;ready&quot;, true);
+			object-&gt;AddIntegerValue(&quot;count&quot;, 5000000000LL);
+			object-&gt;AddDoubleValue(&quot;speed&quot;, 1.25);
+			own(object-&gt;AddObjectValue(&quot;job&quot;))-&gt;AddValue(&quot;name&quot;, &quot;Part&quot;);
+			auto json = object-&gt;SerializeToString();
+			auto copy = own(f.state.ParseJSONData(json.size(), reinterpret_cast&lt;const uint8_t*&gt;(json.data())));
+			assertTrue(copy-&gt;GetMemberCount() == 5 &amp;&amp; copy-&gt;GetUUIDValue(&quot;id&quot;) == id);
+			assertTrue(copy-&gt;GetBoolValue(&quot;ready&quot;) &amp;&amp; copy-&gt;GetIntegerValue(&quot;count&quot;) == 5000000000LL);
+			assertTrue(copy-&gt;GetDoubleValue(&quot;speed&quot;) == 1.25);
+			assertTrue(own(copy-&gt;GetObjectValue(&quot;job&quot;))-&gt;GetValue(&quot;name&quot;) == &quot;Part&quot;);
+			copy-&gt;RemoveMember(&quot;job&quot;);
+			assertFalse(copy-&gt;HasMember(&quot;job&quot;));
+			expectSDKError(LIBMCENV_ERROR_JSONMEMBERNOTFOUND, [&amp;]() { copy-&gt;GetValue(&quot;job&quot;); });
+			expectSDKError(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE, [&amp;]() { copy-&gt;GetValue(&quot;speed&quot;); });
+			expectSDKError(LIBMCENV_ERROR_COULDNOTPARSEJSONSTRING, [&amp;]() { own(f.state.ParseJSONString(&quot;{&quot;)); });
+			expectSDKError(LIBMCENV_ERROR_JSONSTRINGISNOTOFTYPEOBJECT, [&amp;]() { own(f.state.ParseJSONString(&quot;[]&quot;)); });
+		}
+
+		void jsonArray()
+		{
+			CEnvironmentFixture f;
+			auto object = own(f.state.CreateJSONObject());
+			auto array = own(object-&gt;AddArrayValue(&quot;data&quot;));
+			array-&gt;AddValue(&quot;first&quot;);
+			array-&gt;AddIntegerValue(42);
+			array-&gt;AddBoolValue(false);
+			array-&gt;AddDoubleValue(2.5);
+			own(array-&gt;AddArrayValue())-&gt;AddValue(&quot;nested&quot;);
+			own(array-&gt;AddObjectValue())-&gt;AddValue(&quot;unit&quot;, &quot;mm&quot;);
+			auto copy = own(f.state.ParseJSONString(object-&gt;SerializeToString()));
+			auto data = own(copy-&gt;GetArrayValue(&quot;data&quot;));
+			assertTrue(data-&gt;GetElementCount() == 6 &amp;&amp; data-&gt;GetValue(0) == &quot;first&quot;);
+			assertTrue(data-&gt;GetIntegerValue(1) == 42 &amp;&amp; data-&gt;GetDoubleValue(3) == 2.5);
+			assertFalse(data-&gt;GetBoolValue(2));
+			assertTrue(data-&gt;GetElementType(4) == LibMCEnv::eJSONObjectType::ArrayType);
+			assertTrue(own(data-&gt;GetArrayValue(4))-&gt;GetValue(0) == &quot;nested&quot;);
+			assertTrue(own(data-&gt;GetObjectValue(5))-&gt;GetValue(&quot;unit&quot;) == &quot;mm&quot;);
+			data-&gt;RemoveElement(1);
+			assertTrue(data-&gt;GetElementCount() == 5 &amp;&amp; data-&gt;GetDoubleValue(2) == 2.5);
+			assertFalse(data-&gt;GetBoolValue(1));
+			expectSDKError(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, [&amp;]() { data-&gt;RemoveElement(5); });
+			expectSDKError(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE, [&amp;]() { data-&gt;GetValue(2); });
+			expectSDKError(LIBMCENV_ERROR_JSONMEMBERISNOTARRAY, [&amp;]() { own(data-&gt;GetArrayValue(0)); });
+		}
+
+		void uuidList()
+		{
+			CEnvironmentFixture f;
+			auto list = own(f.state.CreateUUIDList());
+			auto first = Utils::createUUID(), second = Utils::createUUID();
+			list-&gt;Add(first);
+			list-&gt;Add(second);
+			expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() { list-&gt;Add(first); });
+			assertTrue(list-&gt;GetCount() == 2 &amp;&amp; list-&gt;GetUUID(1) == second);
+			assertTrue(list-&gt;Remove(first) &amp;&amp; !list-&gt;Contains(first));
+			assertFalse(list-&gt;Remove(first));
+			assertTrue(list-&gt;GetUUID(0) == second);
+			expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLISTINDEX, [&amp;]() { list-&gt;GetUUID(1); });
+			list-&gt;Clear();
+			assertTrue(list-&gt;ToJSON() == &quot;[]&quot;);
+		}
+
+		void dateTime()
+		{
+			CEnvironmentFixture f;
+			auto leap = own(f.state.GetCustomDateTime(2024, 2, 29, 23, 59, 59, 999999));
+			assertTrue(leap-&gt;IsLeapYear());
+			auto next = own(leap-&gt;Duplicate());
+			next-&gt;ShiftByMicroseconds(1);
+			uint32_t year, month, day, hour, minute, second, micros;
+			next-&gt;GetDate(year, month, day);
+			next-&gt;GetTime(hour, minute, second, micros);
+			assertTrue(year == 2024 &amp;&amp; month == 3 &amp;&amp; day == 1);
+			assertTrue(hour == 0 &amp;&amp; minute == 0 &amp;&amp; second == 0 &amp;&amp; micros == 0);
+			assertTrue(leap-&gt;IsEarlierThan(next.get()) &amp;&amp; next-&gt;IsLaterThan(leap.get()));
+			auto delta = own(next-&gt;GetTimeDifference(leap.get()));
+			assertTrue(delta-&gt;ToMicroseconds() == 1);
+			next-&gt;SubtractDuration(delta.get());
+			assertTrue(leap-&gt;IsEqualTo(next.get()));
+			next-&gt;AddDuration(delta.get());
+			auto epoch = own(f.state.GetCustomDateTime(1970, 1, 1, 0, 0, 0, 0));
+			expectSDKError(LIBMCENV_ERROR_DATETIMEOUTOFBOUNDS, [&amp;]() { epoch-&gt;SubtractDuration(delta.get()); });
+			assertTrue(epoch-&gt;ToMicrosecondsSince1970() == 0);
+			leap-&gt;RoundUpToMonth();
+			assertTrue(leap-&gt;IsEqualTo(next.get()));
+			next-&gt;ShiftByDays(-1);
+			next-&gt;RoundDownToMonth();
+			next-&gt;GetDate(year, month, day);
+			assertTrue(month == 2 &amp;&amp; day == 1);
+			next-&gt;RoundDownToYear();
+			assertTrue(next-&gt;ToUnixTimestamp() == 1704067200);
+			expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { next-&gt;IsEqualTo(nullptr); });
+		}
+
+		void dataSeries()
+		{
+			CEnvironmentFixture f;
+			auto series = own(f.state.CreateDataSeries(&quot;temperature&quot;));
+			auto id = series-&gt;GetUUID();
+			assertTrue(f.state.HasDataSeries(id) &amp;&amp; series-&gt;IsEmpty());
+			LibMCEnv::sTimeStreamEntry entries[] = {{100, 1.5}, {200, -2.0}, {300, 10.0}};
+			series-&gt;SetAllEntries(3, entries);
+			auto view = own(f.state.FindDataSeries(id));
+			assertTrue(view-&gt;GetName() == &quot;temperature&quot; &amp;&amp; view-&gt;GetMinimum() == 100 &amp;&amp; view-&gt;GetMaximum() == 300);
+			auto version = view-&gt;GetVersion();
+			LibMCEnv::sTimeStreamEntry invalid[] = {{10, 4.0}, {10, 5.0}};
+			expectSDKError(LIBMCENV_ERROR_DATASERIESTIMESTAMPSNOTINCREMENTING, [&amp;]() { series-&gt;SetAllEntries(2, invalid); });
+			expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { series-&gt;SetAllEntries(1, nullptr); });
+			assertTrue(view-&gt;GetVersion() == version, &quot;Rejected samples must leave the published series unchanged&quot;);
+			LibMCEnv::sTimeStreamEntry result[3]{};
+			uint64_t needed = 0;
+			expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { view-&gt;GetAllEntries(2, &amp;needed, result); });
+			view-&gt;GetAllEntries(3, &amp;needed, result);
+			assertTrue(needed == 3 &amp;&amp; result[1].m_Value == -2.0 &amp;&amp; result[2].m_TimestampInMicroSeconds == 300);
+			series-&gt;Clear();
+			assertTrue(view-&gt;IsEmpty());
+			f.state.ReleaseDataSeries(id);
+			assertFalse(f.state.HasDataSeries(id));
+			expectError(LIBMC_ERROR_DATASERIESNOTFOUND, [&amp;]() { f.state.ReleaseDataSeries(id); });
+		}
+
+		void fieldData()
+		{
+			CEnvironmentFixture f;
+			auto data = own(f.state.CreateDiscreteField2D(3, 2, 25.4, 25.4, 5, 6, 0.0));
+			data-&gt;SetPixel(1, 0, 4.5);
+			data-&gt;SetPixel(2, 1, -3);
+			auto copy = own(data-&gt;Duplicate());
+			data-&gt;Clamp(0.0, 2.0);
+			assertTrue(data-&gt;GetPixel(1, 0) == 2 &amp;&amp; data-&gt;GetPixel(2, 1) == 0);
+			assertTrue(copy-&gt;GetPixel(1, 0) == 4.5 &amp;&amp; copy-&gt;GetPixel(2, 1) == -3);
+			double x, y;
+			copy-&gt;GetOriginInMM(x, y);
+			assertTrue(x == 5 &amp;&amp; y == 6);
+			copy-&gt;GetSizeInMM(x, y);
+			assertTrue(std::abs(x - 3.0) &lt; 1e-6 &amp;&amp; std::abs(y - 2.0) &lt; 1e-6);
+			copy-&gt;Clear(9.0);
+			assertTrue(copy-&gt;GetPixel(1, 0) == 9.0 &amp;&amp; data-&gt;GetPixel(1, 0) == 2.0);
+		}
+
+		void streams()
+		{
+			CEnvironmentFixture f;
+			expectSDKError(LIBMCENV_ERROR_EMPTYJOURNALSTREAMNAME, [&amp;]() { own(f.state.CreateTemporaryStream(&quot;&quot;, &quot;text/plain&quot;)); });
+			auto writer = own(f.state.CreateTemporaryStream(&quot;job.txt&quot;, &quot;text/plain&quot;));
+			writer-&gt;WriteString(&quot;abc&quot;);
+			assertTrue(writer-&gt;GetWritePosition() == 3 &amp;&amp; !writer-&gt;IsFinished());
+			writer-&gt;Finish();
+			assertTrue(writer-&gt;IsFinished());
+			auto reader = own(writer-&gt;GetStreamReader());
+			assertTrue(reader-&gt;GetSize() == 3 &amp;&amp; reader-&gt;GetUUID() == writer-&gt;GetUUID());
+			Bytes bytes(3);
+			uint64_t count = 0;
+			reader-&gt;ReadData(2, 0, &amp;count, nullptr);
+			assertTrue(count == 2 &amp;&amp; reader-&gt;GetReadPosition() == 0);
+			reader-&gt;ReadData(2, bytes.size(), &amp;count, bytes.data());
+			assertTrue(bytes[0] == &#x27;a&#x27; &amp;&amp; bytes[1] == &#x27;b&#x27; &amp;&amp; reader-&gt;GetReadPosition() == 2);
+			expectSDKError(LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE, [&amp;]() { reader-&gt;ReadData(2, 3, nullptr, bytes.data()); });
+			reader-&gt;ReadAllData(3, &amp;count, bytes.data());
+			assertTrue(count == 3 &amp;&amp; std::string(bytes.begin(), bytes.end()) == &quot;abc&quot;);
+		}
+
+		void users()
+		{
+			CEnvironmentFixture f;
+			auto users = own(f.state.CreateUserManagement());
+			auto create = [&amp;](const std::string&amp; role) {
+				return users-&gt;CreateUser(&quot;worker&quot;, role, std::string(64, &#x27;c&#x27;), std::string(64, &#x27;d&#x27;), &quot;Test Worker&quot;);
+			};
+			expectSDKError(LIBMCENV_ERROR_INVALIDUSERROLE, [&amp;]() { create(&quot;unknown&quot;); });
+			assertFalse(users-&gt;UserExists(&quot;worker&quot;));
+			auto id = create(&quot;default&quot;);
+			assertTrue(users-&gt;UserUUIDExists(id) &amp;&amp; users-&gt;GetUserUUID(&quot;worker&quot;) == id);
+			assertTrue(users-&gt;GetUsernameByUUID(id) == &quot;worker&quot; &amp;&amp; users-&gt;GetUserRoleByUUID(id) == &quot;default&quot;);
+			users-&gt;SetUserDescriptionByUUID(id, &quot;Updated&quot;);
+			assertTrue(users-&gt;GetUserDescription(&quot;worker&quot;) == &quot;Updated&quot;);
+			users-&gt;SetUserDescription(&quot;worker&quot;, &quot;Edited&quot;);
+			assertTrue(users-&gt;GetUserDescriptionByUUID(id) == &quot;Edited&quot;);
+			auto active = own(users-&gt;GetActiveUsers());
+			assertTrue(active-&gt;Count() == 2);
+			auto index = active-&gt;GetUUID(0) == id ? 0u : 1u;
+			assertTrue(active-&gt;GetUUID(index) == id &amp;&amp; active-&gt;GetUsername(index) == &quot;worker&quot;);
+			assertTrue(active-&gt;GetRole(index) == &quot;default&quot; &amp;&amp; active-&gt;GetDescription(index) == &quot;Edited&quot;);
+			expectSDKError(LIBMCENV_ERROR_INVALIDUSERROLE, [&amp;]() { users-&gt;SetUserRole(&quot;worker&quot;, &quot;unknown&quot;); });
+			expectSDKError(LIBMCENV_ERROR_EMPTYUSERLOGIN, [&amp;]() { users-&gt;GetUserRole(&quot;&quot;); });
+			std::string name, description, role, language;
+			f.model-&gt;CreateLoginHandler()-&gt;GetUserPropertiesByUUID(id, name, description, role, language);
+			assertTrue(name == &quot;worker&quot; &amp;&amp; description == &quot;Edited&quot; &amp;&amp; role == &quot;default&quot;);
+		}
+
+		void uiEvents()
+		{
+			CEnvironmentFixture f;
+			auto session = Utils::createUUID(), sender = Utils::createUUID();
+			auto auth = std::make_shared&lt;AMC::CAPIAuth&gt;(session, std::string(64, &#x27;a&#x27;), f.user, true, nullptr);
+			LibMCEnv::Impl::CUIEnvironment ui(f.system()-&gt;uiHandler(), sender, &quot;main.controls.run&quot;, auth, &quot;&quot;);
+			assertTrue(ui.GetSessionUUID() == session &amp;&amp; ui.GetCurrentUserUUID() == f.user-&gt;getUUID());
+			assertTrue(ui.GetCurrentUserLogin() == &quot;tester&quot; &amp;&amp; ui.GetCurrentUserDescription() == &quot;Test User&quot;);
+			assertTrue(ui.RetrieveEventSenderUUID() == sender &amp;&amp; ui.RetrieveEventSenderPage() == &quot;main&quot;);
+			ui.setExternalEventParameters(R&quot;({&quot;mode&quot;:&quot;run&quot;,&quot;count&quot;:42})&quot;);
+			assertTrue(ui.HasExternalEventParameter(&quot;mode&quot;) &amp;&amp; ui.GetExternalEventParameter(&quot;mode&quot;) == &quot;run&quot;);
+			expectSDKError(LIBMCENV_ERROR_EXTERNALEVENTPARAMETERISNOTSTRING, [&amp;]() { ui.GetExternalEventParameter(&quot;count&quot;); });
+			expectSDKError(LIBMCENV_ERROR_COULDNOTFINDEXTERNALEVENTPARAMETER, [&amp;]() { ui.GetExternalEventParameter(&quot;missing&quot;); });
+			ui.SetStringResult(&quot;phase&quot;, &quot;ready&quot;);
+			ui.SetIntegerResult(&quot;count&quot;, 42);
+			ui.SetBoolResult(&quot;enabled&quot;, true);
+			ui.SetDoubleResult(&quot;speed&quot;, 0.5);
+			expectSDKError(LIBMCENV_ERROR_DUPLICATEEXTERNALEVENTRETURNKEY, [&amp;]() { ui.SetIntegerResult(&quot;count&quot;, 0); });
+			rapidjson::Document result;
+			result.Parse(ui.getExternalEventReturnValues().c_str());
+			assertTrue(textField(result, &quot;phase&quot;) == &quot;ready&quot; &amp;&amp; numberField(result, &quot;count&quot;) == 42);
+			field(result, &quot;enabled&quot;, rapidjson::kTrueType);
+			assertTrue(field(result, &quot;speed&quot;, rapidjson::kNumberType).GetDouble() == 0.5);
+			expectSDKError(LIBMCENV_ERROR_COULDNOTPARSEEVENTPARAMETERJSON, [&amp;]() { ui.setExternalEventParameters(&quot;{&quot;); });
+		}
+
+		void buildData()
+		{
+			CEnvironmentFixture f;
+			auto build = f.build();
+			assertTrue(build-&gt;GetName() == &quot;test.3mf&quot; &amp;&amp; build-&gt;GetLayerCount() == 1);
+			auto stored = f.model-&gt;CreateBuildJobHandler()-&gt;RetrieveJob(build-&gt;GetBuildUUID());
+			assertTrue(build-&gt;GetStorageUUID() == stored-&gt;GetStorageStreamUUID());
+			build-&gt;StoreMetaDataString(&quot;operator&quot;, &quot;tester&quot;);
+			auto reopened = own(f.state.GetBuildJob(build-&gt;GetBuildUUID()));
+			assertTrue(reopened-&gt;HasMetaDataString(&quot;operator&quot;) &amp;&amp; reopened-&gt;GetMetaDataString(&quot;operator&quot;) == &quot;tester&quot;);
+			Bytes content{0, 1, 255, 0};
+			auto id = build-&gt;AddBinaryData(&quot;result&quot;, &quot;Result&quot;, &quot;application/octet-stream&quot;, f.user-&gt;getUUID(), content.size(), content.data());
+			assertTrue(build-&gt;HasAttachment(id) &amp;&amp; build-&gt;HasAttachmentIdentifier(&quot;result&quot;));
+			assertTrue(stored-&gt;RetrieveJobDataByIdentifier(&quot;result&quot;)-&gt;GetDataUUID() == id);
+			auto reader = own(reopened-&gt;LoadStreamByIdentifier(&quot;result&quot;));
+			auto other = own(build-&gt;LoadStreamByUUID(id));
+			assertTrue(reader-&gt;GetUUID() == other-&gt;GetUUID());
+			Bytes bytes(content.size());
+			reader-&gt;ReadAllData(bytes.size(), nullptr, bytes.data());
+			assertTrue(bytes == content);
+		}
+
+		void buildLayers()
+		{
+			CEnvironmentFixture f;
+			auto build = f.build();
+			build-&gt;LoadToolpath();
+			assertTrue(build-&gt;ToolpathIsLoaded());
+			auto path = own(build-&gt;CreateToolpathAccessor());
+			assertTrue(path-&gt;GetBuildUUID() == build-&gt;GetBuildUUID() &amp;&amp; path-&gt;GetStorageUUID() == build-&gt;GetStorageUUID());
+			assertTrue(path-&gt;GetLayerCount() == 1 &amp;&amp; path-&gt;GetPartCount() == 1);
+			auto layer = own(path-&gt;LoadLayer(0));
+			assertTrue(layer-&gt;GetSegmentCount() == 1 &amp;&amp; layer-&gt;SegmentIsPolyline(0) &amp;&amp; !layer-&gt;SegmentIsHatchSegment(0));
+			assertTrue(layer-&gt;GetZValueInMM() == build-&gt;GetZValueInMM(0) &amp;&amp; layer-&gt;GetUnits() == path-&gt;GetUnits());
+			auto part = own(path-&gt;GetPart(0));
+			assertTrue(part-&gt;GetUUID() == layer-&gt;GetSegmentPartUUID(0));
+			assertTrue(own(path-&gt;FindPartByUUID(part-&gt;GetUUID()))-&gt;GetUUID() == part-&gt;GetUUID());
+			assertTrue(layer-&gt;GetSegmentProfileDoubleValueDef(0, &quot;&quot;, &quot;laserpower&quot;, 0) == 100);
+			assertTrue(layer-&gt;GetSegmentProfileDoubleValueDef(0, &quot;&quot;, &quot;missing&quot;, -1) == -1);
+			uint64_t count = 0;
+			layer-&gt;GetSegmentPolylineDataInMM(0, 0, &amp;count, nullptr);
+			assertTrue(count == 3 &amp;&amp; layer-&gt;GetSegmentPolylinePointCount(0) == count);
+			LibMCEnv::sFloatPosition2D points[3]{};
+			expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { layer-&gt;GetSegmentPolylineDataInMM(0, 2, nullptr, points); });
+			layer-&gt;GetSegmentPolylineDataInMM(0, 3, nullptr, points);
+			double minX, minY, maxX, maxY;
+			layer-&gt;CalculateExtentsInMM(minX, minY, maxX, maxY);
+			assertTrue(minX == 0 &amp;&amp; minY == 0 &amp;&amp; maxX &gt; 0 &amp;&amp; maxY &gt; 0);
+			assertTrue(maxX == points[1].m_Coordinates[0] &amp;&amp; maxY == points[2].m_Coordinates[1]);
+			build-&gt;DisablePart(part-&gt;GetUUID());
+			assertTrue(build-&gt;PartIsDisabled(part-&gt;GetUUID()));
+			build-&gt;EnableAllParts();
+			assertFalse(build-&gt;PartIsDisabled(part-&gt;GetUUID()));
+			build-&gt;UnloadToolpath();
+			assertFalse(build-&gt;ToolpathIsLoaded());
+		}
+
+		std::unique_ptr&lt;LibMCEnv::Impl::ILibraryKind&gt; materialKind(CEnvironmentFixture&amp; f)
+		{
+			auto library = own(f.state.CreateLibraryHandler());
+			auto kind = own(library-&gt;RegisterKind(&quot;com.autodesk.unittest.material&quot;, &quot;Materials&quot;));
+			const std::string xsd = R&quot;(&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;&lt;xs:element name=&quot;Configuration&quot;/&gt;&lt;/xs:schema&gt;)&quot;;
+			const std::string xml = R&quot;(&lt;Configuration xmlns=&quot;com.autodesk.unittest.material&quot;&gt;&lt;Speed value=&quot;10&quot;/&gt;&lt;/Configuration&gt;)&quot;;
+			assertTrue(kind-&gt;EnsureXSDVersion(xsd, 1, xml));
+			assertFalse(kind-&gt;EnsureXSDVersion(xsd, 1, xml));
+			assertTrue(kind-&gt;GetRuntimeSchemaVersion() == 1);
+			assertTrue(own(library-&gt;FindKind(kind-&gt;GetSchemaType()))-&gt;GetUUID() == kind-&gt;GetUUID());
+			return kind;
+		}
+
+		void libraryVersions()
+		{
+			CEnvironmentFixture f;
+			auto kind = materialKind(f);
+			auto group = kind-&gt;CreateGroup(&quot;Metals&quot;, 1);
+			auto user = f.user-&gt;getUUID();
+			auto entry = own(kind-&gt;CreateEntry(&quot;Ti64&quot;, &quot;Titanium&quot;, group, user));
+			assertTrue(entry-&gt;GetGroupUUID() == group);
+			auto original = entry-&gt;GetCurrentVersionUUID();
+			auto edit = own(entry-&gt;CreateWorkingCopy());
+			auto stale = own(entry-&gt;CreateWorkingCopy());
+			assertTrue(edit-&gt;GetBaseVersionUUID() == original &amp;&amp; edit-&gt;GetIntegerParameter(&quot;Speed&quot;) == 10);
+			edit-&gt;SetIntegerParameter(&quot;Speed&quot;, 15);
+			edit-&gt;SetCustomParameter(&quot;supplier&quot;, &quot;A&quot;);
+			assertTrue(edit-&gt;HasChanges() &amp;&amp; edit-&gt;GetCustomParameterCount() == 1);
+			auto saved = own(edit-&gt;Commit(user, &quot;Faster&quot;));
+			assertTrue(saved-&gt;GetParentUUID() == original &amp;&amp; saved-&gt;GetVersionNumber() == 2);
+			stale-&gt;SetIntegerParameter(&quot;Speed&quot;, 3);
+			expectSDKError(LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT, [&amp;]() { own(stale-&gt;Commit(user, &quot;Stale&quot;)); });
+			auto updated = own(entry-&gt;CreateWorkingCopy());
+			assertTrue(updated-&gt;GetIntegerParameter(&quot;Speed&quot;) == 15 &amp;&amp; updated-&gt;GetCustomParameter(&quot;supplier&quot;) == &quot;A&quot;);
+			auto restored = own(entry-&gt;RestoreVersion(original, user));
+			assertTrue(restored-&gt;GetRestoredFromUUID() == original &amp;&amp; restored-&gt;GetVersionNumber() == 3);
+			assertTrue(own(entry-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Speed&quot;) == 10);
+			kind-&gt;SelectEntry(entry-&gt;GetUUID());
+			auto list = f.request(Request::rtGet, &quot;api/library&quot;);
+			auto&amp; kinds = field(list, &quot;kinds&quot;, rapidjson::kArrayType);
+			assertTrue(kinds.Size() == 1 &amp;&amp; textField(kinds[0], &quot;selectedentryuuid&quot;) == entry-&gt;GetUUID());
+			AMC::CAPIFormFields query;
+			query.addRequestParameter(&quot;kind&quot;, kind-&gt;GetSchemaType());
+			auto entries = f.request(Request::rtGet, &quot;api/library/entries&quot;, &quot;&quot;, 200, true, query);
+			assertTrue(field(entries, &quot;groups&quot;, rapidjson::kArrayType).Size() == 1);
+			auto&amp; rows = field(entries, &quot;entries&quot;, rapidjson::kArrayType);
+			assertTrue(rows.Size() == 1 &amp;&amp; textField(rows[0], &quot;uuid&quot;) == entry-&gt;GetUUID());
+			query.addRequestParameter(&quot;entry&quot;, entry-&gt;GetUUID());
+			auto history = f.request(Request::rtGet, &quot;api/library/versions&quot;, &quot;&quot;, 200, true, query);
+			assertTrue(field(history, &quot;versions&quot;, rapidjson::kArrayType).Size() == 3);
+			assertTrue(textField(history, &quot;currentuuid&quot;) == restored-&gt;GetUUID());
+			query.addRequestParameter(&quot;version&quot;, saved-&gt;GetUUID());
+			auto version = f.request(Request::rtGet, &quot;api/library/version&quot;, &quot;&quot;, 200, true, query);
+			assertTrue(textField(version, &quot;settings&quot;) == saved-&gt;GetSettingsXML());
+			assertTrue(numberField(version, &quot;versionnumber&quot;) == 2);
+		}
+
+		void libraryPackage()
+		{
+			CEnvironmentFixture source;
+			auto kind = materialKind(source);
+			auto entry = own(kind-&gt;CreateEntry(&quot;Steel&quot;, &quot;Steel grade&quot;, &quot;&quot;, source.user-&gt;getUUID()));
+			auto edit = own(entry-&gt;CreateWorkingCopy());
+			edit-&gt;SetIntegerParameter(&quot;Speed&quot;, 45);
+			edit-&gt;SetCustomParameter(&quot;grade&quot;, &quot;316L&quot;);
+			auto version = own(edit-&gt;Commit(source.user-&gt;getUUID(), &quot;Calibrated&quot;));
+			auto package = entry-&gt;Export(version-&gt;GetUUID());
+			CEnvironmentFixture target;
+			auto destination = materialKind(target);
+			auto user = target.user-&gt;getUUID();
+			expectSDKError(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, [&amp;]() { own(destination-&gt;ImportEntry(&quot;&lt;broken&gt;&quot;, user)); });
+			auto imported = own(destination-&gt;ImportEntry(package, user));
+			assertTrue(imported-&gt;GetName() == entry-&gt;GetName() &amp;&amp; imported-&gt;GetUUID() == entry-&gt;GetUUID());
+			auto copy = own(imported-&gt;CreateWorkingCopy());
+			assertTrue(copy-&gt;GetCustomParameter(&quot;grade&quot;) == &quot;316L&quot; &amp;&amp; copy-&gt;GetIntegerParameter(&quot;Speed&quot;) == 45);
+			auto duplicate = own(destination-&gt;DuplicateEntry(imported-&gt;GetUUID(), &quot;Second&quot;, user));
+			assertTrue(duplicate-&gt;GetUUID() != imported-&gt;GetUUID());
+			assertTrue(own(duplicate-&gt;CreateWorkingCopy())-&gt;GetIntegerParameter(&quot;Speed&quot;) == 45);
+		}
+
+		void executionData()
+		{
+			CEnvironmentFixture f;
+			auto build = f.build();
+			auto user = f.user-&gt;getUUID();
+			auto execution = own(build-&gt;StartExecution(&quot;Trial&quot;, user));
+			auto id = execution-&gt;GetUUID();
+			assertTrue(build-&gt;HasExecution(id) &amp;&amp; f.state.HasBuildExecution(id));
+			assertTrue(execution-&gt;IsInProcess() &amp;&amp; execution-&gt;GetBuildUUID() == build-&gt;GetBuildUUID());
+			assertTrue(execution-&gt;HasAttachedUser() &amp;&amp; execution-&gt;GetUserUUID() == user);
+			Bytes bytes{0, 7, 42};
+			auto dataID = execution-&gt;AddBinaryData(&quot;trace&quot;, &quot;Trace&quot;, &quot;application/octet-stream&quot;, user, bytes.size(), bytes.data());
+			assertTrue(execution-&gt;HasAttachment(dataID) &amp;&amp; execution-&gt;HasAttachmentIdentifier(&quot;trace&quot;), &quot;Expected the execution attachment ID&quot;);
+			assertFalse(build-&gt;HasAttachment(dataID));
+			auto reader = own(execution-&gt;LoadStreamByUUID(dataID));
+			Bytes copy(bytes.size());
+			reader-&gt;ReadAllData(copy.size(), nullptr, copy.data());
+			assertTrue(copy == bytes);
+			execution-&gt;SetStatusToFinished();
+			expectSDKError(LIBMCENV_ERROR_CANNOTCHANGESTATUSOFBUILDEXECUTION, [&amp;]() { execution-&gt;SetStatusToFinished(); });
+			auto saved = own(f.state.GetBuildExecution(id));
+			assertTrue(saved-&gt;IsFinished() &amp;&amp; saved-&gt;GetDescription() == &quot;Trial&quot;);
+			assertTrue(saved-&gt;GetEndTimeStampInMicroseconds() &gt;= saved-&gt;GetStartTimeStampInMicroseconds());
+		}
+
+		void driverStatus()
+		{
+			CEnvironmentFixture f;
+			auto driver = makeDriver(f);
+			assertTrue(driver-&gt;ParameterNameIsValid(&quot;speed&quot;));
+			assertFalse(driver-&gt;ParameterNameIsValid(&quot;bad name&quot;));
+			driver-&gt;setIsInitializing(true);
+			driver-&gt;RegisterIntegerParameter(&quot;position&quot;, &quot;Position&quot;, 0);
+			driver-&gt;RegisterStringParameter(&quot;mode&quot;, &quot;Mode&quot;, &quot;idle&quot;);
+			driver-&gt;RegisterBoolParameter(&quot;ready&quot;, &quot;Ready&quot;, false);
+			driver-&gt;RegisterDoubleParameterWithUnits(&quot;speed&quot;, &quot;Speed&quot;, 0, 0.001);
+			driver-&gt;RegisterUUIDParameter(&quot;job&quot;, &quot;Job&quot;, Utils::createEmptyUUID());
+			driver-&gt;setIsInitializing(false);
+			expectSDKError(LIBMCENV_ERROR_DRIVERISNOTINITIALISING, [&amp;]() { driver-&gt;RegisterBoolParameter(&quot;late&quot;, &quot;Late&quot;, false); });
+			assertFalse(f.state.HasParameter(&quot;drive&quot;, &quot;late&quot;));
+			auto session = own(driver-&gt;CreateStatusUpdateSession());
+			assertTrue(session-&gt;GetIntegerParameter(&quot;position&quot;) == 0 &amp;&amp; !session-&gt;GetBoolParameter(&quot;ready&quot;));
+			driver-&gt;SetIntegerParameter(&quot;position&quot;, 8);
+			driver-&gt;SetStringParameter(&quot;mode&quot;, &quot;running&quot;);
+			driver-&gt;SetDoubleParameter(&quot;speed&quot;, 0.5);
+			driver-&gt;SetBoolParameter(&quot;ready&quot;, true);
+			auto job = Utils::createUUID();
+			driver-&gt;SetUUIDParameter(&quot;job&quot;, job);
+			assertTrue(session-&gt;GetIntegerParameter(&quot;position&quot;) == 8 &amp;&amp; session-&gt;GetStringParameter(&quot;mode&quot;) == &quot;running&quot;);
+			assertTrue(session-&gt;GetDoubleParameter(&quot;speed&quot;) == 0.5 &amp;&amp; session-&gt;GetBoolParameter(&quot;ready&quot;));
+			assertTrue(session-&gt;GetUUIDParameter(&quot;job&quot;) == job);
+			session-&gt;SetIntegerParameter(&quot;position&quot;, 12);
+			session-&gt;SetStringParameter(&quot;mode&quot;, &quot;holding&quot;);
+			session-&gt;SetDoubleParameter(&quot;speed&quot;, 0.0);
+			session-&gt;SetBoolParameter(&quot;ready&quot;, false);
+			assertTrue(f.state.GetIntegerParameter(&quot;drive&quot;, &quot;position&quot;) == 12 &amp;&amp; f.state.GetStringParameter(&quot;drive&quot;, &quot;mode&quot;) == &quot;holding&quot;);
+			assertTrue(f.state.GetDoubleParameter(&quot;drive&quot;, &quot;speed&quot;) == 0.0 &amp;&amp; !f.state.GetBoolParameter(&quot;drive&quot;, &quot;ready&quot;));
+		}
+
+		void telemetryLookup()
+		{
+			CEnvironmentFixture f;
+			auto driver = makeDriver(f);
+			auto session = own(driver-&gt;CreateStatusUpdateSession());
+			auto checkMissing = [&amp;](auto&amp; owner) {
+				std::unique_ptr&lt;LibMCEnv::Impl::ITelemetryChannel&gt; missing(owner.FindTelemetryChannel(&quot;cycle&quot;, false));
+				assertTrue(missing == nullptr);
+				expectError(LIBMC_ERROR_TELEMETRYCHANNELNOTFOUND, [&amp;]() { own(owner.FindTelemetryChannel(&quot;cycle&quot;, true)); });
+			};
+			checkMissing(f.state);
+			checkMissing(*driver);
+			checkMissing(*session);
+			const auto marker = LibMCEnv::eTelemetryChannelType::CustomMarker;
+			auto stateChannel = own(f.state.RegisterTelemetryChannel(&quot;cycle&quot;, &quot;Cycle&quot;, marker));
+			auto driverChannel = own(driver-&gt;RegisterTelemetryChannel(&quot;cycle&quot;, &quot;Cycle&quot;, marker));
+			assertTrue(stateChannel-&gt;GetGlobalIdentifier() == &quot;main.cycle&quot;);
+			assertTrue(driverChannel-&gt;GetGlobalIdentifier() == &quot;drive.cycle&quot;);
+			assertTrue(own(session-&gt;FindTelemetryChannel(&quot;cycle&quot;, false))-&gt;GetGlobalIdentifier() == &quot;drive.cycle&quot;);
+			assertTrue(own(f.state.FindTelemetryChannel(&quot;cycle&quot;, true))-&gt;GetParent() == &quot;main&quot;);
+			assertTrue(own(driver-&gt;FindTelemetryChannel(&quot;cycle&quot;, true))-&gt;GetIdentifier() == &quot;cycle&quot;);
+		}
+
+	public:
+		std::string getTestGroupName() override { return &quot;EnvironmentSDK&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;Parameters&quot;, &quot;Typed state parameters and transition identity&quot;, mandatory, [this]() { parameters(); });
+			registerTest(&quot;JSONValues&quot;, &quot;Typed SDK JSON values survive binary serialization&quot;, mandatory, [this]() { jsonValues(); });
+			registerTest(&quot;JSONArray&quot;, &quot;Nested JSON arrays preserve order on removal&quot;, mandatory, [this]() { jsonArray(); });
+			registerTest(&quot;UUIDList&quot;, &quot;UUID lists enforce uniqueness and bounds&quot;, mandatory, [this]() { uuidList(); });
+			registerTest(&quot;DateTime&quot;, &quot;Leap day rollover and absolute duration arithmetic&quot;, mandatory, [this]() { dateTime(); });
+			registerTest(&quot;DataSeries&quot;, &quot;Rejected sample updates preserve published data&quot;, mandatory, [this]() { dataSeries(); });
+			registerTest(&quot;FieldData&quot;, &quot;Clamped fields and duplicates retain independent values&quot;, mandatory, [this]() { fieldData(); });
+			registerTest(&quot;Streams&quot;, &quot;Temporary stream cursor and read limits&quot;, mandatory, [this]() { streams(); });
+			registerTest(&quot;Users&quot;, &quot;SDK user edits persist through login storage&quot;, mandatory, [this]() { users(); });
+			registerTest(&quot;UIEvents&quot;, &quot;External UI event arguments and typed replies&quot;, mandatory, [this]() { uiEvents(); });
+			registerTest(&quot;BuildData&quot;, &quot;Job attachments and metadata persist on reopen&quot;, mandatory, [this]() { buildData(); });
+			registerTest(&quot;BuildLayers&quot;, &quot;Layer geometry, profile values and part selection&quot;, mandatory, [this]() { buildLayers(); });
+			registerTest(&quot;LibraryVersions&quot;, &quot;Version edits, stale commits and restores agree with the API history&quot;, mandatory, [this]() { libraryVersions(); });
+			registerTest(&quot;LibraryPackage&quot;, &quot;Export and import preserve settings across independent databases&quot;, mandatory, [this]() { libraryPackage(); });
+			registerTest(&quot;ExecutionData&quot;, &quot;Execution attachments and terminal status survive reopening the job&quot;, mandatory, [this]() { executionData(); });
+			registerTest(&quot;DriverStatus&quot;, &quot;Driver status updates are visible to state code after initialization&quot;, mandatory, [this]() { driverStatus(); });
+			registerTest(&quot;TelemetryLookup&quot;, &quot;Optional and mandatory telemetry lookups honor owner namespaces&quot;, mandatory, [this]() { telemetryLookup(); });
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerEnvironmentTests()
+{
+	registerTestGroup(std::make_shared&lt;CEnvironmentTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

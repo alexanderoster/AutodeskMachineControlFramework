@@ -1,0 +1,1291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="DataTableFormatV2">
+<meta name="amcf-group-title" content="Version 2 segments">
+<meta name="amcf-group-summary" content="Check page statistics, binary framing, size predictions and damaged segments.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_datatableformat.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="f28511ebc573f2aaf03f61b9fd24acf25c81dfb8">
+<meta name="amcf-source-state" content="committed">
+<title>DataTableFormatV2 · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">DataTableFormatV2</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Statistics" data-line="56" data-description="Typed page statistics for all column types" aria-labelledby="heading-Statistics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>01 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Statistics</div>
+          <h1 id="heading-Statistics">Compute statistics in the right type</h1>
+          <p class="explain">The fixture builds page statistics for each column type, including floating data containing NaN. It checks numeric bounds and the byte width of each entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Double extrema ignore NaN, float bounds widen correctly and unknown types are rejected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Typed samples → Scan → Min · max. Double extrema ignore NaN, float bounds widen correctly and unknown types are rejected.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Typed samples</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scan</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Min · max</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   Statistics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Timestamp) == 8, &quot;timestamp entry size&quot;);</code>
+        <template>registerTest(&quot;Statistics&quot;, &quot;Typed page statistics for all column types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testStatistics, this));
+
+void testStatistics()
+{
+	uint64_t nMin = 0;
+	uint64_t nMax = 0;
+
+	std::vector&lt;double&gt; doubles = { 1.5, std::numeric_limits&lt;double&gt;::quiet_NaN(), -2.25, 1800.0 };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Double, (const uint8_t*)doubles.data(), (uint32_t)doubles.size(), nMin, nMax), &quot;double statistics are valid&quot;);
+	assertTrue(bitsToDouble(nMin) == -2.25, &quot;double minimum ignores NaN&quot;);
+	assertTrue(bitsToDouble(nMax) == 1800.0, &quot;double maximum ignores NaN&quot;);
+
+	std::vector&lt;float&gt; floats = { 0.5f, -100.25f, 3.0f };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Float, (const uint8_t*)floats.data(), (uint32_t)floats.size(), nMin, nMax), &quot;float statistics are valid&quot;);
+	assertTrue(bitsToDouble(nMin) == -100.25, &quot;float minimum is widened to double&quot;);
+	assertTrue(bitsToDouble(nMax) == 3.0, &quot;float maximum is widened to double&quot;);
+
+	std::vector&lt;double&gt; nans = { std::numeric_limits&lt;double&gt;::quiet_NaN(), std::numeric_limits&lt;double&gt;::quiet_NaN() };
+	assertFalse(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Double, (const uint8_t*)nans.data(), (uint32_t)nans.size(), nMin, nMax), &quot;NaN only page has no statistics&quot;);
+
+	std::vector&lt;int32_t&gt; int32s = { 5, -7, 3 };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Int32, (const uint8_t*)int32s.data(), (uint32_t)int32s.size(), nMin, nMax), &quot;int32 statistics are valid&quot;);
+	assertTrue((int64_t)nMin == -7, &quot;int32 minimum is signed&quot;);
+	assertTrue((int64_t)nMax == 5, &quot;int32 maximum is signed&quot;);
+
+	std::vector&lt;int64_t&gt; int64s = { -5000000000LL, 12 };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Int64, (const uint8_t*)int64s.data(), (uint32_t)int64s.size(), nMin, nMax), &quot;int64 statistics are valid&quot;);
+	assertTrue((int64_t)nMin == -5000000000LL, &quot;int64 minimum&quot;);
+	assertTrue((int64_t)nMax == 12, &quot;int64 maximum&quot;);
+
+	std::vector&lt;uint32_t&gt; uint32s = { 4000000000U, 1 };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Uint32, (const uint8_t*)uint32s.data(), (uint32_t)uint32s.size(), nMin, nMax), &quot;uint32 statistics are valid&quot;);
+	assertTrue(nMin == 1, &quot;uint32 minimum&quot;);
+	assertTrue(nMax == 4000000000ULL, &quot;uint32 maximum is unsigned&quot;);
+
+	std::vector&lt;uint64_t&gt; uint64s = { 18000000000000000000ULL, 7 };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Uint64, (const uint8_t*)uint64s.data(), (uint32_t)uint64s.size(), nMin, nMax), &quot;uint64 statistics are valid&quot;);
+	assertTrue(nMin == 7, &quot;uint64 minimum&quot;);
+	assertTrue(nMax == 18000000000000000000ULL, &quot;uint64 maximum is unsigned&quot;);
+
+	std::vector&lt;uint8_t&gt; bools = { 0, 0, 0 };
+	assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Bool, bools.data(), (uint32_t)bools.size(), nMin, nMax), &quot;bool statistics are valid&quot;);
+	assertTrue((nMin == 0) &amp;&amp; (nMax == 0), &quot;constant bool page has equal minimum and maximum&quot;);
+
+	assertFalse(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Timestamp, (const uint8_t*)uint64s.data(), 0, nMin, nMax), &quot;empty page has no statistics&quot;);
+
+	assertTrue(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Bool) == 1, &quot;bool entry size&quot;);
+	assertTrue(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Float) == 4, &quot;float entry size&quot;);
+	assertTrue(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Timestamp) == 8, &quot;timestamp entry size&quot;);
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2::getEntrySize((AMC::eDataTableV2DataType)99); }) == (uint32_t)AMC::eDataTableFormatError::InvalidDataType, &quot;unknown data type is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SegmentRoundTrip" data-line="57" data-description="Segment builder output is read back by the segment reader" aria-labelledby="heading-SegmentRoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>02 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>SegmentRoundTrip</div>
+          <h1 id="heading-SegmentRoundTrip">Read a complete version 2 segment</h1>
+          <p class="explain">The builder emits a header, chunks and a directory. The test inspects the new signature and version, reads data and tries invalid indices and buffers.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The version is 2 with a distinct signature. Out-of-range chunk and column lookups and invalid buffers fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Header → Chunks → Footer. The version is 2 with a distinct signature. Out-of-range chunk and column lookups and invalid buffers fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Header</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Chunks</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Footer</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   SegmentRoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>((laser[0] == 1) &amp;&amp; (laser[2] == 1), &quot;bool page content&quot;);</code>
+        <template>registerTest(&quot;SegmentRoundTrip&quot;, &quot;Segment builder output is read back by the segment reader&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testSegmentRoundTrip, this));
+
+void testSegmentRoundTrip()
+{
+	auto bytes = buildSampleSegment();
+
+	AMC::sDataTableV2SegmentHeader header;
+	memcpy(&amp;header, bytes.data(), sizeof(header));
+	assertTrue(header.m_nSignature == DATATABLE_HEADERSIGNATURE_V2, &quot;segment carries the version 2 signature&quot;);
+	assertTrue(header.m_nSignature != DATATABLE_HEADERSIGNATURE, &quot;version 2 signature differs from version 1&quot;);
+	assertTrue(header.m_nVersion == DATATABLE_FORMATVERSION_2, &quot;segment version is 2&quot;);
+	assertTrue(header.m_nHeaderSize == sizeof(header), &quot;header size field&quot;);
+
+	AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+
+	assertTrue(reader.getSegmentIndex() == 2, &quot;segment index round trip&quot;);
+	assertTrue(reader.getFirstRowIndex() == 1000, &quot;first row index round trip&quot;);
+	assertTrue(reader.getRowCount() == 8, &quot;row count round trip&quot;);
+	assertTrue(reader.getChunkCount() == 2, &quot;chunk count round trip&quot;);
+	assertTrue(reader.getColumnCount() == 3, &quot;column count round trip&quot;);
+	assertTrue(reader.getChunkRowCount(0) == 5, &quot;first chunk row count&quot;);
+	assertTrue(reader.getChunkRowCount(1) == 3, &quot;second chunk row count&quot;);
+
+	assertTrue(reader.getColumn(0).m_sIdentifier == &quot;t&quot;, &quot;column 0 identifier&quot;);
+	assertTrue(reader.getColumn(1).m_sDescription == &quot;Temperature in C&quot;, &quot;column 1 description&quot;);
+	assertTrue(reader.getColumn(2).m_DataType == AMC::eDataTableV2DataType::Bool, &quot;column 2 type&quot;);
+
+	// Typed statistics: the temperature page reports its real range, which a directory with integer bounds could not.
+	auto&amp; temperatureEntry = reader.getPageEntry(0, 1);
+	assertTrue((temperatureEntry.m_nFlags &amp; DATATABLE_V2_PAGEFLAG_STATISTICSVALID) != 0, &quot;temperature page has statistics&quot;);
+	assertTrue(bitsToDouble(temperatureEntry.m_nMinValue) == -5.0, &quot;temperature page minimum&quot;);
+	assertTrue(bitsToDouble(temperatureEntry.m_nMaxValue) == 1800.25, &quot;temperature page maximum&quot;);
+	assertTrue(temperatureEntry.m_nRowCount == 5, &quot;temperature page row count&quot;);
+	assertTrue(temperatureEntry.m_nUncompressedSize == 20, &quot;temperature page size&quot;);
+	assertTrue(temperatureEntry.m_nCodec == DATATABLE_V2_CODEC_NONE, &quot;page codec is none&quot;);
+	assertTrue(temperatureEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;page encoding is plain&quot;);
+
+	auto&amp; timestampEntry = reader.getPageEntry(1, 0);
+	assertTrue(timestampEntry.m_nMinValue == 600, &quot;timestamp page minimum&quot;);
+	assertTrue(timestampEntry.m_nMaxValue == 800, &quot;timestamp page maximum&quot;);
+
+	// Every page is preceded by a self-describing page header.
+	AMC::sDataTableV2PageHeader pageHeader;
+	memcpy(&amp;pageHeader, bytes.data() + temperatureEntry.m_nFileOffset - sizeof(pageHeader), sizeof(pageHeader));
+	assertTrue(pageHeader.m_nMagic == DATATABLE_V2_PAGEMAGIC, &quot;page header magic&quot;);
+	assertTrue(pageHeader.m_nColumnIndex == 1, &quot;page header column index&quot;);
+	assertTrue(pageHeader.m_nRowCount == 5, &quot;page header row count&quot;);
+	assertTrue(pageHeader.m_nDataType == (uint32_t)AMC::eDataTableV2DataType::Float, &quot;page header data type&quot;);
+
+	std::vector&lt;float&gt; temperatures(5);
+	reader.readPage(0, 1, (uint8_t*)temperatures.data(), temperatures.size() * sizeof(float));
+	assertTrue((temperatures[0] == 20.5f) &amp;&amp; (temperatures[2] == 1800.25f) &amp;&amp; (temperatures[4] == 22.0f), &quot;temperature page content&quot;);
+
+	std::vector&lt;uint64_t&gt; timestamps(3);
+	reader.readPage(1, 0, (uint8_t*)timestamps.data(), timestamps.size() * sizeof(uint64_t));
+	assertTrue((timestamps[0] == 600) &amp;&amp; (timestamps[2] == 800), &quot;timestamp page content&quot;);
+
+	std::vector&lt;uint8_t&gt; laser(3);
+	reader.readPage(1, 2, laser.data(), laser.size());
+	assertTrue((laser[0] == 1) &amp;&amp; (laser[2] == 1), &quot;bool page content&quot;);
+
+	std::vector&lt;uint8_t&gt; tooSmall(2);
+	assertTrue(formatErrorOf([&amp;]() { reader.readPage(0, 0, tooSmall.data(), tooSmall.size()); }) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;small target buffer is rejected&quot;);
+	assertTrue(formatErrorOf([&amp;]() { reader.getPageEntry(2, 0); }) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;chunk index out of range is rejected&quot;);
+	assertTrue(formatErrorOf([&amp;]() { reader.getColumn(3); }) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;column index out of range is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptySegments" data-line="58" data-description="Segments without chunks and without columns" aria-labelledby="heading-EmptySegments">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>03 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>EmptySegments</div>
+          <h1 id="heading-EmptySegments">Represent empty segments</h1>
+          <p class="explain">One segment defines columns with no chunks. Another has no columns at all. The fixture compares the minimal framing and counts.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first keeps its schema with zero chunks. Both have zero rows and the smallest retains its header, footer header and trailer.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Header → No rows → Trailer. The first keeps its schema with zero chunks. Both have zero rows and the smallest retains its header, footer header and trailer.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Header</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No rows</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Trailer</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   EmptySegments</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(emptyReader.getRowCount() == 0, &quot;segment without columns has no rows&quot;);</code>
+        <template>registerTest(&quot;EmptySegments&quot;, &quot;Segments without chunks and without columns&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testEmptySegments, this));
+
+void testEmptySegments()
+{
+	// A segment without chunks keeps the schema.
+	AMC::CDataTableV2SegmentBuilder builder(sampleColumns(), 0, 0, 100);
+	std::vector&lt;uint8_t&gt; bytes;
+	builder.appendHeader(bytes);
+	builder.appendFooter(bytes);
+
+	AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+	assertTrue(reader.getColumnCount() == 3, &quot;empty segment keeps its columns&quot;);
+	assertTrue(reader.getChunkCount() == 0, &quot;empty segment has no chunks&quot;);
+	assertTrue(reader.getRowCount() == 0, &quot;empty segment has no rows&quot;);
+
+	// A segment without columns is the smallest valid segment.
+	std::vector&lt;AMC::sDataTableV2Column&gt; noColumns;
+	AMC::CDataTableV2SegmentBuilder emptyBuilder(noColumns, 0, 0, 100);
+	std::vector&lt;uint8_t&gt; emptyBytes;
+	emptyBuilder.appendHeader(emptyBytes);
+	emptyBuilder.appendFooter(emptyBytes);
+	assertTrue(emptyBytes.size() == sizeof(AMC::sDataTableV2SegmentHeader) + sizeof(AMC::sDataTableV2FooterHeader) + sizeof(AMC::sDataTableV2Trailer), &quot;smallest segment is header, footer header and trailer&quot;);
+
+	AMC::CDataTableV2SegmentReader emptyReader(memoryReader(emptyBytes), emptyBytes.size());
+	assertTrue(emptyReader.getColumnCount() == 0, &quot;segment without columns&quot;);
+	assertTrue(emptyReader.getRowCount() == 0, &quot;segment without columns has no rows&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SizePrediction" data-line="59" data-description="Predicted chunk and footer sizes match the produced bytes" aria-labelledby="heading-SizePrediction">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>04 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SizePrediction</div>
+          <h1 id="heading-SizePrediction">Predict the exact output length</h1>
+          <p class="explain">The test asks the builder for sizes before writing a full chunk, a partial chunk and the footer. Each prediction is compared with actual output growth.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Every byte count matches. The final size and row and chunk counts agree with the completed segment.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Predict → Write → Equal bytes. Every byte count matches. The final size and row and chunk counts agree with the completed segment.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Predict</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Write</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Equal bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   SizePrediction</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(builder.getChunkCount() == 2, &quot;builder chunk count&quot;);</code>
+        <template>registerTest(&quot;SizePrediction&quot;, &quot;Predicted chunk and footer sizes match the produced bytes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testSizePrediction, this));
+
+void testSizePrediction()
+{
+	auto columns = sampleColumns();
+	AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 10);
+
+	std::vector&lt;uint64_t&gt; timestamps(10, 1);
+	std::vector&lt;float&gt; temperatures(10, 2.0f);
+	std::vector&lt;uint8_t&gt; laser(10, 1);
+
+	std::vector&lt;uint8_t&gt; bytes;
+	builder.appendHeader(bytes);
+	assertTrue(bytes.size() == sizeof(AMC::sDataTableV2SegmentHeader), &quot;header size&quot;);
+	assertTrue(builder.getCurrentSize() == bytes.size(), &quot;current size after header&quot;);
+
+	size_t nBefore = bytes.size();
+	builder.appendChunk({ (const uint8_t*)timestamps.data(), (const uint8_t*)temperatures.data(), laser.data() }, 10, bytes);
+	assertTrue(bytes.size() - nBefore == builder.getChunkSizeInBytes(10), &quot;predicted chunk size matches&quot;);
+	// 3 page headers and 10 rows of 8 + 4 + 1 bytes
+	assertTrue(builder.getChunkSizeInBytes(10) == 3 * sizeof(AMC::sDataTableV2PageHeader) + 10 * 13, &quot;chunk size formula&quot;);
+
+	nBefore = bytes.size();
+	builder.appendChunk({ (const uint8_t*)timestamps.data(), (const uint8_t*)temperatures.data(), laser.data() }, 4, bytes);
+	assertTrue(bytes.size() - nBefore == builder.getChunkSizeInBytes(4), &quot;predicted partial chunk size matches&quot;);
+
+	uint64_t nPredictedFooterSize = builder.getFooterSizeInBytes(builder.getChunkCount());
+	nBefore = bytes.size();
+	builder.appendFooter(bytes);
+	assertTrue(bytes.size() - nBefore == nPredictedFooterSize, &quot;predicted footer size matches&quot;);
+	assertTrue(builder.getCurrentSize() == bytes.size(), &quot;current size is the segment size&quot;);
+	assertTrue(builder.getRowCount() == 14, &quot;builder row count&quot;);
+	assertTrue(builder.getChunkCount() == 2, &quot;builder chunk count&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TruncatedSegments" data-line="60" data-description="Segments cut at any position are reported as truncated or corrupt" aria-labelledby="heading-TruncatedSegments">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>05 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>TruncatedSegments</div>
+          <h1 id="heading-TruncatedSegments">Cut a segment at every byte</h1>
+          <p class="explain">The fixture presents progressively longer incomplete prefixes of a valid segment. A separate case removes the footer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Every incomplete prefix reports truncation or corruption. The missing footer is classified as truncation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Valid bytes → Cut → Rejected. Every incomplete prefix reports truncation or corruption. The missing footer is classified as truncation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Valid bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Cut</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   TruncatedSegments</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bRejected, &quot;segment cut at &quot; + std::to_string(nCutSize) + &quot; bytes is rejected, got error &quot; + std::to_string(nError));</code>
+        <template>registerTest(&quot;TruncatedSegments&quot;, &quot;Segments cut at any position are reported as truncated or corrupt&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testTruncatedSegments, this));
+
+void testTruncatedSegments()
+{
+	auto bytes = buildSampleSegment();
+
+	// A segment that was interrupted anywhere before its trailer is complete has no footer.
+	// No cut may make the reader read outside of the stream or return data.
+	for (size_t nCutSize = 0; nCutSize &lt; bytes.size(); nCutSize++) {
+		std::vector&lt;uint8_t&gt; cut(bytes.begin(), bytes.begin() + nCutSize);
+
+		uint32_t nError = formatErrorOf([&amp;]() {
+			AMC::CDataTableV2SegmentReader reader(memoryReader(cut), cut.size());
+		});
+
+		bool bRejected = (nError == (uint32_t)AMC::eDataTableFormatError::Truncated) || (nError == (uint32_t)AMC::eDataTableFormatError::Corrupt);
+		assertTrue(bRejected, &quot;segment cut at &quot; + std::to_string(nCutSize) + &quot; bytes is rejected, got error &quot; + std::to_string(nError));
+	}
+
+	// The typical interruption: the chunk data is complete, the footer is missing.
+	std::vector&lt;uint8_t&gt; noFooter(bytes.begin(), bytes.begin() + directoryOffset(bytes) - 200);
+	assertTrue(formatErrorOf([&amp;]() {
+		AMC::CDataTableV2SegmentReader reader(memoryReader(noFooter), noFooter.size());
+	}) == (uint32_t)AMC::eDataTableFormatError::Truncated, &quot;segment without footer is reported as truncated&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CorruptSegments" data-line="61" data-description="Corrupted headers, footers and directories are rejected" aria-labelledby="heading-CorruptSegments">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>06 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>CorruptSegments</div>
+          <h1 id="heading-CorruptSegments">Detect inconsistent directories</h1>
+          <p class="explain">The reader encounters altered signatures, versions, footer lengths, page metadata and column counts. Each change makes the file internally inconsistent.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader rejects the corrupt variants, including an unknown codec and inconsistent header and footer counts.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Header → Page map → Mismatch. The reader rejects the corrupt variants, including an unknown codec and inconsistent header and footer counts.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Header</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Page map</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Mismatch</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   CorruptSegments</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;page size mismatch is rejected&quot;);</code>
+        <template>registerTest(&quot;CorruptSegments&quot;, &quot;Corrupted headers, footers and directories are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testCorruptSegments, this));
+
+void testCorruptSegments()
+{
+	auto bytes = buildSampleSegment();
+	size_t nDirectoryOffset = directoryOffset(bytes);
+
+	auto errorOfVariant = [&amp;](std::vector&lt;uint8_t&gt;&amp; variant) {
+		return formatErrorOf([&amp;]() {
+			AMC::CDataTableV2SegmentReader reader(memoryReader(variant), variant.size());
+		});
+	};
+
+	{
+		auto variant = bytes;
+		uint32_t nSignature = 0x12345678;
+		memcpy(variant.data(), &amp;nSignature, sizeof(nSignature));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::InvalidSignature, &quot;foreign signature is rejected&quot;);
+	}
+
+	{
+		auto variant = bytes;
+		uint32_t nVersion = 3;
+		memcpy(variant.data() + 4, &amp;nVersion, sizeof(nVersion));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::UnsupportedVersion, &quot;unknown version is rejected&quot;);
+	}
+
+	{
+		auto variant = bytes;
+		AMC::sDataTableV2Trailer trailer;
+		memcpy(&amp;trailer, variant.data() + variant.size() - sizeof(trailer), sizeof(trailer));
+		trailer.m_nFooterLength = variant.size();
+		memcpy(variant.data() + variant.size() - sizeof(trailer), &amp;trailer, sizeof(trailer));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;footer length beyond the stream is rejected&quot;);
+	}
+
+	{
+		auto variant = bytes;
+		AMC::sDataTableV2PageEntry entry;
+		memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+		entry.m_nCodec = 7;
+		memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::UnsupportedCodec, &quot;unknown page codec is rejected&quot;);
+	}
+
+	{
+		auto variant = bytes;
+		AMC::sDataTableV2PageEntry entry;
+		memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+		entry.m_nEncoding = 9;
+		memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::UnsupportedEncoding, &quot;unknown page encoding is rejected&quot;);
+	}
+
+	{
+		auto variant = bytes;
+		AMC::sDataTableV2PageEntry entry;
+		memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+		entry.m_nFileOffset = variant.size() * 2;
+		memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;page offset outside of the segment is rejected&quot;);
+	}
+
+	{
+		// The second column of the first chunk claims a different row count.
+		auto variant = bytes;
+		size_t nEntryOffset = nDirectoryOffset + sizeof(AMC::sDataTableV2PageEntry);
+		AMC::sDataTableV2PageEntry entry;
+		memcpy(&amp;entry, variant.data() + nEntryOffset, sizeof(entry));
+		entry.m_nRowCount = 4;
+		entry.m_nCompressedSize = 16;
+		entry.m_nUncompressedSize = 16;
+		memcpy(variant.data() + nEntryOffset, &amp;entry, sizeof(entry));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;different row counts within a chunk are rejected&quot;);
+	}
+
+	{
+		// The page size does not match the row count.
+		auto variant = bytes;
+		AMC::sDataTableV2PageEntry entry;
+		memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+		entry.m_nUncompressedSize = 7;
+		memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;page size mismatch is rejected&quot;);
+	}
+
+	{
+		auto variant = bytes;
+		AMC::sDataTableV2SegmentHeader header;
+		memcpy(&amp;header, variant.data(), sizeof(header));
+		header.m_nColumnCount = 5;
+		memcpy(variant.data(), &amp;header, sizeof(header));
+		assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;column count mismatch between header and footer is rejected&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BuilderMisuse" data-line="62" data-description="Builder rejects calls in the wrong order and invalid chunks" aria-labelledby="heading-BuilderMisuse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableFormatV2</b><span>07 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>BuilderMisuse</div>
+          <h1 id="heading-BuilderMisuse">Enforce the builder lifecycle</h1>
+          <p class="explain">The test writes chunks and footers too early, repeats framing calls and supplies invalid chunk contents. It also tries to append after finalization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The builder refuses invalid order, empty or incomplete chunks and unknown column types.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Version 2 segments</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Version 2 segments — Header → Chunks → Seal. The builder refuses invalid order, empty or incomplete chunks and unknown column types.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Header</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Chunks</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Seal</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableFormatV2   ·   BuilderMisuse</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(formatErrorOf([&amp;]() { builder.appendFooter(bytes); }) == nInvalidParam, &quot;second footer is rejected&quot;);</code>
+        <template>registerTest(&quot;BuilderMisuse&quot;, &quot;Builder rejects calls in the wrong order and invalid chunks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testBuilderMisuse, this));
+
+void testBuilderMisuse()
+{
+	std::vector&lt;uint64_t&gt; timestamps(4, 1);
+	std::vector&lt;float&gt; temperatures(4, 2.0f);
+	std::vector&lt;uint8_t&gt; laser(4, 1);
+	std::vector&lt;const uint8_t*&gt; columnData = { (const uint8_t*)timestamps.data(), (const uint8_t*)temperatures.data(), laser.data() };
+
+	uint32_t nInvalidParam = (uint32_t)AMC::eDataTableFormatError::InvalidParam;
+
+	{
+		AMC::CDataTableV2SegmentBuilder builder(sampleColumns(), 0, 0, 4);
+		std::vector&lt;uint8_t&gt; bytes;
+		assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(columnData, 4, bytes); }) == nInvalidParam, &quot;chunk before header is rejected&quot;);
+		assertTrue(formatErrorOf([&amp;]() { builder.appendFooter(bytes); }) == nInvalidParam, &quot;footer before header is rejected&quot;);
+
+		builder.appendHeader(bytes);
+		assertTrue(formatErrorOf([&amp;]() { builder.appendHeader(bytes); }) == nInvalidParam, &quot;second header is rejected&quot;);
+		assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(columnData, 0, bytes); }) == nInvalidParam, &quot;empty chunk is rejected&quot;);
+
+		std::vector&lt;const uint8_t*&gt; tooFewColumns = { (const uint8_t*)timestamps.data() };
+		assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(tooFewColumns, 4, bytes); }) == nInvalidParam, &quot;chunk with missing columns is rejected&quot;);
+
+		std::vector&lt;const uint8_t*&gt; nullColumn = { (const uint8_t*)timestamps.data(), nullptr, laser.data() };
+		assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(nullColumn, 4, bytes); }) == nInvalidParam, &quot;chunk with a null column is rejected&quot;);
+
+		builder.appendFooter(bytes);
+		assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(columnData, 4, bytes); }) == nInvalidParam, &quot;chunk after footer is rejected&quot;);
+		assertTrue(formatErrorOf([&amp;]() { builder.appendFooter(bytes); }) == nInvalidParam, &quot;second footer is rejected&quot;);
+	}
+
+	{
+		std::vector&lt;AMC::sDataTableV2Column&gt; invalidColumns;
+		invalidColumns.push_back({ &quot;x&quot;, &quot;X&quot;, (AMC::eDataTableV2DataType)42 });
+		assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2SegmentBuilder builder(invalidColumns, 0, 0, 4); }) == (uint32_t)AMC::eDataTableFormatError::InvalidDataType, &quot;unknown column type is rejected&quot;);
+	}
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 7</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">DataTableFormatV2 · 7 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_datatableformat.hpp" data-file="Implementation/UnitTest/amc_unittests_datatableformat.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · f28511ebc573f2aaf03f61b9fd24acf25c81dfb8">Source e852c313553c · Git blob f28511ebc573</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2020 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the Autodesk Inc. nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_DATATABLEFORMAT
+#define __AMCTEST_UNITTEST_DATATABLEFORMAT
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_constants.hpp&quot;
+#include &quot;amc_datatableformat.hpp&quot;
+
+#include &lt;cmath&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_DataTableFormatV2 : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;DataTableFormatV2&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;Statistics&quot;, &quot;Typed page statistics for all column types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testStatistics, this));
+			registerTest(&quot;SegmentRoundTrip&quot;, &quot;Segment builder output is read back by the segment reader&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testSegmentRoundTrip, this));
+			registerTest(&quot;EmptySegments&quot;, &quot;Segments without chunks and without columns&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testEmptySegments, this));
+			registerTest(&quot;SizePrediction&quot;, &quot;Predicted chunk and footer sizes match the produced bytes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testSizePrediction, this));
+			registerTest(&quot;TruncatedSegments&quot;, &quot;Segments cut at any position are reported as truncated or corrupt&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testTruncatedSegments, this));
+			registerTest(&quot;CorruptSegments&quot;, &quot;Corrupted headers, footers and directories are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testCorruptSegments, this));
+			registerTest(&quot;BuilderMisuse&quot;, &quot;Builder rejects calls in the wrong order and invalid chunks&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableFormatV2::testBuilderMisuse, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		// Returns the format error a call fails with, or 0 if it does not fail.
+		template &lt;typename F&gt;
+		uint32_t formatErrorOf(F&amp;&amp; fn)
+		{
+			try {
+				fn();
+			}
+			catch (AMC::EDataTableFormatException&amp; formatException) {
+				return (uint32_t)formatException.getError();
+			}
+			return 0;
+		}
+
+		// A read callback over a byte vector. Reading outside of the vector is a test failure:
+		// the reader must validate every offset against the stream size first.
+		AMC::CDataTableV2SegmentReader::ReadCallback memoryReader(const std::vector&lt;uint8_t&gt;&amp; bytes)
+		{
+			return [&amp;bytes](uint64_t nOffset, uint64_t nSize, uint8_t* pBuffer) {
+				if ((nOffset &gt; bytes.size()) || (nSize &gt; bytes.size() - nOffset))
+					throw std::out_of_range(&quot;segment reader read outside of the stream&quot;);
+				if (nSize &gt; 0)
+					memcpy(pBuffer, bytes.data() + nOffset, (size_t)nSize);
+			};
+		}
+
+		std::vector&lt;AMC::sDataTableV2Column&gt; sampleColumns()
+		{
+			std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+			columns.push_back({ &quot;t&quot;, &quot;Time&quot;, AMC::eDataTableV2DataType::Timestamp });
+			columns.push_back({ &quot;temp&quot;, &quot;Temperature in C&quot;, AMC::eDataTableV2DataType::Float });
+			columns.push_back({ &quot;laser&quot;, &quot;Laser active&quot;, AMC::eDataTableV2DataType::Bool });
+			return columns;
+		}
+
+		// Builds a segment with two chunks of 5 and 3 rows.
+		std::vector&lt;uint8_t&gt; buildSampleSegment(uint32_t nSegmentIndex = 2, uint64_t nFirstRow = 1000)
+		{
+			std::vector&lt;uint64_t&gt; timestamps1 = { 100, 200, 300, 400, 500 };
+			std::vector&lt;float&gt; temperatures1 = { 20.5f, 21.0f, 1800.25f, -5.0f, 22.0f };
+			std::vector&lt;uint8_t&gt; laser1 = { 0, 1, 1, 0, 0 };
+
+			std::vector&lt;uint64_t&gt; timestamps2 = { 600, 700, 800 };
+			std::vector&lt;float&gt; temperatures2 = { 30.0f, 31.0f, 32.0f };
+			std::vector&lt;uint8_t&gt; laser2 = { 1, 1, 1 };
+
+			AMC::CDataTableV2SegmentBuilder builder(sampleColumns(), nSegmentIndex, nFirstRow, 5);
+
+			std::vector&lt;uint8_t&gt; bytes;
+			builder.appendHeader(bytes);
+			builder.appendChunk({ (const uint8_t*)timestamps1.data(), (const uint8_t*)temperatures1.data(), laser1.data() }, 5, bytes);
+			builder.appendChunk({ (const uint8_t*)timestamps2.data(), (const uint8_t*)temperatures2.data(), laser2.data() }, 3, bytes);
+			builder.appendFooter(bytes);
+
+			return bytes;
+		}
+
+		double bitsToDouble(uint64_t nBits)
+		{
+			double dValue = 0.0;
+			memcpy(&amp;dValue, &amp;nBits, sizeof(dValue));
+			return dValue;
+		}
+
+		// Offset of the page directory inside a finished segment.
+		size_t directoryOffset(const std::vector&lt;uint8_t&gt;&amp; bytes)
+		{
+			AMC::sDataTableV2Trailer trailer;
+			memcpy(&amp;trailer, bytes.data() + bytes.size() - sizeof(trailer), sizeof(trailer));
+			size_t nFooterStart = bytes.size() - sizeof(trailer) - (size_t)trailer.m_nFooterLength;
+
+			AMC::sDataTableV2FooterHeader footerHeader;
+			memcpy(&amp;footerHeader, bytes.data() + nFooterStart, sizeof(footerHeader));
+
+			return nFooterStart + sizeof(footerHeader) + footerHeader.m_nSchemaSize;
+		}
+
+		void testStatistics()
+		{
+			uint64_t nMin = 0;
+			uint64_t nMax = 0;
+
+			std::vector&lt;double&gt; doubles = { 1.5, std::numeric_limits&lt;double&gt;::quiet_NaN(), -2.25, 1800.0 };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Double, (const uint8_t*)doubles.data(), (uint32_t)doubles.size(), nMin, nMax), &quot;double statistics are valid&quot;);
+			assertTrue(bitsToDouble(nMin) == -2.25, &quot;double minimum ignores NaN&quot;);
+			assertTrue(bitsToDouble(nMax) == 1800.0, &quot;double maximum ignores NaN&quot;);
+
+			std::vector&lt;float&gt; floats = { 0.5f, -100.25f, 3.0f };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Float, (const uint8_t*)floats.data(), (uint32_t)floats.size(), nMin, nMax), &quot;float statistics are valid&quot;);
+			assertTrue(bitsToDouble(nMin) == -100.25, &quot;float minimum is widened to double&quot;);
+			assertTrue(bitsToDouble(nMax) == 3.0, &quot;float maximum is widened to double&quot;);
+
+			std::vector&lt;double&gt; nans = { std::numeric_limits&lt;double&gt;::quiet_NaN(), std::numeric_limits&lt;double&gt;::quiet_NaN() };
+			assertFalse(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Double, (const uint8_t*)nans.data(), (uint32_t)nans.size(), nMin, nMax), &quot;NaN only page has no statistics&quot;);
+
+			std::vector&lt;int32_t&gt; int32s = { 5, -7, 3 };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Int32, (const uint8_t*)int32s.data(), (uint32_t)int32s.size(), nMin, nMax), &quot;int32 statistics are valid&quot;);
+			assertTrue((int64_t)nMin == -7, &quot;int32 minimum is signed&quot;);
+			assertTrue((int64_t)nMax == 5, &quot;int32 maximum is signed&quot;);
+
+			std::vector&lt;int64_t&gt; int64s = { -5000000000LL, 12 };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Int64, (const uint8_t*)int64s.data(), (uint32_t)int64s.size(), nMin, nMax), &quot;int64 statistics are valid&quot;);
+			assertTrue((int64_t)nMin == -5000000000LL, &quot;int64 minimum&quot;);
+			assertTrue((int64_t)nMax == 12, &quot;int64 maximum&quot;);
+
+			std::vector&lt;uint32_t&gt; uint32s = { 4000000000U, 1 };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Uint32, (const uint8_t*)uint32s.data(), (uint32_t)uint32s.size(), nMin, nMax), &quot;uint32 statistics are valid&quot;);
+			assertTrue(nMin == 1, &quot;uint32 minimum&quot;);
+			assertTrue(nMax == 4000000000ULL, &quot;uint32 maximum is unsigned&quot;);
+
+			std::vector&lt;uint64_t&gt; uint64s = { 18000000000000000000ULL, 7 };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Uint64, (const uint8_t*)uint64s.data(), (uint32_t)uint64s.size(), nMin, nMax), &quot;uint64 statistics are valid&quot;);
+			assertTrue(nMin == 7, &quot;uint64 minimum&quot;);
+			assertTrue(nMax == 18000000000000000000ULL, &quot;uint64 maximum is unsigned&quot;);
+
+			std::vector&lt;uint8_t&gt; bools = { 0, 0, 0 };
+			assertTrue(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Bool, bools.data(), (uint32_t)bools.size(), nMin, nMax), &quot;bool statistics are valid&quot;);
+			assertTrue((nMin == 0) &amp;&amp; (nMax == 0), &quot;constant bool page has equal minimum and maximum&quot;);
+
+			assertFalse(AMC::CDataTableV2::computeStatistics(AMC::eDataTableV2DataType::Timestamp, (const uint8_t*)uint64s.data(), 0, nMin, nMax), &quot;empty page has no statistics&quot;);
+
+			assertTrue(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Bool) == 1, &quot;bool entry size&quot;);
+			assertTrue(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Float) == 4, &quot;float entry size&quot;);
+			assertTrue(AMC::CDataTableV2::getEntrySize(AMC::eDataTableV2DataType::Timestamp) == 8, &quot;timestamp entry size&quot;);
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2::getEntrySize((AMC::eDataTableV2DataType)99); }) == (uint32_t)AMC::eDataTableFormatError::InvalidDataType, &quot;unknown data type is rejected&quot;);
+		}
+
+		void testSegmentRoundTrip()
+		{
+			auto bytes = buildSampleSegment();
+
+			AMC::sDataTableV2SegmentHeader header;
+			memcpy(&amp;header, bytes.data(), sizeof(header));
+			assertTrue(header.m_nSignature == DATATABLE_HEADERSIGNATURE_V2, &quot;segment carries the version 2 signature&quot;);
+			assertTrue(header.m_nSignature != DATATABLE_HEADERSIGNATURE, &quot;version 2 signature differs from version 1&quot;);
+			assertTrue(header.m_nVersion == DATATABLE_FORMATVERSION_2, &quot;segment version is 2&quot;);
+			assertTrue(header.m_nHeaderSize == sizeof(header), &quot;header size field&quot;);
+
+			AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+
+			assertTrue(reader.getSegmentIndex() == 2, &quot;segment index round trip&quot;);
+			assertTrue(reader.getFirstRowIndex() == 1000, &quot;first row index round trip&quot;);
+			assertTrue(reader.getRowCount() == 8, &quot;row count round trip&quot;);
+			assertTrue(reader.getChunkCount() == 2, &quot;chunk count round trip&quot;);
+			assertTrue(reader.getColumnCount() == 3, &quot;column count round trip&quot;);
+			assertTrue(reader.getChunkRowCount(0) == 5, &quot;first chunk row count&quot;);
+			assertTrue(reader.getChunkRowCount(1) == 3, &quot;second chunk row count&quot;);
+
+			assertTrue(reader.getColumn(0).m_sIdentifier == &quot;t&quot;, &quot;column 0 identifier&quot;);
+			assertTrue(reader.getColumn(1).m_sDescription == &quot;Temperature in C&quot;, &quot;column 1 description&quot;);
+			assertTrue(reader.getColumn(2).m_DataType == AMC::eDataTableV2DataType::Bool, &quot;column 2 type&quot;);
+
+			// Typed statistics: the temperature page reports its real range, which a directory with integer bounds could not.
+			auto&amp; temperatureEntry = reader.getPageEntry(0, 1);
+			assertTrue((temperatureEntry.m_nFlags &amp; DATATABLE_V2_PAGEFLAG_STATISTICSVALID) != 0, &quot;temperature page has statistics&quot;);
+			assertTrue(bitsToDouble(temperatureEntry.m_nMinValue) == -5.0, &quot;temperature page minimum&quot;);
+			assertTrue(bitsToDouble(temperatureEntry.m_nMaxValue) == 1800.25, &quot;temperature page maximum&quot;);
+			assertTrue(temperatureEntry.m_nRowCount == 5, &quot;temperature page row count&quot;);
+			assertTrue(temperatureEntry.m_nUncompressedSize == 20, &quot;temperature page size&quot;);
+			assertTrue(temperatureEntry.m_nCodec == DATATABLE_V2_CODEC_NONE, &quot;page codec is none&quot;);
+			assertTrue(temperatureEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;page encoding is plain&quot;);
+
+			auto&amp; timestampEntry = reader.getPageEntry(1, 0);
+			assertTrue(timestampEntry.m_nMinValue == 600, &quot;timestamp page minimum&quot;);
+			assertTrue(timestampEntry.m_nMaxValue == 800, &quot;timestamp page maximum&quot;);
+
+			// Every page is preceded by a self-describing page header.
+			AMC::sDataTableV2PageHeader pageHeader;
+			memcpy(&amp;pageHeader, bytes.data() + temperatureEntry.m_nFileOffset - sizeof(pageHeader), sizeof(pageHeader));
+			assertTrue(pageHeader.m_nMagic == DATATABLE_V2_PAGEMAGIC, &quot;page header magic&quot;);
+			assertTrue(pageHeader.m_nColumnIndex == 1, &quot;page header column index&quot;);
+			assertTrue(pageHeader.m_nRowCount == 5, &quot;page header row count&quot;);
+			assertTrue(pageHeader.m_nDataType == (uint32_t)AMC::eDataTableV2DataType::Float, &quot;page header data type&quot;);
+
+			std::vector&lt;float&gt; temperatures(5);
+			reader.readPage(0, 1, (uint8_t*)temperatures.data(), temperatures.size() * sizeof(float));
+			assertTrue((temperatures[0] == 20.5f) &amp;&amp; (temperatures[2] == 1800.25f) &amp;&amp; (temperatures[4] == 22.0f), &quot;temperature page content&quot;);
+
+			std::vector&lt;uint64_t&gt; timestamps(3);
+			reader.readPage(1, 0, (uint8_t*)timestamps.data(), timestamps.size() * sizeof(uint64_t));
+			assertTrue((timestamps[0] == 600) &amp;&amp; (timestamps[2] == 800), &quot;timestamp page content&quot;);
+
+			std::vector&lt;uint8_t&gt; laser(3);
+			reader.readPage(1, 2, laser.data(), laser.size());
+			assertTrue((laser[0] == 1) &amp;&amp; (laser[2] == 1), &quot;bool page content&quot;);
+
+			std::vector&lt;uint8_t&gt; tooSmall(2);
+			assertTrue(formatErrorOf([&amp;]() { reader.readPage(0, 0, tooSmall.data(), tooSmall.size()); }) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;small target buffer is rejected&quot;);
+			assertTrue(formatErrorOf([&amp;]() { reader.getPageEntry(2, 0); }) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;chunk index out of range is rejected&quot;);
+			assertTrue(formatErrorOf([&amp;]() { reader.getColumn(3); }) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;column index out of range is rejected&quot;);
+		}
+
+		void testEmptySegments()
+		{
+			// A segment without chunks keeps the schema.
+			AMC::CDataTableV2SegmentBuilder builder(sampleColumns(), 0, 0, 100);
+			std::vector&lt;uint8_t&gt; bytes;
+			builder.appendHeader(bytes);
+			builder.appendFooter(bytes);
+
+			AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+			assertTrue(reader.getColumnCount() == 3, &quot;empty segment keeps its columns&quot;);
+			assertTrue(reader.getChunkCount() == 0, &quot;empty segment has no chunks&quot;);
+			assertTrue(reader.getRowCount() == 0, &quot;empty segment has no rows&quot;);
+
+			// A segment without columns is the smallest valid segment.
+			std::vector&lt;AMC::sDataTableV2Column&gt; noColumns;
+			AMC::CDataTableV2SegmentBuilder emptyBuilder(noColumns, 0, 0, 100);
+			std::vector&lt;uint8_t&gt; emptyBytes;
+			emptyBuilder.appendHeader(emptyBytes);
+			emptyBuilder.appendFooter(emptyBytes);
+			assertTrue(emptyBytes.size() == sizeof(AMC::sDataTableV2SegmentHeader) + sizeof(AMC::sDataTableV2FooterHeader) + sizeof(AMC::sDataTableV2Trailer), &quot;smallest segment is header, footer header and trailer&quot;);
+
+			AMC::CDataTableV2SegmentReader emptyReader(memoryReader(emptyBytes), emptyBytes.size());
+			assertTrue(emptyReader.getColumnCount() == 0, &quot;segment without columns&quot;);
+			assertTrue(emptyReader.getRowCount() == 0, &quot;segment without columns has no rows&quot;);
+		}
+
+		void testSizePrediction()
+		{
+			auto columns = sampleColumns();
+			AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 10);
+
+			std::vector&lt;uint64_t&gt; timestamps(10, 1);
+			std::vector&lt;float&gt; temperatures(10, 2.0f);
+			std::vector&lt;uint8_t&gt; laser(10, 1);
+
+			std::vector&lt;uint8_t&gt; bytes;
+			builder.appendHeader(bytes);
+			assertTrue(bytes.size() == sizeof(AMC::sDataTableV2SegmentHeader), &quot;header size&quot;);
+			assertTrue(builder.getCurrentSize() == bytes.size(), &quot;current size after header&quot;);
+
+			size_t nBefore = bytes.size();
+			builder.appendChunk({ (const uint8_t*)timestamps.data(), (const uint8_t*)temperatures.data(), laser.data() }, 10, bytes);
+			assertTrue(bytes.size() - nBefore == builder.getChunkSizeInBytes(10), &quot;predicted chunk size matches&quot;);
+			// 3 page headers and 10 rows of 8 + 4 + 1 bytes
+			assertTrue(builder.getChunkSizeInBytes(10) == 3 * sizeof(AMC::sDataTableV2PageHeader) + 10 * 13, &quot;chunk size formula&quot;);
+
+			nBefore = bytes.size();
+			builder.appendChunk({ (const uint8_t*)timestamps.data(), (const uint8_t*)temperatures.data(), laser.data() }, 4, bytes);
+			assertTrue(bytes.size() - nBefore == builder.getChunkSizeInBytes(4), &quot;predicted partial chunk size matches&quot;);
+
+			uint64_t nPredictedFooterSize = builder.getFooterSizeInBytes(builder.getChunkCount());
+			nBefore = bytes.size();
+			builder.appendFooter(bytes);
+			assertTrue(bytes.size() - nBefore == nPredictedFooterSize, &quot;predicted footer size matches&quot;);
+			assertTrue(builder.getCurrentSize() == bytes.size(), &quot;current size is the segment size&quot;);
+			assertTrue(builder.getRowCount() == 14, &quot;builder row count&quot;);
+			assertTrue(builder.getChunkCount() == 2, &quot;builder chunk count&quot;);
+		}
+
+		void testTruncatedSegments()
+		{
+			auto bytes = buildSampleSegment();
+
+			// A segment that was interrupted anywhere before its trailer is complete has no footer.
+			// No cut may make the reader read outside of the stream or return data.
+			for (size_t nCutSize = 0; nCutSize &lt; bytes.size(); nCutSize++) {
+				std::vector&lt;uint8_t&gt; cut(bytes.begin(), bytes.begin() + nCutSize);
+
+				uint32_t nError = formatErrorOf([&amp;]() {
+					AMC::CDataTableV2SegmentReader reader(memoryReader(cut), cut.size());
+				});
+
+				bool bRejected = (nError == (uint32_t)AMC::eDataTableFormatError::Truncated) || (nError == (uint32_t)AMC::eDataTableFormatError::Corrupt);
+				assertTrue(bRejected, &quot;segment cut at &quot; + std::to_string(nCutSize) + &quot; bytes is rejected, got error &quot; + std::to_string(nError));
+			}
+
+			// The typical interruption: the chunk data is complete, the footer is missing.
+			std::vector&lt;uint8_t&gt; noFooter(bytes.begin(), bytes.begin() + directoryOffset(bytes) - 200);
+			assertTrue(formatErrorOf([&amp;]() {
+				AMC::CDataTableV2SegmentReader reader(memoryReader(noFooter), noFooter.size());
+			}) == (uint32_t)AMC::eDataTableFormatError::Truncated, &quot;segment without footer is reported as truncated&quot;);
+		}
+
+		void testCorruptSegments()
+		{
+			auto bytes = buildSampleSegment();
+			size_t nDirectoryOffset = directoryOffset(bytes);
+
+			auto errorOfVariant = [&amp;](std::vector&lt;uint8_t&gt;&amp; variant) {
+				return formatErrorOf([&amp;]() {
+					AMC::CDataTableV2SegmentReader reader(memoryReader(variant), variant.size());
+				});
+			};
+
+			{
+				auto variant = bytes;
+				uint32_t nSignature = 0x12345678;
+				memcpy(variant.data(), &amp;nSignature, sizeof(nSignature));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::InvalidSignature, &quot;foreign signature is rejected&quot;);
+			}
+
+			{
+				auto variant = bytes;
+				uint32_t nVersion = 3;
+				memcpy(variant.data() + 4, &amp;nVersion, sizeof(nVersion));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::UnsupportedVersion, &quot;unknown version is rejected&quot;);
+			}
+
+			{
+				auto variant = bytes;
+				AMC::sDataTableV2Trailer trailer;
+				memcpy(&amp;trailer, variant.data() + variant.size() - sizeof(trailer), sizeof(trailer));
+				trailer.m_nFooterLength = variant.size();
+				memcpy(variant.data() + variant.size() - sizeof(trailer), &amp;trailer, sizeof(trailer));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;footer length beyond the stream is rejected&quot;);
+			}
+
+			{
+				auto variant = bytes;
+				AMC::sDataTableV2PageEntry entry;
+				memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+				entry.m_nCodec = 7;
+				memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::UnsupportedCodec, &quot;unknown page codec is rejected&quot;);
+			}
+
+			{
+				auto variant = bytes;
+				AMC::sDataTableV2PageEntry entry;
+				memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+				entry.m_nEncoding = 9;
+				memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::UnsupportedEncoding, &quot;unknown page encoding is rejected&quot;);
+			}
+
+			{
+				auto variant = bytes;
+				AMC::sDataTableV2PageEntry entry;
+				memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+				entry.m_nFileOffset = variant.size() * 2;
+				memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;page offset outside of the segment is rejected&quot;);
+			}
+
+			{
+				// The second column of the first chunk claims a different row count.
+				auto variant = bytes;
+				size_t nEntryOffset = nDirectoryOffset + sizeof(AMC::sDataTableV2PageEntry);
+				AMC::sDataTableV2PageEntry entry;
+				memcpy(&amp;entry, variant.data() + nEntryOffset, sizeof(entry));
+				entry.m_nRowCount = 4;
+				entry.m_nCompressedSize = 16;
+				entry.m_nUncompressedSize = 16;
+				memcpy(variant.data() + nEntryOffset, &amp;entry, sizeof(entry));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;different row counts within a chunk are rejected&quot;);
+			}
+
+			{
+				// The page size does not match the row count.
+				auto variant = bytes;
+				AMC::sDataTableV2PageEntry entry;
+				memcpy(&amp;entry, variant.data() + nDirectoryOffset, sizeof(entry));
+				entry.m_nUncompressedSize = 7;
+				memcpy(variant.data() + nDirectoryOffset, &amp;entry, sizeof(entry));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;page size mismatch is rejected&quot;);
+			}
+
+			{
+				auto variant = bytes;
+				AMC::sDataTableV2SegmentHeader header;
+				memcpy(&amp;header, variant.data(), sizeof(header));
+				header.m_nColumnCount = 5;
+				memcpy(variant.data(), &amp;header, sizeof(header));
+				assertTrue(errorOfVariant(variant) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;column count mismatch between header and footer is rejected&quot;);
+			}
+		}
+
+		void testBuilderMisuse()
+		{
+			std::vector&lt;uint64_t&gt; timestamps(4, 1);
+			std::vector&lt;float&gt; temperatures(4, 2.0f);
+			std::vector&lt;uint8_t&gt; laser(4, 1);
+			std::vector&lt;const uint8_t*&gt; columnData = { (const uint8_t*)timestamps.data(), (const uint8_t*)temperatures.data(), laser.data() };
+
+			uint32_t nInvalidParam = (uint32_t)AMC::eDataTableFormatError::InvalidParam;
+
+			{
+				AMC::CDataTableV2SegmentBuilder builder(sampleColumns(), 0, 0, 4);
+				std::vector&lt;uint8_t&gt; bytes;
+				assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(columnData, 4, bytes); }) == nInvalidParam, &quot;chunk before header is rejected&quot;);
+				assertTrue(formatErrorOf([&amp;]() { builder.appendFooter(bytes); }) == nInvalidParam, &quot;footer before header is rejected&quot;);
+
+				builder.appendHeader(bytes);
+				assertTrue(formatErrorOf([&amp;]() { builder.appendHeader(bytes); }) == nInvalidParam, &quot;second header is rejected&quot;);
+				assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(columnData, 0, bytes); }) == nInvalidParam, &quot;empty chunk is rejected&quot;);
+
+				std::vector&lt;const uint8_t*&gt; tooFewColumns = { (const uint8_t*)timestamps.data() };
+				assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(tooFewColumns, 4, bytes); }) == nInvalidParam, &quot;chunk with missing columns is rejected&quot;);
+
+				std::vector&lt;const uint8_t*&gt; nullColumn = { (const uint8_t*)timestamps.data(), nullptr, laser.data() };
+				assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(nullColumn, 4, bytes); }) == nInvalidParam, &quot;chunk with a null column is rejected&quot;);
+
+				builder.appendFooter(bytes);
+				assertTrue(formatErrorOf([&amp;]() { builder.appendChunk(columnData, 4, bytes); }) == nInvalidParam, &quot;chunk after footer is rejected&quot;);
+				assertTrue(formatErrorOf([&amp;]() { builder.appendFooter(bytes); }) == nInvalidParam, &quot;second footer is rejected&quot;);
+			}
+
+			{
+				std::vector&lt;AMC::sDataTableV2Column&gt; invalidColumns;
+				invalidColumns.push_back({ &quot;x&quot;, &quot;X&quot;, (AMC::eDataTableV2DataType)42 });
+				assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2SegmentBuilder builder(invalidColumns, 0, 0, 4); }) == (uint32_t)AMC::eDataTableFormatError::InvalidDataType, &quot;unknown column type is rejected&quot;);
+			}
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_DATATABLEFORMAT</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

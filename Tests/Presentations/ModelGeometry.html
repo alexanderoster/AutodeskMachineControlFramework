@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ModelGeometry">
+<meta name="amcf-group-title" content="Model geometry">
+<meta name="amcf-group-summary" content="Read 3MF objects, instances and transforms and check their mesh representation.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_geometry.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="8c224d52264dc027aa3bc8e8f42b5550fbbe1962">
+<meta name="amcf-source-state" content="committed">
+<title>ModelGeometry · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ModelGeometry</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SinglePlacement" data-line="370" data-description="Apply the build item translation exactly once" aria-labelledby="heading-SinglePlacement">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>01 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SinglePlacement</div>
+          <h1 id="heading-SinglePlacement">Apply the build item translation exactly once</h1>
+          <p class="explain">A mesh with a translated build item is inspected in absolute coordinates.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The offset is (2, −3, 5), with no second application of the translation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — X 2 → Y −3 → Z 5. The offset is (2, −3, 5), with no second application of the translation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">X 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Y −3</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Z 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   SinglePlacement</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(absolute.m_Translation[0] == 2 &amp;&amp; absolute.m_Translation[1] == -3 &amp;&amp; absolute.m_Translation[2] == 5);</code>
+        <template>registerTest(&quot;SinglePlacement&quot;, &quot;Apply the build item translation exactly once&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto solid = f.solid();
+	auto absolute = solid-&gt;GetAbsoluteTransform();
+	assertTrue(absolute.m_Translation[0] == 2 &amp;&amp; absolute.m_Translation[1] == -3 &amp;&amp; absolute.m_Translation[2] == 5);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedPlacement" data-line="376" data-description="Accumulate transforms from the entire component hierarchy" aria-labelledby="heading-NestedPlacement">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>02 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>NestedPlacement</div>
+          <h1 class="compact" id="heading-NestedPlacement">Accumulate transforms from the entire component hierarchy</h1>
+          <p class="explain">A solid sits below multiple transformed component levels.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Composing all levels yields world translation (13, −2, 2).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — X 13 → Y −2 → Z 2. Composing all levels yields world translation (13, −2, 2).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">X 13</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Y −2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Z 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   NestedPlacement</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(world.m_Translation[0] == 13 &amp;&amp; world.m_Translation[1] == -2 &amp;&amp; world.m_Translation[2] == 2);</code>
+        <template>registerTest(&quot;NestedPlacement&quot;, &quot;Accumulate transforms from the entire component hierarchy&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.assembly(f.shift(10, -5, 2));
+	auto outer = own(f.root()-&gt;GetSubComponent(0));
+	auto inner = own(outer-&gt;GetSubComponent(0));
+	auto solid = own(inner-&gt;GetSolidMesh(0));
+	auto world = solid-&gt;GetAbsoluteTransform();
+	assertTrue(world.m_Translation[0] == 13 &amp;&amp; world.m_Translation[1] == -2 &amp;&amp; world.m_Translation[2] == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyModel" data-line="385" data-description="An empty model has no children and an empty volume" aria-labelledby="heading-EmptyModel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>03 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>EmptyModel</div>
+          <h1 id="heading-EmptyModel">An empty model has no children and an empty volume</h1>
+          <p class="explain">The root of a model without build geometry is queried for children and bounds.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>There are no components, solids or supports and the bounding box is empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — No items → Root → Empty box. There are no components, solids or supports and the bounding box is empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No items</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Root</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Empty box</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   EmptyModel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(root-&gt;CalculateBoundingBox())-&gt;IsEmpty());</code>
+        <template>registerTest(&quot;EmptyModel&quot;, &quot;An empty model has no children and an empty volume&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto root = f.root();
+	assertTrue(root-&gt;GetSubComponentCount() == 0 &amp;&amp; root-&gt;GetSolidCount() == 0 &amp;&amp; root-&gt;GetSupportCount() == 0);
+	assertTrue(own(root-&gt;CalculateBoundingBox())-&gt;IsEmpty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Identity" data-line="391" data-description="An untransformed mesh keeps its identity matrix" aria-labelledby="heading-Identity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>04 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Identity</div>
+          <h1 id="heading-Identity">An untransformed mesh keeps its identity matrix</h1>
+          <p class="explain">A mesh is loaded without a placement transform. Each matrix coefficient is inspected.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The diagonal is 1, every other coefficient is 0 and translation is zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — No offset → Matrix → Identity. The diagonal is 1, every other coefficient is 0 and translation is zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No offset</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Matrix</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Identity</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   Identity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(transform.m_Matrix[i][j] == (i == j ? 1 : 0));</code>
+        <template>registerTest(&quot;Identity&quot;, &quot;An untransformed mesh keeps its identity matrix&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift());
+	auto transform = own(f.root()-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+	for (unsigned i = 0; i &lt; 3; ++i) {
+		assertTrue(transform.m_Translation[i] == 0);
+		for (unsigned j = 0; j &lt; 3; ++j)
+			assertTrue(transform.m_Matrix[i][j] == (i == j ? 1 : 0));
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BuildItem" data-line="401" data-description="Use the part number and build item UUID for a single item" aria-labelledby="heading-BuildItem">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>05 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>BuildItem</div>
+          <h1 class="compact" id="heading-BuildItem">Use the part number and build item UUID for a single item</h1>
+          <p class="explain">A single build item supplies its own part number and UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The component is named fixture, retains the item UUID and contains one solid.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Item → fixture → 1 solid. The component is named fixture, retains the item UUID and contains one solid.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Item</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">fixture</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 solid</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   BuildItem</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(component.GetName() == &quot;fixture&quot; &amp;&amp; component.GetUUID() == id &amp;&amp; component.GetSolidCount() == 1);</code>
+        <template>registerTest(&quot;BuildItem&quot;, &quot;Use the part number and build item UUID for a single item&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto item = f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift());
+	item-&gt;SetPartNumber(&quot;fixture&quot;);
+	auto id = Utils::createUUID();
+	item-&gt;SetUUID(id);
+	LibMCEnv::Impl::CModelDataComponentInstance component(f.model3MF, item, f.meshes);
+	assertTrue(component.GetName() == &quot;fixture&quot; &amp;&amp; component.GetUUID() == id &amp;&amp; component.GetSolidCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ObjectIdentity" data-line="410" data-description="Keep the mesh resource identity across placements" aria-labelledby="heading-ObjectIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>06 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ObjectIdentity</div>
+          <h1 id="heading-ObjectIdentity">Keep the mesh resource identity across placements</h1>
+          <p class="explain">The source mesh is assigned a UUID and then read through a solid placement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The solid retains the mesh UUID and name sample.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Resource → Place → sample. The solid retains the mesh UUID and name sample.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Resource</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Place</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">sample</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   ObjectIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(solid-&gt;GetUUID() == id &amp;&amp; solid-&gt;GetName() == &quot;sample&quot;);</code>
+        <template>registerTest(&quot;ObjectIdentity&quot;, &quot;Keep the mesh resource identity across placements&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto id = Utils::createUUID();
+	f.source-&gt;SetUUID(id);
+	auto solid = f.solid();
+	assertTrue(solid-&gt;GetUUID() == id &amp;&amp; solid-&gt;GetName() == &quot;sample&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedNames" data-line="417" data-description="Resolve the two component levels by name and count" aria-labelledby="heading-NestedNames">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>07 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>NestedNames</div>
+          <h1 id="heading-NestedNames">Resolve the two component levels by name and count</h1>
+          <p class="explain">The fixture descends two levels of the component tree and reads the names at each level.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Assembly and holder appear in order and holder contains one solid.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — assembly → holder → 1 solid. Assembly and holder appear in order and holder contains one solid.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">assembly</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">holder</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 solid</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   NestedNames</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(assembly-&gt;GetName() == &quot;assembly&quot; &amp;&amp; holder-&gt;GetName() == &quot;holder&quot; &amp;&amp; holder-&gt;GetSolidCount() == 1);</code>
+        <template>registerTest(&quot;NestedNames&quot;, &quot;Resolve the two component levels by name and count&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.assembly(f.shift());
+	auto root = f.root();
+	assertTrue(root-&gt;GetSubComponentCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+	auto assembly = own(root-&gt;GetSubComponent(0));
+	auto holder = own(assembly-&gt;GetSubComponent(0));
+	assertTrue(assembly-&gt;GetName() == &quot;assembly&quot; &amp;&amp; holder-&gt;GetName() == &quot;holder&quot; &amp;&amp; holder-&gt;GetSolidCount() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LocalTransforms" data-line="426" data-description="Preserve local offsets independently of parent transforms" aria-labelledby="heading-LocalTransforms">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>08 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>LocalTransforms</div>
+          <h1 class="compact" id="heading-LocalTransforms">Preserve local offsets independently of parent transforms</h1>
+          <p class="explain">The inner component and solid are queried separately for local and absolute positions.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The inner Y offset is locally 3 and globally −2. The solid keeps local X 1 and Y 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Local Y 3 → Compose → World Y −2. The inner Y offset is locally 3 and globally −2. The solid keeps local X 1 and Y 0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Local Y 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Compose</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">World Y −2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   LocalTransforms</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(solid-&gt;GetLocalTransform().m_Translation[0] == 1 &amp;&amp; solid-&gt;GetLocalTransform().m_Translation[1] == 0);</code>
+        <template>registerTest(&quot;LocalTransforms&quot;, &quot;Preserve local offsets independently of parent transforms&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.assembly(f.shift(10, -5, 2));
+	auto outer = own(f.root()-&gt;GetSubComponent(0));
+	auto inner = own(outer-&gt;GetSubComponent(0));
+	auto solid = own(inner-&gt;GetSolidMesh(0));
+	assertTrue(inner-&gt;GetLocalTransform().m_Translation[1] == 3 &amp;&amp; inner-&gt;GetAbsoluteTransform().m_Translation[1] == -2);
+	assertTrue(solid-&gt;GetLocalTransform().m_Translation[0] == 1 &amp;&amp; solid-&gt;GetLocalTransform().m_Translation[1] == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedScale" data-line="435" data-description="Apply nonuniform parent scaling before world translation" aria-labelledby="heading-NestedScale">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>09 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>NestedScale</div>
+          <h1 id="heading-NestedScale">Apply nonuniform parent scaling before world translation</h1>
+          <p class="explain">A parent scales the coordinate axes differently before translation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resulting X and Y offsets are 5 and 7. The Y scale is 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Y scale 3 → Translate → 5 · 7. The resulting X and Y offsets are 5 and 7. The Y scale is 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Y scale 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Translate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 · 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   NestedScale</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(t.m_Translation[0] == 5 &amp;&amp; t.m_Translation[1] == 7 &amp;&amp; t.m_Matrix[1][1] == 3);</code>
+        <template>registerTest(&quot;NestedScale&quot;, &quot;Apply nonuniform parent scaling before world translation&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto scale = f.shift(-1, -2, 0);
+	scale.m_Fields[0][0] = 2;
+	scale.m_Fields[1][1] = 3;
+	f.assembly(scale);
+	auto outer = own(f.root()-&gt;GetSubComponent(0));
+	auto holder = own(outer-&gt;GetSubComponent(0));
+	auto t = own(holder-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+	assertTrue(t.m_Translation[0] == 5 &amp;&amp; t.m_Translation[1] == 7 &amp;&amp; t.m_Matrix[1][1] == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedRotation" data-line="446" data-description="Rotate local translations around Z in 3MF coordinates" aria-labelledby="heading-NestedRotation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>10 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>NestedRotation</div>
+          <h1 id="heading-NestedRotation">Rotate local translations around Z in 3MF coordinates</h1>
+          <p class="explain">A Z rotation changes the direction of local offsets. The nested bounding box is measured afterward.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Its world corners are (4, 3, 0) and (7, 5, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Rotate Z → 4 3 0 → 7 5 4. Its world corners are (4, 3, 0) and (7, 5, 4).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">4</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">7</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">3</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">5</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Z</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">4</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(nested-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(nested-&gt;GetMaximum(), 7, 5, 4));</code>
+        <template>registerTest(&quot;NestedRotation&quot;, &quot;Rotate local translations around Z in 3MF coordinates&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto rotation = f.shift(10, 0, 0);
+	rotation.m_Fields[0][0] = rotation.m_Fields[1][1] = 0;
+	rotation.m_Fields[0][1] = 1;
+	rotation.m_Fields[1][0] = -1;
+	f.assembly(rotation);
+	auto outer = own(f.root()-&gt;GetSubComponent(0));
+	auto holder = own(outer-&gt;GetSubComponent(0));
+	auto t = own(holder-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+	assertTrue(t.m_Translation[0] == 7 &amp;&amp; t.m_Translation[1] == 3);
+	auto bounds = own(f.root()-&gt;CalculateBoundingBox());
+	auto nested = own(holder-&gt;CalculateBoundingBox());
+	assertTrue(nearPoint(bounds-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(bounds-&gt;GetMaximum(), 7, 5, 4));
+	assertTrue(nearPoint(nested-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(nested-&gt;GetMaximum(), 7, 5, 4));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SupportMesh" data-line="462" data-description="Classify support geometry separately and preserve its placement" aria-labelledby="heading-SupportMesh">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>11 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>SupportMesh</div>
+          <h1 class="compact" id="heading-SupportMesh">Classify support geometry separately and preserve its placement</h1>
+          <p class="explain">A translated support is retrieved through the support collection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>It stays separate from solid meshes and its absolute X offset is −5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Support → Place → X −5. It stays separate from solid meshes and its absolute X offset is −5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Support</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Place</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">X −5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   SupportMesh</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(support-&gt;GetAbsoluteTransform().m_Translation[0] == -5);</code>
+        <template>registerTest(&quot;SupportMesh&quot;, &quot;Classify support geometry separately and preserve its placement&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.source-&gt;SetType(Lib3MF::eObjectType::Support);
+	f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-5));
+	auto root = f.root();
+	assertTrue(root-&gt;GetSupportCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+	auto support = own(root-&gt;GetSupportMesh(0));
+	assertTrue(support-&gt;GetAbsoluteTransform().m_Translation[0] == -5);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SolidSupport" data-line="471" data-description="Treat solid supports as support geometry when computing bounds" aria-labelledby="heading-SolidSupport">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>12 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>SolidSupport</div>
+          <h1 class="compact" id="heading-SolidSupport">Treat solid supports as support geometry when computing bounds</h1>
+          <p class="explain">A solid support contributes to bounds through the support classification.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Its box runs from (0, −4, 0) to (2, −1, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Support → 0 −4 0 → 2 −1 4. Its box runs from (0, −4, 0) to (2, −1, 4).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">2</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−4</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">−1</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Z</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">4</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box-&gt;GetMinimum(), 0, -4, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, -1, 4));</code>
+        <template>registerTest(&quot;SolidSupport&quot;, &quot;Treat solid supports as support geometry when computing bounds&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.source-&gt;SetType(Lib3MF::eObjectType::SolidSupport);
+	f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(0, -4));
+	auto root = f.root();
+	assertTrue(root-&gt;GetSupportCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+	auto box = own(root-&gt;CalculateBoundingBox());
+	assertTrue(nearPoint(box-&gt;GetMinimum(), 0, -4, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, -1, 4));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingIndices" data-line="480" data-description="Distinguish missing solid, support and component indices" aria-labelledby="heading-MissingIndices">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>13 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MissingIndices</div>
+          <h1 id="heading-MissingIndices">Distinguish missing solid, support and component indices</h1>
+          <p class="explain">The empty root receives three different index-zero lookups.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each fails with its own invalid solid, support or component index error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Index 0 → 3 lookups → 3 errors. Each fails with its own invalid solid, support or component index error.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Index 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 lookups</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   MissingIndices</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDCOMPONENTINDEX</span>, [&amp;]() { own(root-&gt;GetSubComponent(0)); });</code>
+        <template>registerTest(&quot;MissingIndices&quot;, &quot;Distinguish missing solid, support and component indices&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto root = f.root();
+	expectSDKError(LIBMCENV_ERROR_INVALIDSOLIDINDEX, [&amp;]() { own(root-&gt;GetSolidMesh(0)); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDSUPPORTINDEX, [&amp;]() { own(root-&gt;GetSupportMesh(0)); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCOMPONENTINDEX, [&amp;]() { own(root-&gt;GetSubComponent(0)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MeshBounds" data-line="487" data-description="Measure a mesh in local coordinates independently of its placement" aria-labelledby="heading-MeshBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>14 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>MeshBounds</div>
+          <h1 class="compact" id="heading-MeshBounds">Measure a mesh in local coordinates independently of its placement</h1>
+          <p class="explain">A placed mesh is measured in its own coordinate system.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The local box spans (0, 0, 0) to (2, 3, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Local → 0 0 0 → 2 3 4. The local box spans (0, 0, 0) to (2, 3, 4).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">2</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">3</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Z</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">4</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box-&gt;GetMinimum(), 0, 0, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, 3, 4));</code>
+        <template>registerTest(&quot;MeshBounds&quot;, &quot;Measure a mesh in local coordinates independently of its placement&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto box = own(f.solid()-&gt;CalculateBoundingBox());
+	assertTrue(nearPoint(box-&gt;GetMinimum(), 0, 0, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, 3, 4));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PlacedBounds" data-line="492" data-description="Measure translated model bounds in world coordinates" aria-labelledby="heading-PlacedBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>15 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>PlacedBounds</div>
+          <h1 id="heading-PlacedBounds">Measure translated model bounds in world coordinates</h1>
+          <p class="explain">The model bounding box includes the build item offset.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>World bounds run from (−4, 1, −8) to (−2, 4, −4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — World → −4 1 −8 → −2 4 −4. World bounds run from (−4, 1, −8) to (−2, 4, −4).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">−4</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">−2</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">4</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Z</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">−8</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">−4</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box-&gt;GetMinimum(), -4, 1, -8) &amp;&amp; nearPoint(box-&gt;GetMaximum(), -2, 4, -4));</code>
+        <template>registerTest(&quot;PlacedBounds&quot;, &quot;Measure translated model bounds in world coordinates&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-4, 1, -8));
+	auto box = own(f.root()-&gt;CalculateBoundingBox());
+	assertTrue(nearPoint(box-&gt;GetMinimum(), -4, 1, -8) &amp;&amp; nearPoint(box-&gt;GetMaximum(), -2, 4, -4));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnionBounds" data-line="498" data-description="Include all placements of the same mesh" aria-labelledby="heading-UnionBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>16 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>UnionBounds</div>
+          <h1 id="heading-UnionBounds">Include all placements of the same mesh</h1>
+          <p class="explain">One mesh appears at several distinct positions in the model.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The union spans (−5, −1, 0) to (5, 5, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Union → −5 −1 0 → 5 5 4. The union spans (−5, −1, 0) to (5, 5, 4).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">−5</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">5</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−1</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">5</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Z</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">4</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box-&gt;GetMinimum(), -5, -1, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 5, 5, 4));</code>
+        <template>registerTest(&quot;UnionBounds&quot;, &quot;Include all placements of the same mesh&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-5, 2));
+	f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(3, -1));
+	auto box = own(f.root()-&gt;CalculateBoundingBox());
+	assertTrue(nearPoint(box-&gt;GetMinimum(), -5, -1, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 5, 5, 4));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedBounds" data-line="505" data-description="Compare aggregate bounds with the deepest component bounds" aria-labelledby="heading-NestedBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>17 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>NestedBounds</div>
+          <h1 class="compact" id="heading-NestedBounds">Compare aggregate bounds with the deepest component bounds</h1>
+          <p class="explain">The test compares the root box with the nested geometry in world space.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The root minimum is (13, −2, 2) and the child maximum is (15, 1, 6).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Root → 13 −2 2 → 15 1 6. The root minimum is (13, −2, 2) and the child maximum is (15, 1, 6).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Root</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">13 −2 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">15 1 6</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   NestedBounds</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box-&gt;GetMinimum(), 13, -2, 2) &amp;&amp; nearPoint(child-&gt;GetMaximum(), 15, 1, 6));</code>
+        <template>registerTest(&quot;NestedBounds&quot;, &quot;Compare aggregate bounds with the deepest component bounds&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.assembly(f.shift(10, -5, 2));
+	auto root = f.root();
+	auto box = own(root-&gt;CalculateBoundingBox());
+	auto inner = own(own(root-&gt;GetSubComponent(0))-&gt;GetSubComponent(0));
+	auto child = own(inner-&gt;CalculateBoundingBox());
+	assertTrue(nearPoint(box-&gt;GetMinimum(), 13, -2, 2) &amp;&amp; nearPoint(child-&gt;GetMaximum(), 15, 1, 6));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyBounds" data-line="514" data-description="Reject coordinate reads before the first point" aria-labelledby="heading-EmptyBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>18 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>EmptyBounds</div>
+          <h1 id="heading-EmptyBounds">Reject coordinate reads before the first point</h1>
+          <p class="explain">The caller requests both corners of a box before adding any points.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both reads raise ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Empty → Read → Rejected. Both reads raise ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX</span>, [&amp;]() { box.GetMaximum(); });</code>
+        <template>registerTest(&quot;EmptyBounds&quot;, &quot;Reject coordinate reads before the first point&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box;
+	assertTrue(box.IsEmpty() &amp;&amp; !box.HasMinimumExtents(1));
+	expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetMinimum(); });
+	expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetMaximum(); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ClearBounds" data-line="520" data-description="Clearing a box discards previous extrema" aria-labelledby="heading-ClearBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>19 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ClearBounds</div>
+          <h1 id="heading-ClearBounds">Clearing a box discards previous extrema</h1>
+          <p class="explain">A populated box is cleared, queried for extents and then given one fresh point.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty query fails. The new minimum is (4, 5, 6).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Clear → New point → 4 5 6. The empty query fails. The new minimum is (4, 5, 6).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Clear</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">New point</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 5 6</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box.GetMinimum(), 4, 5, 6));</code>
+        <template>registerTest(&quot;ClearBounds&quot;, &quot;Clearing a box discards previous extrema&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box(false, -1, -2, -3, 1, 2, 3);
+	box.Clear();
+	double x, y, z;
+	expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetExtents(x, y, z); });
+	box.AddPointCoordinates(4, 5, 6);
+	assertTrue(nearPoint(box.GetMinimum(), 4, 5, 6));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReversedCorners" data-line="528" data-description="Sort the minimum and maximum of each coordinate independently" aria-labelledby="heading-ReversedCorners">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>20 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ReversedCorners</div>
+          <h1 class="compact" id="heading-ReversedCorners">Sort the minimum and maximum of each coordinate independently</h1>
+          <p class="explain">Two supplied corners have mixed ordering across the three axes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Sorting per axis yields minimum (2, −2, −9) and maximum (5, 8, 1).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Corners → Axis sort → Min + max. Sorting per axis yields minimum (2, −2, −9) and maximum (5, 8, 1).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Axis</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">Min</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">sort</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">+</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box.GetMinimum(), 2, -2, -9) &amp;&amp; nearPoint(box.GetMaximum(), 5, 8, 1));</code>
+        <template>registerTest(&quot;ReversedCorners&quot;, &quot;Sort the minimum and maximum of each coordinate independently&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box;
+	box.SetExtent({{5, -2, 1}}, {{2, 8, -9}});
+	assertTrue(nearPoint(box.GetMinimum(), 2, -2, -9) &amp;&amp; nearPoint(box.GetMaximum(), 5, 8, 1));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NegativeBounds" data-line="533" data-description="A box containing only negative points excludes the origin" aria-labelledby="heading-NegativeBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>21 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>NegativeBounds</div>
+          <h1 class="compact" id="heading-NegativeBounds">A box containing only negative points excludes the origin</h1>
+          <p class="explain">Every point lies below zero on all three axes. Starting the extrema at zero would enlarge the box.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The corners are (−6, −3, −8) and (−5, −2, −4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Negative → Bounds → No zero. The corners are (−6, −3, −8) and (−5, −2, −4).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Bounds</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">No</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == -5 &amp;&amp; y == -2 &amp;&amp; z == -4);</code>
+        <template>registerTest(&quot;NegativeBounds&quot;, &quot;A box containing only negative points excludes the origin&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box;
+	box.AddPointCoordinates(-5, -3, -8);
+	box.AddPointCoordinates(-6, -2, -4);
+	double x, y, z;
+	box.GetMinimumCoordinates(x, y, z);
+	assertTrue(x == -6 &amp;&amp; y == -3 &amp;&amp; z == -8);
+	box.GetMaximumCoordinates(x, y, z);
+	assertTrue(x == -5 &amp;&amp; y == -2 &amp;&amp; z == -4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SmallExtents" data-line="543" data-description="Preserve sub-millimeter spans away from the origin" aria-labelledby="heading-SmallExtents">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>22 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>SmallExtents</div>
+          <h1 id="heading-SmallExtents">Preserve sub-millimeter spans away from the origin</h1>
+          <p class="explain">Tiny differences are measured at a position away from the origin.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The spans are 0.0001, 0.0002 and 0.0003 mm within the tested precision.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — 0.1 µm → 0.2 µm → 0.3 µm. The spans are 0.0001, 0.0002 and 0.0003 mm within the tested precision.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0.1 µm</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0.2 µm</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0.3 µm</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   SmallExtents</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::abs(x - 0.0001) &lt; 1e-10 &amp;&amp; y == 0.0002 &amp;&amp; z == 0.0003);</code>
+        <template>registerTest(&quot;SmallExtents&quot;, &quot;Preserve sub-millimeter spans away from the origin&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box;
+	box.AddPointCoordinates(10000, 0, 0);
+	box.AddPointCoordinates(10000.0001, 0.0002, 0.0003);
+	double x, y, z;
+	box.GetExtents(x, y, z);
+	assertTrue(std::abs(x - 0.0001) &lt; 1e-10 &amp;&amp; y == 0.0002 &amp;&amp; z == 0.0003);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MinimumExtents" data-line="551" data-description="Check the threshold along all axes including equality" aria-labelledby="heading-MinimumExtents">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>23 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>MinimumExtents</div>
+          <h1 id="heading-MinimumExtents">Check the threshold along all axes including equality</h1>
+          <p class="explain">Each axis takes a turn as the limiting dimension of a box.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A minimum requirement of 1 passes at equality. Raising it to 1.1 fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Span 1 → 1 passes → 1.1 fails. A minimum requirement of 1 passes at equality. Raising it to 1.1 fails.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Span 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 passes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1.1 fails</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   MinimumExtents</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(box.HasMinimumExtents(1) &amp;&amp; !box.HasMinimumExtents(1.1));</code>
+        <template>registerTest(&quot;MinimumExtents&quot;, &quot;Check the threshold along all axes including equality&quot;, mandatory, [this]() {
+	for (unsigned axis = 0; axis &lt; 3; ++axis) {
+		LibMCEnv::Impl::CBoundingBox3D box;
+		LibMCEnv::sFloatPosition3D high{{5, 5, 5}};
+		high.m_Coordinates[axis] = 1;
+		box.SetExtent({{0, 0, 0}}, high);
+		assertTrue(box.HasMinimumExtents(1) &amp;&amp; !box.HasMinimumExtents(1.1));
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidThreshold" data-line="560" data-description="Reject nonpositive extent requirements" aria-labelledby="heading-InvalidThreshold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>24 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>InvalidThreshold</div>
+          <h1 id="heading-InvalidThreshold">Reject nonpositive extent requirements</h1>
+          <p class="explain">The caller supplies a threshold of zero for a nonempty unit box.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The check raises MINIMUMEXTENTSARENOTPOSITIVE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Unit box → Limit 0 → Rejected. The check raises MINIMUMEXTENTSARENOTPOSITIVE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unit box</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Limit 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_MINIMUMEXTENTSARENOTPOSITIVE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_MINIMUMEXTENTSARENOTPOSITIVE</span>, [&amp;]() { box.HasMinimumExtents(0); });</code>
+        <template>registerTest(&quot;InvalidThreshold&quot;, &quot;Reject nonpositive extent requirements&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box(false, 0, 0, 0, 1, 1, 1);
+	expectSDKError(LIBMCENV_ERROR_MINIMUMEXTENTSARENOTPOSITIVE, [&amp;]() { box.HasMinimumExtents(0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateBounds" data-line="564" data-description="Mutating a duplicate leaves the original volume unchanged" aria-labelledby="heading-DuplicateBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>25 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>DuplicateBounds</div>
+          <h1 class="compact" id="heading-DuplicateBounds">Mutating a duplicate leaves the original volume unchanged</h1>
+          <p class="explain">The fixture adds (5, 6, 7) to a duplicate of the original box.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original maximum stays (1, 1, 1) while the copy grows to (5, 6, 7).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — 1 1 1 → Copy → 5 6 7. The original maximum stays (1, 1, 1) while the copy grows to (5, 6, 7).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 1 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 6 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ModelGeometry   ·   DuplicateBounds</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box.GetMaximum(), 1, 1, 1) &amp;&amp; nearPoint(copy-&gt;GetMaximum(), 5, 6, 7));</code>
+        <template>registerTest(&quot;DuplicateBounds&quot;, &quot;Mutating a duplicate leaves the original volume unchanged&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box(false, 0, 0, 0, 1, 1, 1);
+	auto copy = own(box.Duplicate());
+	copy-&gt;AddPointCoordinates(5, 6, 7);
+	assertTrue(nearPoint(box.GetMaximum(), 1, 1, 1) &amp;&amp; nearPoint(copy-&gt;GetMaximum(), 5, 6, 7));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MergeBounds" data-line="570" data-description="Ignore an empty box and merge extrema of nonempty boxes" aria-labelledby="heading-MergeBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ModelGeometry</b><span>26 / 26</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>MergeBounds</div>
+          <h1 id="heading-MergeBounds">Ignore an empty box and merge extrema of nonempty boxes</h1>
+          <p class="explain">The fixture merges an empty box and then a box with different extrema.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty input has no effect. The final box spans (−1, −5, 1) to (4, 2, 6).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Model geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Model geometry — Merge → −1 −5 1 → 4 2 6. The empty input has no effect. The final box spans (−1, −5, 1) to (4, 2, 6).">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Axis</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Minimum</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Maximum</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">X</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">−1</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">4</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Y</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−5</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">2</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Z</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">6</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Coordinates of the bounding box corners</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearPoint(box.GetMinimum(), -1, -5, 1) &amp;&amp; nearPoint(box.GetMaximum(), 4, 2, 6));</code>
+        <template>registerTest(&quot;MergeBounds&quot;, &quot;Ignore an empty box and merge extrema of nonempty boxes&quot;, mandatory, [this]() {
+	LibMCEnv::Impl::CBoundingBox3D box, other;
+	box.Merge(&amp;other);
+	assertTrue(box.IsEmpty());
+	other.SetExtent({{-1, 0, 3}}, {{4, 2, 6}});
+	box.AddPoint({{1, -5, 1}});
+	box.Merge(&amp;other);
+	assertTrue(nearPoint(box.GetMinimum(), -1, -5, 1) &amp;&amp; nearPoint(box.GetMaximum(), 4, 2, 6));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 26</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ModelGeometry · 26 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_geometry.cpp" data-file="Implementation/UnitTest/amc_unittests_geometry.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 8c224d52264dc027aa3bc8e8f42b5550fbbe1962">Source e852c313553c · Git blob 8c224d52264d</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_environmentfixture.hpp&quot;
+#include &quot;amc_meshentity.hpp&quot;
+#include &quot;amc_meshhandler.hpp&quot;
+#include &quot;amc_meshutils.hpp&quot;
+#include &quot;libmcenv_meshobject.hpp&quot;
+#include &quot;libmcenv_modeldatacomponentinstance.hpp&quot;
+#include &quot;libmcenv_boundingbox3d.hpp&quot;
+
+namespace AMCUnitTest {
+	namespace {
+		enum class Shape { Tetrahedron, Cube, OpenCube, FlippedFace, Disconnected, NonManifold };
+
+		struct CGeometry : CConfiguredAPI {
+			Lib3MF::PWrapper wrapper = system()-&gt;toolpathHandler()-&gt;getLib3MFWrapper();
+			Lib3MF::PModel model3MF = wrapper-&gt;CreateModel();
+			AMC::PMeshHandler meshes = system()-&gt;getMeshHandlerInstance();
+			Lib3MF::PMeshObject source = model3MF-&gt;AddMeshObject();
+			AMC::PMeshEntity entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;sample&quot;);
+			LibMCEnv::Impl::CMeshObject mesh{meshes, entity};
+
+			explicit CGeometry(Shape shape = Shape::Tetrahedron)
+			{
+				std::vector&lt;Lib3MF::sPosition&gt; vertices = { {{0,0,0}}, {{2,0,0}}, {{0,3,0}}, {{0,0,4}} };
+				std::vector&lt;Lib3MF::sTriangle&gt; faces = { {{0,2,1}}, {{0,1,3}}, {{0,3,2}}, {{1,2,3}} };
+				if (shape == Shape::Cube || shape == Shape::OpenCube) {
+					vertices = { {{0,0,0}}, {{1,0,0}}, {{1,1,0}}, {{0,1,0}}, {{0,0,1}}, {{1,0,1}}, {{1,1,1}}, {{0,1,1}} };
+					faces = { {{0,2,1}}, {{0,3,2}}, {{0,1,5}}, {{0,5,4}}, {{1,2,6}}, {{1,6,5}},
+						{{2,3,7}}, {{2,7,6}}, {{3,0,4}}, {{3,4,7}}, {{4,5,6}}, {{4,6,7}} };
+					if (shape == Shape::OpenCube)
+						faces.resize(10);
+				}
+				if (shape == Shape::FlippedFace)
+					faces[0] = {{0,1,2}};
+				if (shape == Shape::NonManifold) {
+					vertices.push_back({{0,-1,0}});
+					faces.push_back({{0,1,4}});
+				}
+				if (shape == Shape::Disconnected) {
+					for (auto vertex : std::vector&lt;Lib3MF::sPosition&gt;(vertices)) {
+						vertex.m_Coordinates[0] += 10;
+						vertices.push_back(vertex);
+					}
+					for (auto face : std::vector&lt;Lib3MF::sTriangle&gt;(faces)) {
+						for (auto&amp; index : face.m_Indices)
+							index += 4;
+						faces.push_back(face);
+					}
+				}
+				source-&gt;SetName(&quot;sample&quot;);
+				source-&gt;SetGeometry(vertices, faces);
+				entity-&gt;loadFrom3MF(source.get());
+			}
+
+			Lib3MF::sTransform shift(float x = 0, float y = 0, float z = 0)
+			{
+				auto transform = wrapper-&gt;GetIdentityTransform();
+				transform.m_Fields[3][0] = x;
+				transform.m_Fields[3][1] = y;
+				transform.m_Fields[3][2] = z;
+				return transform;
+			}
+
+			std::unique_ptr&lt;LibMCEnv::Impl::CModelDataComponentInstance&gt; root()
+			{
+				return std::make_unique&lt;LibMCEnv::Impl::CModelDataComponentInstance&gt;(model3MF, meshes);
+			}
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IModelDataMeshInstance&gt; solid()
+			{
+				model3MF-&gt;AddBuildItem(source.get(), shift(2, -3, 5));
+				return own(root()-&gt;GetSolidMesh(0));
+			}
+
+			void assembly(const Lib3MF::sTransform&amp; placement)
+			{
+				auto inner = model3MF-&gt;AddComponentsObject();
+				inner-&gt;SetName(&quot;holder&quot;);
+				inner-&gt;AddComponent(source.get(), shift(1, 0, 0));
+				auto outer = model3MF-&gt;AddComponentsObject();
+				outer-&gt;SetName(&quot;assembly&quot;);
+				outer-&gt;AddComponent(inner.get(), shift(2, 3, 0));
+				model3MF-&gt;AddBuildItem(outer.get(), placement);
+			}
+		};
+
+		bool nearPoint(const LibMCEnv::sFloatPosition3D&amp; point, double x, double y, double z)
+		{
+			return std::abs(point.m_Coordinates[0] - x) &lt; 1e-6 &amp;&amp; std::abs(point.m_Coordinates[1] - y) &lt; 1e-6 &amp;&amp;
+				std::abs(point.m_Coordinates[2] - z) &lt; 1e-6;
+		}
+	}
+
+	class CMeshGeometryTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;MeshGeometry&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;ReloadMesh&quot;, &quot;Replace topology when reloading a mesh entity&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.entity-&gt;loadFrom3MF(f.source.get());
+				assertTrue(f.entity-&gt;getEdgeCount() == 6 &amp;&amp; f.mesh.IsWatertight());
+			});
+			registerTest(&quot;ReloadTriangleSet&quot;, &quot;Replace closed topology with the three boundary edges of one triangle&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.source-&gt;AddTriangleSet(&quot;base&quot;, &quot;Base&quot;)-&gt;AddTriangle(0);
+				f.entity-&gt;loadTriangleSetFrom3MF(f.source.get(), &quot;base&quot;);
+				assertTrue(f.entity-&gt;getEdgeCount() == 3 &amp;&amp; !f.mesh.IsWatertight());
+				for (size_t id = 1; id &lt;= 3; ++id) {
+					auto&amp; edge = f.entity-&gt;getEdge(id);
+					assertTrue(edge.m_nValence == 1 &amp;&amp; edge.m_nAngleInDegrees == 0);
+				}
+			});
+			registerTest(&quot;Tetrahedron&quot;, &quot;A closed tetrahedron has six edges and consistent winding&quot;, mandatory, [this]() {
+				CGeometry f;
+				assertTrue(f.mesh.GetVertexCount() == 4 &amp;&amp; f.mesh.GetTriangleCount() == 4 &amp;&amp; f.entity-&gt;getEdgeCount() == 6);
+				assertTrue(f.mesh.IsManifold() &amp;&amp; f.mesh.IsOriented() &amp;&amp; f.mesh.IsWatertight());
+			});
+			registerTest(&quot;Cube&quot;, &quot;A triangulated cube includes six face diagonals&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				assertTrue(f.mesh.GetVertexCount() == 8 &amp;&amp; f.mesh.GetTriangleCount() == 12 &amp;&amp; f.entity-&gt;getEdgeCount() == 18);
+				assertTrue(f.mesh.IsWatertight());
+			});
+			registerTest(&quot;OpenCube&quot;, &quot;Removing the top face leaves four boundary edges&quot;, mandatory, [this]() {
+				CGeometry f(Shape::OpenCube);
+				unsigned boundary = 0;
+				for (size_t id = 1; id &lt;= f.entity-&gt;getEdgeCount(); ++id)
+					if (f.entity-&gt;getEdge(id).m_nValence == 1)
+						++boundary;
+				assertTrue(boundary == 4 &amp;&amp; !f.mesh.IsManifold() &amp;&amp; !f.mesh.IsWatertight() &amp;&amp; f.mesh.IsOriented());
+			});
+			registerTest(&quot;FlippedFace&quot;, &quot;Reversing one triangle breaks orientation without changing valence&quot;, mandatory, [this]() {
+				CGeometry f(Shape::FlippedFace);
+				assertTrue(f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());
+			});
+			registerTest(&quot;NonManifold&quot;, &quot;A third triangle sharing an edge breaks manifold topology&quot;, mandatory, [this]() {
+				CGeometry f(Shape::NonManifold);
+				assertTrue(!f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());
+			});
+			registerTest(&quot;Disconnected&quot;, &quot;Two closed shells remain separate and consistently oriented&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Disconnected);
+				assertTrue(f.mesh.GetVertexCount() == 8 &amp;&amp; f.entity-&gt;getEdgeCount() == 12 &amp;&amp; f.mesh.IsWatertight());
+				for (size_t i = 1; i &lt;= 12; ++i) {
+					auto&amp; edge = f.entity-&gt;getEdge(i);
+					assertTrue((edge.m_nNodeIDs[0] &lt;= 4) == (edge.m_nNodeIDs[1] &lt;= 4));
+				}
+			});
+			registerTest(&quot;EmptyMesh&quot;, &quot;An empty mesh has no surface&quot;, mandatory, [this]() {
+				auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;empty&quot;);
+				LibMCEnv::Impl::CMeshObject mesh(std::make_shared&lt;AMC::CMeshHandler&gt;(), entity);
+				assertTrue(mesh.GetVertexCount() == 0 &amp;&amp; !mesh.IsManifold() &amp;&amp; !mesh.IsOriented() &amp;&amp; !mesh.IsWatertight());
+			});
+			registerTest(&quot;VertexLookup&quot;, &quot;Read one-based vertex IDs and coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				double x, y, z;
+				assertTrue(f.mesh.VertexExists(4) &amp;&amp; f.mesh.GetMaxVertexID() == 4 &amp;&amp; f.mesh.GetVertex(4, x, y, z));
+				assertTrue(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 4);
+			});
+			registerTest(&quot;InvalidVertex&quot;, &quot;Reject zero and past-end vertex IDs and clear coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				for (auto id : {0u, 5u}) {
+					double x = 1, y = 2, z = 3;
+					assertTrue(!f.mesh.VertexExists(id) &amp;&amp; !f.mesh.GetVertex(id, x, y, z));
+					assertTrue(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 0);
+				}
+			});
+			registerTest(&quot;TriangleLookup&quot;, &quot;Preserve vertex order while converting 3MF indices to SDK IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint32_t a, b, c;
+				assertTrue(f.mesh.TriangeExists(1) &amp;&amp; f.mesh.GetMaxTriangleID() == 4 &amp;&amp; f.mesh.GetTriangle(1, a, b, c));
+				assertTrue(a == 1 &amp;&amp; b == 3 &amp;&amp; c == 2);
+			});
+			registerTest(&quot;InvalidTriangle&quot;, &quot;Reject invalid triangle IDs without leaving stale vertex IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				for (auto id : {0u, 5u}) {
+					uint32_t a = 1, b = 2, c = 3;
+					assertTrue(!f.mesh.TriangeExists(id) &amp;&amp; !f.mesh.GetTriangle(id, a, b, c));
+					assertTrue(a == 0 &amp;&amp; b == 0 &amp;&amp; c == 0);
+				}
+			});
+			registerTest(&quot;EdgeNodes&quot;, &quot;Every tetrahedron edge joins two different vertices and two faces&quot;, mandatory, [this]() {
+				CGeometry f;
+				for (size_t i = 1; i &lt;= 6; ++i) {
+					AMC::sMeshEntityNode a, b;
+					f.entity-&gt;getEdgeNodes(i, a, b);
+					auto&amp; edge = f.entity-&gt;getEdge(i);
+					assertTrue(a.m_nNodeID &lt; b.m_nNodeID &amp;&amp; edge.m_nEdgeID == i);
+					assertTrue(edge.m_nValence == 2 &amp;&amp; edge.m_nFaceIDs[0] != edge.m_nFaceIDs[1]);
+				}
+			});
+			registerTest(&quot;FaceNodes&quot;, &quot;Resolve the first face to its three original coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				AMC::sMeshEntityNode a, b, c;
+				f.entity-&gt;getFaceNodes(1, a, b, c);
+				assertTrue(a.m_nNodeID == 1 &amp;&amp; b.m_fCoordinates[1] == 3 &amp;&amp; c.m_fCoordinates[0] == 2);
+			});
+			registerTest(&quot;IndexErrors&quot;, &quot;Distinguish invalid core vertex, edge and face references&quot;, mandatory, [this]() {
+				CGeometry f;
+				expectError(LIBMC_ERROR_INVALIDMESHNODEID, [&amp;]() { f.entity-&gt;getNode(0); });
+				expectError(LIBMC_ERROR_INVALIDMESHEDGEID, [&amp;]() { f.entity-&gt;getEdge(7); });
+				expectError(LIBMC_ERROR_INVALIDMESHFACEID, [&amp;]() { f.entity-&gt;getFace(5); });
+			});
+			registerTest(&quot;RegisterMesh&quot;, &quot;Promotion preserves the mesh identity and topology&quot;, mandatory, [this]() {
+				CGeometry f;
+				assertTrue(!f.mesh.IsPersistent() &amp;&amp; !f.meshes-&gt;hasMeshEntity(f.mesh.GetUUID()));
+				auto handle = own(f.mesh.MakePersistent(false));
+				assertTrue(f.mesh.IsPersistent() &amp;&amp; handle-&gt;GetUUID() == f.entity-&gt;getUUID() &amp;&amp; handle-&gt;GetName() == &quot;sample&quot;);
+				assertTrue(!handle-&gt;IsBoundToLoginSession() &amp;&amp; handle-&gt;GetTriangleCount() == 4);
+			});
+			registerTest(&quot;RepeatPromotion&quot;, &quot;Repeated promotion reuses the same entity&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto first = own(f.mesh.MakePersistent(false));
+				auto second = own(f.mesh.MakePersistent(false));
+				assertTrue(first-&gt;GetUUID() == second-&gt;GetUUID() &amp;&amp; f.meshes-&gt;findMeshEntity(first-&gt;GetUUID(), true) == f.entity);
+			});
+			registerTest(&quot;Unload&quot;, &quot;An unloaded persistent handle fails on subsequent access&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto handle = own(f.mesh.MakePersistent(false));
+				f.meshes-&gt;unloadMeshEntity(handle-&gt;GetUUID());
+				expectSDKError(LIBMCENV_ERROR_MESHISNOTREGISTERED, [&amp;]() { handle-&gt;GetVertexCount(); });
+			});
+			registerTest(&quot;MissingMesh&quot;, &quot;Reject persistent references to unknown IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				expectSDKError(LIBMCENV_ERROR_MESHISNOTREGISTERED, [&amp;]() { LibMCEnv::Impl::CMeshObject mesh(f.meshes, Utils::createUUID()); });
+			});
+			registerTest(&quot;DuplicateRegistration&quot;, &quot;Keep the original entity when registration fails&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.meshes-&gt;registerEntity(f.entity);
+				expectError(LIBMC_ERROR_MESHENTITYALREADYLOADED, [&amp;]() { f.meshes-&gt;registerEntity(f.entity); });
+				assertTrue(f.meshes-&gt;findMeshEntity(f.mesh.GetUUID(), true) == f.entity);
+			});
+			registerTest(&quot;MemoryAccounting&quot;, &quot;Account for mesh storage only while registered&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto before = f.meshes-&gt;getMeshEntityMemoryUsageInBytes();
+				f.meshes-&gt;registerEntity(f.entity);
+				assertTrue(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == before + f.entity-&gt;getMemoryUsageInBytes());
+				f.meshes-&gt;unloadAllEntities();
+				assertTrue(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == 0);
+			});
+			registerTest(&quot;CopiedMesh&quot;, &quot;A copied model mesh outlives its instance without registration&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto copy = own(f.solid()-&gt;CreateCopiedMesh());
+				assertTrue(copy-&gt;GetTriangleCount() == 4 &amp;&amp; copy-&gt;GetName() == &quot;sample&quot; &amp;&amp; !copy-&gt;IsPersistent());
+			});
+			registerTest(&quot;MissingTriangleSet&quot;, &quot;Reject a missing named face selection&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto solid = f.solid();
+				assertFalse(solid-&gt;HasTriangleSet(&quot;base&quot;));
+				expectSDKError(LIBMCENV_ERROR_TRIANGLESETNOTFOUND, [&amp;]() { own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;)); });
+			});
+			registerTest(&quot;TriangleSet&quot;, &quot;Extract a selected pair of faces while retaining vertex IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto set = f.source-&gt;AddTriangleSet(&quot;base&quot;, &quot;Base&quot;);
+				set-&gt;AddTriangle(0);
+				set-&gt;AddTriangle(1);
+				auto solid = f.solid();
+				assertTrue(solid-&gt;HasTriangleSet(&quot;base&quot;));
+				auto copy = own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;));
+				assertTrue(copy-&gt;GetTriangleCount() == 2 &amp;&amp; copy-&gt;GetVertexCount() == 4 &amp;&amp; !copy-&gt;IsWatertight());
+			});
+			registerTest(&quot;VertexIDs&quot;, &quot;Query and fill the VertexIDs buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetVertexIDs(0, &amp;needed, nullptr);
+				assertTrue(needed == 8);
+				std::vector&lt;uint32_t&gt; values(needed);
+				f.mesh.GetVertexIDs(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i] == i + 1);
+			});
+			registerTest(&quot;ShortVertexIDs&quot;, &quot;Report the required VertexIDs capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				uint32_t value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetVertexIDs(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+			registerTest(&quot;TriangleIDs&quot;, &quot;Query and fill the TriangleIDs buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetTriangleIDs(0, &amp;needed, nullptr);
+				assertTrue(needed == 12);
+				std::vector&lt;uint32_t&gt; values(needed);
+				f.mesh.GetTriangleIDs(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i] == i + 1);
+			});
+			registerTest(&quot;ShortTriangleIDs&quot;, &quot;Report the required TriangleIDs capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				uint32_t value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetTriangleIDs(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+			registerTest(&quot;AllVertices&quot;, &quot;Query and fill the AllVertices buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetAllVertices(0, &amp;needed, nullptr);
+				assertTrue(needed == 8);
+				std::vector&lt;LibMCEnv::sMeshVertex3D&gt; values(needed);
+				f.mesh.GetAllVertices(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i].m_VertexID == i + 1 &amp;&amp; values[i].m_Coordinates[2] == (i &gt;= 4 ? 1 : 0));
+			});
+			registerTest(&quot;ShortAllVertices&quot;, &quot;Report the required AllVertices capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				LibMCEnv::sMeshVertex3D value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetAllVertices(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+			registerTest(&quot;AllTriangles&quot;, &quot;Query and fill the AllTriangles buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetAllTriangles(0, &amp;needed, nullptr);
+				assertTrue(needed == 12);
+				std::vector&lt;LibMCEnv::sMeshTriangle3D&gt; values(needed);
+				f.mesh.GetAllTriangles(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i].m_TriangleID == i + 1 &amp;&amp; values[i].m_Vertices[0] == f.entity-&gt;getFace(i + 1).m_nNodeIDs[0]);
+			});
+			registerTest(&quot;ShortAllTriangles&quot;, &quot;Report the required AllTriangles capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				LibMCEnv::sMeshTriangle3D value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetAllTriangles(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+		}
+	};
+
+	class CModelGeometryTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ModelGeometry&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;SinglePlacement&quot;, &quot;Apply the build item translation exactly once&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto solid = f.solid();
+				auto absolute = solid-&gt;GetAbsoluteTransform();
+				assertTrue(absolute.m_Translation[0] == 2 &amp;&amp; absolute.m_Translation[1] == -3 &amp;&amp; absolute.m_Translation[2] == 5);
+			});
+			registerTest(&quot;NestedPlacement&quot;, &quot;Accumulate transforms from the entire component hierarchy&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift(10, -5, 2));
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto inner = own(outer-&gt;GetSubComponent(0));
+				auto solid = own(inner-&gt;GetSolidMesh(0));
+				auto world = solid-&gt;GetAbsoluteTransform();
+				assertTrue(world.m_Translation[0] == 13 &amp;&amp; world.m_Translation[1] == -2 &amp;&amp; world.m_Translation[2] == 2);
+			});
+			registerTest(&quot;EmptyModel&quot;, &quot;An empty model has no children and an empty volume&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto root = f.root();
+				assertTrue(root-&gt;GetSubComponentCount() == 0 &amp;&amp; root-&gt;GetSolidCount() == 0 &amp;&amp; root-&gt;GetSupportCount() == 0);
+				assertTrue(own(root-&gt;CalculateBoundingBox())-&gt;IsEmpty());
+			});
+			registerTest(&quot;Identity&quot;, &quot;An untransformed mesh keeps its identity matrix&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift());
+				auto transform = own(f.root()-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+				for (unsigned i = 0; i &lt; 3; ++i) {
+					assertTrue(transform.m_Translation[i] == 0);
+					for (unsigned j = 0; j &lt; 3; ++j)
+						assertTrue(transform.m_Matrix[i][j] == (i == j ? 1 : 0));
+				}
+			});
+			registerTest(&quot;BuildItem&quot;, &quot;Use the part number and build item UUID for a single item&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto item = f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift());
+				item-&gt;SetPartNumber(&quot;fixture&quot;);
+				auto id = Utils::createUUID();
+				item-&gt;SetUUID(id);
+				LibMCEnv::Impl::CModelDataComponentInstance component(f.model3MF, item, f.meshes);
+				assertTrue(component.GetName() == &quot;fixture&quot; &amp;&amp; component.GetUUID() == id &amp;&amp; component.GetSolidCount() == 1);
+			});
+			registerTest(&quot;ObjectIdentity&quot;, &quot;Keep the mesh resource identity across placements&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto id = Utils::createUUID();
+				f.source-&gt;SetUUID(id);
+				auto solid = f.solid();
+				assertTrue(solid-&gt;GetUUID() == id &amp;&amp; solid-&gt;GetName() == &quot;sample&quot;);
+			});
+			registerTest(&quot;NestedNames&quot;, &quot;Resolve the two component levels by name and count&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift());
+				auto root = f.root();
+				assertTrue(root-&gt;GetSubComponentCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+				auto assembly = own(root-&gt;GetSubComponent(0));
+				auto holder = own(assembly-&gt;GetSubComponent(0));
+				assertTrue(assembly-&gt;GetName() == &quot;assembly&quot; &amp;&amp; holder-&gt;GetName() == &quot;holder&quot; &amp;&amp; holder-&gt;GetSolidCount() == 1);
+			});
+			registerTest(&quot;LocalTransforms&quot;, &quot;Preserve local offsets independently of parent transforms&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift(10, -5, 2));
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto inner = own(outer-&gt;GetSubComponent(0));
+				auto solid = own(inner-&gt;GetSolidMesh(0));
+				assertTrue(inner-&gt;GetLocalTransform().m_Translation[1] == 3 &amp;&amp; inner-&gt;GetAbsoluteTransform().m_Translation[1] == -2);
+				assertTrue(solid-&gt;GetLocalTransform().m_Translation[0] == 1 &amp;&amp; solid-&gt;GetLocalTransform().m_Translation[1] == 0);
+			});
+			registerTest(&quot;NestedScale&quot;, &quot;Apply nonuniform parent scaling before world translation&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto scale = f.shift(-1, -2, 0);
+				scale.m_Fields[0][0] = 2;
+				scale.m_Fields[1][1] = 3;
+				f.assembly(scale);
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto holder = own(outer-&gt;GetSubComponent(0));
+				auto t = own(holder-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+				assertTrue(t.m_Translation[0] == 5 &amp;&amp; t.m_Translation[1] == 7 &amp;&amp; t.m_Matrix[1][1] == 3);
+			});
+			registerTest(&quot;NestedRotation&quot;, &quot;Rotate local translations around Z in 3MF coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto rotation = f.shift(10, 0, 0);
+				rotation.m_Fields[0][0] = rotation.m_Fields[1][1] = 0;
+				rotation.m_Fields[0][1] = 1;
+				rotation.m_Fields[1][0] = -1;
+				f.assembly(rotation);
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto holder = own(outer-&gt;GetSubComponent(0));
+				auto t = own(holder-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+				assertTrue(t.m_Translation[0] == 7 &amp;&amp; t.m_Translation[1] == 3);
+				auto bounds = own(f.root()-&gt;CalculateBoundingBox());
+				auto nested = own(holder-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(bounds-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(bounds-&gt;GetMaximum(), 7, 5, 4));
+				assertTrue(nearPoint(nested-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(nested-&gt;GetMaximum(), 7, 5, 4));
+			});
+			registerTest(&quot;SupportMesh&quot;, &quot;Classify support geometry separately and preserve its placement&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.source-&gt;SetType(Lib3MF::eObjectType::Support);
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-5));
+				auto root = f.root();
+				assertTrue(root-&gt;GetSupportCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+				auto support = own(root-&gt;GetSupportMesh(0));
+				assertTrue(support-&gt;GetAbsoluteTransform().m_Translation[0] == -5);
+			});
+			registerTest(&quot;SolidSupport&quot;, &quot;Treat solid supports as support geometry when computing bounds&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.source-&gt;SetType(Lib3MF::eObjectType::SolidSupport);
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(0, -4));
+				auto root = f.root();
+				assertTrue(root-&gt;GetSupportCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+				auto box = own(root-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), 0, -4, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, -1, 4));
+			});
+			registerTest(&quot;MissingIndices&quot;, &quot;Distinguish missing solid, support and component indices&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto root = f.root();
+				expectSDKError(LIBMCENV_ERROR_INVALIDSOLIDINDEX, [&amp;]() { own(root-&gt;GetSolidMesh(0)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDSUPPORTINDEX, [&amp;]() { own(root-&gt;GetSupportMesh(0)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDCOMPONENTINDEX, [&amp;]() { own(root-&gt;GetSubComponent(0)); });
+			});
+			registerTest(&quot;MeshBounds&quot;, &quot;Measure a mesh in local coordinates independently of its placement&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto box = own(f.solid()-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), 0, 0, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, 3, 4));
+			});
+			registerTest(&quot;PlacedBounds&quot;, &quot;Measure translated model bounds in world coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-4, 1, -8));
+				auto box = own(f.root()-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), -4, 1, -8) &amp;&amp; nearPoint(box-&gt;GetMaximum(), -2, 4, -4));
+			});
+			registerTest(&quot;UnionBounds&quot;, &quot;Include all placements of the same mesh&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-5, 2));
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(3, -1));
+				auto box = own(f.root()-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), -5, -1, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 5, 5, 4));
+			});
+			registerTest(&quot;NestedBounds&quot;, &quot;Compare aggregate bounds with the deepest component bounds&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift(10, -5, 2));
+				auto root = f.root();
+				auto box = own(root-&gt;CalculateBoundingBox());
+				auto inner = own(own(root-&gt;GetSubComponent(0))-&gt;GetSubComponent(0));
+				auto child = own(inner-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), 13, -2, 2) &amp;&amp; nearPoint(child-&gt;GetMaximum(), 15, 1, 6));
+			});
+			registerTest(&quot;EmptyBounds&quot;, &quot;Reject coordinate reads before the first point&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				assertTrue(box.IsEmpty() &amp;&amp; !box.HasMinimumExtents(1));
+				expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetMinimum(); });
+				expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetMaximum(); });
+			});
+			registerTest(&quot;ClearBounds&quot;, &quot;Clearing a box discards previous extrema&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box(false, -1, -2, -3, 1, 2, 3);
+				box.Clear();
+				double x, y, z;
+				expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetExtents(x, y, z); });
+				box.AddPointCoordinates(4, 5, 6);
+				assertTrue(nearPoint(box.GetMinimum(), 4, 5, 6));
+			});
+			registerTest(&quot;ReversedCorners&quot;, &quot;Sort the minimum and maximum of each coordinate independently&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				box.SetExtent({{5, -2, 1}}, {{2, 8, -9}});
+				assertTrue(nearPoint(box.GetMinimum(), 2, -2, -9) &amp;&amp; nearPoint(box.GetMaximum(), 5, 8, 1));
+			});
+			registerTest(&quot;NegativeBounds&quot;, &quot;A box containing only negative points excludes the origin&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				box.AddPointCoordinates(-5, -3, -8);
+				box.AddPointCoordinates(-6, -2, -4);
+				double x, y, z;
+				box.GetMinimumCoordinates(x, y, z);
+				assertTrue(x == -6 &amp;&amp; y == -3 &amp;&amp; z == -8);
+				box.GetMaximumCoordinates(x, y, z);
+				assertTrue(x == -5 &amp;&amp; y == -2 &amp;&amp; z == -4);
+			});
+			registerTest(&quot;SmallExtents&quot;, &quot;Preserve sub-millimeter spans away from the origin&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				box.AddPointCoordinates(10000, 0, 0);
+				box.AddPointCoordinates(10000.0001, 0.0002, 0.0003);
+				double x, y, z;
+				box.GetExtents(x, y, z);
+				assertTrue(std::abs(x - 0.0001) &lt; 1e-10 &amp;&amp; y == 0.0002 &amp;&amp; z == 0.0003);
+			});
+			registerTest(&quot;MinimumExtents&quot;, &quot;Check the threshold along all axes including equality&quot;, mandatory, [this]() {
+				for (unsigned axis = 0; axis &lt; 3; ++axis) {
+					LibMCEnv::Impl::CBoundingBox3D box;
+					LibMCEnv::sFloatPosition3D high{{5, 5, 5}};
+					high.m_Coordinates[axis] = 1;
+					box.SetExtent({{0, 0, 0}}, high);
+					assertTrue(box.HasMinimumExtents(1) &amp;&amp; !box.HasMinimumExtents(1.1));
+				}
+			});
+			registerTest(&quot;InvalidThreshold&quot;, &quot;Reject nonpositive extent requirements&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box(false, 0, 0, 0, 1, 1, 1);
+				expectSDKError(LIBMCENV_ERROR_MINIMUMEXTENTSARENOTPOSITIVE, [&amp;]() { box.HasMinimumExtents(0); });
+			});
+			registerTest(&quot;DuplicateBounds&quot;, &quot;Mutating a duplicate leaves the original volume unchanged&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box(false, 0, 0, 0, 1, 1, 1);
+				auto copy = own(box.Duplicate());
+				copy-&gt;AddPointCoordinates(5, 6, 7);
+				assertTrue(nearPoint(box.GetMaximum(), 1, 1, 1) &amp;&amp; nearPoint(copy-&gt;GetMaximum(), 5, 6, 7));
+			});
+			registerTest(&quot;MergeBounds&quot;, &quot;Ignore an empty box and merge extrema of nonempty boxes&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box, other;
+				box.Merge(&amp;other);
+				assertTrue(box.IsEmpty());
+				other.SetExtent({{-1, 0, 3}}, {{4, 2, 6}});
+				box.AddPoint({{1, -5, 1}});
+				box.Merge(&amp;other);
+				assertTrue(nearPoint(box.GetMinimum(), -1, -5, 1) &amp;&amp; nearPoint(box.GetMaximum(), 4, 2, 6));
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerGeometryTests()
+{
+	registerTestGroup(std::make_shared&lt;CMeshGeometryTests&gt;());
+	registerTestGroup(std::make_shared&lt;CModelGeometryTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

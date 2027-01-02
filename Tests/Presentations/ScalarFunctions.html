@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ScalarFunctions">
+<meta name="amcf-group-title" content="Scalar functions">
+<meta name="amcf-group-summary" content="Compare interpolation and inverse curves, validate calibration points and inspect parameter rules.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_scalarfunctions.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="0b9df10375e99a453ba2acac3504a3d2cda83807">
+<meta name="amcf-source-state" content="committed">
+<title>ScalarFunctions · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ScalarFunctions</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ScalarFunctionEvaluation" data-line="57" data-description="Linear and step interpolation with clamp, linear and error extrapolation" aria-labelledby="heading-ScalarFunctionEvaluation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctions</b><span>01 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ScalarFunctionEvaluation</div>
+          <h1 id="heading-ScalarFunctionEvaluation">Compare interpolation and domain policies</h1>
+          <p class="explain">The curve joins (0, 0), (10, 10) and (20, 40). The test compares step and linear values at 15, then probes clamped, linear and strict behavior outside the domain.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At 15 the results are 10 and 25. Linear extrapolation gives 55 at 25. Strict evaluation at 20.5 raises SCALARFUNCTIONVALUEOUTOFDOMAIN.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scalar functions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scalar functions — x = 15 → Step 10 → Linear 25. At 15 the results are 10 and 25. Linear extrapolation gives 55 at 25. Strict evaluation at 20.5 raises SCALARFUNCTIONVALUEOUTOFDOMAIN.">
+            <text x="280" y="33" text-anchor="middle" fill="#c6dfeb" font-size="18">Same input, two interpolation rules</text><path d="M88 230L478 230" stroke="#c6dfeb" stroke-width="2" stroke-linecap="round"/><path d="M88 230L88 49" stroke="#c6dfeb" stroke-width="2" stroke-linecap="round"/><text x="88" y="253" text-anchor="middle" fill="#c6dfeb" font-size="16">0</text><text x="60" y="235" text-anchor="middle" fill="#c6dfeb" font-size="16">0</text><text x="266" y="253" text-anchor="middle" fill="#c6dfeb" font-size="16">10</text><text x="60" y="195" text-anchor="middle" fill="#c6dfeb" font-size="16">10</text><text x="444" y="253" text-anchor="middle" fill="#c6dfeb" font-size="16">20</text><text x="60" y="75" text-anchor="middle" fill="#c6dfeb" font-size="16">40</text><g class="step" style="--i:0"><path d="M88 230H266V190H444V70" fill="none" stroke="#ffc27e" stroke-width="3"/></g><g class="step" style="--i:1"><path d="M88 230L266 190 444 70" fill="none" stroke="#61ead1" stroke-width="3"/></g><g class="step" style="--i:2"><path d="M355 230V70" stroke="#89ccff" stroke-width="2" stroke-dasharray="4 4"/><text x="355" y="253" text-anchor="middle" fill="#89ccff" font-size="16">15</text></g><g class="step" style="--i:2"><circle cx="355" cy="130" r="6" fill="#61ead1"/><text x="285" y="116" text-anchor="middle" fill="#61ead1" font-size="16">Linear 25</text></g><g class="step" style="--i:3"><circle cx="355" cy="190" r="6" fill="#ffc27e"/><text x="393" y="176" text-anchor="middle" fill="#ffc27e" font-size="16">Step 10</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(valuesAreClose(clampedScalarFunction.evaluate(15.0), 25.0), &quot;linear interpolation in the second segment&quot;);</code>
+        <template>registerTest(&quot;ScalarFunctionEvaluation&quot;, &quot;Linear and step interpolation with clamp, linear and error extrapolation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionEvaluation, this));
+
+void testScalarFunctionEvaluation()
+{
+	std::vector&lt;AMC::sScalarFunctionPoint&gt; points = { { 0.0, 0.0 }, { 10.0, 10.0 }, { 20.0, 40.0 } };
+
+	AMC::CScalarFunction clampedScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Linear, AMC::eScalarFunctionExtrapolation::Clamp, points));
+	assertTrue(valuesAreClose(clampedScalarFunction.evaluate(5.0), 5.0), &quot;linear interpolation in the first segment&quot;);
+	assertTrue(valuesAreClose(clampedScalarFunction.evaluate(15.0), 25.0), &quot;linear interpolation in the second segment&quot;);
+	assertTrue(valuesAreClose(clampedScalarFunction.evaluate(20.0), 40.0), &quot;evaluation at the last point&quot;);
+	assertTrue(valuesAreClose(clampedScalarFunction.evaluate(-5.0), 0.0), &quot;clamped below the domain&quot;);
+	assertTrue(valuesAreClose(clampedScalarFunction.evaluate(30.0), 40.0), &quot;clamped above the domain&quot;);
+
+	AMC::CScalarFunction linearScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Linear, AMC::eScalarFunctionExtrapolation::Linear, points));
+	assertTrue(valuesAreClose(linearScalarFunction.evaluate(-5.0), -5.0), &quot;linear extrapolation below the domain&quot;);
+	assertTrue(valuesAreClose(linearScalarFunction.evaluate(25.0), 55.0), &quot;linear extrapolation above the domain&quot;);
+
+	AMC::CScalarFunction stepScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Step, AMC::eScalarFunctionExtrapolation::Clamp, points));
+	assertTrue(valuesAreClose(stepScalarFunction.evaluate(15.0), 10.0), &quot;step interpolation holds the previous value&quot;);
+	assertTrue(valuesAreClose(stepScalarFunction.evaluate(10.0), 10.0), &quot;step interpolation at a point&quot;);
+
+	AMC::CScalarFunction strictScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Linear, AMC::eScalarFunctionExtrapolation::Error, points));
+	assertThrowsCode([&amp;strictScalarFunction]() { strictScalarFunction.evaluate(20.5); }, LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN, &quot;error extrapolation&quot;);
+
+	AMC::CScalarFunction undeclaredScalarFunction(points, nullptr);
+	assertTrue(valuesAreClose(undeclaredScalarFunction.evaluate(100.0), 40.0), &quot;an undeclared scalar function clamps&quot;);
+
+	double dMinX, dMaxX;
+	undeclaredScalarFunction.getDomain(dMinX, dMaxX);
+	assertTrue(valuesAreClose(dMinX, 0.0) &amp;&amp; valuesAreClose(dMaxX, 20.0), &quot;domain of the points&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScalarFunctionInverse" data-line="58" data-description="Inverse evaluation of strictly monotonic scalar functions" aria-labelledby="heading-ScalarFunctionInverse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctions</b><span>02 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ScalarFunctionInverse</div>
+          <h1 id="heading-ScalarFunctionInverse">Find an input from an output</h1>
+          <p class="explain">The fixture inverts increasing and decreasing curves, checks a forward round trip and then uses a flat segment where the inverse would be ambiguous.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>13.3 maps to 52.5 on the rising curve and 2.5 to 1.5 on the falling one. The flat case raises SCALARFUNCTIONNOTINVERTIBLE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scalar functions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scalar functions — Output 13.3 → Invert → Input 52.5. 13.3 maps to 52.5 on the rising curve and 2.5 to 1.5 on the falling one. The flat case raises SCALARFUNCTIONNOTINVERTIBLE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Output 13.3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Invert</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Input 52.5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(valuesAreClose(scalarFunction.evaluateInverse(13.3), 52.5), &quot;inverse between set points&quot;);</code>
+        <template>registerTest(&quot;ScalarFunctionInverse&quot;, &quot;Inverse evaluation of strictly monotonic scalar functions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionInverse, this));
+
+void testScalarFunctionInverse()
+{
+	auto pDefinition = makePowerCalibrationDefinition();
+	AMC::CScalarFunction scalarFunction(pDefinition-&gt;getDefaultPoints(), pDefinition);
+	assertTrue(scalarFunction.isInvertible(), &quot;the power calibration is invertible&quot;);
+	assertTrue(valuesAreClose(scalarFunction.evaluateInverse(13.0), 50.0), &quot;inverse at a set point&quot;);
+	assertTrue(valuesAreClose(scalarFunction.evaluateInverse(13.3), 52.5), &quot;inverse between set points&quot;);
+	assertTrue(valuesAreClose(scalarFunction.evaluateInverse(25.0), 100.0), &quot;inverse clamped above the range&quot;);
+	assertTrue(valuesAreClose(scalarFunction.evaluate(scalarFunction.evaluateInverse(7.5)), 7.5), &quot;inverse round trip&quot;);
+
+	std::vector&lt;AMC::sScalarFunctionPoint&gt; decreasingPoints = { { 0.0, 10.0 }, { 1.0, 5.0 }, { 2.0, 0.0 } };
+	AMC::CScalarFunction decreasingScalarFunction(decreasingPoints, nullptr);
+	assertTrue(decreasingScalarFunction.isInvertible(), &quot;strictly decreasing points are invertible&quot;);
+	assertTrue(valuesAreClose(decreasingScalarFunction.evaluateInverse(2.5), 1.5), &quot;inverse of a decreasing scalar function&quot;);
+
+	std::vector&lt;AMC::sScalarFunctionPoint&gt; flatPoints = { { 0.0, 1.0 }, { 1.0, 2.0 }, { 2.0, 2.0 } };
+	AMC::CScalarFunction flatScalarFunction(flatPoints, nullptr);
+	assertFalse(flatScalarFunction.isInvertible(), &quot;a scalar function with a plateau is not invertible&quot;);
+	assertThrowsCode([&amp;flatScalarFunction]() { flatScalarFunction.evaluateInverse(1.5); }, LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE, &quot;inverse of a non-invertible scalar function&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScalarFunctionJSON" data-line="59" data-description="Parsing, canonical JSON and basic rules" aria-labelledby="heading-ScalarFunctionJSON">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctions</b><span>03 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ScalarFunctionJSON</div>
+          <h1 id="heading-ScalarFunctionJSON">Normalize a curve without changing its points</h1>
+          <p class="explain">A three-point curve is parsed, serialized canonically and parsed again. The fixture challenges the parser with malformed pairs and repeated or decreasing x values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A second normalization changes nothing. The middle point is (5, 1.27). Invalid input reports the offending point where checked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scalar functions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scalar functions — 3 points → Normalize → Same JSON. A second normalization changes nothing. The middle point is (5, 1.27). Invalid input reports the offending point where checked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 points</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Normalize</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same JSON</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSCALARFUNCTION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sCanonical == AMC::CScalarFunction::canonicalizeJSON(sCanonical, nullptr), &quot;canonical JSON is stable&quot;);</code>
+        <template>registerTest(&quot;ScalarFunctionJSON&quot;, &quot;Parsing, canonical JSON and basic rules&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionJSON, this));
+
+void testScalarFunctionJSON()
+{
+	auto points = AMC::CScalarFunction::parseJSON(&quot;[[0, 0], [5, 1.27], [100, 18]]&quot;);
+	assertTrue(points.size() == 3, &quot;three points parsed&quot;);
+	assertTrue(valuesAreClose(points[1].m_dX, 5.0) &amp;&amp; valuesAreClose(points[1].m_dY, 1.27), &quot;second point parsed&quot;);
+
+	std::string sCanonical = AMC::CScalarFunction::canonicalizeJSON(&quot;[ [0,0] , [5.0, 1.270], [100, 18.0] ]&quot;, nullptr);
+	assertTrue(sCanonical == AMC::CScalarFunction::canonicalizeJSON(sCanonical, nullptr), &quot;canonical JSON is stable&quot;);
+	auto reparsed = AMC::CScalarFunction::parseJSON(sCanonical);
+	assertTrue(reparsed.size() == 3 &amp;&amp; valuesAreClose(reparsed[2].m_dY, 18.0), &quot;canonical JSON round trip&quot;);
+
+	assertThrowsCode([]() { AMC::CScalarFunction::parseJSON(&quot;not json&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;invalid JSON&quot;);
+	assertThrowsCode([]() { AMC::CScalarFunction::parseJSON(&quot;{\&quot;x\&quot;: 1}&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;JSON object instead of an array&quot;);
+	assertThrowsMessage([]() { AMC::CScalarFunction::parseJSON(&quot;[[0, 0], [1]]&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 2&quot;, &quot;incomplete pair&quot;);
+	assertThrowsCode([]() { AMC::CScalarFunction::canonicalizeJSON(&quot;[]&quot;, nullptr); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;empty scalar function&quot;);
+	assertThrowsMessage([]() { AMC::CScalarFunction::canonicalizeJSON(&quot;[[0, 0], [2, 1], [2, 3]]&quot;, nullptr); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 3&quot;, &quot;x must be strictly increasing&quot;);
+	assertThrowsMessage([]() { AMC::CScalarFunction::canonicalizeJSON(&quot;[[0, 0], [1, 1], [0.5, 3]]&quot;, nullptr); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 3&quot;, &quot;x must not decrease&quot;);
+
+	assertTrue(AMC::CScalarFunction::formatNumber(1.27) == &quot;1.27&quot;, &quot;formatNumber keeps short decimals&quot;);
+	assertTrue(AMC::CScalarFunction::formatNumber(18.0) == &quot;18&quot;, &quot;formatNumber drops trailing zeros&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScalarFunctionDeclarationRules" data-line="60" data-description="Point limits, fixed set points, domain and monotonicity of a declaration" aria-labelledby="heading-ScalarFunctionDeclarationRules">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctions</b><span>04 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ScalarFunctionDeclarationRules</div>
+          <h1 id="heading-ScalarFunctionDeclarationRules">Check the shape of a calibration curve</h1>
+          <p class="explain">The fixture changes point order, a fixed input, the number of points and a power value. Separate definitions check span and monotonicity tolerance.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid curves raise INVALIDSCALARFUNCTION with point or boundary details. The unsupported cubic mode is rejected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scalar functions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scalar functions — Point rules → Span → Monotonicity. Invalid curves raise INVALIDSCALARFUNCTION with point or boundary details. The unsupported cubic mode is rejected.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Point rules</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Span</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Monotonicity</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSCALARFUNCTION</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMC::CScalarFunctionDefinition::monotonicityToString(AMC::eScalarFunctionMonotonicity::Decreasing) == &quot;decreasing&quot;, &quot;monotonicity to string&quot;);</code>
+        <template>registerTest(&quot;ScalarFunctionDeclarationRules&quot;, &quot;Point limits, fixed set points, domain and monotonicity of a declaration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionDeclarationRules, this));
+
+void testScalarFunctionDeclarationRules()
+{
+	auto pDefinition = makePowerCalibrationDefinition();
+	pDefinition-&gt;validatePoints(pDefinition-&gt;getDefaultPoints());
+
+	auto points = pDefinition-&gt;getDefaultPoints();
+
+	auto nonIncreasing = points;
+	nonIncreasing[12].m_dY = 13.55;
+	assertThrowsMessage([&amp;]() { pDefinition-&gt;validatePoints(nonIncreasing); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 13&quot;, &quot;power must increase at every set point&quot;);
+
+	auto movedSetPoint = points;
+	movedSetPoint[3].m_dX = 16.0;
+	assertThrowsMessage([&amp;]() { pDefinition-&gt;validatePoints(movedSetPoint); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 4&quot;, &quot;set points are fixed&quot;);
+
+	auto missingPoint = points;
+	missingPoint.pop_back();
+	assertThrowsCode([&amp;]() { pDefinition-&gt;validatePoints(missingPoint); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;exactly 21 points are required&quot;);
+
+	auto negativePower = points;
+	negativePower[0].m_dY = -0.5;
+	assertThrowsMessage([&amp;]() { pDefinition-&gt;validatePoints(negativePower); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 1&quot;, &quot;power below ymin&quot;);
+
+	auto pSpanDefinition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+	pSpanDefinition-&gt;setXLimits(true, 0.0, true, 10.0);
+	pSpanDefinition-&gt;setSpanXDomain(true);
+	pSpanDefinition-&gt;setDefaultPoints({ { 0.0, 0.0 }, { 10.0, 1.0 } });
+	assertThrowsMessage([&amp;]() { pSpanDefinition-&gt;validatePoints({ { 0.0, 0.0 }, { 9.0, 1.0 } }); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;last point&quot;, &quot;spanxdomain needs the last point at xmax&quot;);
+
+	auto pToleranceDefinition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+	pToleranceDefinition-&gt;setMonotonicity(AMC::eScalarFunctionMonotonicity::StrictlyDecreasing, 0.5);
+	pToleranceDefinition-&gt;setDefaultPoints({ { 0.0, 2.0 }, { 1.0, 1.0 } });
+	assertThrowsMessage([&amp;]() { pToleranceDefinition-&gt;validatePoints({ { 0.0, 2.0 }, { 1.0, 1.8 } }); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 2&quot;, &quot;strict decrease below tolerance&quot;);
+
+	assertThrowsCode([]() {
+		auto pInconsistent = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+		pInconsistent-&gt;setMonotonicity(AMC::eScalarFunctionMonotonicity::Increasing, 0.0);
+		pInconsistent-&gt;setDefaultPoints({ { 0.0, 1.0 }, { 1.0, 0.0 } });
+	}, LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, &quot;default points must satisfy the declaration&quot;);
+
+	assertTrue(AMC::CScalarFunctionDefinition::stringToMonotonicity(&quot;strictlyincreasing&quot;) == AMC::eScalarFunctionMonotonicity::StrictlyIncreasing, &quot;monotonicity from string&quot;);
+	assertTrue(AMC::CScalarFunctionDefinition::monotonicityToString(AMC::eScalarFunctionMonotonicity::Decreasing) == &quot;decreasing&quot;, &quot;monotonicity to string&quot;);
+	assertThrowsCode([]() { AMC::CScalarFunctionDefinition::stringToInterpolation(&quot;cubic&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, &quot;unknown interpolation&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScalarFunctionParameter" data-line="61" data-description="Scalar function parameters validate and canonicalize their values" aria-labelledby="heading-ScalarFunctionParameter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctions</b><span>05 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ScalarFunctionParameter</div>
+          <h1 id="heading-ScalarFunctionParameter">Keep the last valid power curve</h1>
+          <p class="explain">The laserpower parameter starts from its declared JSON. The test evaluates it at 100, tries an invalid replacement and asks for a scalar double instead of a curve.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The curve gives 18.5 at 100. The bad update leaves the prior JSON intact. Double access raises INVALIDPARAMETERTYPE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scalar functions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scalar functions — Input 100 → Curve → 18.5. The curve gives 18.5 at 100. The bad update leaves the prior JSON intact. Double access raises INVALIDPARAMETERTYPE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Input 100</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Curve</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">18.5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSCALARFUNCTION</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAMETERTYPE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(valuesAreClose(pScalarFunction-&gt;evaluate(100.0), 18.5), &quot;valid scalar function value is stored&quot;);</code>
+        <template>registerTest(&quot;ScalarFunctionParameter&quot;, &quot;Scalar function parameters validate and canonicalize their values&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionParameter, this));
+
+void testScalarFunctionParameter()
+{
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	AMC::CParameterGroup group(&quot;powercalibration&quot;, &quot;Power calibration&quot;, chrono);
+	group.setJournal(nullptr, &quot;laser&quot;);
+
+	auto pDefinition = makePowerCalibrationDefinition();
+	group.addNewScalarFunctionParameter(&quot;laserpower&quot;, &quot;Laser power calibration&quot;, pDefinition);
+
+	assertTrue(group.getParameterDataTypeByName(&quot;laserpower&quot;) == AMC::eParameterDataType::ScalarFunction, &quot;parameter type is scalar function&quot;);
+	assertTrue(group.getScalarFunctionDefinitionByName(&quot;laserpower&quot;).get() == pDefinition.get(), &quot;parameter keeps its declaration&quot;);
+	assertTrue(group.getParameterValueByName(&quot;laserpower&quot;) == pDefinition-&gt;getDefaultJSON(), &quot;default value is the default scalar function&quot;);
+
+	auto points = pDefinition-&gt;getDefaultPoints();
+	points[20].m_dY = 18.5;
+	std::string sValue = AMC::CScalarFunction::pointsToJSON(points);
+	group.setParameterValueByName(&quot;laserpower&quot;, sValue);
+	auto pScalarFunction = AMC::CScalarFunction::makeFromJSON(group.getParameterValueByName(&quot;laserpower&quot;), pDefinition);
+	assertTrue(valuesAreClose(pScalarFunction-&gt;evaluate(100.0), 18.5), &quot;valid scalar function value is stored&quot;);
+
+	auto invalidPoints = points;
+	invalidPoints[12].m_dY = 13.55;
+	std::string sBefore = group.getParameterValueByName(&quot;laserpower&quot;);
+	assertThrowsCode([&amp;]() { group.setParameterValueByName(&quot;laserpower&quot;, AMC::CScalarFunction::pointsToJSON(invalidPoints)); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;invalid scalar function value is rejected&quot;);
+	assertTrue(group.getParameterValueByName(&quot;laserpower&quot;) == sBefore, &quot;a rejected value keeps the previous value&quot;);
+
+	assertThrowsCode([&amp;]() { group.getDoubleParameterValueByName(&quot;laserpower&quot;); }, LIBMC_ERROR_INVALIDPARAMETERTYPE, &quot;scalar access to a scalar function&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AssetDefinition" data-line="62" data-description="Asset class names, accepted files and asset parameters" aria-labelledby="heading-AssetDefinition">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctions</b><span>06 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>AssetDefinition</div>
+          <h1 id="heading-AssetDefinition">Match an asset class and its files</h1>
+          <p class="explain">The fixture tests lowercase class segments and rejects empty, uppercase, malformed or overlong names. It checks file acceptance by extension and media type.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>P100.ct5 and a matching correction MIME type pass. A misleading .ct5.txt suffix and a bare ct5 name fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scalar functions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scalar functions — Class name → File metadata → Accept or reject. P100.ct5 and a matching correction MIME type pass. A misleading .ct5.txt suffix and a bare ct5 name fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Class name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">File metadata</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="15">Accept or reject</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDASSETDEFINITION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(definition.fileNameIsAccepted(&quot;P100.ct5&quot;, &quot;application/octet-stream&quot;), &quot;extension match is case-insensitive&quot;);</code>
+        <template>registerTest(&quot;AssetDefinition&quot;, &quot;Asset class names, accepted files and asset parameters&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testAssetDefinition, this));
+
+void testAssetDefinition()
+{
+	assertTrue(AMC::CAssetDefinition::assetClassIsValid(&quot;scanlab.correction&quot;), &quot;dotted class name&quot;);
+	assertTrue(AMC::CAssetDefinition::assetClassIsValid(&quot;correction_2&quot;), &quot;single segment with digit and underscore&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;&quot;), &quot;empty class name&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;Scanlab.Correction&quot;), &quot;upper case&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;scanlab..correction&quot;), &quot;empty segment&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;.correction&quot;), &quot;leading dot&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;correction.&quot;), &quot;trailing dot&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;scanlab/correction&quot;), &quot;path separator&quot;);
+	assertFalse(AMC::CAssetDefinition::assetClassIsValid(std::string(AMC_ASSET_MAXCLASSLENGTH + 1, &#x27;a&#x27;)), &quot;too long&quot;);
+
+	AMC::CAssetDefinition definition(&quot;scanlab.correction&quot;, &quot;.ct5, application/x-scanlab-correction&quot;, 16 * 1024 * 1024, &quot;p100&quot;);
+	assertTrue(definition.fileNameIsAccepted(&quot;P100.ct5&quot;, &quot;application/octet-stream&quot;), &quot;extension match is case-insensitive&quot;);
+	assertTrue(definition.fileNameIsAccepted(&quot;table.bin&quot;, &quot;application/x-scanlab-correction&quot;), &quot;mime type match&quot;);
+	assertFalse(definition.fileNameIsAccepted(&quot;table.ct5.txt&quot;, &quot;text/plain&quot;), &quot;other extension&quot;);
+	assertFalse(definition.fileNameIsAccepted(&quot;ct5&quot;, &quot;application/octet-stream&quot;), &quot;extension needs the dot&quot;);
+
+	AMC::CAssetDefinition anyFile(&quot;scanlab.correction&quot;, &quot;&quot;, 1024, &quot;&quot;);
+	assertTrue(anyFile.fileNameIsAccepted(&quot;anything.dat&quot;, &quot;&quot;), &quot;empty accept list accepts all files&quot;);
+
+	assertThrowsCode([]() { AMC::CAssetDefinition(&quot;Bad Class&quot;, &quot;&quot;, 1024, &quot;&quot;); }, LIBMC_ERROR_INVALIDASSETDEFINITION, &quot;invalid asset class&quot;);
+	assertThrowsCode([]() { AMC::CAssetDefinition(&quot;scanlab.correction&quot;, &quot;&quot;, 0, &quot;&quot;); }, LIBMC_ERROR_INVALIDASSETDEFINITION, &quot;zero maxsize&quot;);
+
+	auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+	AMC::CParameterGroup group(&quot;correction&quot;, &quot;Correction&quot;, chrono);
+	group.setJournal(nullptr, &quot;laser&quot;);
+	group.addNewAssetParameter(&quot;tablefile&quot;, &quot;Correction file&quot;, std::make_shared&lt;AMC::CAssetDefinition&gt;(definition));
+
+	assertTrue(group.getParameterDataTypeByName(&quot;tablefile&quot;) == AMC::eParameterDataType::Asset, &quot;parameter type is asset&quot;);
+	assertTrue(group.getParameterValueByName(&quot;tablefile&quot;) == AMCCommon::CUtils::createEmptyUUID(), &quot;no file assigned by default&quot;);
+	assertTrue(group.getAssetDefinitionByName(&quot;tablefile&quot;)-&gt;getDefaultResource() == &quot;p100&quot;, &quot;parameter keeps its declaration&quot;);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	group.setParameterValueByName(&quot;tablefile&quot;, sUUID);
+	assertTrue(group.getParameterValueByName(&quot;tablefile&quot;) == AMCCommon::CUtils::normalizeUUIDString(sUUID), &quot;asset value is a normalized UUID&quot;);
+	group.setParameterValueByName(&quot;tablefile&quot;, &quot;&quot;);
+	assertTrue(group.getParameterValueByName(&quot;tablefile&quot;) == AMCCommon::CUtils::createEmptyUUID(), &quot;an empty value clears the file&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 6</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ScalarFunctions · 6 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_scalarfunctions.hpp" data-file="Implementation/UnitTest/amc_unittests_scalarfunctions.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 0b9df10375e99a453ba2acac3504a3d2cda83807">Source e852c313553c · Git blob 0b9df10375e9</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_SCALARFUNCTIONS
+#define __AMCTEST_UNITTEST_SCALARFUNCTIONS
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_scalarfunction.hpp&quot;
+#include &quot;amc_assetdefinition.hpp&quot;
+#include &quot;amc_parametergroup.hpp&quot;
+#include &quot;libmc_exceptiontypes.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+
+#include &lt;cmath&gt;
+#include &lt;functional&gt;
+
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_ScalarFunctions : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;ScalarFunctions&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;ScalarFunctionEvaluation&quot;, &quot;Linear and step interpolation with clamp, linear and error extrapolation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionEvaluation, this));
+			registerTest(&quot;ScalarFunctionInverse&quot;, &quot;Inverse evaluation of strictly monotonic scalar functions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionInverse, this));
+			registerTest(&quot;ScalarFunctionJSON&quot;, &quot;Parsing, canonical JSON and basic rules&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionJSON, this));
+			registerTest(&quot;ScalarFunctionDeclarationRules&quot;, &quot;Point limits, fixed set points, domain and monotonicity of a declaration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionDeclarationRules, this));
+			registerTest(&quot;ScalarFunctionParameter&quot;, &quot;Scalar function parameters validate and canonicalize their values&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testScalarFunctionParameter, this));
+			registerTest(&quot;AssetDefinition&quot;, &quot;Asset class names, accepted files and asset parameters&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScalarFunctions::testAssetDefinition, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		static bool valuesAreClose(double dA, double dB)
+		{
+			return std::fabs(dA - dB) &lt; 1.0E-9;
+		}
+
+		void assertThrowsCode(std::function&lt;void()&gt; func, LibMCResult nExpectedCode, const std::string&amp; sMessage)
+		{
+			bool bThrown = false;
+			LibMCResult nCode = 0;
+			try {
+				func();
+			}
+			catch (ELibMCInterfaceException&amp; E) {
+				bThrown = true;
+				nCode = E.getErrorCode();
+			}
+			assertTrue(bThrown, sMessage + &quot;: expected an exception&quot;);
+			assertTrue(nCode == nExpectedCode, sMessage + &quot;: unexpected error code &quot; + std::to_string(nCode));
+		}
+
+		void assertThrowsMessage(std::function&lt;void()&gt; func, LibMCResult nExpectedCode, const std::string&amp; sExpectedText, const std::string&amp; sMessage)
+		{
+			bool bThrown = false;
+			std::string sWhat;
+			LibMCResult nCode = 0;
+			try {
+				func();
+			}
+			catch (ELibMCInterfaceException&amp; E) {
+				bThrown = true;
+				nCode = E.getErrorCode();
+				sWhat = E.what();
+			}
+			assertTrue(bThrown, sMessage + &quot;: expected an exception&quot;);
+			assertTrue(nCode == nExpectedCode, sMessage + &quot;: unexpected error code &quot; + std::to_string(nCode));
+			assertTrue(sWhat.find(sExpectedText) != std::string::npos, sMessage + &quot;: message &#x27;&quot; + sWhat + &quot;&#x27; does not contain &#x27;&quot; + sExpectedText + &quot;&#x27;&quot;);
+		}
+
+		static AMC::PScalarFunctionDefinition makeDefinition(AMC::eScalarFunctionInterpolation interpolation, AMC::eScalarFunctionExtrapolation extrapolation, const std::vector&lt;AMC::sScalarFunctionPoint&gt;&amp; defaultPoints)
+		{
+			auto pDefinition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+			pDefinition-&gt;setInterpolation(interpolation);
+			pDefinition-&gt;setExtrapolation(extrapolation);
+			pDefinition-&gt;setDefaultPoints(defaultPoints);
+			return pDefinition;
+		}
+
+		// Same declaration as laser.powercalibration.laserpower in the VisioS config.xml.
+		static AMC::PScalarFunctionDefinition makePowerCalibrationDefinition()
+		{
+			std::vector&lt;double&gt; powers = { 0, 1.27, 3.25, 4.90, 6.60, 8.08, 9.3, 10.3, 11.5, 12.3, 13, 13.6, 14.4, 14.8, 15.5, 15.9, 16.5, 16.8, 17.2, 17.5, 18 };
+			std::vector&lt;AMC::sScalarFunctionPoint&gt; points;
+			for (size_t nIndex = 0; nIndex &lt; powers.size(); nIndex++)
+				points.push_back({ (double)(nIndex * 5), powers[nIndex] });
+
+			auto pDefinition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+			pDefinition-&gt;setXLimits(true, 0.0, true, 100.0);
+			pDefinition-&gt;setYLimits(true, 0.0, false, 0.0);
+			pDefinition-&gt;setSpanXDomain(true);
+			pDefinition-&gt;setFixedX(true);
+			pDefinition-&gt;setPointLimits(21, 21);
+			pDefinition-&gt;setMonotonicity(AMC::eScalarFunctionMonotonicity::StrictlyIncreasing, 0.0);
+			pDefinition-&gt;setInterpolation(AMC::eScalarFunctionInterpolation::Linear);
+			pDefinition-&gt;setExtrapolation(AMC::eScalarFunctionExtrapolation::Clamp);
+			pDefinition-&gt;setUnits(&quot;%&quot;, &quot;W&quot;);
+			pDefinition-&gt;setDefaultPoints(points);
+			return pDefinition;
+		}
+
+		void testScalarFunctionEvaluation()
+		{
+			std::vector&lt;AMC::sScalarFunctionPoint&gt; points = { { 0.0, 0.0 }, { 10.0, 10.0 }, { 20.0, 40.0 } };
+
+			AMC::CScalarFunction clampedScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Linear, AMC::eScalarFunctionExtrapolation::Clamp, points));
+			assertTrue(valuesAreClose(clampedScalarFunction.evaluate(5.0), 5.0), &quot;linear interpolation in the first segment&quot;);
+			assertTrue(valuesAreClose(clampedScalarFunction.evaluate(15.0), 25.0), &quot;linear interpolation in the second segment&quot;);
+			assertTrue(valuesAreClose(clampedScalarFunction.evaluate(20.0), 40.0), &quot;evaluation at the last point&quot;);
+			assertTrue(valuesAreClose(clampedScalarFunction.evaluate(-5.0), 0.0), &quot;clamped below the domain&quot;);
+			assertTrue(valuesAreClose(clampedScalarFunction.evaluate(30.0), 40.0), &quot;clamped above the domain&quot;);
+
+			AMC::CScalarFunction linearScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Linear, AMC::eScalarFunctionExtrapolation::Linear, points));
+			assertTrue(valuesAreClose(linearScalarFunction.evaluate(-5.0), -5.0), &quot;linear extrapolation below the domain&quot;);
+			assertTrue(valuesAreClose(linearScalarFunction.evaluate(25.0), 55.0), &quot;linear extrapolation above the domain&quot;);
+
+			AMC::CScalarFunction stepScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Step, AMC::eScalarFunctionExtrapolation::Clamp, points));
+			assertTrue(valuesAreClose(stepScalarFunction.evaluate(15.0), 10.0), &quot;step interpolation holds the previous value&quot;);
+			assertTrue(valuesAreClose(stepScalarFunction.evaluate(10.0), 10.0), &quot;step interpolation at a point&quot;);
+
+			AMC::CScalarFunction strictScalarFunction(points, makeDefinition(AMC::eScalarFunctionInterpolation::Linear, AMC::eScalarFunctionExtrapolation::Error, points));
+			assertThrowsCode([&amp;strictScalarFunction]() { strictScalarFunction.evaluate(20.5); }, LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN, &quot;error extrapolation&quot;);
+
+			AMC::CScalarFunction undeclaredScalarFunction(points, nullptr);
+			assertTrue(valuesAreClose(undeclaredScalarFunction.evaluate(100.0), 40.0), &quot;an undeclared scalar function clamps&quot;);
+
+			double dMinX, dMaxX;
+			undeclaredScalarFunction.getDomain(dMinX, dMaxX);
+			assertTrue(valuesAreClose(dMinX, 0.0) &amp;&amp; valuesAreClose(dMaxX, 20.0), &quot;domain of the points&quot;);
+		}
+
+		void testScalarFunctionInverse()
+		{
+			auto pDefinition = makePowerCalibrationDefinition();
+			AMC::CScalarFunction scalarFunction(pDefinition-&gt;getDefaultPoints(), pDefinition);
+			assertTrue(scalarFunction.isInvertible(), &quot;the power calibration is invertible&quot;);
+			assertTrue(valuesAreClose(scalarFunction.evaluateInverse(13.0), 50.0), &quot;inverse at a set point&quot;);
+			assertTrue(valuesAreClose(scalarFunction.evaluateInverse(13.3), 52.5), &quot;inverse between set points&quot;);
+			assertTrue(valuesAreClose(scalarFunction.evaluateInverse(25.0), 100.0), &quot;inverse clamped above the range&quot;);
+			assertTrue(valuesAreClose(scalarFunction.evaluate(scalarFunction.evaluateInverse(7.5)), 7.5), &quot;inverse round trip&quot;);
+
+			std::vector&lt;AMC::sScalarFunctionPoint&gt; decreasingPoints = { { 0.0, 10.0 }, { 1.0, 5.0 }, { 2.0, 0.0 } };
+			AMC::CScalarFunction decreasingScalarFunction(decreasingPoints, nullptr);
+			assertTrue(decreasingScalarFunction.isInvertible(), &quot;strictly decreasing points are invertible&quot;);
+			assertTrue(valuesAreClose(decreasingScalarFunction.evaluateInverse(2.5), 1.5), &quot;inverse of a decreasing scalar function&quot;);
+
+			std::vector&lt;AMC::sScalarFunctionPoint&gt; flatPoints = { { 0.0, 1.0 }, { 1.0, 2.0 }, { 2.0, 2.0 } };
+			AMC::CScalarFunction flatScalarFunction(flatPoints, nullptr);
+			assertFalse(flatScalarFunction.isInvertible(), &quot;a scalar function with a plateau is not invertible&quot;);
+			assertThrowsCode([&amp;flatScalarFunction]() { flatScalarFunction.evaluateInverse(1.5); }, LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE, &quot;inverse of a non-invertible scalar function&quot;);
+		}
+
+		void testScalarFunctionJSON()
+		{
+			auto points = AMC::CScalarFunction::parseJSON(&quot;[[0, 0], [5, 1.27], [100, 18]]&quot;);
+			assertTrue(points.size() == 3, &quot;three points parsed&quot;);
+			assertTrue(valuesAreClose(points[1].m_dX, 5.0) &amp;&amp; valuesAreClose(points[1].m_dY, 1.27), &quot;second point parsed&quot;);
+
+			std::string sCanonical = AMC::CScalarFunction::canonicalizeJSON(&quot;[ [0,0] , [5.0, 1.270], [100, 18.0] ]&quot;, nullptr);
+			assertTrue(sCanonical == AMC::CScalarFunction::canonicalizeJSON(sCanonical, nullptr), &quot;canonical JSON is stable&quot;);
+			auto reparsed = AMC::CScalarFunction::parseJSON(sCanonical);
+			assertTrue(reparsed.size() == 3 &amp;&amp; valuesAreClose(reparsed[2].m_dY, 18.0), &quot;canonical JSON round trip&quot;);
+
+			assertThrowsCode([]() { AMC::CScalarFunction::parseJSON(&quot;not json&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;invalid JSON&quot;);
+			assertThrowsCode([]() { AMC::CScalarFunction::parseJSON(&quot;{\&quot;x\&quot;: 1}&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;JSON object instead of an array&quot;);
+			assertThrowsMessage([]() { AMC::CScalarFunction::parseJSON(&quot;[[0, 0], [1]]&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 2&quot;, &quot;incomplete pair&quot;);
+			assertThrowsCode([]() { AMC::CScalarFunction::canonicalizeJSON(&quot;[]&quot;, nullptr); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;empty scalar function&quot;);
+			assertThrowsMessage([]() { AMC::CScalarFunction::canonicalizeJSON(&quot;[[0, 0], [2, 1], [2, 3]]&quot;, nullptr); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 3&quot;, &quot;x must be strictly increasing&quot;);
+			assertThrowsMessage([]() { AMC::CScalarFunction::canonicalizeJSON(&quot;[[0, 0], [1, 1], [0.5, 3]]&quot;, nullptr); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 3&quot;, &quot;x must not decrease&quot;);
+
+			assertTrue(AMC::CScalarFunction::formatNumber(1.27) == &quot;1.27&quot;, &quot;formatNumber keeps short decimals&quot;);
+			assertTrue(AMC::CScalarFunction::formatNumber(18.0) == &quot;18&quot;, &quot;formatNumber drops trailing zeros&quot;);
+		}
+
+		void testScalarFunctionDeclarationRules()
+		{
+			auto pDefinition = makePowerCalibrationDefinition();
+			pDefinition-&gt;validatePoints(pDefinition-&gt;getDefaultPoints());
+
+			auto points = pDefinition-&gt;getDefaultPoints();
+
+			auto nonIncreasing = points;
+			nonIncreasing[12].m_dY = 13.55;
+			assertThrowsMessage([&amp;]() { pDefinition-&gt;validatePoints(nonIncreasing); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 13&quot;, &quot;power must increase at every set point&quot;);
+
+			auto movedSetPoint = points;
+			movedSetPoint[3].m_dX = 16.0;
+			assertThrowsMessage([&amp;]() { pDefinition-&gt;validatePoints(movedSetPoint); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 4&quot;, &quot;set points are fixed&quot;);
+
+			auto missingPoint = points;
+			missingPoint.pop_back();
+			assertThrowsCode([&amp;]() { pDefinition-&gt;validatePoints(missingPoint); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;exactly 21 points are required&quot;);
+
+			auto negativePower = points;
+			negativePower[0].m_dY = -0.5;
+			assertThrowsMessage([&amp;]() { pDefinition-&gt;validatePoints(negativePower); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 1&quot;, &quot;power below ymin&quot;);
+
+			auto pSpanDefinition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+			pSpanDefinition-&gt;setXLimits(true, 0.0, true, 10.0);
+			pSpanDefinition-&gt;setSpanXDomain(true);
+			pSpanDefinition-&gt;setDefaultPoints({ { 0.0, 0.0 }, { 10.0, 1.0 } });
+			assertThrowsMessage([&amp;]() { pSpanDefinition-&gt;validatePoints({ { 0.0, 0.0 }, { 9.0, 1.0 } }); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;last point&quot;, &quot;spanxdomain needs the last point at xmax&quot;);
+
+			auto pToleranceDefinition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+			pToleranceDefinition-&gt;setMonotonicity(AMC::eScalarFunctionMonotonicity::StrictlyDecreasing, 0.5);
+			pToleranceDefinition-&gt;setDefaultPoints({ { 0.0, 2.0 }, { 1.0, 1.0 } });
+			assertThrowsMessage([&amp;]() { pToleranceDefinition-&gt;validatePoints({ { 0.0, 2.0 }, { 1.0, 1.8 } }); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;point 2&quot;, &quot;strict decrease below tolerance&quot;);
+
+			assertThrowsCode([]() {
+				auto pInconsistent = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+				pInconsistent-&gt;setMonotonicity(AMC::eScalarFunctionMonotonicity::Increasing, 0.0);
+				pInconsistent-&gt;setDefaultPoints({ { 0.0, 1.0 }, { 1.0, 0.0 } });
+			}, LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, &quot;default points must satisfy the declaration&quot;);
+
+			assertTrue(AMC::CScalarFunctionDefinition::stringToMonotonicity(&quot;strictlyincreasing&quot;) == AMC::eScalarFunctionMonotonicity::StrictlyIncreasing, &quot;monotonicity from string&quot;);
+			assertTrue(AMC::CScalarFunctionDefinition::monotonicityToString(AMC::eScalarFunctionMonotonicity::Decreasing) == &quot;decreasing&quot;, &quot;monotonicity to string&quot;);
+			assertThrowsCode([]() { AMC::CScalarFunctionDefinition::stringToInterpolation(&quot;cubic&quot;); }, LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, &quot;unknown interpolation&quot;);
+		}
+
+		void testScalarFunctionParameter()
+		{
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			AMC::CParameterGroup group(&quot;powercalibration&quot;, &quot;Power calibration&quot;, chrono);
+			group.setJournal(nullptr, &quot;laser&quot;);
+
+			auto pDefinition = makePowerCalibrationDefinition();
+			group.addNewScalarFunctionParameter(&quot;laserpower&quot;, &quot;Laser power calibration&quot;, pDefinition);
+
+			assertTrue(group.getParameterDataTypeByName(&quot;laserpower&quot;) == AMC::eParameterDataType::ScalarFunction, &quot;parameter type is scalar function&quot;);
+			assertTrue(group.getScalarFunctionDefinitionByName(&quot;laserpower&quot;).get() == pDefinition.get(), &quot;parameter keeps its declaration&quot;);
+			assertTrue(group.getParameterValueByName(&quot;laserpower&quot;) == pDefinition-&gt;getDefaultJSON(), &quot;default value is the default scalar function&quot;);
+
+			auto points = pDefinition-&gt;getDefaultPoints();
+			points[20].m_dY = 18.5;
+			std::string sValue = AMC::CScalarFunction::pointsToJSON(points);
+			group.setParameterValueByName(&quot;laserpower&quot;, sValue);
+			auto pScalarFunction = AMC::CScalarFunction::makeFromJSON(group.getParameterValueByName(&quot;laserpower&quot;), pDefinition);
+			assertTrue(valuesAreClose(pScalarFunction-&gt;evaluate(100.0), 18.5), &quot;valid scalar function value is stored&quot;);
+
+			auto invalidPoints = points;
+			invalidPoints[12].m_dY = 13.55;
+			std::string sBefore = group.getParameterValueByName(&quot;laserpower&quot;);
+			assertThrowsCode([&amp;]() { group.setParameterValueByName(&quot;laserpower&quot;, AMC::CScalarFunction::pointsToJSON(invalidPoints)); }, LIBMC_ERROR_INVALIDSCALARFUNCTION, &quot;invalid scalar function value is rejected&quot;);
+			assertTrue(group.getParameterValueByName(&quot;laserpower&quot;) == sBefore, &quot;a rejected value keeps the previous value&quot;);
+
+			assertThrowsCode([&amp;]() { group.getDoubleParameterValueByName(&quot;laserpower&quot;); }, LIBMC_ERROR_INVALIDPARAMETERTYPE, &quot;scalar access to a scalar function&quot;);
+		}
+
+		void testAssetDefinition()
+		{
+			assertTrue(AMC::CAssetDefinition::assetClassIsValid(&quot;scanlab.correction&quot;), &quot;dotted class name&quot;);
+			assertTrue(AMC::CAssetDefinition::assetClassIsValid(&quot;correction_2&quot;), &quot;single segment with digit and underscore&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;&quot;), &quot;empty class name&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;Scanlab.Correction&quot;), &quot;upper case&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;scanlab..correction&quot;), &quot;empty segment&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;.correction&quot;), &quot;leading dot&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;correction.&quot;), &quot;trailing dot&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(&quot;scanlab/correction&quot;), &quot;path separator&quot;);
+			assertFalse(AMC::CAssetDefinition::assetClassIsValid(std::string(AMC_ASSET_MAXCLASSLENGTH + 1, &#x27;a&#x27;)), &quot;too long&quot;);
+
+			AMC::CAssetDefinition definition(&quot;scanlab.correction&quot;, &quot;.ct5, application/x-scanlab-correction&quot;, 16 * 1024 * 1024, &quot;p100&quot;);
+			assertTrue(definition.fileNameIsAccepted(&quot;P100.ct5&quot;, &quot;application/octet-stream&quot;), &quot;extension match is case-insensitive&quot;);
+			assertTrue(definition.fileNameIsAccepted(&quot;table.bin&quot;, &quot;application/x-scanlab-correction&quot;), &quot;mime type match&quot;);
+			assertFalse(definition.fileNameIsAccepted(&quot;table.ct5.txt&quot;, &quot;text/plain&quot;), &quot;other extension&quot;);
+			assertFalse(definition.fileNameIsAccepted(&quot;ct5&quot;, &quot;application/octet-stream&quot;), &quot;extension needs the dot&quot;);
+
+			AMC::CAssetDefinition anyFile(&quot;scanlab.correction&quot;, &quot;&quot;, 1024, &quot;&quot;);
+			assertTrue(anyFile.fileNameIsAccepted(&quot;anything.dat&quot;, &quot;&quot;), &quot;empty accept list accepts all files&quot;);
+
+			assertThrowsCode([]() { AMC::CAssetDefinition(&quot;Bad Class&quot;, &quot;&quot;, 1024, &quot;&quot;); }, LIBMC_ERROR_INVALIDASSETDEFINITION, &quot;invalid asset class&quot;);
+			assertThrowsCode([]() { AMC::CAssetDefinition(&quot;scanlab.correction&quot;, &quot;&quot;, 0, &quot;&quot;); }, LIBMC_ERROR_INVALIDASSETDEFINITION, &quot;zero maxsize&quot;);
+
+			auto chrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			AMC::CParameterGroup group(&quot;correction&quot;, &quot;Correction&quot;, chrono);
+			group.setJournal(nullptr, &quot;laser&quot;);
+			group.addNewAssetParameter(&quot;tablefile&quot;, &quot;Correction file&quot;, std::make_shared&lt;AMC::CAssetDefinition&gt;(definition));
+
+			assertTrue(group.getParameterDataTypeByName(&quot;tablefile&quot;) == AMC::eParameterDataType::Asset, &quot;parameter type is asset&quot;);
+			assertTrue(group.getParameterValueByName(&quot;tablefile&quot;) == AMCCommon::CUtils::createEmptyUUID(), &quot;no file assigned by default&quot;);
+			assertTrue(group.getAssetDefinitionByName(&quot;tablefile&quot;)-&gt;getDefaultResource() == &quot;p100&quot;, &quot;parameter keeps its declaration&quot;);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			group.setParameterValueByName(&quot;tablefile&quot;, sUUID);
+			assertTrue(group.getParameterValueByName(&quot;tablefile&quot;) == AMCCommon::CUtils::normalizeUUIDString(sUUID), &quot;asset value is a normalized UUID&quot;);
+			group.setParameterValueByName(&quot;tablefile&quot;, &quot;&quot;);
+			assertTrue(group.getParameterValueByName(&quot;tablefile&quot;) == AMCCommon::CUtils::createEmptyUUID(), &quot;an empty value clears the file&quot;);
+		}
+
+	};
+
+}
+
+#endif //__AMCTEST_UNITTEST_SCALARFUNCTIONS</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="FirstRun">
+<meta name="amcf-group-title" content="First run">
+<meta name="amcf-group-summary" content="Follow setup codes, installation state and the creation of the first account.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_firstrun.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="4693e36b19868e0f8ad12b437c137a5b2c9162d1">
+<meta name="amcf-source-state" content="committed">
+<title>FirstRun · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">FirstRun</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SetupCodeFormat" data-line="54" data-description="Setup codes have the form XXXX-XXXX without look-alike characters" aria-labelledby="heading-SetupCodeFormat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>01 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SetupCodeFormat</div>
+          <h1 class="compact" id="heading-SetupCodeFormat">Setup codes have the form XXXX-XXXX without look-alike characters</h1>
+          <p class="explain">The generator produces 50 codes. The test checks the separator, normalized alphabet and number of distinct results.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each code has two groups of four characters and more than 45 distinct codes appear.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — 4 characters → Separator → 4 characters. Each code has two groups of four characters and more than 45 distinct codes appear.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 characters</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Separator</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 characters</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   SetupCodeFormat</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(codes.size() &gt; 45, &quot;Codes must be random&quot;);</code>
+        <template>registerTest(&quot;SetupCodeFormat&quot;, &quot;Setup codes have the form XXXX-XXXX without look-alike characters&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testSetupCodeFormat, this));
+
+void testSetupCodeFormat() {
+	std::string sAlphabet = &quot;ABCDEFGHJKLMNPQRSTUVWXYZ23456789&quot;;
+	std::set&lt;std::string&gt; codes;
+
+	for (uint32_t nIndex = 0; nIndex &lt; 50; nIndex++) {
+		std::string sCode = AMC::CFirstRunHandler::generateSetupCode();
+		assertTrue(sCode.length() == 9, &quot;Code must have 9 characters: &quot; + sCode);
+		assertTrue(sCode.at(4) == &#x27;-&#x27;, &quot;Code must have a separator in the middle: &quot; + sCode);
+
+		std::string sNormalized = AMC::CFirstRunHandler::normalizeSetupCode(sCode);
+		assertTrue(sNormalized.length() == 8, &quot;Normalized code must have 8 characters: &quot; + sCode);
+		for (char c : sNormalized)
+			assertTrue(sAlphabet.find(c) != std::string::npos, &quot;Unexpected character in code: &quot; + sCode);
+
+		codes.insert(sNormalized);
+	}
+
+	assertTrue(codes.size() &gt; 45, &quot;Codes must be random&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NormalizeSetupCode" data-line="55" data-description="Separators and case are ignored" aria-labelledby="heading-NormalizeSetupCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>02 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>NormalizeSetupCode</div>
+          <h1 id="heading-NormalizeSetupCode">Separators and case are ignored</h1>
+          <p class="explain">The fixture varies case and separators before formatting the normalized result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>ABCDEFGH formats as ABCD-EFGH and empty input remains empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Normalize → ABCDEFGH → ABCD-EFGH. ABCDEFGH formats as ABCD-EFGH and empty input remains empty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Normalize</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">ABCDEFGH</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ABCD-EFGH</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   NormalizeSetupCode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMC::CFirstRunHandler::formatSetupCode(&quot;&quot;) == &quot;&quot;);</code>
+        <template>registerTest(&quot;NormalizeSetupCode&quot;, &quot;Separators and case are ignored&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNormalizeSetupCode, this));
+
+void testNormalizeSetupCode() {
+	assertTrue(AMC::CFirstRunHandler::normalizeSetupCode(&quot;abcd-efgh&quot;) == &quot;ABCDEFGH&quot;);
+	assertTrue(AMC::CFirstRunHandler::normalizeSetupCode(&quot; AB CD-EF GH &quot;) == &quot;ABCDEFGH&quot;);
+	assertTrue(AMC::CFirstRunHandler::normalizeSetupCode(&quot;&quot;) == &quot;&quot;);
+	assertTrue(AMC::CFirstRunHandler::formatSetupCode(&quot;ABCDEFGH&quot;) == &quot;ABCD-EFGH&quot;);
+	assertTrue(AMC::CFirstRunHandler::formatSetupCode(&quot;&quot;) == &quot;&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LoopbackAddress" data-line="56" data-description="Loopback address detection" aria-labelledby="heading-LoopbackAddress">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>03 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>LoopbackAddress</div>
+          <h1 id="heading-LoopbackAddress">Loopback address detection</h1>
+          <p class="explain">The helper evaluates local and remote addresses including IPv4, IPv6 and mapped forms.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Loopback examples pass. A mapped private address and the empty string are remote.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Address → Classify → Local or remote. Loopback examples pass. A mapped private address and the empty string are remote.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Address</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Classify</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">Local or remote</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   LoopbackAddress</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(AMC::CFirstRunHandler::isLoopbackAddress(&quot;&quot;), &quot;Unknown addresses are remote&quot;);</code>
+        <template>registerTest(&quot;LoopbackAddress&quot;, &quot;Loopback address detection&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testLoopbackAddress, this));
+
+void testLoopbackAddress() {
+	assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot;127.0.0.1&quot;));
+	assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot;127.1.2.3&quot;));
+	assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot;::1&quot;));
+	assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot; ::FFFF:127.0.0.1 &quot;));
+	assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;192.168.1.10&quot;));
+	assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;10.127.0.1&quot;));
+	assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;::ffff:192.168.1.10&quot;));
+	assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;&quot;), &quot;Unknown addresses are remote&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SetupCodeModes" data-line="57" data-description="Setup code mode names round-trip and unknown names throw" aria-labelledby="heading-SetupCodeModes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>04 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SetupCodeModes</div>
+          <h1 id="heading-SetupCodeModes">Setup code mode names round-trip and unknown names throw</h1>
+          <p class="explain">The setup handler converts mode names to enum values and back before trying an unknown mode.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Recognized names survive the conversion. Unknown input raises INVALIDFIRSTRUNSETUPCODEMODE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Name → Mode → Same name. Recognized names survive the conversion. Unknown input raises INVALIDFIRSTRUNSETUPCODEMODE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Mode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Same name</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bThrown, &quot;Unknown setup code mode must throw&quot;);</code>
+        <template>registerTest(&quot;SetupCodeModes&quot;, &quot;Setup code mode names round-trip and unknown names throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testSetupCodeModes, this));
+
+void testSetupCodeModes() {
+	assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(&quot;&quot;) == AMC::eFirstRunSetupCodeMode::Server, &quot;Default is the code from amc_server.xml&quot;);
+	assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(&quot; Localhost &quot;) == AMC::eFirstRunSetupCodeMode::Localhost);
+
+	for (auto mode : { AMC::eFirstRunSetupCodeMode::Server, AMC::eFirstRunSetupCodeMode::Generated, AMC::eFirstRunSetupCodeMode::Localhost, AMC::eFirstRunSetupCodeMode::None }) {
+		std::string sName = AMC::CFirstRunHandler::setupCodeModeToString(mode);
+		assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(sName) == mode, sName);
+	}
+
+	bool bThrown = false;
+	try {
+		AMC::CFirstRunHandler::stringToSetupCodeMode(&quot;optional&quot;);
+	}
+	catch (ELibMCInterfaceException&amp; e) {
+		bThrown = (e.getErrorCode() == LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE);
+	}
+	assertTrue(bThrown, &quot;Unknown setup code mode must throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NotFirstRun" data-line="58" data-description="With active users no setup code exists and verification fails" aria-labelledby="heading-NotFirstRun">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>05 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>NotFirstRun</div>
+          <h1 class="compact" id="heading-NotFirstRun">With active users no setup code exists and verification fails</h1>
+          <p class="explain">Active users already exist when the handler checks whether setup can start.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No setup code is issued and verification returns FIRSTRUNALREADYCOMPLETED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Users exist → Setup → Completed. No setup code is issued and verification returns FIRSTRUNALREADYCOMPLETED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Users exist</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Setup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Completed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(handler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == <span class="fn">LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED</span>);</code>
+        <template>registerTest(&quot;NotFirstRun&quot;, &quot;With active users no setup code exists and verification fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNotFirstRun, this));
+
+void testNotFirstRun() {
+	AMC::CFirstRunHandler handler(nullptr);
+	handler.setAdminRoleIdentifier(&quot;administrator&quot;);
+	handler.initialize(true);
+
+	assertFalse(handler.isFirstRun());
+	assertTrue(handler.getCurrentSetupCode().empty(), &quot;No setup code outside of first-run mode&quot;);
+	assertTrue(verifyErrorCode(handler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ServerSetupCodeFormat" data-line="59" data-description="Server setup codes need 8 to 64 letters or digits" aria-labelledby="heading-ServerSetupCodeFormat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>06 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ServerSetupCodeFormat</div>
+          <h1 id="heading-ServerSetupCodeFormat">Server setup codes need 8 to 64 letters or digits</h1>
+          <p class="explain">The fixture submits server codes outside the accepted format and then a valid separated code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid values leave the setting empty. A valid normalized eight-character value is accepted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Normalize → 8 to 64 → Accepted. Invalid values leave the setting empty. A valid normalized eight-character value is accepted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Normalize</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">8 to 64</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Accepted</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSERVERSETUPCODE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(handler.hasServerSetupCode());</code>
+        <template>registerTest(&quot;ServerSetupCodeFormat&quot;, &quot;Server setup codes need 8 to 64 letters or digits&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testServerSetupCodeFormat, this));
+
+void testServerSetupCodeFormat() {
+	assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;K7Q4-M2XD&quot;));
+	assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;abcd efgh&quot;), &quot;Separators and case are ignored&quot;);
+	assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;0000-0000&quot;), &quot;Digits only are allowed&quot;);
+	assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(std::string(64, &#x27;A&#x27;)));
+	assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;ABC-1234&quot;), &quot;Too short&quot;);
+	assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(std::string(65, &#x27;A&#x27;)), &quot;Too long&quot;);
+	assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;ABCD_EFGH&quot;), &quot;Only letters and digits&quot;);
+	assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;&quot;));
+
+	AMC::CFirstRunHandler handler(nullptr);
+	bool bThrown = false;
+	try {
+		handler.setServerSetupCode(&quot;SHORT&quot;);
+	}
+	catch (ELibMCInterfaceException&amp; e) {
+		bThrown = (e.getErrorCode() == LIBMC_ERROR_INVALIDSERVERSETUPCODE);
+	}
+	assertTrue(bThrown, &quot;An invalid server code must throw&quot;);
+	assertFalse(handler.hasServerSetupCode());
+
+	handler.setServerSetupCode(&quot;k7q4-m2xd&quot;);
+	assertTrue(handler.hasServerSetupCode());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VerifySetupCode" data-line="60" data-description="Correct code passes, wrong code fails" aria-labelledby="heading-VerifySetupCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>07 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>VerifySetupCode</div>
+          <h1 id="heading-VerifySetupCode">Correct code passes, wrong code fails</h1>
+          <p class="explain">A bad attempt is followed by the correct setup code in another spelling after the delay.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The valid code passes and first-run mode remains active until completion.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Verify → Accepted → Still setup. The valid code passes and first-run mode remains active until completion.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Verify</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Accepted</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Still setup</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSETUPCODE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pHandler-&gt;isFirstRun(), &quot;Verification alone does not end first-run mode&quot;);</code>
+        <template>registerTest(&quot;VerifySetupCode&quot;, &quot;Correct code passes, wrong code fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testVerifySetupCode, this));
+
+void testVerifySetupCode() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+	assertTrue(pHandler-&gt;isFirstRun());
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;).empty());
+
+	std::string sCode = pHandler-&gt;getCurrentSetupCode();
+	assertTrue(sCode == &quot;K7Q4M2XD&quot;, &quot;Server mode uses the code from amc_server.xml&quot;);
+	assertTrue(pHandler-&gt;setupCodeIsRequiredFor(&quot;127.0.0.1&quot;), &quot;Server mode also applies to this computer&quot;);
+
+	assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Empty code&quot;);
+	assertTrue(verifyErrorCode(*pHandler, sCode.substr(0, 7), &quot;192.168.1.10&quot;, 2 * Second) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Truncated code&quot;);
+	assertTrue(verifyErrorCode(*pHandler, sCode + &quot;A&quot;, &quot;192.168.1.10&quot;, 4 * Second) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Extended code&quot;);
+
+	std::string sFormattedLowerCase = AMCCommon::CUtils::toLowerString(AMC::CFirstRunHandler::formatSetupCode(sCode));
+	assertTrue(verifyErrorCode(*pHandler, sFormattedLowerCase, &quot;192.168.1.10&quot;, 6 * Second) == 0, &quot;Correct code in any spelling passes&quot;);
+	assertTrue(pHandler-&gt;isFirstRun(), &quot;Verification alone does not end first-run mode&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedAttemptDelay" data-line="61" data-description="A wrong code blocks further attempts for a moment" aria-labelledby="heading-FailedAttemptDelay">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>08 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>FailedAttemptDelay</div>
+          <h1 id="heading-FailedAttemptDelay">A wrong code blocks further attempts for a moment</h1>
+          <p class="explain">A wrong attempt occurs at second 10. The fixture retries the correct code at 10.5 and 12 seconds.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The early retry is rejected and the later one succeeds.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — 10 s wrong → 10.5 s blocked → 12 s valid. The early retry is rejected and the later one succeeds.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Time</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Code</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Result</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">10 s</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Wrong</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">Blocked</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">10.5 s</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Correct</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">Blocked</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">12 s</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Correct</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">Accepted</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The fixture supplies each timestamp</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, 10 * Second) == <span class="fn">LIBMC_ERROR_INVALIDSETUPCODE</span>);</code>
+        <template>registerTest(&quot;FailedAttemptDelay&quot;, &quot;A wrong code blocks further attempts for a moment&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testFailedAttemptDelay, this));
+
+void testFailedAttemptDelay() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+	std::string sCode = pHandler-&gt;getCurrentSetupCode();
+
+	assertTrue(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, 10 * Second) == LIBMC_ERROR_INVALIDSETUPCODE);
+	assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 10 * Second + Second / 2) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Even the correct code is rejected while blocked&quot;);
+	assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 12 * Second) == 0, &quot;The correct code passes after the delay&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ServerCodeLockout" data-line="62" data-description="Too many wrong codes lock the input but keep the server code" aria-labelledby="heading-ServerCodeLockout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>09 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ServerCodeLockout</div>
+          <h1 class="compact" id="heading-ServerCodeLockout">Too many wrong codes lock the input but keep the server code</h1>
+          <p class="explain">Enough failed attempts trigger the configured server-code lockout. The clock then advances.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original server code remains valid after the lockout expires.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Failures → Lockout → Same code. The original server code remains valid after the lockout expires.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Failures</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lockout</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same code</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSETUPCODE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pHandler-&gt;getCurrentSetupCode() == &quot;K7Q4M2XD&quot;, &quot;The server code is never replaced&quot;);</code>
+        <template>registerTest(&quot;ServerCodeLockout&quot;, &quot;Too many wrong codes lock the input but keep the server code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testServerCodeLockout, this));
+
+void testServerCodeLockout() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+
+	uint64_t nNow = 100 * Second;
+	for (uint32_t nAttempt = 0; nAttempt &lt; AMC::CFirstRunHandler::MaxFailedSetupCodeAttempts; nAttempt++) {
+		assertTrue(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE);
+		nNow += 2 * Second;
+	}
+
+	assertTrue(pHandler-&gt;getCurrentSetupCode() == &quot;K7Q4M2XD&quot;, &quot;The server code is never replaced&quot;);
+	assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Input is locked after too many failures&quot;);
+
+	nNow += AMC::CFirstRunHandler::LockoutDelayMicroseconds;
+	assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, nNow) == 0, &quot;The server code passes after the lockout&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingServerCode" data-line="63" data-description="Server mode without a code in amc_server.xml is unavailable" aria-labelledby="heading-MissingServerCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>10 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>MissingServerCode</div>
+          <h1 class="compact" id="heading-MissingServerCode">Server mode without a code in amc_server.xml is unavailable</h1>
+          <p class="explain">Server mode is selected without a configured code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No substitute code is generated and verification returns FIRSTRUNNOTAVAILABLE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Server mode → No code → Unavailable. No substitute code is generated and verification returns FIRSTRUNNOTAVAILABLE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Server mode</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No code</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unavailable</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == <span class="fn">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</span>);</code>
+        <template>registerTest(&quot;MissingServerCode&quot;, &quot;Server mode without a code in amc_server.xml is unavailable&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testMissingServerCode, this));
+
+void testMissingServerCode() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server, &quot;&quot;);
+
+	assertTrue(pHandler-&gt;isFirstRun());
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;127.0.0.1&quot;) == &quot;nosetupcode&quot;);
+	assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;No code is generated as a fallback&quot;);
+	assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GeneratedMode" data-line="64" data-description="Generated mode creates its own code and ignores the server code" aria-labelledby="heading-GeneratedMode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>11 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>GeneratedMode</div>
+          <h1 class="compact" id="heading-GeneratedMode">Generated mode creates its own code and ignores the server code</h1>
+          <p class="explain">Generated mode starts with a server code available. The fixture compares both credentials.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The server code fails. After the delay the generated code succeeds.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Server code → Rejected → Generated OK. The server code fails. After the delay the generated code succeeds.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Server code</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Rejected</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Generated OK</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSETUPCODE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 2 * Second) == 0);</code>
+        <template>registerTest(&quot;GeneratedMode&quot;, &quot;Generated mode creates its own code and ignores the server code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testGeneratedMode, this));
+
+void testGeneratedMode() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Generated);
+
+	std::string sCode = pHandler-&gt;getCurrentSetupCode();
+	assertTrue(sCode.length() == 8, &quot;A setup code is generated on initialization&quot;);
+	assertTrue(sCode != &quot;K7Q4M2XD&quot;, &quot;The server code is not used&quot;);
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;).empty());
+	assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_INVALIDSETUPCODE);
+	assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 2 * Second) == 0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CodeRegeneration" data-line="65" data-description="Too many wrong codes replace a generated setup code" aria-labelledby="heading-CodeRegeneration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>12 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>CodeRegeneration</div>
+          <h1 id="heading-CodeRegeneration">Too many wrong codes replace a generated setup code</h1>
+          <p class="explain">Repeated failures cause the handler to issue a fresh generated code.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The earlier code no longer verifies. The replacement succeeds after the delay.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Failures → Rotate → New code. The earlier code no longer verifies. The replacement succeeds after the delay.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Failures</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Rotate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">New code</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDSETUPCODE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, sNewCode, &quot;192.168.1.10&quot;, nNow) == 0, &quot;The new code passes&quot;);</code>
+        <template>registerTest(&quot;CodeRegeneration&quot;, &quot;Too many wrong codes replace a generated setup code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testCodeRegeneration, this));
+
+void testCodeRegeneration() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Generated);
+	std::string sOldCode = pHandler-&gt;getCurrentSetupCode();
+
+	uint64_t nNow = 100 * Second;
+	for (uint32_t nAttempt = 0; nAttempt &lt; AMC::CFirstRunHandler::MaxFailedSetupCodeAttempts; nAttempt++) {
+		assertTrue(pHandler-&gt;getCurrentSetupCode() == sOldCode, &quot;Code must not change before the limit&quot;);
+		assertTrue(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE);
+		nNow += 2 * Second;
+	}
+
+	std::string sNewCode = pHandler-&gt;getCurrentSetupCode();
+	assertTrue(sNewCode.length() == 8);
+	assertTrue(sNewCode != sOldCode, &quot;The code is replaced after too many failures&quot;);
+
+	assertTrue(verifyErrorCode(*pHandler, sNewCode, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Longer block after regeneration&quot;);
+
+	nNow += AMC::CFirstRunHandler::LockoutDelayMicroseconds;
+	assertTrue(verifyErrorCode(*pHandler, sOldCode, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;The old code is no longer valid&quot;);
+
+	nNow += 2 * Second;
+	assertTrue(verifyErrorCode(*pHandler, sNewCode, &quot;192.168.1.10&quot;, nNow) == 0, &quot;The new code passes&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LocalhostMode" data-line="66" data-description="Localhost mode needs the code only for remote clients" aria-labelledby="heading-LocalhostMode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>13 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>LocalhostMode</div>
+          <h1 id="heading-LocalhostMode">Limit first-run setup to the local computer</h1>
+          <p class="explain">The fixture compares loopback clients with a remote client that supplies the server code. The assertions clarify the registration’s description.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Local setup succeeds without a code. The remote client receives FIRSTRUNNOTAVAILABLE even with the code.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Loopback → Local only → Remote denied. Local setup succeeds without a code. The remote client receives FIRSTRUNNOTAVAILABLE even with the code.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Loopback</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Local only</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Remote denied</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == 0, &quot;This computer needs no code&quot;);</code>
+        <template>registerTest(&quot;LocalhostMode&quot;, &quot;Localhost mode needs the code only for remote clients&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testLocalhostMode, this));
+
+void testLocalhostMode() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost);
+	assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;The server code is not used&quot;);
+
+	assertFalse(pHandler-&gt;setupCodeIsRequiredFor(&quot;127.0.0.1&quot;));
+	assertFalse(pHandler-&gt;setupCodeIsRequiredFor(&quot;::1&quot;));
+
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;127.0.0.1&quot;).empty(), &quot;This computer can do the setup&quot;);
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;::1&quot;).empty());
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;) == &quot;localonly&quot;, &quot;Other computers can not&quot;);
+
+	assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == 0, &quot;This computer needs no code&quot;);
+	assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE, &quot;Even the server code does not help remotely&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LocalhostModeWithoutServerCode" data-line="67" data-description="Without a server code only this computer can do the setup" aria-labelledby="heading-LocalhostModeWithoutServerCode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>14 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>LocalhostModeWithoutServerCode</div>
+          <h1 class="compact" id="heading-LocalhostModeWithoutServerCode">Without a server code only this computer can do the setup</h1>
+          <p class="explain">The localhost-only handler has no configured server credential.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A local request succeeds without a code. Supplying arbitrary text remotely still fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Local → Allowed → Remote denied. A local request succeeds without a code. Supplying arbitrary text remotely still fails.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Local</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Allowed</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Remote denied</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, &quot;ANYTHING&quot;, &quot;192.168.1.10&quot;, 0) == <span class="fn">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</span>);</code>
+        <template>registerTest(&quot;LocalhostModeWithoutServerCode&quot;, &quot;Without a server code only this computer can do the setup&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testLocalhostModeWithoutServerCode, this));
+
+void testLocalhostModeWithoutServerCode() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost, &quot;&quot;);
+
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;127.0.0.1&quot;).empty(), &quot;No server code is needed&quot;);
+	assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;) == &quot;localonly&quot;);
+	assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == 0);
+	assertTrue(verifyErrorCode(*pHandler, &quot;ANYTHING&quot;, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NoneMode" data-line="68" data-description="None mode needs no code" aria-labelledby="heading-NoneMode">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>15 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>NoneMode</div>
+          <h1 id="heading-NoneMode">None mode needs no code</h1>
+          <p class="explain">The fixture explicitly selects the mode that omits setup code verification.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The test client can complete verification with an empty code and no code is generated.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — None mode → No code → Accepted. The test client can complete verification with an empty code and no code is generated.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">None mode</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No code</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Accepted</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   NoneMode</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(*pHandler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == 0);</code>
+        <template>registerTest(&quot;NoneMode&quot;, &quot;None mode needs no code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNoneMode, this));
+
+void testNoneMode() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::None);
+	assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;No code is generated&quot;);
+	assertFalse(pHandler-&gt;setupCodeIsRequiredFor(&quot;192.168.1.10&quot;));
+	assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == 0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NoAdminRole" data-line="69" data-description="Without an administrator role the setup is unavailable" aria-labelledby="heading-NoAdminRole">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>16 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>NoAdminRole</div>
+          <h1 id="heading-NoAdminRole">Without an administrator role the setup is unavailable</h1>
+          <p class="explain">The configuration provides no role eligible to administer the installation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>No code is issued and verification returns FIRSTRUNNOTAVAILABLE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — No admin → Setup → Unavailable. No code is issued and verification returns FIRSTRUNNOTAVAILABLE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No admin</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Setup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unavailable</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(verifyErrorCode(handler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == <span class="fn">LIBMC_ERROR_FIRSTRUNNOTAVAILABLE</span>);</code>
+        <template>registerTest(&quot;NoAdminRole&quot;, &quot;Without an administrator role the setup is unavailable&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNoAdminRole, this));
+
+void testNoAdminRole() {
+	AMC::CFirstRunHandler handler(nullptr);
+	handler.initialize(false);
+
+	assertTrue(handler.isFirstRun());
+	assertTrue(handler.getUnavailableReason(&quot;192.168.1.10&quot;) == &quot;noadminrole&quot;);
+	assertTrue(handler.getCurrentSetupCode().empty(), &quot;No code without administrator role&quot;);
+	assertTrue(verifyErrorCode(handler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Complete" data-line="70" data-description="Completing the setup ends first-run mode" aria-labelledby="heading-Complete">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>17 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>Complete</div>
+          <h1 id="heading-Complete">Completing the setup ends first-run mode</h1>
+          <p class="explain">The handler completes the initial setup and then receives the same code again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>First-run mode ends and the second attempt reports FIRSTRUNALREADYCOMPLETED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Verify → Complete → No reuse. First-run mode ends and the second attempt reports FIRSTRUNALREADYCOMPLETED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Verify</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Complete</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No reuse</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pHandler-&gt;getCurrentSetupCode().empty(), &quot;The code is discarded&quot;);</code>
+        <template>registerTest(&quot;Complete&quot;, &quot;Completing the setup ends first-run mode&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testComplete, this));
+
+void testComplete() {
+	auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+	std::string sCode = pHandler-&gt;getCurrentSetupCode();
+
+	pHandler-&gt;complete(&quot;admin&quot;, &quot;192.168.1.10&quot;);
+
+	assertFalse(pHandler-&gt;isFirstRun());
+	assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;The code is discarded&quot;);
+	assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED, &quot;The code can not be used twice&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="NextSteps" data-line="71" data-description="Next steps keep their order and skip empty texts" aria-labelledby="heading-NextSteps">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>18 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>NextSteps</div>
+          <h1 id="heading-NextSteps">Next steps keep their order and skip empty texts</h1>
+          <p class="explain">The setup instructions mix empty text with actionable steps and optional page links.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Empty instructions disappear. The first step links to users and the next has no page.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Skip empty → users → No page. Empty instructions disappear. The first step links to users and the next has no page.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Skip empty</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">users</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No page</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   NextSteps</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nextSteps.at(1).m_sPage.empty());</code>
+        <template>registerTest(&quot;NextSteps&quot;, &quot;Next steps keep their order and skip empty texts&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNextSteps, this));
+
+void testNextSteps() {
+	AMC::CFirstRunHandler handler(nullptr);
+	handler.addNextStep(&quot;Create operator accounts&quot;, &quot;users&quot;);
+	handler.addNextStep(&quot;&quot;, &quot;ignored&quot;);
+	handler.addNextStep(&quot;Read the manual&quot;, &quot;&quot;);
+
+	auto nextSteps = handler.getNextSteps();
+	assertTrue(nextSteps.size() == 2);
+	assertTrue(nextSteps.at(0).m_sText == &quot;Create operator accounts&quot;);
+	assertTrue(nextSteps.at(0).m_sPage == &quot;users&quot;);
+	assertTrue(nextSteps.at(1).m_sPage.empty());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindRoleWithAllPermissions" data-line="72" data-description="The administrator role is found automatically" aria-labelledby="heading-FindRoleWithAllPermissions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>19 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>FindRoleWithAllPermissions</div>
+          <h1 id="heading-FindRoleWithAllPermissions">The administrator role is found automatically</h1>
+          <p class="explain">The role inventory includes a fully privileged role and a deprecated alternative.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The active administrator role is selected and the deprecated role is ignored.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — Permissions → Filter → administrator. The active administrator role is selected and the deprecated role is ignored.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Permissions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Filter</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">administrator</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   FindRoleWithAllPermissions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(control.findRoleWithAllPermissions() == &quot;administrator&quot;, &quot;Deprecated roles are ignored&quot;);</code>
+        <template>registerTest(&quot;FindRoleWithAllPermissions&quot;, &quot;The administrator role is found automatically&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testFindRoleWithAllPermissions, this));
+
+void testFindRoleWithAllPermissions() {
+	AMC::CAccessControl control;
+	assertTrue(control.findRoleWithAllPermissions().empty(), &quot;No roles, no administrator&quot;);
+
+	auto pView = control.addPermission(&quot;permission_view&quot;, makeString(&quot;View&quot;), makeString(&quot;&quot;));
+	auto pUsers = control.addPermission(&quot;permission_user_management&quot;, makeString(&quot;Users&quot;), makeString(&quot;&quot;));
+
+	auto pObserver = control.addRole(&quot;observer&quot;, makeString(&quot;Observer&quot;), makeString(&quot;&quot;));
+	pObserver-&gt;addPermission(pView);
+
+	auto pAdministrator = control.addRole(&quot;administrator&quot;, makeString(&quot;Administrator&quot;), makeString(&quot;&quot;));
+	pAdministrator-&gt;addPermission(pView);
+	pAdministrator-&gt;addPermission(pUsers);
+
+	assertTrue(control.findRoleWithAllPermissions() == &quot;administrator&quot;);
+
+	auto pOld = control.addRole(&quot;oldadmin&quot;, makeString(&quot;Old&quot;), makeString(&quot;&quot;));
+	pOld-&gt;addPermission(pView);
+	pOld-&gt;addPermission(pUsers);
+	pOld-&gt;setMigrateTo(&quot;administrator&quot;);
+	assertTrue(control.findRoleWithAllPermissions() == &quot;administrator&quot;, &quot;Deprecated roles are ignored&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindRoleAmbiguous" data-line="73" data-description="No role is picked if the choice is ambiguous" aria-labelledby="heading-FindRoleAmbiguous">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FirstRun</b><span>20 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>FindRoleAmbiguous</div>
+          <h1 id="heading-FindRoleAmbiguous">No role is picked if the choice is ambiguous</h1>
+          <p class="explain">Two roles hold the same complete permission set.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Automatic selection returns an empty identifier when the choice is ambiguous.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">First run</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="First run — 2 equal roles → Resolve → No choice. Automatic selection returns an empty identifier when the choice is ambiguous.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 0a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M0 0h16v6 M9 0v5" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">2 equal roles</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Resolve</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No choice</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FirstRun   ·   FindRoleAmbiguous</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(control.findRoleWithAllPermissions().empty(), &quot;Two equal administrator roles are ambiguous&quot;);</code>
+        <template>registerTest(&quot;FindRoleAmbiguous&quot;, &quot;No role is picked if the choice is ambiguous&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testFindRoleAmbiguous, this));
+
+void testFindRoleAmbiguous() {
+	AMC::CAccessControl control;
+	auto pView = control.addPermission(&quot;permission_view&quot;, makeString(&quot;View&quot;), makeString(&quot;&quot;));
+	auto pUsers = control.addPermission(&quot;permission_user_management&quot;, makeString(&quot;Users&quot;), makeString(&quot;&quot;));
+
+	auto pViewer = control.addRole(&quot;viewer&quot;, makeString(&quot;Viewer&quot;), makeString(&quot;&quot;));
+	pViewer-&gt;addPermission(pView);
+	auto pManager = control.addRole(&quot;manager&quot;, makeString(&quot;Manager&quot;), makeString(&quot;&quot;));
+	pManager-&gt;addPermission(pUsers);
+	assertTrue(control.findRoleWithAllPermissions().empty(), &quot;No role holds all permissions&quot;);
+
+	pManager-&gt;addPermission(pView);
+	auto pSecondAdmin = control.addRole(&quot;secondadmin&quot;, makeString(&quot;Second&quot;), makeString(&quot;&quot;));
+	pSecondAdmin-&gt;addPermission(pView);
+	pSecondAdmin-&gt;addPermission(pUsers);
+	assertTrue(control.findRoleWithAllPermissions().empty(), &quot;Two equal administrator roles are ambiguous&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 20</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">FirstRun · 20 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_firstrun.hpp" data-file="Implementation/UnitTest/amc_unittests_firstrun.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 4693e36b19868e0f8ad12b437c137a5b2c9162d1">Source e852c313553c · Git blob 4693e36b1986</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_FIRSTRUN
+#define __AMCTEST_UNITTEST_FIRSTRUN
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_accesscontrol.hpp&quot;
+#include &quot;amc_accessrole.hpp&quot;
+#include &quot;amc_firstrunhandler.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmc_exceptiontypes.hpp&quot;
+
+#include &lt;set&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_FirstRun : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;FirstRun&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;SetupCodeFormat&quot;, &quot;Setup codes have the form XXXX-XXXX without look-alike characters&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testSetupCodeFormat, this));
+			registerTest(&quot;NormalizeSetupCode&quot;, &quot;Separators and case are ignored&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNormalizeSetupCode, this));
+			registerTest(&quot;LoopbackAddress&quot;, &quot;Loopback address detection&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testLoopbackAddress, this));
+			registerTest(&quot;SetupCodeModes&quot;, &quot;Setup code mode names round-trip and unknown names throw&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testSetupCodeModes, this));
+			registerTest(&quot;NotFirstRun&quot;, &quot;With active users no setup code exists and verification fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNotFirstRun, this));
+			registerTest(&quot;ServerSetupCodeFormat&quot;, &quot;Server setup codes need 8 to 64 letters or digits&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testServerSetupCodeFormat, this));
+			registerTest(&quot;VerifySetupCode&quot;, &quot;Correct code passes, wrong code fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testVerifySetupCode, this));
+			registerTest(&quot;FailedAttemptDelay&quot;, &quot;A wrong code blocks further attempts for a moment&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testFailedAttemptDelay, this));
+			registerTest(&quot;ServerCodeLockout&quot;, &quot;Too many wrong codes lock the input but keep the server code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testServerCodeLockout, this));
+			registerTest(&quot;MissingServerCode&quot;, &quot;Server mode without a code in amc_server.xml is unavailable&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testMissingServerCode, this));
+			registerTest(&quot;GeneratedMode&quot;, &quot;Generated mode creates its own code and ignores the server code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testGeneratedMode, this));
+			registerTest(&quot;CodeRegeneration&quot;, &quot;Too many wrong codes replace a generated setup code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testCodeRegeneration, this));
+			registerTest(&quot;LocalhostMode&quot;, &quot;Localhost mode needs the code only for remote clients&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testLocalhostMode, this));
+			registerTest(&quot;LocalhostModeWithoutServerCode&quot;, &quot;Without a server code only this computer can do the setup&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testLocalhostModeWithoutServerCode, this));
+			registerTest(&quot;NoneMode&quot;, &quot;None mode needs no code&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNoneMode, this));
+			registerTest(&quot;NoAdminRole&quot;, &quot;Without an administrator role the setup is unavailable&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNoAdminRole, this));
+			registerTest(&quot;Complete&quot;, &quot;Completing the setup ends first-run mode&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testComplete, this));
+			registerTest(&quot;NextSteps&quot;, &quot;Next steps keep their order and skip empty texts&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testNextSteps, this));
+			registerTest(&quot;FindRoleWithAllPermissions&quot;, &quot;The administrator role is found automatically&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testFindRoleWithAllPermissions, this));
+			registerTest(&quot;FindRoleAmbiguous&quot;, &quot;No role is picked if the choice is ambiguous&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FirstRun::testFindRoleAmbiguous, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		static const uint64_t Second = 1000000ULL;
+
+		AMC::CLanguageString makeString(const std::string&amp; s) {
+			return AMC::CLanguageString(&quot;&quot;, s);
+		}
+
+		// Returns the error code of the thrown exception, or 0 if the call succeeded.
+		uint32_t verifyErrorCode(AMC::CFirstRunHandler&amp; handler, const std::string&amp; sCode, const std::string&amp; sAddress, uint64_t nNow) {
+			try {
+				handler.verifySetupCode(sCode, sAddress, nNow);
+				return 0;
+			}
+			catch (ELibMCInterfaceException&amp; e) {
+				return (uint32_t)e.getErrorCode();
+			}
+		}
+
+		const std::string ServerCode = &quot;K7Q4-M2XD&quot;;
+
+		std::shared_ptr&lt;AMC::CFirstRunHandler&gt; createFirstRunHandler(AMC::eFirstRunSetupCodeMode mode, const std::string&amp; sServerCode) {
+			auto pHandler = std::make_shared&lt;AMC::CFirstRunHandler&gt;(nullptr);
+			pHandler-&gt;setAdminRoleIdentifier(&quot;administrator&quot;);
+			pHandler-&gt;setSetupCodeMode(mode);
+			if (!sServerCode.empty())
+				pHandler-&gt;setServerSetupCode(sServerCode);
+			pHandler-&gt;initialize(false);
+			return pHandler;
+		}
+
+		std::shared_ptr&lt;AMC::CFirstRunHandler&gt; createFirstRunHandler(AMC::eFirstRunSetupCodeMode mode) {
+			return createFirstRunHandler(mode, ServerCode);
+		}
+
+		void testSetupCodeFormat() {
+			std::string sAlphabet = &quot;ABCDEFGHJKLMNPQRSTUVWXYZ23456789&quot;;
+			std::set&lt;std::string&gt; codes;
+
+			for (uint32_t nIndex = 0; nIndex &lt; 50; nIndex++) {
+				std::string sCode = AMC::CFirstRunHandler::generateSetupCode();
+				assertTrue(sCode.length() == 9, &quot;Code must have 9 characters: &quot; + sCode);
+				assertTrue(sCode.at(4) == &#x27;-&#x27;, &quot;Code must have a separator in the middle: &quot; + sCode);
+
+				std::string sNormalized = AMC::CFirstRunHandler::normalizeSetupCode(sCode);
+				assertTrue(sNormalized.length() == 8, &quot;Normalized code must have 8 characters: &quot; + sCode);
+				for (char c : sNormalized)
+					assertTrue(sAlphabet.find(c) != std::string::npos, &quot;Unexpected character in code: &quot; + sCode);
+
+				codes.insert(sNormalized);
+			}
+
+			assertTrue(codes.size() &gt; 45, &quot;Codes must be random&quot;);
+		}
+
+		void testNormalizeSetupCode() {
+			assertTrue(AMC::CFirstRunHandler::normalizeSetupCode(&quot;abcd-efgh&quot;) == &quot;ABCDEFGH&quot;);
+			assertTrue(AMC::CFirstRunHandler::normalizeSetupCode(&quot; AB CD-EF GH &quot;) == &quot;ABCDEFGH&quot;);
+			assertTrue(AMC::CFirstRunHandler::normalizeSetupCode(&quot;&quot;) == &quot;&quot;);
+			assertTrue(AMC::CFirstRunHandler::formatSetupCode(&quot;ABCDEFGH&quot;) == &quot;ABCD-EFGH&quot;);
+			assertTrue(AMC::CFirstRunHandler::formatSetupCode(&quot;&quot;) == &quot;&quot;);
+		}
+
+		void testLoopbackAddress() {
+			assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot;127.0.0.1&quot;));
+			assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot;127.1.2.3&quot;));
+			assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot;::1&quot;));
+			assertTrue(AMC::CFirstRunHandler::isLoopbackAddress(&quot; ::FFFF:127.0.0.1 &quot;));
+			assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;192.168.1.10&quot;));
+			assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;10.127.0.1&quot;));
+			assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;::ffff:192.168.1.10&quot;));
+			assertFalse(AMC::CFirstRunHandler::isLoopbackAddress(&quot;&quot;), &quot;Unknown addresses are remote&quot;);
+		}
+
+		void testSetupCodeModes() {
+			assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(&quot;&quot;) == AMC::eFirstRunSetupCodeMode::Server, &quot;Default is the code from amc_server.xml&quot;);
+			assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(&quot; Localhost &quot;) == AMC::eFirstRunSetupCodeMode::Localhost);
+
+			for (auto mode : { AMC::eFirstRunSetupCodeMode::Server, AMC::eFirstRunSetupCodeMode::Generated, AMC::eFirstRunSetupCodeMode::Localhost, AMC::eFirstRunSetupCodeMode::None }) {
+				std::string sName = AMC::CFirstRunHandler::setupCodeModeToString(mode);
+				assertTrue(AMC::CFirstRunHandler::stringToSetupCodeMode(sName) == mode, sName);
+			}
+
+			bool bThrown = false;
+			try {
+				AMC::CFirstRunHandler::stringToSetupCodeMode(&quot;optional&quot;);
+			}
+			catch (ELibMCInterfaceException&amp; e) {
+				bThrown = (e.getErrorCode() == LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE);
+			}
+			assertTrue(bThrown, &quot;Unknown setup code mode must throw&quot;);
+		}
+
+		void testServerSetupCodeFormat() {
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;K7Q4-M2XD&quot;));
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;abcd efgh&quot;), &quot;Separators and case are ignored&quot;);
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;0000-0000&quot;), &quot;Digits only are allowed&quot;);
+			assertTrue(AMC::CFirstRunHandler::isValidServerSetupCode(std::string(64, &#x27;A&#x27;)));
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;ABC-1234&quot;), &quot;Too short&quot;);
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(std::string(65, &#x27;A&#x27;)), &quot;Too long&quot;);
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;ABCD_EFGH&quot;), &quot;Only letters and digits&quot;);
+			assertFalse(AMC::CFirstRunHandler::isValidServerSetupCode(&quot;&quot;));
+
+			AMC::CFirstRunHandler handler(nullptr);
+			bool bThrown = false;
+			try {
+				handler.setServerSetupCode(&quot;SHORT&quot;);
+			}
+			catch (ELibMCInterfaceException&amp; e) {
+				bThrown = (e.getErrorCode() == LIBMC_ERROR_INVALIDSERVERSETUPCODE);
+			}
+			assertTrue(bThrown, &quot;An invalid server code must throw&quot;);
+			assertFalse(handler.hasServerSetupCode());
+
+			handler.setServerSetupCode(&quot;k7q4-m2xd&quot;);
+			assertTrue(handler.hasServerSetupCode());
+		}
+
+		void testNotFirstRun() {
+			AMC::CFirstRunHandler handler(nullptr);
+			handler.setAdminRoleIdentifier(&quot;administrator&quot;);
+			handler.initialize(true);
+
+			assertFalse(handler.isFirstRun());
+			assertTrue(handler.getCurrentSetupCode().empty(), &quot;No setup code outside of first-run mode&quot;);
+			assertTrue(verifyErrorCode(handler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED);
+		}
+
+		void testVerifySetupCode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+			assertTrue(pHandler-&gt;isFirstRun());
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;).empty());
+
+			std::string sCode = pHandler-&gt;getCurrentSetupCode();
+			assertTrue(sCode == &quot;K7Q4M2XD&quot;, &quot;Server mode uses the code from amc_server.xml&quot;);
+			assertTrue(pHandler-&gt;setupCodeIsRequiredFor(&quot;127.0.0.1&quot;), &quot;Server mode also applies to this computer&quot;);
+
+			assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Empty code&quot;);
+			assertTrue(verifyErrorCode(*pHandler, sCode.substr(0, 7), &quot;192.168.1.10&quot;, 2 * Second) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Truncated code&quot;);
+			assertTrue(verifyErrorCode(*pHandler, sCode + &quot;A&quot;, &quot;192.168.1.10&quot;, 4 * Second) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Extended code&quot;);
+
+			std::string sFormattedLowerCase = AMCCommon::CUtils::toLowerString(AMC::CFirstRunHandler::formatSetupCode(sCode));
+			assertTrue(verifyErrorCode(*pHandler, sFormattedLowerCase, &quot;192.168.1.10&quot;, 6 * Second) == 0, &quot;Correct code in any spelling passes&quot;);
+			assertTrue(pHandler-&gt;isFirstRun(), &quot;Verification alone does not end first-run mode&quot;);
+		}
+
+		void testFailedAttemptDelay() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+			std::string sCode = pHandler-&gt;getCurrentSetupCode();
+
+			assertTrue(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, 10 * Second) == LIBMC_ERROR_INVALIDSETUPCODE);
+			assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 10 * Second + Second / 2) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Even the correct code is rejected while blocked&quot;);
+			assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 12 * Second) == 0, &quot;The correct code passes after the delay&quot;);
+		}
+
+		void testServerCodeLockout() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+
+			uint64_t nNow = 100 * Second;
+			for (uint32_t nAttempt = 0; nAttempt &lt; AMC::CFirstRunHandler::MaxFailedSetupCodeAttempts; nAttempt++) {
+				assertTrue(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE);
+				nNow += 2 * Second;
+			}
+
+			assertTrue(pHandler-&gt;getCurrentSetupCode() == &quot;K7Q4M2XD&quot;, &quot;The server code is never replaced&quot;);
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Input is locked after too many failures&quot;);
+
+			nNow += AMC::CFirstRunHandler::LockoutDelayMicroseconds;
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, nNow) == 0, &quot;The server code passes after the lockout&quot;);
+		}
+
+		void testMissingServerCode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server, &quot;&quot;);
+
+			assertTrue(pHandler-&gt;isFirstRun());
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;127.0.0.1&quot;) == &quot;nosetupcode&quot;);
+			assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;No code is generated as a fallback&quot;);
+			assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+		}
+
+		void testGeneratedMode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Generated);
+
+			std::string sCode = pHandler-&gt;getCurrentSetupCode();
+			assertTrue(sCode.length() == 8, &quot;A setup code is generated on initialization&quot;);
+			assertTrue(sCode != &quot;K7Q4M2XD&quot;, &quot;The server code is not used&quot;);
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;).empty());
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_INVALIDSETUPCODE);
+			assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 2 * Second) == 0);
+		}
+
+		void testCodeRegeneration() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Generated);
+			std::string sOldCode = pHandler-&gt;getCurrentSetupCode();
+
+			uint64_t nNow = 100 * Second;
+			for (uint32_t nAttempt = 0; nAttempt &lt; AMC::CFirstRunHandler::MaxFailedSetupCodeAttempts; nAttempt++) {
+				assertTrue(pHandler-&gt;getCurrentSetupCode() == sOldCode, &quot;Code must not change before the limit&quot;);
+				assertTrue(verifyErrorCode(*pHandler, &quot;WRONGCODE&quot;, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE);
+				nNow += 2 * Second;
+			}
+
+			std::string sNewCode = pHandler-&gt;getCurrentSetupCode();
+			assertTrue(sNewCode.length() == 8);
+			assertTrue(sNewCode != sOldCode, &quot;The code is replaced after too many failures&quot;);
+
+			assertTrue(verifyErrorCode(*pHandler, sNewCode, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;Longer block after regeneration&quot;);
+
+			nNow += AMC::CFirstRunHandler::LockoutDelayMicroseconds;
+			assertTrue(verifyErrorCode(*pHandler, sOldCode, &quot;192.168.1.10&quot;, nNow) == LIBMC_ERROR_INVALIDSETUPCODE, &quot;The old code is no longer valid&quot;);
+
+			nNow += 2 * Second;
+			assertTrue(verifyErrorCode(*pHandler, sNewCode, &quot;192.168.1.10&quot;, nNow) == 0, &quot;The new code passes&quot;);
+		}
+
+		void testLocalhostMode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost);
+			assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;The server code is not used&quot;);
+
+			assertFalse(pHandler-&gt;setupCodeIsRequiredFor(&quot;127.0.0.1&quot;));
+			assertFalse(pHandler-&gt;setupCodeIsRequiredFor(&quot;::1&quot;));
+
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;127.0.0.1&quot;).empty(), &quot;This computer can do the setup&quot;);
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;::1&quot;).empty());
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;) == &quot;localonly&quot;, &quot;Other computers can not&quot;);
+
+			assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == 0, &quot;This computer needs no code&quot;);
+			assertTrue(verifyErrorCode(*pHandler, ServerCode, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE, &quot;Even the server code does not help remotely&quot;);
+		}
+
+		void testLocalhostModeWithoutServerCode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Localhost, &quot;&quot;);
+
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;127.0.0.1&quot;).empty(), &quot;No server code is needed&quot;);
+			assertTrue(pHandler-&gt;getUnavailableReason(&quot;192.168.1.10&quot;) == &quot;localonly&quot;);
+			assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;127.0.0.1&quot;, 0) == 0);
+			assertTrue(verifyErrorCode(*pHandler, &quot;ANYTHING&quot;, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+		}
+
+		void testNoneMode() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::None);
+			assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;No code is generated&quot;);
+			assertFalse(pHandler-&gt;setupCodeIsRequiredFor(&quot;192.168.1.10&quot;));
+			assertTrue(verifyErrorCode(*pHandler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == 0);
+		}
+
+		void testNoAdminRole() {
+			AMC::CFirstRunHandler handler(nullptr);
+			handler.initialize(false);
+
+			assertTrue(handler.isFirstRun());
+			assertTrue(handler.getUnavailableReason(&quot;192.168.1.10&quot;) == &quot;noadminrole&quot;);
+			assertTrue(handler.getCurrentSetupCode().empty(), &quot;No code without administrator role&quot;);
+			assertTrue(verifyErrorCode(handler, &quot;&quot;, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNNOTAVAILABLE);
+		}
+
+		void testComplete() {
+			auto pHandler = createFirstRunHandler(AMC::eFirstRunSetupCodeMode::Server);
+			std::string sCode = pHandler-&gt;getCurrentSetupCode();
+
+			pHandler-&gt;complete(&quot;admin&quot;, &quot;192.168.1.10&quot;);
+
+			assertFalse(pHandler-&gt;isFirstRun());
+			assertTrue(pHandler-&gt;getCurrentSetupCode().empty(), &quot;The code is discarded&quot;);
+			assertTrue(verifyErrorCode(*pHandler, sCode, &quot;192.168.1.10&quot;, 0) == LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED, &quot;The code can not be used twice&quot;);
+		}
+
+		void testNextSteps() {
+			AMC::CFirstRunHandler handler(nullptr);
+			handler.addNextStep(&quot;Create operator accounts&quot;, &quot;users&quot;);
+			handler.addNextStep(&quot;&quot;, &quot;ignored&quot;);
+			handler.addNextStep(&quot;Read the manual&quot;, &quot;&quot;);
+
+			auto nextSteps = handler.getNextSteps();
+			assertTrue(nextSteps.size() == 2);
+			assertTrue(nextSteps.at(0).m_sText == &quot;Create operator accounts&quot;);
+			assertTrue(nextSteps.at(0).m_sPage == &quot;users&quot;);
+			assertTrue(nextSteps.at(1).m_sPage.empty());
+		}
+
+		void testFindRoleWithAllPermissions() {
+			AMC::CAccessControl control;
+			assertTrue(control.findRoleWithAllPermissions().empty(), &quot;No roles, no administrator&quot;);
+
+			auto pView = control.addPermission(&quot;permission_view&quot;, makeString(&quot;View&quot;), makeString(&quot;&quot;));
+			auto pUsers = control.addPermission(&quot;permission_user_management&quot;, makeString(&quot;Users&quot;), makeString(&quot;&quot;));
+
+			auto pObserver = control.addRole(&quot;observer&quot;, makeString(&quot;Observer&quot;), makeString(&quot;&quot;));
+			pObserver-&gt;addPermission(pView);
+
+			auto pAdministrator = control.addRole(&quot;administrator&quot;, makeString(&quot;Administrator&quot;), makeString(&quot;&quot;));
+			pAdministrator-&gt;addPermission(pView);
+			pAdministrator-&gt;addPermission(pUsers);
+
+			assertTrue(control.findRoleWithAllPermissions() == &quot;administrator&quot;);
+
+			auto pOld = control.addRole(&quot;oldadmin&quot;, makeString(&quot;Old&quot;), makeString(&quot;&quot;));
+			pOld-&gt;addPermission(pView);
+			pOld-&gt;addPermission(pUsers);
+			pOld-&gt;setMigrateTo(&quot;administrator&quot;);
+			assertTrue(control.findRoleWithAllPermissions() == &quot;administrator&quot;, &quot;Deprecated roles are ignored&quot;);
+		}
+
+		void testFindRoleAmbiguous() {
+			AMC::CAccessControl control;
+			auto pView = control.addPermission(&quot;permission_view&quot;, makeString(&quot;View&quot;), makeString(&quot;&quot;));
+			auto pUsers = control.addPermission(&quot;permission_user_management&quot;, makeString(&quot;Users&quot;), makeString(&quot;&quot;));
+
+			auto pViewer = control.addRole(&quot;viewer&quot;, makeString(&quot;Viewer&quot;), makeString(&quot;&quot;));
+			pViewer-&gt;addPermission(pView);
+			auto pManager = control.addRole(&quot;manager&quot;, makeString(&quot;Manager&quot;), makeString(&quot;&quot;));
+			pManager-&gt;addPermission(pUsers);
+			assertTrue(control.findRoleWithAllPermissions().empty(), &quot;No role holds all permissions&quot;);
+
+			pManager-&gt;addPermission(pView);
+			auto pSecondAdmin = control.addRole(&quot;secondadmin&quot;, makeString(&quot;Second&quot;), makeString(&quot;&quot;));
+			pSecondAdmin-&gt;addPermission(pView);
+			pSecondAdmin-&gt;addPermission(pUsers);
+			assertTrue(control.findRoleWithAllPermissions().empty(), &quot;Two equal administrator roles are ambiguous&quot;);
+		}
+
+	};
+
+}
+
+#endif //__AMCTEST_UNITTEST_FIRSTRUN</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

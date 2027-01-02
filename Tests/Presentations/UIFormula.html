@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UIFormula">
+<meta name="amcf-group-title" content="UI formulas">
+<meta name="amcf-group-summary" content="Evaluate arithmetic and conditions, resolve machine references and recover from invalid values.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_uiformula.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="fb0e6caa7461eb1a7fb38140d67e2ed851339dc1">
+<meta name="amcf-source-state" content="committed">
+<title>UIFormula · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UIFormula</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Arithmetic" data-line="63" data-description="Formula literals and arithmetic keep integer and double types" aria-labelledby="heading-Arithmetic">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>01 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Arithmetic</div>
+          <h1 id="heading-Arithmetic">Keep precedence and numeric types</h1>
+          <p class="explain">The parser evaluates multiplication with and without parentheses, signed values, division, remainders and numeric text. It also adds one to the largest signed 64-bit integer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sums give 7 and 9. Division gives 2.5 as a double. Integer overflow promotes the result to double.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — 1 + 2 × 3 → Group 1 + 2 → 7 vs 9. The sums give 7 and 9. Division gives 2.5 as a double. Integer overflow promotes the result to double.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 + 2 × 3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Group 1 + 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">7 vs 9</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   Arithmetic</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(evaluate(&quot;(1 + 2) * 3&quot;).toInteger() == 9);</code>
+        <template>registerTest(&quot;Arithmetic&quot;, &quot;Formula literals and arithmetic keep integer and double types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testArithmetic, this));
+
+void testArithmetic()
+{
+	auto sum = evaluate(&quot;1 + 2 * 3&quot;);
+	assertTrue(sum.getType() == AMC::eUIFormulaValueType::Integer);
+	assertTrue(sum.toInteger() == 7);
+
+	assertTrue(evaluate(&quot;(1 + 2) * 3&quot;).toInteger() == 9);
+	assertTrue(evaluate(&quot;-2 + 5&quot;).toInteger() == 3);
+	assertTrue(evaluate(&quot;7 % 3&quot;).toInteger() == 1);
+	assertTrue(evaluate(&quot;- -4&quot;).toInteger() == 4);
+
+	auto quotient = evaluate(&quot;10 / 4&quot;);
+	assertTrue(quotient.getType() == AMC::eUIFormulaValueType::Double);
+	assertTrue(isNear(quotient.toDouble(), 2.5));
+	assertTrue(evaluate(&quot;100 * 3 / 4&quot;).toString() == &quot;75&quot;, &quot;integral doubles are written without decimals&quot;);
+
+	assertTrue(isNear(evaluate(&quot;1.5e2&quot;).toDouble(), 150.0));
+	assertTrue(isNear(evaluate(&quot;.5 + 0.25&quot;).toDouble(), 0.75));
+	assertTrue(evaluate(&quot;9223372036854775807 + 1&quot;).getType() == AMC::eUIFormulaValueType::Double, &quot;integer overflow falls back to double&quot;);
+	assertTrue(evaluate(&quot;&#x27;3&#x27; + 4&quot;).toInteger() == 7, &quot;numeric strings are numbers in arithmetic&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LogicAndComparison" data-line="64" data-description="Logic operators, keywords, comparisons and short-circuit evaluation" aria-labelledby="heading-LogicAndComparison">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>02 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>LogicAndComparison</div>
+          <h1 id="heading-LogicAndComparison">Skip unnecessary boolean branches</h1>
+          <p class="explain">The test combines keyword and symbolic operators with comparisons of numbers and text. A division by zero in a branch whose result is already known tests short-circuit evaluation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>False AND and true OR skip the division. Numeric text compares equal to its number. Ordering abc against 1 throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — False AND → Skip division → False. False AND and true OR skip the division. Numeric text compares equal to its number. Ordering abc against 1 throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">False AND</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Skip division</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">False</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   LogicAndComparison</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(evaluate(&quot;false and 1 / 0 &gt; 0&quot;).toBool(), &quot;and short-circuits&quot;);</code>
+        <template>registerTest(&quot;LogicAndComparison&quot;, &quot;Logic operators, keywords, comparisons and short-circuit evaluation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testLogicAndComparison, this));
+
+void testLogicAndComparison()
+{
+	assertTrue(evaluate(&quot;true and not false&quot;).toBool());
+	assertTrue(evaluate(&quot;true &amp;&amp; !false&quot;).toBool());
+	assertTrue(evaluate(&quot;false or true&quot;).toBool());
+	assertFalse(evaluate(&quot;false || false&quot;).toBool());
+	assertTrue(evaluate(&quot;not 1 == 2&quot;).toBool(), &quot;not binds looser than comparisons&quot;);
+
+	assertTrue(evaluate(&quot;1 &lt; 2 and 2 &lt;= 2 and 3 &gt; 2 and 3 &gt;= 3&quot;).toBool());
+	assertTrue(evaluate(&quot;1 == 1.0&quot;).toBool());
+	assertTrue(evaluate(&quot;&#x27;idle&#x27; == &#x27;idle&#x27;&quot;).toBool());
+	assertTrue(evaluate(&quot;&#x27;idle&#x27; != &#x27;ready&#x27;&quot;).toBool());
+	assertTrue(evaluate(&quot;\&quot;x\&quot; == &#x27;x&#x27;&quot;).toBool(), &quot;both quote styles are strings&quot;);
+	assertTrue(evaluate(&quot;&#x27;it&#x27;&#x27;s&#x27; == \&quot;it&#x27;s\&quot;&quot;).toBool(), &quot;doubled quotes escape the quote&quot;);
+	assertTrue(evaluate(&quot;&#x27;10&#x27; == 10&quot;).toBool());
+	assertFalse(evaluate(&quot;&#x27;abc&#x27; == 1&quot;).toBool());
+	assertTrue(evaluate(&quot;&#x27;abc&#x27; != 1&quot;).toBool());
+	assertTrue(evaluate(&quot;&#x27;a&#x27; &lt; &#x27;b&#x27;&quot;).toBool());
+
+	assertFalse(evaluate(&quot;false and 1 / 0 &gt; 0&quot;).toBool(), &quot;and short-circuits&quot;);
+	assertTrue(evaluate(&quot;true or 1 / 0 &gt; 0&quot;).toBool(), &quot;or short-circuits&quot;);
+	assertTrue(throwsException([&amp;]() { evaluate(&quot;&#x27;abc&#x27; &lt; 1&quot;); }), &quot;ordering a non-numeric string against a number is a runtime error&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Functions" data-line="65" data-description="Whitelisted functions" aria-labelledby="heading-Functions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>03 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Functions</div>
+          <h1 id="heading-Functions">Choose the right function branch</h1>
+          <p class="explain">The evaluator runs conditional, fallback, range, rounding and text functions. Some unused arguments divide by zero, making unintended evaluation visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The conditional returns 5, coalesce keeps “first”, clamping 15 gives 10 and rounding 2.5 gives integer 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — Value 15 → Clamp 0 to 10 → 10. The conditional returns 5, coalesce keeps “first”, clamping 15 gives 10 and rounding 2.5 gives integer 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Value 15</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Clamp 0 to 10</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">10</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   Functions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(evaluate(&quot;if(0, 1 / 0, 5)&quot;).toInteger() == 5, &quot;if evaluates only the chosen branch&quot;);</code>
+        <template>registerTest(&quot;Functions&quot;, &quot;Whitelisted functions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testFunctions, this));
+
+void testFunctions()
+{
+	assertTrue(evaluate(&quot;if(1 &gt; 0, &#x27;yes&#x27;, &#x27;no&#x27;)&quot;).toString() == &quot;yes&quot;);
+	assertTrue(evaluate(&quot;if(0, 1 / 0, 5)&quot;).toInteger() == 5, &quot;if evaluates only the chosen branch&quot;);
+	assertTrue(evaluate(&quot;between(5, 1, 10)&quot;).toBool());
+	assertFalse(evaluate(&quot;between(11, 1, 10)&quot;).toBool());
+	assertTrue(evaluate(&quot;coalesce(&#x27;&#x27;, &#x27;fallback&#x27;)&quot;).toString() == &quot;fallback&quot;);
+	assertTrue(evaluate(&quot;coalesce(&#x27;first&#x27;, 1 / 0)&quot;).toString() == &quot;first&quot;, &quot;coalesce stops at the first non-empty value&quot;);
+
+	auto minimum = evaluate(&quot;min(3, 1, 2)&quot;);
+	assertTrue(minimum.getType() == AMC::eUIFormulaValueType::Integer);
+	assertTrue(minimum.toInteger() == 1);
+	assertTrue(isNear(evaluate(&quot;max(1, 2.5, 2)&quot;).toDouble(), 2.5));
+	assertTrue(evaluate(&quot;clamp(15, 0, 10)&quot;).toInteger() == 10);
+	assertTrue(evaluate(&quot;clamp(-5, 0, 10)&quot;).toInteger() == 0);
+	assertTrue(evaluate(&quot;abs(-3)&quot;).toInteger() == 3);
+
+	assertTrue(evaluate(&quot;round(2.5)&quot;).toInteger() == 3);
+	assertTrue(evaluate(&quot;round(2.5)&quot;).getType() == AMC::eUIFormulaValueType::Integer);
+	assertTrue(isNear(evaluate(&quot;round(1.2345, 2)&quot;).toDouble(), 1.23));
+	assertTrue(evaluate(&quot;floor(2.7)&quot;).toInteger() == 2);
+	assertTrue(evaluate(&quot;ceil(2.1)&quot;).toInteger() == 3);
+
+	assertTrue(evaluate(&quot;concat(&#x27;Layer &#x27;, 3, &#x27; / &#x27;, 10)&quot;).toString() == &quot;Layer 3 / 10&quot;);
+	assertTrue(evaluate(&quot;concat(true, false)&quot;).toString() == &quot;10&quot;, &quot;bools are written like boolean parameters&quot;);
+	assertTrue(evaluate(&quot;fixed(3.14159, 2)&quot;).toString() == &quot;3.14&quot;);
+	assertTrue(evaluate(&quot;fixed(-0.001, 2)&quot;).toString() == &quot;0.00&quot;, &quot;fixed does not produce a negative zero&quot;);
+	assertTrue(evaluate(&quot;fixed(2, 1)&quot;).toString() == &quot;2.0&quot;);
+	assertTrue(evaluate(&quot;upper(&#x27;Idle&#x27;)&quot;).toString() == &quot;IDLE&quot;);
+	assertTrue(evaluate(&quot;lower(&#x27;Idle&#x27;)&quot;).toString() == &quot;idle&quot;);
+	assertTrue(evaluate(&quot;len(concat(&#x27;\xC3\xA4&#x27;, &#x27;b&#x27;))&quot;).toInteger() == 2, &quot;len counts UTF-8 code points&quot;);
+	assertTrue(evaluate(&quot;contains(&#x27;fatalerror&#x27;, &#x27;error&#x27;)&quot;).toBool());
+	assertTrue(evaluate(&quot;startswith(&#x27;fatalerror&#x27;, &#x27;fatal&#x27;)&quot;).toBool());
+	assertFalse(evaluate(&quot;startswith(&#x27;error&#x27;, &#x27;fatal&#x27;)&quot;).toBool());
+
+	assertTrue(throwsException([&amp;]() { evaluate(&quot;round(1.5, 16)&quot;); }), &quot;decimals are limited&quot;);
+	assertTrue(throwsException([&amp;]() { evaluate(&quot;clamp(1, 10, 0)&quot;); }), &quot;clamp bounds must be ordered&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SyntaxErrors" data-line="66" data-description="Invalid formulas are rejected when they are compiled" aria-labelledby="heading-SyntaxErrors">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>04 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SyntaxErrors</div>
+          <h1 id="heading-SyntaxErrors">Reject malformed or excessive input</h1>
+          <p class="explain">The parser receives incomplete expressions, malformed names, invalid calls and bad literals. The test also constructs 100 nested parentheses and exceeds the configured length by one.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Every invalid formula raises an exception. The synchronized expression wrapper also rejects an unfinished sum.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — Bad syntax → 100 levels → Over length. Every invalid formula raises an exception. The synchronized expression wrapper also rejects an unfinished sum.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad syntax</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100 levels</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Over length</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   SyntaxErrors</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(throwsException([&amp;]() { createSyncExpression(&quot;main.ui.a +&quot;); }), &quot;CUIExpression rejects invalid formulas&quot;);</code>
+        <template>registerTest(&quot;SyntaxErrors&quot;, &quot;Invalid formulas are rejected when they are compiled&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testSyntaxErrors, this));
+
+void testSyntaxErrors()
+{
+	std::vector&lt;std::string&gt; invalidFormulas = {
+		&quot;&quot;,
+		&quot;   &quot;,
+		&quot;1 +&quot;,
+		&quot;(1 + 2&quot;,
+		&quot;1 2&quot;,
+		&quot;main.ui&quot;,
+		&quot;main.ui.flag.extra&quot;,
+		&quot;main..ui&quot;,
+		&quot;main.ui.&quot;,
+		&quot;main.$group.flag&quot;,
+		&quot;foo&quot;,
+		&quot;unknown(1)&quot;,
+		&quot;if(1, 2)&quot;,
+		&quot;min()&quot;,
+		&quot;1 = 2&quot;,
+		&quot;main.ui.a &amp; main.ui.b&quot;,
+		&quot;main.ui.a | main.ui.b&quot;,
+		&quot;1 &lt; 2 &lt; 3&quot;,
+		&quot;&#x27;unterminated&quot;,
+		&quot;2abc&quot;,
+		&quot;1.2.3&quot;,
+		&quot;#&quot;
+	};
+
+	for (auto&amp; sFormula : invalidFormulas)
+		assertTrue(throwsException([&amp;]() { AMC::CUIFormula formula(sFormula); }), &quot;formula must be rejected: &quot; + sFormula);
+
+	std::string sDeepFormula;
+	for (uint32_t nIndex = 0; nIndex &lt; 100; nIndex++)
+		sDeepFormula += &quot;(&quot;;
+	sDeepFormula += &quot;1&quot;;
+	for (uint32_t nIndex = 0; nIndex &lt; 100; nIndex++)
+		sDeepFormula += &quot;)&quot;;
+	assertTrue(throwsException([&amp;]() { AMC::CUIFormula formula(sDeepFormula); }), &quot;deep nesting must be rejected&quot;);
+
+	assertTrue(throwsException([&amp;]() { AMC::CUIFormula formula(std::string(AMC_UI_FORMULA_MAXLENGTH + 1, &#x27;1&#x27;)); }), &quot;long formulas must be rejected&quot;);
+	assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;main.ui.a +&quot;); }), &quot;CUIExpression rejects invalid formulas&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="References" data-line="67" data-description="Formulas over several parameters and state machines" aria-labelledby="heading-References">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>05 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>References</div>
+          <h1 id="heading-References">Recompute progress from live state</h1>
+          <p class="explain">The job starts with zero layers and then moves to layer 1 of 4. The test also changes an error flag, reads two machine states and collects repeated formula references.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Progress moves from 0 to 25 and formats as 25.0 %. The height reads 1.25 mm. Two distinct references remain.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — 0 layers → 1 of 4 → 25.0 %. Progress moves from 0 to 25 and formats as 25.0 %. The height reads 1.25 mm. Two distinct references remain.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 layers</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 of 4</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">25.0 %</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   References</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(formattedExpression.evaluateStringValue(pData) == &quot;25.0 %&quot;, &quot;format: applies to formula results&quot;);</code>
+        <template>registerTest(&quot;References&quot;, &quot;Formulas over several parameters and state machines&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testReferences, this));
+
+void testReferences()
+{
+	auto fixture = createFixture();
+	auto pData = fixture.m_pStateMachineData.get();
+
+	auto errorExpression = createSyncExpression(&quot;main.ui.main_haserror or main.ui.laser_haserror&quot;);
+	assertTrue(errorExpression.isFormula());
+	assertFalse(errorExpression.evaluateBoolValue(pData));
+	fixture.m_pUIGroup-&gt;setBoolParameterValueByName(&quot;laser_haserror&quot;, true);
+	assertTrue(errorExpression.evaluateBoolValue(pData));
+
+	assertTrue(createSyncExpression(&quot;main.$state == &#x27;idle&#x27; and laser.$state == &#x27;ready&#x27;&quot;).evaluateBoolValue(pData), &quot;formulas may reference several state machines&quot;);
+	assertTrue(createSyncExpression(&quot;laser.status.laserok and not main.ui.main_haserror&quot;).evaluateBoolValue(pData));
+
+	auto progressExpression = createSyncExpression(&quot;if(main.jobinfo.layercount &gt; 0, 100 * main.jobinfo.currentlayer / main.jobinfo.layercount, 0)&quot;);
+	assertTrue(isNear(progressExpression.evaluateNumberValue(pData), 0.0));
+	fixture.m_pJobInfoGroup-&gt;setIntParameterValueByName(&quot;layercount&quot;, 4);
+	fixture.m_pJobInfoGroup-&gt;setIntParameterValueByName(&quot;currentlayer&quot;, 1);
+	assertTrue(isNear(progressExpression.evaluateNumberValue(pData), 25.0));
+	assertTrue(progressExpression.evaluateIntegerValue(pData) == 25);
+	assertTrue(progressExpression.evaluateStringValue(pData) == &quot;25&quot;);
+
+	auto layerExpression = createSyncExpression(&quot;concat(main.jobinfo.jobname, &#x27;: &#x27;, main.jobinfo.currentlayer, &#x27; / &#x27;, main.jobinfo.layercount)&quot;);
+	assertTrue(layerExpression.evaluateStringValue(pData) == &quot;Job: 1 / 4&quot;);
+
+	fixture.m_pJobInfoGroup-&gt;setDoubleParameterValueByName(&quot;currentheight&quot;, 1.25);
+	assertTrue(createSyncExpression(&quot;concat(fixed(main.jobinfo.currentheight, 2), &#x27; mm&#x27;)&quot;).evaluateStringValue(pData) == &quot;1.25 mm&quot;);
+
+	pugi::xml_document document;
+	assertTrue(document.load_string(&quot;&lt;item sync:value=\&quot;main.jobinfo.currentlayer / main.jobinfo.layercount * 100\&quot; format:value=\&quot;%.1f %%\&quot; /&gt;&quot;));
+	AMC::CUIExpression formattedExpression(document.child(&quot;item&quot;), &quot;value&quot;);
+	assertTrue(formattedExpression.isFormula());
+	assertTrue(formattedExpression.evaluateStringValue(pData) == &quot;25.0 %&quot;, &quot;format: applies to formula results&quot;);
+
+	auto references = AMC::CUIFormula(&quot;main.jobinfo.currentlayer + main.jobinfo.currentlayer + laser.$state&quot;).getReferences();
+	assertTrue(references.size() == 2, &quot;references are deduplicated&quot;);
+	assertTrue(references.at(0).m_Type == AMC::eUIFormulaReferenceType::Parameter);
+	assertTrue(references.at(0).m_sGroupName == &quot;jobinfo&quot;);
+	assertTrue(references.at(1).m_Type == AMC::eUIFormulaReferenceType::StateName);
+	assertTrue(references.at(1).m_sInstanceName == &quot;laser&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SingleReferenceCompatibility" data-line="68" data-description="Single references keep the established evaluation path" aria-labelledby="heading-SingleReferenceCompatibility">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>06 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>SingleReferenceCompatibility</div>
+          <h1 id="heading-SingleReferenceCompatibility">Keep simple bindings on their original path</h1>
+          <p class="explain">The fixture compares a plain error flag, two spellings of negation, a state name and a job name. It then asks the parser to handle double negation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Plain and singly negated references bypass formula parsing. Double negation is a formula and returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — Flag false → Negate once → True. Plain and singly negated references bypass formula parsing. Double negation is a formula and returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Flag false</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Negate once</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">True</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">UIFormula   ·   SingleReferenceCompatibility</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(createSyncExpression(&quot;!!main.ui.main_haserror&quot;).evaluateBoolValue(pData));</code>
+        <template>registerTest(&quot;SingleReferenceCompatibility&quot;, &quot;Single references keep the established evaluation path&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testSingleReferenceCompatibility, this));
+
+void testSingleReferenceCompatibility()
+{
+	auto fixture = createFixture();
+	auto pData = fixture.m_pStateMachineData.get();
+
+	auto plainExpression = createSyncExpression(&quot;main.ui.main_haserror&quot;);
+	assertFalse(plainExpression.isFormula());
+	assertFalse(plainExpression.evaluateBoolValue(pData));
+
+	auto invertedExpression = createSyncExpression(&quot;!main.ui.main_haserror&quot;);
+	assertFalse(invertedExpression.isFormula());
+	assertTrue(invertedExpression.evaluateBoolValue(pData));
+
+	auto keywordExpression = createSyncExpression(&quot;not main.ui.main_haserror&quot;);
+	assertFalse(keywordExpression.isFormula(), &quot;a negated single reference uses the established path&quot;);
+	assertTrue(keywordExpression.evaluateBoolValue(pData));
+
+	auto stateExpression = createSyncExpression(&quot; main.$state &quot;);
+	assertFalse(stateExpression.isFormula());
+	assertTrue(stateExpression.evaluateStringValue(pData) == &quot;idle&quot;);
+
+	assertTrue(createSyncExpression(&quot;main.jobinfo.jobname&quot;).evaluateStringValue(pData) == &quot;Job&quot;);
+	assertTrue(createSyncExpression(&quot;!!main.ui.main_haserror&quot;).isFormula());
+	assertFalse(createSyncExpression(&quot;!!main.ui.main_haserror&quot;).evaluateBoolValue(pData));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Validation" data-line="69" data-description="Load-time validation of formula references" aria-labelledby="heading-Validation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>07 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Validation</div>
+          <h1 id="heading-Validation">Resolve names before evaluation</h1>
+          <p class="explain">Two expressions use declared machine fields or a session reference. Three others refer to an unknown parameter, a nonexistent group or an undeclared machine.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first two pass syntax checking. Each unresolved machine reference throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — 2 expressions → 3 missing names → 3 errors. The first two pass syntax checking. Each unresolved machine reference throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">2 expressions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="16">3 missing names</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   Validation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(throwsException([&amp;]() { createSyncExpression(&quot;unknown.$state == &#x27;idle&#x27;&quot;).checkExpressionSyntax(pData); }), &quot;unknown state machine must be rejected&quot;);</code>
+        <template>registerTest(&quot;Validation&quot;, &quot;Load-time validation of formula references&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testValidation, this));
+
+void testValidation()
+{
+	auto fixture = createFixture();
+	auto pData = fixture.m_pStateMachineData.get();
+
+	createSyncExpression(&quot;main.ui.main_haserror or laser.status.laserok&quot;).checkExpressionSyntax(pData);
+	createSyncExpression(&quot;laser.$state == &#x27;ready&#x27; or session.flag&quot;).checkExpressionSyntax(pData);
+
+	assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;main.ui.unknown or main.ui.main_haserror&quot;).checkExpressionSyntax(pData); }), &quot;unknown parameter must be rejected&quot;);
+	assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;main.unknown.flag or main.ui.main_haserror&quot;).checkExpressionSyntax(pData); }), &quot;unknown group must be rejected&quot;);
+	assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;unknown.$state == &#x27;idle&#x27;&quot;).checkExpressionSyntax(pData); }), &quot;unknown state machine must be rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FailSoft" data-line="70" data-description="Runtime errors return neutral values and are reported once" aria-labelledby="heading-FailSoft">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>08 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>FailSoft</div>
+          <h1 id="heading-FailSoft">Recover from a temporary formula error</h1>
+          <p class="explain">Division by a zero layer count is evaluated as a number, integer and string. A second expression multiplies a job name. Then the layer count becomes four.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first error yields zero or empty text and one warning. The second yields false and another warning. Division recovers to 25.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — Divide by 0 → Set count 4 → 25. The first error yields zero or empty text and one warning. The second yields false and another warning. Division recovers to 25.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Divide by 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set count 4</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">25</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   FailSoft</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(warnings.size() == 1, &quot;a failing formula is reported once&quot;);</code>
+        <template>registerTest(&quot;FailSoft&quot;, &quot;Runtime errors return neutral values and are reported once&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testFailSoft, this));
+
+void testFailSoft()
+{
+	auto fixture = createFixture();
+	auto pData = fixture.m_pStateMachineData.get();
+
+	std::vector&lt;std::string&gt; warnings;
+	fixture.m_pStateMachineData-&gt;setWarningHandler([&amp;warnings](const std::string&amp; sMessage) {
+		warnings.push_back(sMessage);
+	});
+
+	auto divisionExpression = createSyncExpression(&quot;100 / main.jobinfo.layercount&quot;);
+	assertTrue(isNear(divisionExpression.evaluateNumberValue(pData), 0.0));
+	assertTrue(divisionExpression.evaluateIntegerValue(pData) == 0);
+	assertTrue(divisionExpression.evaluateStringValue(pData).empty());
+	assertTrue(warnings.size() == 1, &quot;a failing formula is reported once&quot;);
+
+	auto typeExpression = createSyncExpression(&quot;main.jobinfo.jobname * 2&quot;);
+	assertFalse(typeExpression.evaluateBoolValue(pData));
+	assertTrue(warnings.size() == 2, &quot;each failing formula is reported&quot;);
+
+	fixture.m_pJobInfoGroup-&gt;setIntParameterValueByName(&quot;layercount&quot;, 4);
+	assertTrue(isNear(divisionExpression.evaluateNumberValue(pData), 25.0), &quot;a formula recovers when its inputs become valid&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionReferences" data-line="71" data-description="Formulas with several session references are session scoped" aria-labelledby="heading-SessionReferences">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIFormula</b><span>09 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>SessionReferences</div>
+          <h1 id="heading-SessionReferences">Combine session, user and machine data</h1>
+          <p class="explain">A formula combines the session flag with a machine error flag. The test changes the flag, reads a counter with and without context and attaches the user jdoe.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The counter expression gives 6 with the session and 1 without it. Repeated references collapse and the text reads “Hello jdoe Hello”.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UI formulas</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UI formulas — Session 5 → Add 1 → 6. The counter expression gives 6 with the session and 1 without it. Repeated references collapse and the text reads “Hello jdoe Hello”.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Session 5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">6</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UIFormula   ·   SessionReferences</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(createSyncExpression(&quot;$user.permission.perm_edit and session.flag&quot;).evaluateBoolValue(pData, &amp;session));</code>
+        <template>registerTest(&quot;SessionReferences&quot;, &quot;Formulas with several session references are session scoped&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testSessionReferences, this));
+
+void testSessionReferences()
+{
+	auto fixture = createFixture();
+	auto pData = fixture.m_pStateMachineData.get();
+
+	auto pDefinition = std::make_shared&lt;AMC::CUIFrontendDefinition&gt;(std::make_shared&lt;AMCCommon::CChrono&gt;(), std::make_shared&lt;AMC::CFrontendChangeCounter&gt;());
+	pDefinition-&gt;addSessionVariable(&quot;flag&quot;, &quot;bool&quot;, &quot;Flag&quot;, &quot;0&quot;);
+	pDefinition-&gt;addSessionVariable(&quot;counter&quot;, &quot;int&quot;, &quot;Counter&quot;, &quot;5&quot;);
+	pDefinition-&gt;addSessionVariable(&quot;caption&quot;, &quot;string&quot;, &quot;Caption&quot;, &quot;Hello&quot;);
+
+	auto mixedExpression = createSyncExpression(&quot;session.flag and not main.ui.main_haserror&quot;);
+	assertTrue(mixedExpression.hasSessionReferences());
+	assertTrue(mixedExpression.getSessionReference() == &quot;session.flag&quot;);
+
+	auto multiExpression = createSyncExpression(&quot;concat(session.caption, &#x27; &#x27;, $user.login, &#x27; &#x27;, session.caption)&quot;);
+	std::vector&lt;std::string&gt; references;
+	multiExpression.getSessionReferences(references);
+	assertTrue(references.size() == 2);
+	assertTrue(references.at(0) == &quot;session.caption&quot;);
+	assertTrue(references.at(1) == &quot;$user.login&quot;);
+
+	assertFalse(createSyncExpression(&quot;main.ui.main_haserror or laser.status.laserok&quot;).hasSessionReferences());
+	assertTrue(createSyncExpression(&quot;!session.flag&quot;).hasSessionReferences());
+
+	AMC::CUIFrontendState session(pDefinition);
+	assertFalse(mixedExpression.evaluateBoolValue(pData, &amp;session));
+	session.setSessionVariableAsBool(&quot;flag&quot;, true);
+	assertTrue(mixedExpression.evaluateBoolValue(pData, &amp;session));
+
+	auto counterExpression = createSyncExpression(&quot;session.counter + 1&quot;);
+	assertTrue(counterExpression.evaluateIntegerValue(pData, &amp;session) == 6, &quot;session variables keep their declared type&quot;);
+	assertTrue(counterExpression.evaluateIntegerValue(pData) == 1, &quot;session references are empty without a session context&quot;);
+
+	auto pAccessControl = std::make_shared&lt;AMC::CAccessControl&gt;();
+	auto pPermission = pAccessControl-&gt;addPermission(&quot;perm_edit&quot;, AMC::CLanguageString(&quot;&quot;, &quot;Edit&quot;), AMC::CLanguageString(&quot;&quot;, &quot;&quot;));
+	auto pRole = pAccessControl-&gt;addRole(&quot;operator&quot;, AMC::CLanguageString(&quot;&quot;, &quot;Operator&quot;), AMC::CLanguageString(&quot;&quot;, &quot;&quot;));
+	pRole-&gt;addPermission(pPermission);
+	auto pUserInformation = std::make_shared&lt;AMC::CUserInformation&gt;(AMCCommon::CUtils::createUUID(), &quot;jdoe&quot;, &quot;John Doe&quot;, &quot;operator&quot;, &quot;en&quot;);
+	session.setSessionIdentity(AMCCommon::CUtils::createUUID(), pUserInformation, pAccessControl);
+
+	assertTrue(multiExpression.evaluateStringValue(pData, &amp;session) == &quot;Hello jdoe Hello&quot;);
+	assertTrue(createSyncExpression(&quot;$user.permission.perm_edit and session.flag&quot;).evaluateBoolValue(pData, &amp;session));
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 9</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UIFormula · 9 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_uiformula.hpp" data-file="Implementation/UnitTest/amc_unittests_uiformula.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · fb0e6caa7461eb1a7fb38140d67e2ed851339dc1">Source e852c313553c · Git blob fb0e6caa7461</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_UIFORMULA
+#define __AMCTEST_UNITTEST_UIFORMULA
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_ui_formula.hpp&quot;
+#include &quot;amc_ui_expression.hpp&quot;
+#include &quot;amc_ui_frontenddefinition.hpp&quot;
+#include &quot;amc_ui_frontendstate.hpp&quot;
+#include &quot;amc_statemachinedata.hpp&quot;
+#include &quot;amc_parameterhandler.hpp&quot;
+#include &quot;amc_parametergroup.hpp&quot;
+#include &quot;amc_userinformation.hpp&quot;
+#include &quot;amc_accesscontrol.hpp&quot;
+#include &quot;amc_accessrole.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+
+#include &lt;cmath&gt;
+#include &lt;vector&gt;
+
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_UIFormula : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;UIFormula&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;Arithmetic&quot;, &quot;Formula literals and arithmetic keep integer and double types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testArithmetic, this));
+			registerTest(&quot;LogicAndComparison&quot;, &quot;Logic operators, keywords, comparisons and short-circuit evaluation&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testLogicAndComparison, this));
+			registerTest(&quot;Functions&quot;, &quot;Whitelisted functions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testFunctions, this));
+			registerTest(&quot;SyntaxErrors&quot;, &quot;Invalid formulas are rejected when they are compiled&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testSyntaxErrors, this));
+			registerTest(&quot;References&quot;, &quot;Formulas over several parameters and state machines&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testReferences, this));
+			registerTest(&quot;SingleReferenceCompatibility&quot;, &quot;Single references keep the established evaluation path&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testSingleReferenceCompatibility, this));
+			registerTest(&quot;Validation&quot;, &quot;Load-time validation of formula references&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testValidation, this));
+			registerTest(&quot;FailSoft&quot;, &quot;Runtime errors return neutral values and are reported once&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testFailSoft, this));
+			registerTest(&quot;SessionReferences&quot;, &quot;Formulas with several session references are session scoped&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_UIFormula::testSessionReferences, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct sFormulaFixture {
+			AMC::PStateMachineData m_pStateMachineData;
+			AMC::PParameterGroup m_pUIGroup;
+			AMC::PParameterGroup m_pJobInfoGroup;
+		};
+
+		sFormulaFixture createFixture()
+		{
+			auto pChrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			auto pChangeCounter = std::make_shared&lt;AMC::CFrontendChangeCounter&gt;();
+
+			sFormulaFixture fixture;
+
+			auto pMainHandler = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;main&quot;, pChrono, pChangeCounter);
+			fixture.m_pUIGroup = pMainHandler-&gt;addGroup(&quot;ui&quot;, &quot;UI&quot;);
+			fixture.m_pUIGroup-&gt;addNewBoolParameter(&quot;main_haserror&quot;, &quot;Main error&quot;, false);
+			fixture.m_pUIGroup-&gt;addNewBoolParameter(&quot;laser_haserror&quot;, &quot;Laser error&quot;, false);
+			fixture.m_pJobInfoGroup = pMainHandler-&gt;addGroup(&quot;jobinfo&quot;, &quot;Job information&quot;);
+			fixture.m_pJobInfoGroup-&gt;addNewIntParameter(&quot;layercount&quot;, &quot;Layer count&quot;, 0);
+			fixture.m_pJobInfoGroup-&gt;addNewIntParameter(&quot;currentlayer&quot;, &quot;Current layer&quot;, 0);
+			fixture.m_pJobInfoGroup-&gt;addNewDoubleParameter(&quot;currentheight&quot;, &quot;Current height&quot;, 0.0, 0.001);
+			fixture.m_pJobInfoGroup-&gt;addNewStringParameter(&quot;jobname&quot;, &quot;Job name&quot;, &quot;Job&quot;);
+
+			auto pLaserHandler = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;laser&quot;, pChrono, pChangeCounter);
+			auto pStatusGroup = pLaserHandler-&gt;addGroup(&quot;status&quot;, &quot;Status&quot;);
+			pStatusGroup-&gt;addNewBoolParameter(&quot;laserok&quot;, &quot;Laser OK&quot;, true);
+
+			fixture.m_pStateMachineData = std::make_shared&lt;AMC::CStateMachineData&gt;();
+			fixture.m_pStateMachineData-&gt;registerParameterHandler(&quot;main&quot;, pMainHandler, pChrono);
+			fixture.m_pStateMachineData-&gt;registerParameterHandler(&quot;laser&quot;, pLaserHandler, pChrono);
+			fixture.m_pStateMachineData-&gt;setInstanceStateName(&quot;main&quot;, &quot;idle&quot;);
+			fixture.m_pStateMachineData-&gt;setInstanceStateName(&quot;laser&quot;, &quot;ready&quot;);
+
+			return fixture;
+		}
+
+		AMC::CUIExpression createSyncExpression(const std::string&amp; sExpression)
+		{
+			AMC::CUIExpression expression;
+			expression.setSyncValue(sExpression);
+			return expression;
+		}
+
+		AMC::CUIFormulaValue evaluate(const std::string&amp; sFormula)
+		{
+			AMC::CUIFormula formula(sFormula);
+			return formula.evaluate(nullptr);
+		}
+
+		template &lt;typename F&gt; bool throwsException(F function)
+		{
+			try {
+				function();
+			}
+			catch (...) {
+				return true;
+			}
+			return false;
+		}
+
+		bool isNear(double dValue, double dExpected)
+		{
+			return std::fabs(dValue - dExpected) &lt; 1.0e-9;
+		}
+
+		void testArithmetic()
+		{
+			auto sum = evaluate(&quot;1 + 2 * 3&quot;);
+			assertTrue(sum.getType() == AMC::eUIFormulaValueType::Integer);
+			assertTrue(sum.toInteger() == 7);
+
+			assertTrue(evaluate(&quot;(1 + 2) * 3&quot;).toInteger() == 9);
+			assertTrue(evaluate(&quot;-2 + 5&quot;).toInteger() == 3);
+			assertTrue(evaluate(&quot;7 % 3&quot;).toInteger() == 1);
+			assertTrue(evaluate(&quot;- -4&quot;).toInteger() == 4);
+
+			auto quotient = evaluate(&quot;10 / 4&quot;);
+			assertTrue(quotient.getType() == AMC::eUIFormulaValueType::Double);
+			assertTrue(isNear(quotient.toDouble(), 2.5));
+			assertTrue(evaluate(&quot;100 * 3 / 4&quot;).toString() == &quot;75&quot;, &quot;integral doubles are written without decimals&quot;);
+
+			assertTrue(isNear(evaluate(&quot;1.5e2&quot;).toDouble(), 150.0));
+			assertTrue(isNear(evaluate(&quot;.5 + 0.25&quot;).toDouble(), 0.75));
+			assertTrue(evaluate(&quot;9223372036854775807 + 1&quot;).getType() == AMC::eUIFormulaValueType::Double, &quot;integer overflow falls back to double&quot;);
+			assertTrue(evaluate(&quot;&#x27;3&#x27; + 4&quot;).toInteger() == 7, &quot;numeric strings are numbers in arithmetic&quot;);
+		}
+
+		void testLogicAndComparison()
+		{
+			assertTrue(evaluate(&quot;true and not false&quot;).toBool());
+			assertTrue(evaluate(&quot;true &amp;&amp; !false&quot;).toBool());
+			assertTrue(evaluate(&quot;false or true&quot;).toBool());
+			assertFalse(evaluate(&quot;false || false&quot;).toBool());
+			assertTrue(evaluate(&quot;not 1 == 2&quot;).toBool(), &quot;not binds looser than comparisons&quot;);
+
+			assertTrue(evaluate(&quot;1 &lt; 2 and 2 &lt;= 2 and 3 &gt; 2 and 3 &gt;= 3&quot;).toBool());
+			assertTrue(evaluate(&quot;1 == 1.0&quot;).toBool());
+			assertTrue(evaluate(&quot;&#x27;idle&#x27; == &#x27;idle&#x27;&quot;).toBool());
+			assertTrue(evaluate(&quot;&#x27;idle&#x27; != &#x27;ready&#x27;&quot;).toBool());
+			assertTrue(evaluate(&quot;\&quot;x\&quot; == &#x27;x&#x27;&quot;).toBool(), &quot;both quote styles are strings&quot;);
+			assertTrue(evaluate(&quot;&#x27;it&#x27;&#x27;s&#x27; == \&quot;it&#x27;s\&quot;&quot;).toBool(), &quot;doubled quotes escape the quote&quot;);
+			assertTrue(evaluate(&quot;&#x27;10&#x27; == 10&quot;).toBool());
+			assertFalse(evaluate(&quot;&#x27;abc&#x27; == 1&quot;).toBool());
+			assertTrue(evaluate(&quot;&#x27;abc&#x27; != 1&quot;).toBool());
+			assertTrue(evaluate(&quot;&#x27;a&#x27; &lt; &#x27;b&#x27;&quot;).toBool());
+
+			assertFalse(evaluate(&quot;false and 1 / 0 &gt; 0&quot;).toBool(), &quot;and short-circuits&quot;);
+			assertTrue(evaluate(&quot;true or 1 / 0 &gt; 0&quot;).toBool(), &quot;or short-circuits&quot;);
+			assertTrue(throwsException([&amp;]() { evaluate(&quot;&#x27;abc&#x27; &lt; 1&quot;); }), &quot;ordering a non-numeric string against a number is a runtime error&quot;);
+		}
+
+		void testFunctions()
+		{
+			assertTrue(evaluate(&quot;if(1 &gt; 0, &#x27;yes&#x27;, &#x27;no&#x27;)&quot;).toString() == &quot;yes&quot;);
+			assertTrue(evaluate(&quot;if(0, 1 / 0, 5)&quot;).toInteger() == 5, &quot;if evaluates only the chosen branch&quot;);
+			assertTrue(evaluate(&quot;between(5, 1, 10)&quot;).toBool());
+			assertFalse(evaluate(&quot;between(11, 1, 10)&quot;).toBool());
+			assertTrue(evaluate(&quot;coalesce(&#x27;&#x27;, &#x27;fallback&#x27;)&quot;).toString() == &quot;fallback&quot;);
+			assertTrue(evaluate(&quot;coalesce(&#x27;first&#x27;, 1 / 0)&quot;).toString() == &quot;first&quot;, &quot;coalesce stops at the first non-empty value&quot;);
+
+			auto minimum = evaluate(&quot;min(3, 1, 2)&quot;);
+			assertTrue(minimum.getType() == AMC::eUIFormulaValueType::Integer);
+			assertTrue(minimum.toInteger() == 1);
+			assertTrue(isNear(evaluate(&quot;max(1, 2.5, 2)&quot;).toDouble(), 2.5));
+			assertTrue(evaluate(&quot;clamp(15, 0, 10)&quot;).toInteger() == 10);
+			assertTrue(evaluate(&quot;clamp(-5, 0, 10)&quot;).toInteger() == 0);
+			assertTrue(evaluate(&quot;abs(-3)&quot;).toInteger() == 3);
+
+			assertTrue(evaluate(&quot;round(2.5)&quot;).toInteger() == 3);
+			assertTrue(evaluate(&quot;round(2.5)&quot;).getType() == AMC::eUIFormulaValueType::Integer);
+			assertTrue(isNear(evaluate(&quot;round(1.2345, 2)&quot;).toDouble(), 1.23));
+			assertTrue(evaluate(&quot;floor(2.7)&quot;).toInteger() == 2);
+			assertTrue(evaluate(&quot;ceil(2.1)&quot;).toInteger() == 3);
+
+			assertTrue(evaluate(&quot;concat(&#x27;Layer &#x27;, 3, &#x27; / &#x27;, 10)&quot;).toString() == &quot;Layer 3 / 10&quot;);
+			assertTrue(evaluate(&quot;concat(true, false)&quot;).toString() == &quot;10&quot;, &quot;bools are written like boolean parameters&quot;);
+			assertTrue(evaluate(&quot;fixed(3.14159, 2)&quot;).toString() == &quot;3.14&quot;);
+			assertTrue(evaluate(&quot;fixed(-0.001, 2)&quot;).toString() == &quot;0.00&quot;, &quot;fixed does not produce a negative zero&quot;);
+			assertTrue(evaluate(&quot;fixed(2, 1)&quot;).toString() == &quot;2.0&quot;);
+			assertTrue(evaluate(&quot;upper(&#x27;Idle&#x27;)&quot;).toString() == &quot;IDLE&quot;);
+			assertTrue(evaluate(&quot;lower(&#x27;Idle&#x27;)&quot;).toString() == &quot;idle&quot;);
+			assertTrue(evaluate(&quot;len(concat(&#x27;\xC3\xA4&#x27;, &#x27;b&#x27;))&quot;).toInteger() == 2, &quot;len counts UTF-8 code points&quot;);
+			assertTrue(evaluate(&quot;contains(&#x27;fatalerror&#x27;, &#x27;error&#x27;)&quot;).toBool());
+			assertTrue(evaluate(&quot;startswith(&#x27;fatalerror&#x27;, &#x27;fatal&#x27;)&quot;).toBool());
+			assertFalse(evaluate(&quot;startswith(&#x27;error&#x27;, &#x27;fatal&#x27;)&quot;).toBool());
+
+			assertTrue(throwsException([&amp;]() { evaluate(&quot;round(1.5, 16)&quot;); }), &quot;decimals are limited&quot;);
+			assertTrue(throwsException([&amp;]() { evaluate(&quot;clamp(1, 10, 0)&quot;); }), &quot;clamp bounds must be ordered&quot;);
+		}
+
+		void testSyntaxErrors()
+		{
+			std::vector&lt;std::string&gt; invalidFormulas = {
+				&quot;&quot;,
+				&quot;   &quot;,
+				&quot;1 +&quot;,
+				&quot;(1 + 2&quot;,
+				&quot;1 2&quot;,
+				&quot;main.ui&quot;,
+				&quot;main.ui.flag.extra&quot;,
+				&quot;main..ui&quot;,
+				&quot;main.ui.&quot;,
+				&quot;main.$group.flag&quot;,
+				&quot;foo&quot;,
+				&quot;unknown(1)&quot;,
+				&quot;if(1, 2)&quot;,
+				&quot;min()&quot;,
+				&quot;1 = 2&quot;,
+				&quot;main.ui.a &amp; main.ui.b&quot;,
+				&quot;main.ui.a | main.ui.b&quot;,
+				&quot;1 &lt; 2 &lt; 3&quot;,
+				&quot;&#x27;unterminated&quot;,
+				&quot;2abc&quot;,
+				&quot;1.2.3&quot;,
+				&quot;#&quot;
+			};
+
+			for (auto&amp; sFormula : invalidFormulas)
+				assertTrue(throwsException([&amp;]() { AMC::CUIFormula formula(sFormula); }), &quot;formula must be rejected: &quot; + sFormula);
+
+			std::string sDeepFormula;
+			for (uint32_t nIndex = 0; nIndex &lt; 100; nIndex++)
+				sDeepFormula += &quot;(&quot;;
+			sDeepFormula += &quot;1&quot;;
+			for (uint32_t nIndex = 0; nIndex &lt; 100; nIndex++)
+				sDeepFormula += &quot;)&quot;;
+			assertTrue(throwsException([&amp;]() { AMC::CUIFormula formula(sDeepFormula); }), &quot;deep nesting must be rejected&quot;);
+
+			assertTrue(throwsException([&amp;]() { AMC::CUIFormula formula(std::string(AMC_UI_FORMULA_MAXLENGTH + 1, &#x27;1&#x27;)); }), &quot;long formulas must be rejected&quot;);
+			assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;main.ui.a +&quot;); }), &quot;CUIExpression rejects invalid formulas&quot;);
+		}
+
+		void testReferences()
+		{
+			auto fixture = createFixture();
+			auto pData = fixture.m_pStateMachineData.get();
+
+			auto errorExpression = createSyncExpression(&quot;main.ui.main_haserror or main.ui.laser_haserror&quot;);
+			assertTrue(errorExpression.isFormula());
+			assertFalse(errorExpression.evaluateBoolValue(pData));
+			fixture.m_pUIGroup-&gt;setBoolParameterValueByName(&quot;laser_haserror&quot;, true);
+			assertTrue(errorExpression.evaluateBoolValue(pData));
+
+			assertTrue(createSyncExpression(&quot;main.$state == &#x27;idle&#x27; and laser.$state == &#x27;ready&#x27;&quot;).evaluateBoolValue(pData), &quot;formulas may reference several state machines&quot;);
+			assertTrue(createSyncExpression(&quot;laser.status.laserok and not main.ui.main_haserror&quot;).evaluateBoolValue(pData));
+
+			auto progressExpression = createSyncExpression(&quot;if(main.jobinfo.layercount &gt; 0, 100 * main.jobinfo.currentlayer / main.jobinfo.layercount, 0)&quot;);
+			assertTrue(isNear(progressExpression.evaluateNumberValue(pData), 0.0));
+			fixture.m_pJobInfoGroup-&gt;setIntParameterValueByName(&quot;layercount&quot;, 4);
+			fixture.m_pJobInfoGroup-&gt;setIntParameterValueByName(&quot;currentlayer&quot;, 1);
+			assertTrue(isNear(progressExpression.evaluateNumberValue(pData), 25.0));
+			assertTrue(progressExpression.evaluateIntegerValue(pData) == 25);
+			assertTrue(progressExpression.evaluateStringValue(pData) == &quot;25&quot;);
+
+			auto layerExpression = createSyncExpression(&quot;concat(main.jobinfo.jobname, &#x27;: &#x27;, main.jobinfo.currentlayer, &#x27; / &#x27;, main.jobinfo.layercount)&quot;);
+			assertTrue(layerExpression.evaluateStringValue(pData) == &quot;Job: 1 / 4&quot;);
+
+			fixture.m_pJobInfoGroup-&gt;setDoubleParameterValueByName(&quot;currentheight&quot;, 1.25);
+			assertTrue(createSyncExpression(&quot;concat(fixed(main.jobinfo.currentheight, 2), &#x27; mm&#x27;)&quot;).evaluateStringValue(pData) == &quot;1.25 mm&quot;);
+
+			pugi::xml_document document;
+			assertTrue(document.load_string(&quot;&lt;item sync:value=\&quot;main.jobinfo.currentlayer / main.jobinfo.layercount * 100\&quot; format:value=\&quot;%.1f %%\&quot; /&gt;&quot;));
+			AMC::CUIExpression formattedExpression(document.child(&quot;item&quot;), &quot;value&quot;);
+			assertTrue(formattedExpression.isFormula());
+			assertTrue(formattedExpression.evaluateStringValue(pData) == &quot;25.0 %&quot;, &quot;format: applies to formula results&quot;);
+
+			auto references = AMC::CUIFormula(&quot;main.jobinfo.currentlayer + main.jobinfo.currentlayer + laser.$state&quot;).getReferences();
+			assertTrue(references.size() == 2, &quot;references are deduplicated&quot;);
+			assertTrue(references.at(0).m_Type == AMC::eUIFormulaReferenceType::Parameter);
+			assertTrue(references.at(0).m_sGroupName == &quot;jobinfo&quot;);
+			assertTrue(references.at(1).m_Type == AMC::eUIFormulaReferenceType::StateName);
+			assertTrue(references.at(1).m_sInstanceName == &quot;laser&quot;);
+		}
+
+		void testSingleReferenceCompatibility()
+		{
+			auto fixture = createFixture();
+			auto pData = fixture.m_pStateMachineData.get();
+
+			auto plainExpression = createSyncExpression(&quot;main.ui.main_haserror&quot;);
+			assertFalse(plainExpression.isFormula());
+			assertFalse(plainExpression.evaluateBoolValue(pData));
+
+			auto invertedExpression = createSyncExpression(&quot;!main.ui.main_haserror&quot;);
+			assertFalse(invertedExpression.isFormula());
+			assertTrue(invertedExpression.evaluateBoolValue(pData));
+
+			auto keywordExpression = createSyncExpression(&quot;not main.ui.main_haserror&quot;);
+			assertFalse(keywordExpression.isFormula(), &quot;a negated single reference uses the established path&quot;);
+			assertTrue(keywordExpression.evaluateBoolValue(pData));
+
+			auto stateExpression = createSyncExpression(&quot; main.$state &quot;);
+			assertFalse(stateExpression.isFormula());
+			assertTrue(stateExpression.evaluateStringValue(pData) == &quot;idle&quot;);
+
+			assertTrue(createSyncExpression(&quot;main.jobinfo.jobname&quot;).evaluateStringValue(pData) == &quot;Job&quot;);
+			assertTrue(createSyncExpression(&quot;!!main.ui.main_haserror&quot;).isFormula());
+			assertFalse(createSyncExpression(&quot;!!main.ui.main_haserror&quot;).evaluateBoolValue(pData));
+		}
+
+		void testValidation()
+		{
+			auto fixture = createFixture();
+			auto pData = fixture.m_pStateMachineData.get();
+
+			createSyncExpression(&quot;main.ui.main_haserror or laser.status.laserok&quot;).checkExpressionSyntax(pData);
+			createSyncExpression(&quot;laser.$state == &#x27;ready&#x27; or session.flag&quot;).checkExpressionSyntax(pData);
+
+			assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;main.ui.unknown or main.ui.main_haserror&quot;).checkExpressionSyntax(pData); }), &quot;unknown parameter must be rejected&quot;);
+			assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;main.unknown.flag or main.ui.main_haserror&quot;).checkExpressionSyntax(pData); }), &quot;unknown group must be rejected&quot;);
+			assertTrue(throwsException([&amp;]() { createSyncExpression(&quot;unknown.$state == &#x27;idle&#x27;&quot;).checkExpressionSyntax(pData); }), &quot;unknown state machine must be rejected&quot;);
+		}
+
+		void testFailSoft()
+		{
+			auto fixture = createFixture();
+			auto pData = fixture.m_pStateMachineData.get();
+
+			std::vector&lt;std::string&gt; warnings;
+			fixture.m_pStateMachineData-&gt;setWarningHandler([&amp;warnings](const std::string&amp; sMessage) {
+				warnings.push_back(sMessage);
+			});
+
+			auto divisionExpression = createSyncExpression(&quot;100 / main.jobinfo.layercount&quot;);
+			assertTrue(isNear(divisionExpression.evaluateNumberValue(pData), 0.0));
+			assertTrue(divisionExpression.evaluateIntegerValue(pData) == 0);
+			assertTrue(divisionExpression.evaluateStringValue(pData).empty());
+			assertTrue(warnings.size() == 1, &quot;a failing formula is reported once&quot;);
+
+			auto typeExpression = createSyncExpression(&quot;main.jobinfo.jobname * 2&quot;);
+			assertFalse(typeExpression.evaluateBoolValue(pData));
+			assertTrue(warnings.size() == 2, &quot;each failing formula is reported&quot;);
+
+			fixture.m_pJobInfoGroup-&gt;setIntParameterValueByName(&quot;layercount&quot;, 4);
+			assertTrue(isNear(divisionExpression.evaluateNumberValue(pData), 25.0), &quot;a formula recovers when its inputs become valid&quot;);
+		}
+
+		void testSessionReferences()
+		{
+			auto fixture = createFixture();
+			auto pData = fixture.m_pStateMachineData.get();
+
+			auto pDefinition = std::make_shared&lt;AMC::CUIFrontendDefinition&gt;(std::make_shared&lt;AMCCommon::CChrono&gt;(), std::make_shared&lt;AMC::CFrontendChangeCounter&gt;());
+			pDefinition-&gt;addSessionVariable(&quot;flag&quot;, &quot;bool&quot;, &quot;Flag&quot;, &quot;0&quot;);
+			pDefinition-&gt;addSessionVariable(&quot;counter&quot;, &quot;int&quot;, &quot;Counter&quot;, &quot;5&quot;);
+			pDefinition-&gt;addSessionVariable(&quot;caption&quot;, &quot;string&quot;, &quot;Caption&quot;, &quot;Hello&quot;);
+
+			auto mixedExpression = createSyncExpression(&quot;session.flag and not main.ui.main_haserror&quot;);
+			assertTrue(mixedExpression.hasSessionReferences());
+			assertTrue(mixedExpression.getSessionReference() == &quot;session.flag&quot;);
+
+			auto multiExpression = createSyncExpression(&quot;concat(session.caption, &#x27; &#x27;, $user.login, &#x27; &#x27;, session.caption)&quot;);
+			std::vector&lt;std::string&gt; references;
+			multiExpression.getSessionReferences(references);
+			assertTrue(references.size() == 2);
+			assertTrue(references.at(0) == &quot;session.caption&quot;);
+			assertTrue(references.at(1) == &quot;$user.login&quot;);
+
+			assertFalse(createSyncExpression(&quot;main.ui.main_haserror or laser.status.laserok&quot;).hasSessionReferences());
+			assertTrue(createSyncExpression(&quot;!session.flag&quot;).hasSessionReferences());
+
+			AMC::CUIFrontendState session(pDefinition);
+			assertFalse(mixedExpression.evaluateBoolValue(pData, &amp;session));
+			session.setSessionVariableAsBool(&quot;flag&quot;, true);
+			assertTrue(mixedExpression.evaluateBoolValue(pData, &amp;session));
+
+			auto counterExpression = createSyncExpression(&quot;session.counter + 1&quot;);
+			assertTrue(counterExpression.evaluateIntegerValue(pData, &amp;session) == 6, &quot;session variables keep their declared type&quot;);
+			assertTrue(counterExpression.evaluateIntegerValue(pData) == 1, &quot;session references are empty without a session context&quot;);
+
+			auto pAccessControl = std::make_shared&lt;AMC::CAccessControl&gt;();
+			auto pPermission = pAccessControl-&gt;addPermission(&quot;perm_edit&quot;, AMC::CLanguageString(&quot;&quot;, &quot;Edit&quot;), AMC::CLanguageString(&quot;&quot;, &quot;&quot;));
+			auto pRole = pAccessControl-&gt;addRole(&quot;operator&quot;, AMC::CLanguageString(&quot;&quot;, &quot;Operator&quot;), AMC::CLanguageString(&quot;&quot;, &quot;&quot;));
+			pRole-&gt;addPermission(pPermission);
+			auto pUserInformation = std::make_shared&lt;AMC::CUserInformation&gt;(AMCCommon::CUtils::createUUID(), &quot;jdoe&quot;, &quot;John Doe&quot;, &quot;operator&quot;, &quot;en&quot;);
+			session.setSessionIdentity(AMCCommon::CUtils::createUUID(), pUserInformation, pAccessControl);
+
+			assertTrue(multiExpression.evaluateStringValue(pData, &amp;session) == &quot;Hello jdoe Hello&quot;);
+			assertTrue(createSyncExpression(&quot;$user.permission.perm_edit and session.flag&quot;).evaluateBoolValue(pData, &amp;session));
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_UIFORMULA</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

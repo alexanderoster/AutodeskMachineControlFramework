@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TableCSV">
+<meta name="amcf-group-title" content="CSV exports">
+<meta name="amcf-group-summary" content="Check how table headings, delimiters, number formats and missing cells appear in the exported text.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_tableexport.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="ce5cd1843f30d116c344399b7e16e0a1abb61d32">
+<meta name="amcf-source-state" content="committed">
+<title>TableCSV · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TableCSV</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Default" data-line="112" data-description="Use a semicolon and three decimal places by default" aria-labelledby="heading-Default">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>01 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Default</div>
+          <h1 id="heading-Default">Use the default delimiter</h1>
+          <p class="explain">The sample table holds three positions and three integer readings. The test reads the default separator and compares the complete CSV, including the final newline.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Semicolons separate Position and Reading. Positions use three decimals and readings remain integers.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — 3 rows → Default format → 2 columns. Semicolons separate Position and Reading. Positions use three decimals and readings remain integers.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Position</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Reading</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1.500</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">3</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−2.000</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">8</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">4.000</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">−1</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Semicolon delimiter   ·   three data rows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;Position;Reading\n1.500;3\n-2.000;8\n4.000;-1\n&quot;);</code>
+        <template>registerTest(&quot;Default&quot;, &quot;Use a semicolon and three decimal places by default&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto options = own(table-&gt;CreateCSVWriteOptions());
+	assertTrue(options-&gt;GetSeparator() == &quot;;&quot;);
+	assertTrue(exportCSV(f, table.get()) == &quot;Position;Reading\n1.500;3\n-2.000;8\n4.000;-1\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Custom" data-line="119" data-description="Apply a custom separator to both header and data rows" aria-labelledby="heading-Custom">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>02 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Custom</div>
+          <h1 id="heading-Custom">Switch to a vertical bar</h1>
+          <p class="explain">The fixture changes the separator to a pipe character before exporting the sample table. Both the header and all three data rows must follow that setting.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each pair of fields uses a vertical bar. The numbers and final line ending stay unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Set delimiter → Write header → 3 rows. Each pair of fields uses a vertical bar. The numbers and final line ending stay unchanged.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Position</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Reading</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1.500</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">3</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−2.000</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">8</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">4.000</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">−1</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Vertical bar delimiter   ·   three data rows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get(), options.get()) == &quot;Position|Reading\n1.500|3\n-2.000|8\n4.000|-1\n&quot;);</code>
+        <template>registerTest(&quot;Custom&quot;, &quot;Apply a custom separator to both header and data rows&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto options = own(table-&gt;CreateCSVWriteOptions());
+	options-&gt;SetSeparator(&quot;|&quot;);
+	assertTrue(exportCSV(f, table.get(), options.get()) == &quot;Position|Reading\n1.500|3\n-2.000|8\n4.000|-1\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IndependentOptions" data-line="126" data-description="Keep options local to a single export" aria-labelledby="heading-IndependentOptions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>03 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>IndependentOptions</div>
+          <h1 id="heading-IndependentOptions">Keep each export configuration local</h1>
+          <p class="explain">One set of CSV options is changed to a comma. A second set is created from the same table to check for a shared mutable default.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first set keeps the comma. The new set uses a semicolon.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Options A → Options B → Independent. The first set keeps the comma. The new set uses a semicolon.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Options A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Options B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Independent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   IndependentOptions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(next-&gt;GetSeparator() == &quot;;&quot; &amp;&amp; options-&gt;GetSeparator() == &quot;,&quot;);</code>
+        <template>registerTest(&quot;IndependentOptions&quot;, &quot;Keep options local to a single export&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto options = own(table-&gt;CreateCSVWriteOptions());
+	options-&gt;SetSeparator(&quot;,&quot;);
+	auto next = own(table-&gt;CreateCSVWriteOptions());
+	assertTrue(next-&gt;GetSeparator() == &quot;;&quot; &amp;&amp; options-&gt;GetSeparator() == &quot;,&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SeparatorLength" data-line="134" data-description="Reject empty and multicharacter separators" aria-labelledby="heading-SeparatorLength">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>04 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SeparatorLength</div>
+          <h1 id="heading-SeparatorLength">Require exactly one separator character</h1>
+          <p class="explain">The caller tries an empty string and two consecutive colons. Reading the options after the failures checks whether either attempt changed the delimiter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls raise INVALIDCSVSEPARATOR. The default semicolon remains selected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Length 0 → Length 2 → Default kept. Both calls raise INVALIDCSVSEPARATOR. The default semicolon remains selected.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Length 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Length 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Default kept</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDCSVSEPARATOR</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(options-&gt;GetSeparator() == &quot;;&quot;);</code>
+        <template>registerTest(&quot;SeparatorLength&quot;, &quot;Reject empty and multicharacter separators&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto options = own(table-&gt;CreateCSVWriteOptions());
+	expectSDKError(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, [&amp;]() { options-&gt;SetSeparator(&quot;&quot;); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, [&amp;]() { options-&gt;SetSeparator(&quot;::&quot;); });
+	assertTrue(options-&gt;GetSeparator() == &quot;;&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SeparatorControl" data-line="142" data-description="Reject control and non ASCII bytes without changing the last valid choice" aria-labelledby="heading-SeparatorControl">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>05 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>SeparatorControl</div>
+          <h1 id="heading-SeparatorControl">Reject control and extended bytes</h1>
+          <p class="explain">After selecting a comma the fixture tries a newline, the delete character and byte 0x80. The valid setting should survive all three attempts.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each call raises INVALIDCSVSEPARATOR and the separator remains a comma.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — LF · DEL · 0x80 → 3 errors → Comma kept. Each call raises INVALIDCSVSEPARATOR and the separator remains a comma.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="16">LF · DEL · 0x80</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 errors</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Comma kept</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDCSVSEPARATOR</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(options-&gt;GetSeparator() == &quot;,&quot;);</code>
+        <template>registerTest(&quot;SeparatorControl&quot;, &quot;Reject control and non ASCII bytes without changing the last valid choice&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto options = own(table-&gt;CreateCSVWriteOptions());
+	options-&gt;SetSeparator(&quot;,&quot;);
+	expectSDKError(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, [&amp;]() { options-&gt;SetSeparator(&quot;\n&quot;); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, [&amp;]() { options-&gt;SetSeparator(&quot;\x7f&quot;); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, [&amp;]() { options-&gt;SetSeparator(&quot;\x80&quot;); });
+	assertTrue(options-&gt;GetSeparator() == &quot;,&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="QuotedHeader" data-line="152" data-description="Escape separators and double quotes in column descriptions" aria-labelledby="heading-QuotedHeader">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>06 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>QuotedHeader</div>
+          <h1 id="heading-QuotedHeader">Escape a quoted unit in a heading</h1>
+          <p class="explain">A column description contains both the active delimiter and quotation marks around N. A CSV parser needs to read the whole description as one field.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The exporter quotes the field, doubles both internal quotation marks and appends LF.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Force and unit → Escape quotes → 1 field. The exporter quotes the field, doubles both internal quotation marks and appends LF.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Force and unit</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Escape quotes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 field</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   QuotedHeader</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;\&quot;Force; \&quot;\&quot;N\&quot;\&quot;\&quot;\n&quot;);</code>
+        <template>registerTest(&quot;QuotedHeader&quot;, &quot;Escape separators and double quotes in column descriptions&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;v&quot;, &quot;Force; \&quot;N\&quot;&quot;, Column::DoubleColumn);
+	assertTrue(exportCSV(f, table.get()) == &quot;\&quot;Force; \&quot;\&quot;N\&quot;\&quot;\&quot;\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CustomHeader" data-line="158" data-description="Escape the configured separator and preserve a literal semicolon" aria-labelledby="heading-CustomHeader">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>07 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>CustomHeader</div>
+          <h1 id="heading-CustomHeader">Quote only the field that needs it</h1>
+          <p class="explain">The active separator is a comma. Position includes a comma before mm, while Force uses a semicolon before N. The test compares the exact header.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The Position field is quoted. The Force field stays unquoted and the two fields are comma-separated.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Comma active → Quote Position → 2 fields. The Position field is quoted. The Force field stays unquoted and the two fields are comma-separated.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Comma active</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Quote Position</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 fields</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   CustomHeader</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get(), options.get()) == &quot;\&quot;Position, mm\&quot;,Force; N\n&quot;);</code>
+        <template>registerTest(&quot;CustomHeader&quot;, &quot;Escape the configured separator and preserve a literal semicolon&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;Position, mm&quot;, Column::DoubleColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Force; N&quot;, Column::DoubleColumn);
+	auto options = own(table-&gt;CreateCSVWriteOptions());
+	options-&gt;SetSeparator(&quot;,&quot;);
+	assertTrue(exportCSV(f, table.get(), options.get()) == &quot;\&quot;Position, mm\&quot;,Force; N\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="HeaderBreak" data-line="167" data-description="Quote line breaks inside a header field" aria-labelledby="heading-HeaderBreak">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>08 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>HeaderBreak</div>
+          <h1 id="heading-HeaderBreak">Keep a line break inside one field</h1>
+          <p class="explain">A column description contains CRLF between Line and break. The export must preserve those characters while marking them as part of the heading.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One quoted field contains the original CRLF. A separate LF terminates the row.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Line → CRLF → break. One quoted field contains the original CRLF. A separate LF terminates the row.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Line</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">CRLF</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">break</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   HeaderBreak</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;\&quot;Line\r\nbreak\&quot;\n&quot;);</code>
+        <template>registerTest(&quot;HeaderBreak&quot;, &quot;Quote line breaks inside a header field&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;v&quot;, &quot;Line\r\nbreak&quot;, Column::DoubleColumn);
+	assertTrue(exportCSV(f, table.get()) == &quot;\&quot;Line\r\nbreak\&quot;\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="HeaderOnly" data-line="173" data-description="Write column descriptions when there are no rows" aria-labelledby="heading-HeaderOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>09 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>HeaderOnly</div>
+          <h1 id="heading-HeaderOnly">Write column names without rows</h1>
+          <p class="explain">A new table defines X as a double and Y as a boolean but supplies no values. Exporting it checks whether the schema alone produces valid output.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The output contains the two names separated by a semicolon and one final LF.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — 2 columns → 0 rows → Header only. The output contains the two names separated by a semicolon and one final LF.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0 rows</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Header only</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   HeaderOnly</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;X;Y\n&quot;);</code>
+        <template>registerTest(&quot;HeaderOnly&quot;, &quot;Write column descriptions when there are no rows&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::DoubleColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::BoolColumn);
+	assertTrue(exportCSV(f, table.get()) == &quot;X;Y\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingCells" data-line="180" data-description="Pad a shorter integer column with zeros" aria-labelledby="heading-MissingCells">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>10 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>MissingCells</div>
+          <h1 id="heading-MissingCells">Fill a short integer column</h1>
+          <p class="explain">The table keeps three positions but replaces the readings with the single value 7. The CSV comparison checks how missing numeric cells are represented.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The exported readings are 7, 0 and 0 alongside 1.500, −2.000 and 4.000.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — 1 reading → 3 positions → 7 · 0 · 0. The exported readings are 7, 0 and 0 alongside 1.500, −2.000 and 4.000.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Position</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Reading</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1.500</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">7</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">−2.000</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">0</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">4.000</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">0</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Semicolon delimiter   ·   three data rows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;Position;Reading\n1.500;7\n-2.000;0\n4.000;0\n&quot;);</code>
+        <template>registerTest(&quot;MissingCells&quot;, &quot;Pad a shorter integer column with zeros&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int32_t y[] = {7};
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	assertTrue(exportCSV(f, table.get()) == &quot;Position;Reading\n1.500;7\n-2.000;0\n4.000;0\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SignedLimits" data-line="187" data-description="Export signed minima without negating the minimum signed integer" aria-labelledby="heading-SignedLimits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>11 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>SignedLimits</div>
+          <h1 id="heading-SignedLimits">Write the smallest signed integers</h1>
+          <p class="explain">The first row contains the minimum 32-bit and 64-bit signed values. The second contains zero and −1. The test compares the full decimal text.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The minima appear exactly as −2147483648 and −9223372036854775808, followed by the second row.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Int32 minimum → Int64 minimum → Exact digits. The minima appear exactly as −2147483648 and −9223372036854775808, followed by the second row.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Int32 minimum</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Int64 minimum</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Exact digits</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   SignedLimits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;A;B\n-2147483648;-9223372036854775808\n0;-1\n&quot;);</code>
+        <template>registerTest(&quot;SignedLimits&quot;, &quot;Export signed minima without negating the minimum signed integer&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;a&quot;, &quot;A&quot;, Column::Int32Column);
+	table-&gt;AddColumn(&quot;b&quot;, &quot;B&quot;, Column::Int64Column);
+	const int32_t a[] = {(std::numeric_limits&lt;int32_t&gt;::min)(), 0};
+	const int64_t b[] = {(std::numeric_limits&lt;int64_t&gt;::min)(), -1};
+	table-&gt;SetInt32ColumnValues(&quot;a&quot;, 2, a);
+	table-&gt;SetInt64ColumnValues(&quot;b&quot;, 2, b);
+	assertTrue(exportCSV(f, table.get()) == &quot;A;B\n-2147483648;-9223372036854775808\n0;-1\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnsignedLimits" data-line="198" data-description="Preserve every decimal digit of unsigned integers and timestamps" aria-labelledby="heading-UnsignedLimits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>12 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>UnsignedLimits</div>
+          <h1 id="heading-UnsignedLimits">Keep all twenty digits</h1>
+          <p class="explain">A 64-bit unsigned column and a timestamp column both receive the largest unsigned 64-bit value. The export checks for sign changes or lost precision.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both fields contain 18446744073709551615 exactly.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — Unsigned value → Timestamp → 20 digits each. Both fields contain 18446744073709551615 exactly.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">Unsigned value</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Timestamp</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">20 digits each</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   UnsignedLimits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;U;T\n18446744073709551615;18446744073709551615\n&quot;);</code>
+        <template>registerTest(&quot;UnsignedLimits&quot;, &quot;Preserve every decimal digit of unsigned integers and timestamps&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;u&quot;, &quot;U&quot;, Column::Uint64Column);
+	table-&gt;AddColumn(&quot;t&quot;, &quot;T&quot;, Column::TimestampColumn);
+	const uint64_t v[] = {(std::numeric_limits&lt;uint64_t&gt;::max)()};
+	table-&gt;SetUint64ColumnValues(&quot;u&quot;, 1, v);
+	table-&gt;SetTimestampColumnValues(&quot;t&quot;, 1, v);
+	assertTrue(exportCSV(f, table.get()) == &quot;U;T\n18446744073709551615;18446744073709551615\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Rounding" data-line="208" data-description="Carry a fractional digit into the integer part and retain leading zeros" aria-labelledby="heading-Rounding">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>13 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Rounding</div>
+          <h1 id="heading-Rounding">Carry a rounded value into the next unit</h1>
+          <p class="explain">The double column includes −3.9999 alongside a small positive fraction, zero and 0.125. The test checks rounding and fixed-width fractional digits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The four lines contain 0.003, −4.000, 0.000 and 0.125 in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — −3.9999 → Round → −4.000. The four lines contain 0.003, −4.000, 0.000 and 0.125 in order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">−3.9999</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Round</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">−4.000</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   Rounding</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == &quot;V\n0.003\n-4.000\n0.000\n0.125\n&quot;);</code>
+        <template>registerTest(&quot;Rounding&quot;, &quot;Carry a fractional digit into the integer part and retain leading zeros&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;v&quot;, &quot;V&quot;, Column::DoubleColumn);
+	const double values[] = {0.003, -3.9999, 0, 0.125};
+	table-&gt;SetDoubleColumnValues(&quot;v&quot;, 4, values);
+	assertTrue(exportCSV(f, table.get()) == &quot;V\n0.003\n-4.000\n0.000\n0.125\n&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChunkBoundary" data-line="216" data-description="Verify every row across the 4096 row export boundary" aria-labelledby="heading-ChunkBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>14 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ChunkBoundary</div>
+          <h1 id="heading-ChunkBoundary">Read every row past 4,096</h1>
+          <p class="explain">A column contains values 0 through 4,096. The fixture builds the expected text independently, one line at a time, to catch gaps at an export boundary.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The entire CSV matches the V header and all 4,097 numbered rows with their line endings.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — 4,096 rows → +1 row → 4,097 lines of data. The entire CSV matches the V header and all 4,097 numbered rows with their line endings.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4,096 rows</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+1 row</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="12">4,097 lines of data</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableCSV   ·   ChunkBoundary</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(exportCSV(f, table.get()) == expected);</code>
+        <template>registerTest(&quot;ChunkBoundary&quot;, &quot;Verify every row across the 4096 row export boundary&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;v&quot;, &quot;V&quot;, Column::Uint32Column);
+	std::vector&lt;uint32_t&gt; values(4097);
+	std::string expected = &quot;V\n&quot;;
+	for (uint32_t i = 0; i &lt; values.size(); ++i) {
+		values[i] = i;
+		expected += std::to_string(i) + &quot;\n&quot;;
+	}
+	table-&gt;SetUint32ColumnValues(&quot;v&quot;, values.size(), values.data());
+	assertTrue(exportCSV(f, table.get()) == expected);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NullWriter" data-line="229" data-description="Require a destination for both serialization methods" aria-labelledby="heading-NullWriter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableCSV</b><span>15 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>NullWriter</div>
+          <h1 id="heading-NullWriter">Require a destination stream</h1>
+          <p class="explain">The populated table attempts both CSV and binary export with a null writer. The test checks whether both entry points validate their destination.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each export raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">CSV exports</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="CSV exports — CSV → Binary → 2 errors. Each export raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12h30v24h-30z M-15 -4h30 M-15 4h30 M-3 -12v24" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">CSV</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Binary</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { table-&gt;WriteDataToStream(nullptr, nullptr); });</code>
+        <template>registerTest(&quot;NullWriter&quot;, &quot;Require a destination for both serialization methods&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { table-&gt;WriteCSVToStream(nullptr, nullptr); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { table-&gt;WriteDataToStream(nullptr, nullptr); });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 15</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TableCSV · 15 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_tableexport.cpp" data-file="Implementation/UnitTest/amc_unittests_tableexport.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · ce5cd1843f30d116c344399b7e16e0a1abb61d32">Source e852c313553c · Git blob ce5cd1843f30</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Column = LibMCEnv::eDataTableColumnType;
+using Table = LibMCEnv::Impl::IDataTable;
+using Plot = LibMCEnv::Impl::IScatterPlot;
+
+auto sampleTable(CEnvironmentFixture&amp; f)
+{
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, Column::DoubleColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, Column::Int32Column);
+	const double x[] = {1.5, -2, 4};
+	const int32_t y[] = {3, 8, -1};
+	table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+	return table;
+}
+
+std::string exportCSV(CEnvironmentFixture&amp; f, Table* table, LibMCEnv::Impl::IDataTableCSVWriteOptions* options = nullptr)
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;measurements.csv&quot;, &quot;text/csv&quot;));
+	table-&gt;WriteCSVToStream(writer.get(), options);
+	auto reader = own(writer-&gt;GetStreamReader());
+	Bytes bytes(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(bytes.size(), nullptr, bytes.data());
+	return std::string(bytes.begin(), bytes.end());
+}
+
+auto roundTrip(CEnvironmentFixture&amp; f, Table* table)
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;measurements.bin&quot;, &quot;application/amcf-datatable&quot;));
+	auto options = own(table-&gt;CreateWriteOptions());
+	table-&gt;WriteDataToStream(writer.get(), options.get());
+	auto reader = own(writer-&gt;GetStreamReader());
+	auto loaded = own(f.state.CreateDataTable());
+	loaded-&gt;LoadFromStream(reader.get());
+	return loaded;
+}
+
+auto axesFor(Table* table)
+{
+	auto axes = own(table-&gt;CreateScatterPlotOptions());
+	axes-&gt;SetXAxisColumn(&quot;x&quot;, 1, 0);
+	axes-&gt;SetYAxisColumn(&quot;y&quot;, 1, 0);
+	return axes;
+}
+
+bool point(Plot* plot, uint32_t index, double x, double y)
+{
+	double actualX = 0, actualY = 0;
+	plot-&gt;GetPointPosition(index, actualX, actualY);
+	return actualX == x &amp;&amp; actualY == y;
+}
+
+bool bounds(Plot* plot, double minX, double minY, double maxX, double maxY)
+{
+	double a = 0, b = 0, c = 0, d = 0;
+	plot-&gt;GetBoundaries(a, b, c, d);
+	return a == minX &amp;&amp; b == minY &amp;&amp; c == maxX &amp;&amp; d == maxY;
+}
+
+AMC::PScatterplot storedPlot(CEnvironmentFixture&amp; f, Plot* plot)
+{
+	return f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(plot-&gt;GetUUID(), true);
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

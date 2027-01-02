@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ImagePixels">
+<meta name="amcf-group-title" content="Pixel conversions">
+<meta name="amcf-group-summary" content="Inspect exact channel bytes, packed colors, grayscale, row padding and memory transfer checks.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_imageprocessing.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="a259ce6438199e2dbfb7c8aec88c7bcc3e065c43">
+<meta name="amcf-source-state" content="committed">
+<title>ImagePixels · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ImagePixels</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="GreyToGrey" data-line="121" data-description="Check Grey to Grey on import and export" aria-labelledby="heading-GreyToGrey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>01 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>GreyToGrey</div>
+          <h1 id="heading-GreyToGrey">Keep grayscale levels unchanged</h1>
+          <p class="explain">A 2 × 2 image holds four gray levels. The helper checks both reading them from the original and writing them into another grayscale image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both paths reproduce the bytes 0, 8, 128 and 248 in row order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Gray 8 → 4 pixels → Gray 8. Both paths reproduce the bytes 0, 8, 128 and 248 in row order.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">Grey input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">Grey output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(grey, grey, levels, levels));</code>
+        <template>registerTest(&quot;GreyToGrey&quot;, &quot;Check Grey to Grey on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(grey, grey, levels, levels));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="GreyToRGB16" data-line="124" data-description="Check Grey to RGB16 on import and export" aria-labelledby="heading-GreyToRGB16">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>02 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>GreyToRGB16</div>
+          <h1 id="heading-GreyToRGB16">Pack gray into two-byte pixels</h1>
+          <p class="explain">Four gray levels are converted to packed RGB during a read and a write. The expected bytes are supplied separately so matching conversion mistakes cannot cancel out.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both paths yield byte pairs (0, 0), (65, 8), (16, 132) and (223, 255).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Gray 8 → 4 pixels → RGB16. Both paths yield byte pairs (0, 0), (65, 8), (16, 132) and (223, 255).">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">Grey input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB16 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">65  8</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">16  132</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">223  255</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(grey, packed, levels, levels16));</code>
+        <template>registerTest(&quot;GreyToRGB16&quot;, &quot;Check Grey to RGB16 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(grey, packed, levels, levels16));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="GreyToRGB24" data-line="127" data-description="Check Grey to RGB24 on import and export" aria-labelledby="heading-GreyToRGB24">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>03 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>GreyToRGB24</div>
+          <h1 id="heading-GreyToRGB24">Copy luminance to all three colors</h1>
+          <p class="explain">The fixture converts levels 0, 8, 128 and 248 to RGB24 when reading and when writing. It compares all twelve bytes with the reference triples.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each output pixel repeats its original level in red, green and blue on both paths.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Gray 8 → 4 pixels → RGB24. Each output pixel repeats its original level in red, green and blue on both paths.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">Grey input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB24 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8  8  8</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128  128  128</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248  248  248</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(grey, rgb, levels, levels24));</code>
+        <template>registerTest(&quot;GreyToRGB24&quot;, &quot;Check Grey to RGB24 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(grey, rgb, levels, levels24));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="GreyToRGBA" data-line="130" data-description="Check Grey to RGBA on import and export" aria-labelledby="heading-GreyToRGBA">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>04 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>GreyToRGBA</div>
+          <h1 id="heading-GreyToRGBA">Add opacity to grayscale</h1>
+          <p class="explain">The helper reads a grayscale canvas into RGBA and writes the same source into an RGBA canvas. The reference checks how the fourth byte is initialized.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each pixel repeats its level in RGB and receives alpha 255 on both paths.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Gray 8 → 4 pixels → RGBA. Each pixel repeats its level in RGB and receives alpha 255 on both paths.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">Grey input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGBA output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#000000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  0  255</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#080808" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">8  8  8  255</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#808080" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">128  128  128  255</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#f8f8f8" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">248  248  248  255</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(grey, rgba, levels, levels32));</code>
+        <template>registerTest(&quot;GreyToRGBA&quot;, &quot;Check Grey to RGBA on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(grey, rgba, levels, levels32));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB16ToGrey" data-line="133" data-description="Check RGB16 to Grey on import and export" aria-labelledby="heading-RGB16ToGrey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>05 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RGB16ToGrey</div>
+          <h1 id="heading-RGB16ToGrey">Average packed color channels</h1>
+          <p class="explain">The input contains packed red, green, blue and neutral gray pixels. Both read and write conversions are checked against independently supplied averages.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both paths produce grayscale levels 82, 84, 82 and 120.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB16 → 4 pixels → Gray 8. Both paths produce grayscale levels 82, 84, 82 and 120.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB16 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">Grey output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#525252" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">82</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#545454" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">84</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#525252" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">82</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(packed, grey, colors16, averages));</code>
+        <template>registerTest(&quot;RGB16ToGrey&quot;, &quot;Check RGB16 to Grey on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(packed, grey, colors16, averages));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB16ToRGB16" data-line="136" data-description="Check RGB16 to RGB16 on import and export" aria-labelledby="heading-RGB16ToRGB16">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>06 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>RGB16ToRGB16</div>
+          <h1 id="heading-RGB16ToRGB16">Preserve packed byte order</h1>
+          <p class="explain">A four-pixel reference pattern passes through the packed format twice, first by reading and then by writing another image. Swapped byte order would change its values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each path retains the eight bytes 31, 0, 224, 7, 0, 248, 207, 123.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB16 → 4 pixels → RGB16. Each path retains the eight bytes 31, 0, 224, 7, 0, 248, 207, 123.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB16 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB16 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(packed, packed, colors16, colors16));</code>
+        <template>registerTest(&quot;RGB16ToRGB16&quot;, &quot;Check RGB16 to RGB16 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(packed, packed, colors16, colors16));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB16ToRGB24" data-line="139" data-description="Check RGB16 to RGB24 on import and export" aria-labelledby="heading-RGB16ToRGB24">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>07 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RGB16ToRGB24</div>
+          <h1 id="heading-RGB16ToRGB24">Expand the packed color fields</h1>
+          <p class="explain">The helper converts four two-byte colors into separate RGB components on both read and write. Different red, green and blue samples expose swapped channels.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both paths recover red 248, green 252, blue 248 and the neutral triple (120, 120, 120).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB16 → 4 pixels → RGB24. Both paths recover red 248, green 252, blue 248 and the neutral triple (120, 120, 120).">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB16 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB24 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(packed, rgb, colors16, colors24));</code>
+        <template>registerTest(&quot;RGB16ToRGB24&quot;, &quot;Check RGB16 to RGB24 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(packed, rgb, colors16, colors24));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB16ToRGBA" data-line="142" data-description="Check RGB16 to RGBA on import and export" aria-labelledby="heading-RGB16ToRGBA">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>08 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>RGB16ToRGBA</div>
+          <h1 id="heading-RGB16ToRGBA">Unpack color and supply alpha</h1>
+          <p class="explain">Two-byte pixels carry color but no separate alpha byte. The helper tests expansion into RGBA through both pixel access paths.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The RGB values match the reference colors. Every fourth byte is 255.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB16 → 4 pixels → RGBA. The RGB values match the reference colors. Every fourth byte is 255.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB16 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGBA output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(packed, rgba, colors16, colors32));</code>
+        <template>registerTest(&quot;RGB16ToRGBA&quot;, &quot;Check RGB16 to RGBA on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(packed, rgba, colors16, colors32));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB24ToGrey" data-line="145" data-description="Check RGB24 to Grey on import and export" aria-labelledby="heading-RGB24ToGrey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>09 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>RGB24ToGrey</div>
+          <h1 id="heading-RGB24ToGrey">Convert three colors and a gray to intensity</h1>
+          <p class="explain">The helper converts RGB triples to gray. The green sample has intensity 252 while red and blue use 248, so the resulting averages differ.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both the read and write conversions produce 82, 84, 82 and 120.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB24 → 4 pixels → Gray 8. Both the read and write conversions produce 82, 84, 82 and 120.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB24 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">Grey output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#525252" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">82</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#545454" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">84</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#525252" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">82</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgb, grey, colors24, averages));</code>
+        <template>registerTest(&quot;RGB24ToGrey&quot;, &quot;Check RGB24 to Grey on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgb, grey, colors24, averages));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB24ToRGB16" data-line="148" data-description="Check RGB24 to RGB16 on import and export" aria-labelledby="heading-RGB24ToRGB16">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>10 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>RGB24ToRGB16</div>
+          <h1 id="heading-RGB24ToRGB16">Pack separate red, green and blue bytes</h1>
+          <p class="explain">The input uses four colors chosen to fit the packed format exactly. The helper compares converted output on both read and write with explicit byte pairs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both paths produce (31, 0), (224, 7), (0, 248) and (207, 123).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB24 → 4 pixels → RGB16. Both paths produce (31, 0), (224, 7), (0, 248) and (207, 123).">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB24 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB16 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgb, packed, colors24, colors16));</code>
+        <template>registerTest(&quot;RGB24ToRGB16&quot;, &quot;Check RGB24 to RGB16 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgb, packed, colors24, colors16));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB24ToRGB24" data-line="151" data-description="Check RGB24 to RGB24 on import and export" aria-labelledby="heading-RGB24ToRGB24">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>11 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>RGB24ToRGB24</div>
+          <h1 id="heading-RGB24ToRGB24">Keep all twelve RGB bytes</h1>
+          <p class="explain">The same-format read and write paths copy four pixels across two rows. Comparing twelve bytes checks channel order and row boundaries together.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both outputs match the original red, green, blue and gray triples byte for byte.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB24 → 4 pixels → RGB24. Both outputs match the original red, green, blue and gray triples byte for byte.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB24 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB24 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgb, rgb, colors24, colors24));</code>
+        <template>registerTest(&quot;RGB24ToRGB24&quot;, &quot;Check RGB24 to RGB24 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgb, rgb, colors24, colors24));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGB24ToRGBA" data-line="154" data-description="Check RGB24 to RGBA on import and export" aria-labelledby="heading-RGB24ToRGBA">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>12 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>RGB24ToRGBA</div>
+          <h1 id="heading-RGB24ToRGBA">Add an opaque fourth component</h1>
+          <p class="explain">The helper converts the RGB reference image in two ways. It compares both outputs to explicitly defined four-byte pixels to check alpha initialization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original three components survive and alpha is 255 for each pixel.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB24 → 4 pixels → RGBA. The original three components survive and alpha is 255 for each pixel.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGB24 input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGBA output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgb, rgba, colors24, colors32));</code>
+        <template>registerTest(&quot;RGB24ToRGBA&quot;, &quot;Check RGB24 to RGBA on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgb, rgba, colors24, colors32));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGBAToGrey" data-line="157" data-description="Check RGBA to Grey on import and export" aria-labelledby="heading-RGBAToGrey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>13 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>RGBAToGrey</div>
+          <h1 id="heading-RGBAToGrey">Exclude alpha from the gray average</h1>
+          <p class="explain">All four RGBA pixels carry alpha 255. Including that fourth byte in the color average would brighten the result. The helper checks read and write conversion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The four gray values are 82, 84, 82 and 120 on both paths.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGBA → 4 pixels → Gray 8. The four gray values are 82, 84, 82 and 120 on both paths.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGBA input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">Grey output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#525252" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">82</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#545454" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">84</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#525252" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">82</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgba, grey, colors32, averages));</code>
+        <template>registerTest(&quot;RGBAToGrey&quot;, &quot;Check RGBA to Grey on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgba, grey, colors32, averages));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGBAToRGB16" data-line="160" data-description="Check RGBA to RGB16 on import and export" aria-labelledby="heading-RGBAToRGB16">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>14 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>RGBAToRGB16</div>
+          <h1 id="heading-RGBAToRGB16">Pack the color portion of RGBA</h1>
+          <p class="explain">Four opaque pixels are converted from four bytes each to two. The helper checks packed color values against a reference independent of the source image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The eight bytes are 31, 0, 224, 7, 0, 248, 207 and 123 on both paths.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGBA → 4 pixels → RGB16. The eight bytes are 31, 0, 224, 7, 0, 248, 207 and 123 on both paths.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGBA input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB16 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">31  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">224  7</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  248</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">207  123</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgba, packed, colors32, colors16));</code>
+        <template>registerTest(&quot;RGBAToRGB16&quot;, &quot;Check RGBA to RGB16 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgba, packed, colors32, colors16));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGBAToRGB24" data-line="163" data-description="Check RGBA to RGB24 on import and export" aria-labelledby="heading-RGBAToRGB24">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>15 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>RGBAToRGB24</div>
+          <h1 id="heading-RGBAToRGB24">Remove the alpha byte from each pixel</h1>
+          <p class="explain">The helper converts four RGBA pixels to three-byte triples. Checking both paths catches a source stride that incorrectly treats the next alpha byte as a color.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both results preserve all twelve RGB components in red, green, blue and gray order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGBA → 4 pixels → RGB24. Both results preserve all twelve RGB components in red, green, blue and gray order.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGBA input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGB24 output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgba, rgb, colors32, colors24));</code>
+        <template>registerTest(&quot;RGBAToRGB24&quot;, &quot;Check RGBA to RGB24 on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgba, rgb, colors32, colors24));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RGBAToRGBA" data-line="166" data-description="Check RGBA to RGBA on import and export" aria-labelledby="heading-RGBAToRGBA">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>16 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>RGBAToRGBA</div>
+          <h1 id="heading-RGBAToRGBA">Preserve four complete RGBA pixels</h1>
+          <p class="explain">The test reads and writes four opaque pixels in the same format. The full reference array checks the location of every color and alpha component.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both outputs match the original sixteen bytes, including all four alpha bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGBA → 4 pixels → RGBA. Both outputs match the original sixteen bytes, including all four alpha bytes.">
+            <text x="139" y="30" text-anchor="middle" fill="#89ccff" font-size="19">RGBA input</text><text x="417" y="30" text-anchor="middle" fill="#61ead1" font-size="19">RGBA output</text><g class="step" style="--i:0"><path transform="translate(279 65)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="159" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text><rect x="319" y="49" width="38" height="32" rx="7" fill="#f80000" stroke="#8faebf"/><text x="438" y="71" text-anchor="middle" fill="#c6dfeb" font-size="18">248  0  0  255</text></g><g class="step" style="--i:1"><path transform="translate(279 114)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="159" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text><rect x="319" y="98" width="38" height="32" rx="7" fill="#00fc00" stroke="#8faebf"/><text x="438" y="120" text-anchor="middle" fill="#c6dfeb" font-size="18">0  252  0  255</text></g><g class="step" style="--i:2"><path transform="translate(279 163)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="159" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text><rect x="319" y="147" width="38" height="32" rx="7" fill="#0000f8" stroke="#8faebf"/><text x="438" y="169" text-anchor="middle" fill="#c6dfeb" font-size="18">0  0  248  255</text></g><g class="step" style="--i:3"><path transform="translate(279 212)" d="M-12 0h24l-6 -5m6 5l-6 5" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="159" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text><rect x="319" y="196" width="38" height="32" rx="7" fill="#787878" stroke="#8faebf"/><text x="438" y="218" text-anchor="middle" fill="#c6dfeb" font-size="18">120  120  120  255</text></g><text x="280" y="278" text-anchor="middle" fill="#61ead1" font-size="17">Decimal bytes for each pixel in row order</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(converts(rgba, rgba, colors32, colors32));</code>
+        <template>registerTest(&quot;RGBAToRGBA&quot;, &quot;Check RGBA to RGBA on import and export&quot;, mandatory, [this]() {
+	assertTrue(converts(rgba, rgba, colors32, colors32));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PhysicalSize" data-line="169" data-description="Calculate dimensions independently for each axis" aria-labelledby="heading-PhysicalSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>17 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>PhysicalSize</div>
+          <h1 id="heading-PhysicalSize">Calculate dimensions from different DPI values</h1>
+          <p class="explain">A 3 × 2 canvas uses 30 DPI horizontally and 40 vertically. The test converts each dimension to millimeters using its own resolution.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Width is 2.54 mm and height is 1.27 mm, each within 0.00000001 mm.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — 3 × 2 pixels → 30 × 40 DPI → 2.54 × 1.27 mm. Width is 2.54 mm and height is 1.27 mm, each within 0.00000001 mm.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 × 2 pixels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">30 × 40 DPI</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">2.54 × 1.27 mm</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   PhysicalSize</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::abs(x - 2.54) &lt; 1e-8 &amp;&amp; std::abs(y - 1.27) &lt; 1e-8);</code>
+        <template>registerTest(&quot;PhysicalSize&quot;, &quot;Calculate dimensions independently for each axis&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	image-&gt;SetDPI(30, 40);
+	double x = 0, y = 0;
+	image-&gt;GetSizeInMM(x, y);
+	assertTrue(std::abs(x - 2.54) &lt; 1e-8 &amp;&amp; std::abs(y - 1.27) &lt; 1e-8);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DPIValidation" data-line="176" data-description="Reject zero negative and nonfinite DPI without a partial update" aria-labelledby="heading-DPIValidation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>18 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>DPIValidation</div>
+          <h1 id="heading-DPIValidation">Keep both DPI values after a bad update</h1>
+          <p class="explain">The fixture tries zero vertical DPI, negative horizontal DPI and a NaN horizontal value. Reading both axes afterward detects a partial update.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three attempts raise INVALIDDPIVALUE. Both axes remain at 96 DPI.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — 96 × 96 → 3 invalid pairs → 96 × 96. All three attempts raise INVALIDDPIVALUE. Both axes remain at 96 DPI.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">96 × 96</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="16">3 invalid pairs</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">96 × 96</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDPIVALUE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDDPIVALUE</span>, [&amp;]() { image-&gt;SetDPI(-1, 120); });</code>
+        <template>registerTest(&quot;DPIValidation&quot;, &quot;Reject zero negative and nonfinite DPI without a partial update&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	expectSDKError(LIBMCENV_ERROR_INVALIDDPIVALUE, [&amp;]() { image-&gt;SetDPI(120, 0); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDDPIVALUE, [&amp;]() { image-&gt;SetDPI(-1, 120); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDDPIVALUE, [&amp;]() { image-&gt;SetDPI(std::numeric_limits&lt;double&gt;::quiet_NaN(), 10); });
+	double x = 0, y = 0;
+	image-&gt;GetDPI(x, y);
+	assertTrue(x == 96 &amp;&amp; y == 96);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidCreation" data-line="185" data-description="Reject empty dimensions and invalid calibration" aria-labelledby="heading-InvalidCreation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>19 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>InvalidCreation</div>
+          <h1 id="heading-InvalidCreation">Validate dimensions, resolution and format</h1>
+          <p class="explain">Four construction attempts use zero width, zero height, negative vertical resolution and an unrecognized format. Each input exercises a separate creation check.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Zero dimensions raise INVALIDPIXELCOUNT. The other cases raise INVALIDDPIVALUE and INVALIDPIXELFORMAT.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Dimensions → DPI → Format. Zero dimensions raise INVALIDPIXELCOUNT. The other cases raise INVALIDDPIVALUE and INVALIDPIXELFORMAT.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Dimensions</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">DPI</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Format</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDPIXELCOUNT</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDDPIVALUE</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDPIXELFORMAT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPIXELFORMAT</span>, [&amp;]() { canvas(invalidFormat); });</code>
+        <template>registerTest(&quot;InvalidCreation&quot;, &quot;Reject empty dimensions and invalid calibration&quot;, mandatory, [this]() {
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELCOUNT, [&amp;]() { canvas(rgb, 0, 2); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELCOUNT, [&amp;]() { canvas(grey, 1, 0); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDDPIVALUE, [&amp;]() { own(Image::createEmpty(1, 1, 72, -1, rgb)); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELFORMAT, [&amp;]() { canvas(invalidFormat); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PackedPixel" data-line="191" data-description="Address individual little endian RGB565 pixels" aria-labelledby="heading-PackedPixel">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>20 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>PackedPixel</div>
+          <h1 id="heading-PackedPixel">Write a single packed pixel</h1>
+          <p class="explain">A packed canvas starts at 65,535. The test fills it with 0x1234 and replaces only the last pixel with 0xabcd, then inspects the full byte array.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Five pixels contain bytes 52, 18. The final pixel has 205, 171 and its neighbor remains 0x1234.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Fill 0x1234 → Last 0xabcd → 12 bytes. Five pixels contain bytes 52, 18. The final pixel has 205, 171 and its neighbor remains 0x1234.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Fill 0x1234</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Last 0xabcd</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">12 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   PackedPixel</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*image, packed) == Bytes{52,18, 52,18, 52,18, 52,18, 52,18, 205,171});</code>
+        <template>registerTest(&quot;PackedPixel&quot;, &quot;Address individual little endian RGB565 pixels&quot;, mandatory, [this]() {
+	auto image = canvas(packed);
+	assertTrue(image-&gt;GetPixel(0, 0) == 65535);
+	image-&gt;Clear(0x1234);
+	image-&gt;SetPixel(2, 1, 0xabcd);
+	assertTrue(image-&gt;GetPixel(1, 1) == 0x1234 &amp;&amp; image-&gt;GetPixel(2, 1) == 0xabcd);
+	assertTrue(pixels(*image, packed) == Bytes{52,18, 52,18, 52,18, 52,18, 52,18, 205,171});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PackedRange" data-line="199" data-description="Use two bytes per pixel for inclusive packed ranges" aria-labelledby="heading-PackedRange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>21 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>PackedRange</div>
+          <h1 id="heading-PackedRange">Copy the right two columns</h1>
+          <p class="explain">The fixture writes four packed colors into columns 1 and 2 of a 3 × 2 image, then reads the same inclusive rectangle back.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The eight bytes match the source. The untouched pixel at (0, 1) remains 65,535.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — 3 × 2 image → Right 2 × 2 → 8 bytes. The eight bytes match the source. The untouched pixel at (0, 1) remains 65,535.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 × 2 image</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Right 2 × 2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">8 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   PackedRange</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data == colors16 &amp;&amp; image-&gt;GetPixel(0, 1) == 65535);</code>
+        <template>registerTest(&quot;PackedRange&quot;, &quot;Use two bytes per pixel for inclusive packed ranges&quot;, mandatory, [this]() {
+	auto image = canvas(packed);
+	image-&gt;SetPixelRange(1, 0, 2, 1, colors16.size(), colors16.data());
+	Bytes data(8);
+	image-&gt;GetPixelRange(1, 0, 2, 1, data.size(), nullptr, data.data());
+	assertTrue(data == colors16 &amp;&amp; image-&gt;GetPixel(0, 1) == 65535);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PackedStride" data-line="206" data-description="Honor odd byte strides and unaligned addresses in both directions" aria-labelledby="heading-PackedStride">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>22 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>PackedStride</div>
+          <h1 id="heading-PackedStride">Step over padding at an odd address</h1>
+          <p class="explain">Two packed pixels start one byte into a buffer with three bytes per row. The fixture converts through RGBA, then writes back to a buffer filled with 88.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The colors become 0xff0000f8 and 0xff00fc00. The output is 88, 31, 0, 88, 224, 7, 88.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Offset 1 → Stride 3 → Guards intact. The colors become 0xff0000f8 and 0xff00fc00. The output is 88, 31, 0, 88, 224, 7, 88.">
+            <g class="step" style="--i:0"><text x="280" y="45" text-anchor="middle" fill="#c6dfeb" font-size="17">Before</text><rect x="47.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="79.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="114.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="146.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="181.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="213.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="248.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="280.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="315.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="347.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="382.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="414.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="449.5" y="60" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="481.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">88</text></g><g class="step" style="--i:1"><text x="280" y="155" text-anchor="middle" fill="#c6dfeb" font-size="17">After</text><rect x="47.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="79.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="114.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="146.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">31</text><rect x="181.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="213.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">0</text><rect x="248.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="280.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">88</text><rect x="315.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="347.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">224</text><rect x="382.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="414.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">7</text><rect x="449.5" y="170" width="63" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="481.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">88</text></g><g class="step" style="--i:2"><text x="280" y="270" text-anchor="middle" fill="#61ead1" font-size="18">Two pixels   ·   three guard bytes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(output == Bytes{88,31,0,88,224,7,88});</code>
+        <template>registerTest(&quot;PackedStride&quot;, &quot;Honor odd byte strides and unaligned addresses in both directions&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	Bytes input{1,31,0, 2,224,7};
+	image-&gt;ReadFromRawMemory(1, 0, 1, 2, packed, input.data() + 1, 3);
+	assertTrue(image-&gt;GetPixel(1, 0) == 0xff0000f8 &amp;&amp; image-&gt;GetPixel(1, 1) == 0xff00fc00);
+	Bytes output(7, 88);
+	image-&gt;WriteToRawMemory(1, 0, 1, 2, packed, output.data() + 1, 3);
+	assertTrue(output == Bytes{88,31,0,88,224,7,88});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PaddedGrey" data-line="215" data-description="Read a cropped grayscale region into packed pixels without touching neighbors" aria-labelledby="heading-PaddedGrey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>23 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>PaddedGrey</div>
+          <h1 id="heading-PaddedGrey">Skip grayscale row padding</h1>
+          <p class="explain">The source holds two gray values and a padding byte of 9 per row. Reading into the right two columns of a packed canvas checks the row stride.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The two rows use levels 8, 128 and 0, 248. Both untouched left pixels remain 0xffff.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — 8 · 128 → Skip padding → 0 · 248. The two rows use levels 8, 128 and 0, 248. Both untouched left pixels remain 0xffff.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">8 · 128</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Skip padding</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 · 248</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   PaddedGrey</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*image, packed) == Bytes{255,255,65,8,16,132, 255,255,0,0,223,255});</code>
+        <template>registerTest(&quot;PaddedGrey&quot;, &quot;Read a cropped grayscale region into packed pixels without touching neighbors&quot;, mandatory, [this]() {
+	auto image = canvas(packed);
+	Bytes data{8,128,9, 0,248,9};
+	image-&gt;ReadFromRawMemory(1, 0, 2, 2, grey, data.data(), 3);
+	assertTrue(pixels(*image, packed) == Bytes{255,255,65,8,16,132, 255,255,0,0,223,255});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ConvertInPlace" data-line="221" data-description="Change formats in place while preserving calibration and dimensions" aria-labelledby="heading-ConvertInPlace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>24 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>ConvertInPlace</div>
+          <h1 id="heading-ConvertInPlace">Change formats without losing resolution</h1>
+          <p class="explain">A 2 × 2 RGB image changes to packed RGB, then RGBA and finally grayscale. The fixture checks the bytes after every step and reads the resolution again.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three reference arrays match. Resolution remains 100 DPI horizontally and 200 vertically.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGB16 → RGBA → Gray 8. All three reference arrays match. Resolution remains 100 DPI horizontally and 200 vertically.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">RGB16</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">RGBA</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Gray 8</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   ConvertInPlace</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == 100 &amp;&amp; y == 200);</code>
+        <template>registerTest(&quot;ConvertInPlace&quot;, &quot;Change formats in place while preserving calibration and dimensions&quot;, mandatory, [this]() {
+	auto image = own(Image::createFromRGB24(colors24.data(), 12, 2, 2, 100, 200, rgb));
+	image-&gt;ChangePixelFormat(packed);
+	assertTrue(image-&gt;GetPixelFormat() == packed &amp;&amp; pixels(*image, packed) == colors16);
+	image-&gt;ChangePixelFormat(rgba);
+	assertTrue(pixels(*image, rgba) == colors32);
+	image-&gt;ChangePixelFormat(grey);
+	assertTrue(pixels(*image, grey) == averages);
+	double x = 0, y = 0;
+	image-&gt;GetDPI(x, y);
+	assertTrue(x == 100 &amp;&amp; y == 200);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FailedConversion" data-line="233" data-description="Leave format and pixels intact on unsupported conversion" aria-labelledby="heading-FailedConversion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>25 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>FailedConversion</div>
+          <h1 id="heading-FailedConversion">Leave the image intact on a bad format</h1>
+          <p class="explain">An RGBA canvas is filled with 0x10203040. The caller selects its existing format and then requests an unsupported format. The final check looks for unintended changes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The invalid request raises INVALIDPIXELFORMAT. The format is RGBA and pixel (2, 1) still holds 0x10203040.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — RGBA → Format 999 → RGBA stays. The invalid request raises INVALIDPIXELFORMAT. The format is RGBA and pixel (2, 1) still holds 0x10203040.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">RGBA</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Format 999</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">RGBA stays</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPIXELFORMAT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPIXELFORMAT</span>, [&amp;]() { image-&gt;ChangePixelFormat(invalidFormat); });</code>
+        <template>registerTest(&quot;FailedConversion&quot;, &quot;Leave format and pixels intact on unsupported conversion&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	image-&gt;Clear(0x10203040);
+	image-&gt;ChangePixelFormat(rgba);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELFORMAT, [&amp;]() { image-&gt;ChangePixelFormat(invalidFormat); });
+	assertTrue(image-&gt;GetPixelFormat() == rgba &amp;&amp; image-&gt;GetPixel(2, 1) == 0x10203040);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NullInputs" data-line="240" data-description="Reject absent raw input and output buffers" aria-labelledby="heading-NullInputs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>26 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>NullInputs</div>
+          <h1 id="heading-NullInputs">Require actual memory for pixel transfers</h1>
+          <p class="explain">The fixture passes null pointers to SetPixels and to both directions of raw memory transfer. Each request describes a valid one-pixel RGB region.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three calls raise INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Set pixels → Read memory → Write memory. All three calls raise INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Set pixels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read memory</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Write memory</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { image-&gt;SetPixels(0, 0, 1, 1, rgb, 3, nullptr); });</code>
+        <template>registerTest(&quot;NullInputs&quot;, &quot;Reject absent raw input and output buffers&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { image-&gt;SetPixels(0, 0, 1, 1, rgb, 3, nullptr); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { image-&gt;ReadFromRawMemory(0, 0, 1, 1, rgb, nullptr, 3); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { image-&gt;WriteToRawMemory(0, 0, 1, 1, rgb, nullptr, 3); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidFormats" data-line="246" data-description="Reject unsupported conversion requests before writing" aria-labelledby="heading-InvalidFormats">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>27 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>InvalidFormats</div>
+          <h1 id="heading-InvalidFormats">Reject a bad format in both directions</h1>
+          <p class="explain">The caller tries to set and get a pixel using format 999 with a four-byte buffer. The buffer is checked after both errors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls raise INVALIDPIXELFORMAT. Every buffer byte remains 4.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Set → Get → 4 bytes intact. Both calls raise INVALIDPIXELFORMAT. Every buffer byte remains 4.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Set</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="17">4 bytes intact</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPIXELFORMAT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data == Bytes(4, 4));</code>
+        <template>registerTest(&quot;InvalidFormats&quot;, &quot;Reject unsupported conversion requests before writing&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	Bytes data(4, 4);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELFORMAT, [&amp;]() { image-&gt;SetPixels(0, 0, 1, 1, invalidFormat, 4, data.data()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELFORMAT, [&amp;]() { image-&gt;GetPixels(0, 0, 1, 1, invalidFormat, 4, nullptr, data.data()); });
+	assertTrue(data == Bytes(4, 4));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OversizedRegion" data-line="253" data-description="Reject extent overflow and empty dimensions" aria-labelledby="heading-OversizedRegion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>28 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>OversizedRegion</div>
+          <h1 id="heading-OversizedRegion">Catch oversized coordinate ranges</h1>
+          <p class="explain">A read starting at x = 1 requests the largest unsigned 32-bit width. A write does the same for height at y = 1. A third read requests zero width.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The respective errors are INVALIDXCOORDINATE, INVALIDYCOORDINATE and INVALIDPIXELCOUNT.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Huge width → Huge height → Zero width. The respective errors are INVALIDXCOORDINATE, INVALIDYCOORDINATE and INVALIDPIXELCOUNT.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Huge width</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Huge height</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Zero width</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDXCOORDINATE</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDYCOORDINATE</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDPIXELCOUNT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPIXELCOUNT</span>, [&amp;]() { image-&gt;GetPixels(0, 0, 0, 1, grey, 0, nullptr, nullptr); });</code>
+        <template>registerTest(&quot;OversizedRegion&quot;, &quot;Reject extent overflow and empty dimensions&quot;, mandatory, [this]() {
+	auto image = canvas(rgba);
+	expectSDKError(LIBMCENV_ERROR_INVALIDXCOORDINATE, [&amp;]() { image-&gt;GetPixels(1, 0, 0xffffffffu, 1, grey, 0, nullptr, nullptr); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDYCOORDINATE, [&amp;]() { image-&gt;SetPixels(0, 1, 1, 0xffffffffu, grey, 4, levels.data()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPIXELCOUNT, [&amp;]() { image-&gt;GetPixels(0, 0, 0, 1, grey, 0, nullptr, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="GreyLimits" data-line="259" data-description="Reject invalid gray fill values without clearing the image" aria-labelledby="heading-GreyLimits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>29 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>GreyLimits</div>
+          <h1 id="heading-GreyLimits">Reject 256 as an eight-bit fill</h1>
+          <p class="explain">The fixture asks a grayscale canvas to clear every pixel to 256, one above the maximum byte value. It then reads the lower-right corner.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Clear raises INVALIDDEFAULTIMAGEVALUE. The sampled pixel remains at the initial level 128.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Initial 128 → Clear 256 → Still 128. Clear raises INVALIDDEFAULTIMAGEVALUE. The sampled pixel remains at the initial level 128.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Initial 128</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear 256</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Still 128</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDDEFAULTIMAGEVALUE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(image-&gt;GetPixel(2, 1) == 128);</code>
+        <template>registerTest(&quot;GreyLimits&quot;, &quot;Reject invalid gray fill values without clearing the image&quot;, mandatory, [this]() {
+	auto image = canvas(grey);
+	expectSDKError(LIBMCENV_ERROR_INVALIDDEFAULTIMAGEVALUE, [&amp;]() { image-&gt;Clear(256); });
+	assertTrue(image-&gt;GetPixel(2, 1) == 128);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="YUY2Packed" data-line="264" data-description="Advance one packed pixel for every luminance sample" aria-labelledby="heading-YUY2Packed">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>30 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">30</span>YUY2Packed</div>
+          <h1 id="heading-YUY2Packed">Map neutral YUY2 to packed black and white</h1>
+          <p class="explain">Two rows use neutral chroma with luminance 16 and 235 in alternating order. The test decodes directly into two-byte RGB pixels.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The packed values read black, white, white, black with byte pairs 0, 0 and 255, 255.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — 2 YUY2 rows → RGB16 → 8 bytes. The packed values read black, white, white, black with byte pairs 0, 0 and 255, 255.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 YUY2 rows</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">RGB16</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">8 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   YUY2Packed</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*image, packed) == Bytes{0,0, 255,255, 255,255, 0,0});</code>
+        <template>registerTest(&quot;YUY2Packed&quot;, &quot;Advance one packed pixel for every luminance sample&quot;, mandatory, [this]() {
+	Bytes yuv{16,128,235,128, 235,128,16,128};
+	auto image = own(Image::createFromYUY2(yuv.data(), 8, 2, 2, 96, 96, packed));
+	assertTrue(pixels(*image, packed) == Bytes{0,0, 255,255, 255,255, 0,0});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="YUY2Grey" data-line="269" data-description="Clamp out of range YUY2 luminance" aria-labelledby="heading-YUY2Grey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>31 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">31</span>YUY2Grey</div>
+          <h1 id="heading-YUY2Grey">Clamp luminance at both ends</h1>
+          <p class="explain">The first YUY2 row uses luminance values 0 and 255. The second uses 16 and 235. Both have neutral chroma and are converted into the same grayscale image.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both rows decode to black followed by white. The four bytes are 0, 255, 0, 255.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — 0 · 255 → 16 · 235 → Black · white. Both rows decode to black followed by white. The four bytes are 0, 255, 0, 255.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 · 255</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">16 · 235</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Black · white</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ImagePixels   ·   YUY2Grey</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pixels(*image, grey) == Bytes{0,255,0,255});</code>
+        <template>registerTest(&quot;YUY2Grey&quot;, &quot;Clamp out of range YUY2 luminance&quot;, mandatory, [this]() {
+	Bytes yuv{0,128,255,128, 16,128,235,128};
+	auto image = canvas(grey, 2, 2);
+	image-&gt;SetPixelsFromRawYUY2Data(8, yuv.data());
+	assertTrue(pixels(*image, grey) == Bytes{0,255,0,255});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="YUY2Errors" data-line="275" data-description="Reject odd dimensions and incomplete or absent samples" aria-labelledby="heading-YUY2Errors">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ImagePixels</b><span>32 / 32</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">32</span>YUY2Errors</div>
+          <h1 id="heading-YUY2Errors">Check the YUY2 input shape</h1>
+          <p class="explain">The caller tries a three-pixel-wide canvas, then supplies a seven-byte buffer and a null pointer to a 2 × 2 image. These probe pixel pairing, byte count and data presence.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports the pairing error, INVALIDYUY2BUFFERSIZE and INVALIDPARAM in that order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Pixel conversions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Pixel conversions — Odd width → 7 of 8 bytes → Null input. The SDK reports the pairing error, INVALIDYUY2BUFFERSIZE and INVALIDPARAM in that order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14h28v28h-28z M-14 0h28 M0 -14v28 M-10 -10h6v6h-6z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Odd width</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">7 of 8 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Null input</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="11">YUY2PIXELCOUNTMUSTBEAMULTIPLEOF2</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDYUY2BUFFERSIZE</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { image-&gt;SetPixelsFromRawYUY2Data(8, nullptr); });</code>
+        <template>registerTest(&quot;YUY2Errors&quot;, &quot;Reject odd dimensions and incomplete or absent samples&quot;, mandatory, [this]() {
+	Bytes yuv{16,128,235,128, 235,128,16,128};
+	expectSDKError(LIBMCENV_ERROR_YUY2PIXELCOUNTMUSTBEAMULTIPLEOF2, [&amp;]() { canvas(rgb)-&gt;SetPixelsFromRawYUY2Data(8, yuv.data()); });
+	auto image = canvas(rgb, 2, 2);
+	expectSDKError(LIBMCENV_ERROR_INVALIDYUY2BUFFERSIZE, [&amp;]() { image-&gt;SetPixelsFromRawYUY2Data(7, yuv.data()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { image-&gt;SetPixelsFromRawYUY2Data(8, nullptr); });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 32</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ImagePixels · 32 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_imageprocessing.cpp" data-file="Implementation/UnitTest/amc_unittests_imageprocessing.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · a259ce6438199e2dbfb7c8aec88c7bcc3e065c43">Source e852c313553c · Git blob a259ce643819</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Format = LibMCEnv::eImagePixelFormat;
+using PNG = LibMCEnv::ePNGStorageFormat;
+using Image = LibMCEnv::Impl::CImageData;
+constexpr auto grey = Format::GreyScale8bit;
+constexpr auto packed = Format::RGB16bit;
+constexpr auto rgb = Format::RGB24bit;
+constexpr auto rgba = Format::RGBA32bit;
+constexpr auto invalidFormat = static_cast&lt;Format&gt;(999);
+
+auto canvas(Format format, uint32_t width = 3, uint32_t height = 2)
+{
+	return own(Image::createEmpty(width, height, 96, 96, format));
+}
+
+Bytes pixels(Image&amp; image, Format format)
+{
+	uint32_t width = 0, height = 0;
+	image.GetSizeInPixels(width, height);
+	uint64_t size = 0;
+	image.GetPixels(0, 0, width, height, format, 0, &amp;size, nullptr);
+	Bytes data(size);
+	image.GetPixels(0, 0, width, height, format, size, nullptr, data.data());
+	return data;
+}
+
+// Primary colors are exactly representable in all three color formats.
+// Use independent byte sequences so inverse conversion bugs cannot cancel.
+const Bytes colors24{248,0,0, 0,252,0, 0,0,248, 120,120,120};
+const Bytes colors32{248,0,0,255, 0,252,0,255, 0,0,248,255, 120,120,120,255};
+const Bytes colors16{31,0, 224,7, 0,248, 207,123};
+const Bytes averages{82,84,82,120};
+const Bytes levels{0,8,128,248};
+const Bytes levels16{0,0, 65,8, 16,132, 223,255};
+const Bytes levels24{0,0,0, 8,8,8, 128,128,128, 248,248,248};
+const Bytes levels32{0,0,0,255, 8,8,8,255, 128,128,128,255, 248,248,248,255};
+
+bool converts(Format source, Format target, const Bytes&amp; input, const Bytes&amp; expected)
+{
+	auto original = canvas(source, 2, 2);
+	original-&gt;SetPixels(0, 0, 2, 2, source, input.size(), input.data());
+	if (pixels(*original, target) != expected)
+		return false;
+
+	auto converted = canvas(target, 2, 2);
+	converted-&gt;SetPixels(0, 0, 2, 2, source, input.size(), input.data());
+	return pixels(*converted, target) == expected;
+}
+
+Bytes pngBytes(LibMCEnv::Impl::IPNGImageData* png)
+{
+	uint64_t size = 0;
+	png-&gt;GetPNGDataStream(0, &amp;size, nullptr);
+	Bytes data(size);
+	png-&gt;GetPNGDataStream(size, nullptr, data.data());
+	return data;
+}
+
+Bytes jpegBytes(LibMCEnv::Impl::IJPEGImageData* jpeg)
+{
+	uint64_t size = 0;
+	jpeg-&gt;GetJPEGDataStream(0, &amp;size, nullptr);
+	Bytes data(size);
+	jpeg-&gt;GetJPEGDataStream(size, nullptr, data.data());
+	return data;
+}
+
+Bytes readEncoded(LibMCEnv::Impl::ITempStreamWriter* writer)
+{
+	auto reader = own(writer-&gt;GetStreamReader());
+	Bytes data(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(data.size(), nullptr, data.data());
+	return data;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

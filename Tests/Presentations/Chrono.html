@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="Chrono">
+<meta name="amcf-group-title" content="UTC time conversion">
+<meta name="amcf-group-summary" content="Read UTC timestamps, local time zone changes and calendar boundaries.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_chrono.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="5b9fe733cd661ac4939df70472d4684dd6e9e00f">
+<meta name="amcf-source-state" content="committed">
+<title>Chrono · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">Chrono</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ISO8601RoundTrip" data-line="82" data-description="ISO 8601 UTC string should round-trip correctly through parse/convert cycle" aria-labelledby="heading-ISO8601RoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Chrono</b><span>01 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ISO8601RoundTrip</div>
+          <h1 id="heading-ISO8601RoundTrip">Keep microsecond precision across UTC conversions</h1>
+          <p class="explain">The fixture parses UTC dates and formats them again. A fractional second with eight digits tests the precision limit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original dates round-trip and .00123456 seconds becomes 1,234 µs by truncation.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UTC time conversion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UTC time conversion — .00123456 → Parse → 1234 µs. The original dates round-trip and .00123456 seconds becomes 1,234 µs by truncation.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">.00123456</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Parse</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1234 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Chrono   ·   ISO8601RoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMCCommon::CChrono::parseISO8601TimeUTC(&quot;1970-01-01T00:00:00.001Z&quot;) == 1000, &quot;One millisecond&quot;);</code>
+        <template>registerTest(&quot;ISO8601RoundTrip&quot;, &quot;ISO 8601 UTC string should round-trip correctly through parse/convert cycle&quot;, eUnitTestCategory::utMandatoryPass,
+    std::bind(&amp;CUnitTestGroup_Chrono::testISO8601RoundTrip, this));
+
+void testISO8601RoundTrip() {
+    // Test multiple different timestamps to ensure fix works across different dates/times
+
+    std::vector&lt;std::string&gt; testCases = {
+        &quot;2025-01-01T00:00:00.000000Z&quot;,
+        &quot;2025-01-01T00:00:00.000001Z&quot;,
+        &quot;2025-01-01T00:00:00.001234Z&quot;,
+        &quot;2025-01-01T00:00:00.099999Z&quot;,
+        &quot;2025-06-15T12:30:45.123456Z&quot;,
+        &quot;2025-12-31T23:59:59.999999Z&quot;,
+        &quot;2025-10-01T15:24:29.729232Z&quot;, // original bug detected date
+        &quot;2024-02-29T18:45:30.500000Z&quot;  // Leap year
+    };
+
+    for (const auto&amp; original : testCases) {
+        uint64_t microseconds = AMCCommon::CChrono::parseISO8601TimeUTC(original);
+        std::string converted = AMCCommon::CChrono::convertToISO8601TimeUTC(microseconds);
+
+        assertTrue(original == converted, &quot;Timestamp &#x27;&quot; + original + &quot;&#x27; should round-trip correctly, got &#x27;&quot; + converted + &quot;&#x27;&quot;);
+    }
+
+    assertTrue(AMCCommon::CChrono::parseISO8601TimeUTC(&quot;1970-01-01T00:00:00.001Z&quot;) == 1000, &quot;One millisecond&quot;);
+    assertTrue(AMCCommon::CChrono::parseISO8601TimeUTC(&quot;1970-01-01T00:00:00.00123456Z&quot;) == 1234, &quot;Truncate sub-microsecond digits&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TimezoneIndependence" data-line="85" data-description="UTC parsing should be independent of system timezone" aria-labelledby="heading-TimezoneIndependence">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Chrono</b><span>02 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>TimezoneIndependence</div>
+          <h1 id="heading-TimezoneIndependence">UTC parsing should be independent of system timezone</h1>
+          <p class="explain">The test changes the process time zone between parses of a timestamp marked UTC.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Different local offsets yield the same UTC microsecond count.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UTC time conversion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UTC time conversion — UTC → Change zone → Same time. Different local offsets yield the same UTC microsecond count.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UTC</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Change zone</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same time</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Chrono   ·   TimezoneIndependence</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(utcResult == minus5Result, &quot;UTC parsing should be timezone-independent (UTC vs UTC-5)&quot;);</code>
+        <template>registerTest(&quot;TimezoneIndependence&quot;, &quot;UTC parsing should be independent of system timezone&quot;, eUnitTestCategory::utMandatoryPass,
+    std::bind(&amp;CUnitTestGroup_Chrono::testTimezoneIndependence, this));
+
+void testTimezoneIndependence() {
+    // Save original TZ (may be null)
+    const char* originalTZ = portable_tz::get_tz();
+    std::string originalCopy = originalTZ ? std::string(originalTZ) : std::string();
+
+    // We’ll use POSIX TZ strings so it also works on Windows:
+    // &quot;GMT0&quot;      -&gt; UTC+0
+    // &quot;EET-2&quot;     -&gt; UTC+2  (note the minus means +2)
+    // &quot;EST+5&quot;     -&gt; UTC-5  (plus means -5)
+    // The exact offsets don’t matter for this test; we just want different locals.
+    portable_tz::set_tz(&quot;GMT0&quot;);
+    uint64_t utcResult = AMCCommon::CChrono::parseISO8601TimeUTC(&quot;2025-10-01T15:24:29Z&quot;);
+
+    portable_tz::set_tz(&quot;EET-2&quot;); // &quot;UTC+2&quot;
+    uint64_t plus2Result = AMCCommon::CChrono::parseISO8601TimeUTC(&quot;2025-10-01T15:24:29Z&quot;);
+
+    portable_tz::set_tz(&quot;EST+5&quot;); // &quot;UTC-5&quot;
+    uint64_t minus5Result = AMCCommon::CChrono::parseISO8601TimeUTC(&quot;2025-10-01T15:24:29Z&quot;);
+
+    // Restore original TZ
+    if (!originalCopy.empty()) {
+        portable_tz::set_tz(originalCopy.c_str());
+    }
+    else {
+        portable_tz::unset_tz();
+    }
+
+    // All results should be identical since they represent the same UTC time
+    assertTrue(utcResult == plus2Result, &quot;UTC parsing should be timezone-independent (UTC vs UTC+2)&quot;);
+    assertTrue(utcResult == minus5Result, &quot;UTC parsing should be timezone-independent (UTC vs UTC-5)&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MidnightBoundary" data-line="88" data-description="Midnight timestamps should round-trip correctly" aria-labelledby="heading-MidnightBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Chrono</b><span>03 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MidnightBoundary</div>
+          <h1 id="heading-MidnightBoundary">Midnight timestamps should round-trip correctly</h1>
+          <p class="explain">The fixture converts midnight on October 1, 2025 to an epoch offset and back.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The date stays October 1 and the time remains exactly 00:00:00 UTC.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UTC time conversion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UTC time conversion — Oct 1 → Epoch → Oct 1. The date stays October 1 and the time remains exactly 00:00:00 UTC.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Oct 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Epoch</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Oct 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Chrono   ·   MidnightBoundary</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(original == converted, &quot;Midnight timestamp must round-trip correctly&quot;);</code>
+        <template>registerTest(&quot;MidnightBoundary&quot;, &quot;Midnight timestamps should round-trip correctly&quot;, eUnitTestCategory::utMandatoryPass,
+    std::bind(&amp;CUnitTestGroup_Chrono::testMidnightBoundary, this));
+
+void testMidnightBoundary() {
+    // Test midnight times specifically, as this is where getMicrosecondsSince1970FromDay starts
+
+    std::string original = &quot;2025-10-01T00:00:00.000000Z&quot;;
+    uint64_t microseconds = AMCCommon::CChrono::parseISO8601TimeUTC(original);
+    std::string converted = AMCCommon::CChrono::convertToISO8601TimeUTC(microseconds);
+
+    assertTrue(original == converted, &quot;Midnight timestamp must round-trip correctly&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LeapYear" data-line="91" data-description="Leap year date should round-trip correctly" aria-labelledby="heading-LeapYear">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Chrono</b><span>04 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>LeapYear</div>
+          <h1 id="heading-LeapYear">Leap year date should round-trip correctly</h1>
+          <p class="explain">The optional case parses noon on February 29, 2024 and formats the result as UTC.</p>
+          <div class="outcome"><span class="kicker">Expected result · Optional test</span>The leap day and all six fractional digits survive.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UTC time conversion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UTC time conversion — Feb 29 → Parse → Feb 29. The leap day and all six fractional digits survive.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Feb 29</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Parse</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Feb 29</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Chrono   ·   LeapYear</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(original == converted, &quot;Leap year timestamp must round-trip correctly&quot;);</code>
+        <template>registerTest(&quot;LeapYear&quot;, &quot;Leap year date should round-trip correctly&quot;, eUnitTestCategory::utOptionalPass,
+    std::bind(&amp;CUnitTestGroup_Chrono::testLeapYear, this));
+
+void testLeapYear() {
+    // Test leap year date (Feb 29, 2024)
+
+    std::string original = &quot;2024-02-29T12:00:00.000000Z&quot;;
+    uint64_t microseconds = AMCCommon::CChrono::parseISO8601TimeUTC(original);
+    std::string converted = AMCCommon::CChrono::convertToISO8601TimeUTC(microseconds);
+
+    assertTrue(original == converted, &quot;Leap year timestamp must round-trip correctly&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChronoInstanceAndConversions" data-line="94" data-description="CChrono instance usage and full conversion helpers" aria-labelledby="heading-ChronoInstanceAndConversions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Chrono</b><span>05 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ChronoInstanceAndConversions</div>
+          <h1 id="heading-ChronoInstanceAndConversions">CChrono instance usage and full conversion helpers</h1>
+          <p class="explain">The clock instance supplies elapsed and absolute times. Conversion tests cover invalid precision and calendar limits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid precision throws. The leap-year check accepts 2024 and rejects 2100.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">UTC time conversion</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="UTC time conversion — 2024 → Leap year → 2100 fails. Invalid precision throws. The leap-year check accepts 2024 and rejects 2100.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2024</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Leap year</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2100 fails</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Chrono   ·   ChronoInstanceAndConversions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(AMCCommon::CChrono::timeStampIsWithinAMillionYears(tooLarge));</code>
+        <template>registerTest(&quot;ChronoInstanceAndConversions&quot;, &quot;CChrono instance usage and full conversion helpers&quot;, eUnitTestCategory::utMandatoryPass,
+    std::bind(&amp;CUnitTestGroup_Chrono::testChronoInstanceAndConversions, this));
+
+void testChronoInstanceAndConversions() {
+    AMCCommon::CChrono chrono;
+    uint64_t start = chrono.getStartTimeStampInMicrosecondsSince1970();
+    uint64_t current = chrono.getUTCTimeStampInMicrosecondsSince1970();
+    assertTrue(current &gt;= start);
+
+    std::string nowISO = chrono.getUTCTimeInISO8601();
+    uint64_t nowParsed = AMCCommon::CChrono::parseISO8601TimeUTC(nowISO);
+    assertTrue(AMCCommon::CChrono::timeStampIsWithinAMillionYears(nowParsed));
+
+    uint64_t elapsedBefore = chrono.getElapsedMicroseconds();
+    AMCCommon::CChrono::sleepMicroseconds(1000);
+    uint64_t elapsedAfter = chrono.getElapsedMicroseconds();
+    assertTrue(elapsedAfter &gt;= elapsedBefore);
+
+    AMCCommon::CChrono::sleepMilliseconds(1);
+    AMCCommon::CChrono::sleepSeconds(0);
+
+    uint64_t dayStamp = AMCCommon::CChrono::getMicrosecondsSince1970FromDay(2025, 1, 1);
+    uint64_t dateTimeStamp = AMCCommon::CChrono::getMicrosecondsSince1970FromDateTime(2025, 1, 1, 0, 0, 0, 0);
+    assertTrue(dayStamp == dateTimeStamp);
+
+    uint32_t year = 0, month = 0, day = 0, weekday = 0;
+    AMCCommon::CChrono::parseDateFromMicrosecondsSince1970WithWeekday(dayStamp, year, month, day, weekday);
+    assertTrue(year == 2025);
+    assertTrue(month == 1);
+    assertTrue(day == 1);
+    assertTrue((weekday &gt;= 1) &amp;&amp; (weekday &lt;= 7));
+
+    uint32_t yearOnly = 0, monthOnly = 0, dayOnly = 0;
+    AMCCommon::CChrono::parseDateFromMicrosecondsSince1970(dayStamp, yearOnly, monthOnly, dayOnly);
+    assertTrue(yearOnly == 2025);
+    assertTrue(monthOnly == 1);
+    assertTrue(dayOnly == 1);
+
+    uint32_t hour = 0, minute = 0, second = 0, microsecond = 0;
+    AMCCommon::CChrono::parseDateTimeFromMicrosecondsSince1970(dayStamp, year, month, day, hour, minute, second, microsecond);
+    assertTrue(hour == 0);
+    assertTrue(minute == 0);
+    assertTrue(second == 0);
+    assertTrue(microsecond == 0);
+
+    uint64_t sampleStamp = AMCCommon::CChrono::getMicrosecondsSince1970FromDateTime(2025, 6, 15, 12, 30, 45, 123000);
+    std::string sampleMicro = AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, AMCCommon::eUTCStringAccuracy::Microseconds);
+    std::string sampleMilli = AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, AMCCommon::eUTCStringAccuracy::Milliseconds);
+    std::string sampleSecond = AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, AMCCommon::eUTCStringAccuracy::Seconds);
+    assertTrue(sampleMicro.find(&quot;.&quot;) != std::string::npos);
+    assertTrue(sampleMilli.find(&quot;.&quot;) != std::string::npos);
+    assertTrue(sampleSecond.find(&quot;.&quot;) == std::string::npos);
+
+    bool thrown = false;
+    try {
+        AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, static_cast&lt;AMCCommon::eUTCStringAccuracy&gt;(0));
+    }
+    catch (...) {
+        thrown = true;
+    }
+    assertTrue(thrown, &quot;Expected convertToISO8601TimeUTC to throw on invalid accuracy&quot;);
+
+    assertTrue(AMCCommon::CChrono::yearIsLeapYear(2024));
+    assertFalse(AMCCommon::CChrono::yearIsLeapYear(2100));
+
+    uint64_t tooLarge = 1000000ULL * 3600ULL * 365ULL * 1000000ULL + 1;
+    assertFalse(AMCCommon::CChrono::timeStampIsWithinAMillionYears(tooLarge));
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 5</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">Chrono · 5 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_chrono.hpp" data-file="Implementation/UnitTest/amc_unittests_chrono.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 5b9fe733cd661ac4939df70472d4684dd6e9e00f">Source e852c313553c · Git blob 5b9fe733cd66</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_CHRONO
+#define __AMCTEST_UNITTEST_CHRONO
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+#include &lt;cstdlib&gt;
+#include &lt;ctime&gt;
+
+
+// Portable helpers to set/unset TZ and apply changes
+namespace portable_tz {
+
+    inline const char* get_tz() {
+        return std::getenv(&quot;TZ&quot;);
+    }
+
+#if defined(_WIN32)
+    inline void set_tz(const char* value) {
+        _putenv_s(&quot;TZ&quot;, value ? value : &quot;&quot;);
+        _tzset();
+    }
+    inline void unset_tz() {
+        _putenv_s(&quot;TZ&quot;, &quot;&quot;);
+        _tzset();
+    }
+#else
+    inline void set_tz(const char* value) {
+        if (value) setenv(&quot;TZ&quot;, value, 1);
+        else unsetenv(&quot;TZ&quot;);
+        tzset();
+    }
+    inline void unset_tz() {
+        unsetenv(&quot;TZ&quot;);
+        tzset();
+    }
+#endif
+
+} // namespace portable_tz
+
+namespace AMCUnitTest {
+
+    class CUnitTestGroup_Chrono : public CUnitTestGroup {
+    public:
+
+
+        virtual std::string getTestGroupName() override {
+            return &quot;Chrono&quot;;
+        }
+
+        virtual void registerTests() override {
+            registerTest(&quot;ISO8601RoundTrip&quot;, &quot;ISO 8601 UTC string should round-trip correctly through parse/convert cycle&quot;, eUnitTestCategory::utMandatoryPass,
+                std::bind(&amp;CUnitTestGroup_Chrono::testISO8601RoundTrip, this));
+
+            registerTest(&quot;TimezoneIndependence&quot;, &quot;UTC parsing should be independent of system timezone&quot;, eUnitTestCategory::utMandatoryPass,
+                std::bind(&amp;CUnitTestGroup_Chrono::testTimezoneIndependence, this));
+
+            registerTest(&quot;MidnightBoundary&quot;, &quot;Midnight timestamps should round-trip correctly&quot;, eUnitTestCategory::utMandatoryPass,
+                std::bind(&amp;CUnitTestGroup_Chrono::testMidnightBoundary, this));
+
+            registerTest(&quot;LeapYear&quot;, &quot;Leap year date should round-trip correctly&quot;, eUnitTestCategory::utOptionalPass,
+                std::bind(&amp;CUnitTestGroup_Chrono::testLeapYear, this));
+
+            registerTest(&quot;ChronoInstanceAndConversions&quot;, &quot;CChrono instance usage and full conversion helpers&quot;, eUnitTestCategory::utMandatoryPass,
+                std::bind(&amp;CUnitTestGroup_Chrono::testChronoInstanceAndConversions, this));
+        }
+
+        virtual void initializeTests() override {
+            // Optional setup logic
+        }
+
+    private:
+
+        void testISO8601RoundTrip() {
+            // Test multiple different timestamps to ensure fix works across different dates/times
+
+            std::vector&lt;std::string&gt; testCases = {
+                &quot;2025-01-01T00:00:00.000000Z&quot;,
+                &quot;2025-01-01T00:00:00.000001Z&quot;,
+                &quot;2025-01-01T00:00:00.001234Z&quot;,
+                &quot;2025-01-01T00:00:00.099999Z&quot;,
+                &quot;2025-06-15T12:30:45.123456Z&quot;,
+                &quot;2025-12-31T23:59:59.999999Z&quot;,
+                &quot;2025-10-01T15:24:29.729232Z&quot;, // original bug detected date
+                &quot;2024-02-29T18:45:30.500000Z&quot;  // Leap year
+            };
+
+            for (const auto&amp; original : testCases) {
+                uint64_t microseconds = AMCCommon::CChrono::parseISO8601TimeUTC(original);
+                std::string converted = AMCCommon::CChrono::convertToISO8601TimeUTC(microseconds);
+
+                assertTrue(original == converted, &quot;Timestamp &#x27;&quot; + original + &quot;&#x27; should round-trip correctly, got &#x27;&quot; + converted + &quot;&#x27;&quot;);
+            }
+
+            assertTrue(AMCCommon::CChrono::parseISO8601TimeUTC(&quot;1970-01-01T00:00:00.001Z&quot;) == 1000, &quot;One millisecond&quot;);
+            assertTrue(AMCCommon::CChrono::parseISO8601TimeUTC(&quot;1970-01-01T00:00:00.00123456Z&quot;) == 1234, &quot;Truncate sub-microsecond digits&quot;);
+        }
+
+
+
+
+
+        void testTimezoneIndependence() {
+            // Save original TZ (may be null)
+            const char* originalTZ = portable_tz::get_tz();
+            std::string originalCopy = originalTZ ? std::string(originalTZ) : std::string();
+
+            // We’ll use POSIX TZ strings so it also works on Windows:
+            // &quot;GMT0&quot;      -&gt; UTC+0
+            // &quot;EET-2&quot;     -&gt; UTC+2  (note the minus means +2)
+            // &quot;EST+5&quot;     -&gt; UTC-5  (plus means -5)
+            // The exact offsets don’t matter for this test; we just want different locals.
+            portable_tz::set_tz(&quot;GMT0&quot;);
+            uint64_t utcResult = AMCCommon::CChrono::parseISO8601TimeUTC(&quot;2025-10-01T15:24:29Z&quot;);
+
+            portable_tz::set_tz(&quot;EET-2&quot;); // &quot;UTC+2&quot;
+            uint64_t plus2Result = AMCCommon::CChrono::parseISO8601TimeUTC(&quot;2025-10-01T15:24:29Z&quot;);
+
+            portable_tz::set_tz(&quot;EST+5&quot;); // &quot;UTC-5&quot;
+            uint64_t minus5Result = AMCCommon::CChrono::parseISO8601TimeUTC(&quot;2025-10-01T15:24:29Z&quot;);
+
+            // Restore original TZ
+            if (!originalCopy.empty()) {
+                portable_tz::set_tz(originalCopy.c_str());
+            }
+            else {
+                portable_tz::unset_tz();
+            }
+
+            // All results should be identical since they represent the same UTC time
+            assertTrue(utcResult == plus2Result, &quot;UTC parsing should be timezone-independent (UTC vs UTC+2)&quot;);
+            assertTrue(utcResult == minus5Result, &quot;UTC parsing should be timezone-independent (UTC vs UTC-5)&quot;);
+        }
+
+        void testMidnightBoundary() {
+            // Test midnight times specifically, as this is where getMicrosecondsSince1970FromDay starts
+
+            std::string original = &quot;2025-10-01T00:00:00.000000Z&quot;;
+            uint64_t microseconds = AMCCommon::CChrono::parseISO8601TimeUTC(original);
+            std::string converted = AMCCommon::CChrono::convertToISO8601TimeUTC(microseconds);
+
+            assertTrue(original == converted, &quot;Midnight timestamp must round-trip correctly&quot;);
+        }
+
+        void testLeapYear() {
+            // Test leap year date (Feb 29, 2024)
+
+            std::string original = &quot;2024-02-29T12:00:00.000000Z&quot;;
+            uint64_t microseconds = AMCCommon::CChrono::parseISO8601TimeUTC(original);
+            std::string converted = AMCCommon::CChrono::convertToISO8601TimeUTC(microseconds);
+
+            assertTrue(original == converted, &quot;Leap year timestamp must round-trip correctly&quot;);
+        }
+
+
+        void testChronoInstanceAndConversions() {
+            AMCCommon::CChrono chrono;
+            uint64_t start = chrono.getStartTimeStampInMicrosecondsSince1970();
+            uint64_t current = chrono.getUTCTimeStampInMicrosecondsSince1970();
+            assertTrue(current &gt;= start);
+
+            std::string nowISO = chrono.getUTCTimeInISO8601();
+            uint64_t nowParsed = AMCCommon::CChrono::parseISO8601TimeUTC(nowISO);
+            assertTrue(AMCCommon::CChrono::timeStampIsWithinAMillionYears(nowParsed));
+
+            uint64_t elapsedBefore = chrono.getElapsedMicroseconds();
+            AMCCommon::CChrono::sleepMicroseconds(1000);
+            uint64_t elapsedAfter = chrono.getElapsedMicroseconds();
+            assertTrue(elapsedAfter &gt;= elapsedBefore);
+
+            AMCCommon::CChrono::sleepMilliseconds(1);
+            AMCCommon::CChrono::sleepSeconds(0);
+
+            uint64_t dayStamp = AMCCommon::CChrono::getMicrosecondsSince1970FromDay(2025, 1, 1);
+            uint64_t dateTimeStamp = AMCCommon::CChrono::getMicrosecondsSince1970FromDateTime(2025, 1, 1, 0, 0, 0, 0);
+            assertTrue(dayStamp == dateTimeStamp);
+
+            uint32_t year = 0, month = 0, day = 0, weekday = 0;
+            AMCCommon::CChrono::parseDateFromMicrosecondsSince1970WithWeekday(dayStamp, year, month, day, weekday);
+            assertTrue(year == 2025);
+            assertTrue(month == 1);
+            assertTrue(day == 1);
+            assertTrue((weekday &gt;= 1) &amp;&amp; (weekday &lt;= 7));
+
+            uint32_t yearOnly = 0, monthOnly = 0, dayOnly = 0;
+            AMCCommon::CChrono::parseDateFromMicrosecondsSince1970(dayStamp, yearOnly, monthOnly, dayOnly);
+            assertTrue(yearOnly == 2025);
+            assertTrue(monthOnly == 1);
+            assertTrue(dayOnly == 1);
+
+            uint32_t hour = 0, minute = 0, second = 0, microsecond = 0;
+            AMCCommon::CChrono::parseDateTimeFromMicrosecondsSince1970(dayStamp, year, month, day, hour, minute, second, microsecond);
+            assertTrue(hour == 0);
+            assertTrue(minute == 0);
+            assertTrue(second == 0);
+            assertTrue(microsecond == 0);
+
+            uint64_t sampleStamp = AMCCommon::CChrono::getMicrosecondsSince1970FromDateTime(2025, 6, 15, 12, 30, 45, 123000);
+            std::string sampleMicro = AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, AMCCommon::eUTCStringAccuracy::Microseconds);
+            std::string sampleMilli = AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, AMCCommon::eUTCStringAccuracy::Milliseconds);
+            std::string sampleSecond = AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, AMCCommon::eUTCStringAccuracy::Seconds);
+            assertTrue(sampleMicro.find(&quot;.&quot;) != std::string::npos);
+            assertTrue(sampleMilli.find(&quot;.&quot;) != std::string::npos);
+            assertTrue(sampleSecond.find(&quot;.&quot;) == std::string::npos);
+
+            bool thrown = false;
+            try {
+                AMCCommon::CChrono::convertToISO8601TimeUTC(sampleStamp, static_cast&lt;AMCCommon::eUTCStringAccuracy&gt;(0));
+            }
+            catch (...) {
+                thrown = true;
+            }
+            assertTrue(thrown, &quot;Expected convertToISO8601TimeUTC to throw on invalid accuracy&quot;);
+
+            assertTrue(AMCCommon::CChrono::yearIsLeapYear(2024));
+            assertFalse(AMCCommon::CChrono::yearIsLeapYear(2100));
+
+            uint64_t tooLarge = 1000000ULL * 3600ULL * 365ULL * 1000000ULL + 1;
+            assertFalse(AMCCommon::CChrono::timeStampIsWithinAMillionYears(tooLarge));
+        }
+
+    };
+
+}
+
+#endif // __AMCTEST_UNITTEST_CHRONO</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

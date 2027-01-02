@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="Telemetry">
+<meta name="amcf-group-title" content="Telemetry">
+<meta name="amcf-group-summary" content="Check channel types, markers, timing and how telemetry reaches the journal.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_telemetry.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="220d5cfaeaf4bc17520ef690888ff56a4906d78b">
+<meta name="amcf-source-state" content="committed">
+<title>Telemetry · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">Telemetry</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ChannelBasics" data-line="55" data-description="Create channel and validate properties" aria-labelledby="heading-ChannelBasics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>01 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ChannelBasics</div>
+          <h1 id="heading-ChannelBasics">Create channel and validate properties</h1>
+          <p class="explain">The fixture creates a custom marker channel and queries its descriptive fields.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The identifier and description survive and the type is CustomMarker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Create → Read → CustomMarker. The identifier and description survive and the type is CustomMarker.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Create</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">CustomMarker</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   ChannelBasics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChannel-&gt;getChannelType() == LibMCData::eTelemetryChannelType::CustomMarker);</code>
+        <template>registerTest(&quot;ChannelBasics&quot;, &quot;Create channel and validate properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testChannelBasics, this));
+
+void testChannelBasics()
+{
+	auto fixture = createFixture(&quot;basics&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel1&quot;);
+
+	assertFalse(pChannel-&gt;getChannelUUID().empty());
+	assertTrue(pChannel-&gt;getChannelIndex() == 1);
+	assertTrue(pChannel-&gt;getChannelIdentifier() == &quot;channel1&quot;);
+	assertTrue(pChannel-&gt;getChannelDescription() == &quot;channel description&quot;);
+	assertTrue(pChannel-&gt;getChannelType() == LibMCData::eTelemetryChannelType::CustomMarker);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelFind" data-line="56" data-description="Find channel by identifier/UUID" aria-labelledby="heading-ChannelFind">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>02 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ChannelFind</div>
+          <h1 id="heading-ChannelFind">Find channel by identifier/UUID</h1>
+          <p class="explain">The registry is searched by name, by UUID and with an unknown name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both known lookups find the same object. The optional miss returns null.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Name → Channel → UUID. Both known lookups find the same object. The optional miss returns null.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Channel</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">UUID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   ChannelFind</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pMissing.get() == nullptr);</code>
+        <template>registerTest(&quot;ChannelFind&quot;, &quot;Find channel by identifier/UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testChannelFind, this));
+
+void testChannelFind()
+{
+	auto fixture = createFixture(&quot;find&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel2&quot;);
+
+	auto pFoundByIdentifier = fixture.m_pHandler-&gt;findChannelByIdentifier(&quot;channel2&quot;, true);
+	assertTrue(pFoundByIdentifier.get() == pChannel.get());
+
+	auto pFoundByUUID = fixture.m_pHandler-&gt;findChannelByUUID(pChannel-&gt;getChannelUUID());
+	assertTrue(pFoundByUUID.get() == pChannel.get());
+
+	auto pMissing = fixture.m_pHandler-&gt;findChannelByIdentifier(&quot;missing&quot;, false);
+	assertTrue(pMissing.get() == nullptr);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateChannelThrows" data-line="57" data-description="Duplicate channel identifier fails" aria-labelledby="heading-DuplicateChannelThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>03 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>DuplicateChannelThrows</div>
+          <h1 id="heading-DuplicateChannelThrows">Duplicate channel identifier fails</h1>
+          <p class="explain">The caller tries to register channel3 twice.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second registration throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — channel3 → Repeat → Rejected. The second registration throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">channel3</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Repeat</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   DuplicateChannelThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected duplicate channel identifier to throw&quot;);</code>
+        <template>registerTest(&quot;DuplicateChannelThrows&quot;, &quot;Duplicate channel identifier fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testDuplicateChannelThrows, this));
+
+void testDuplicateChannelThrows()
+{
+	auto fixture = createFixture(&quot;duplicate&quot;);
+	createChannel(fixture, &quot;channel3&quot;);
+
+	bool thrown = false;
+	try {
+		createChannel(fixture, &quot;channel3&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected duplicate channel identifier to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidIdentifierThrows" data-line="58" data-description="Invalid channel identifier fails" aria-labelledby="heading-InvalidIdentifierThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>04 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>InvalidIdentifierThrows</div>
+          <h1 id="heading-InvalidIdentifierThrows">Invalid channel identifier fails</h1>
+          <p class="explain">The identifier invalid id contains a space.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Creation fails with an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Bad name → Create → Rejected. Creation fails with an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Create</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   InvalidIdentifierThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected invalid channel identifier to throw&quot;);</code>
+        <template>registerTest(&quot;InvalidIdentifierThrows&quot;, &quot;Invalid channel identifier fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testInvalidIdentifierThrows, this));
+
+void testInvalidIdentifierThrows()
+{
+	auto fixture = createFixture(&quot;invalid&quot;);
+
+	bool thrown = false;
+	try {
+		createChannel(fixture, &quot;invalid id&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected invalid channel identifier to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InstantMarkerBasics" data-line="59" data-description="Instant marker creation updates stats" aria-labelledby="heading-InstantMarkerBasics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>05 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>InstantMarkerBasics</div>
+          <h1 id="heading-InstantMarkerBasics">Instant marker creation updates stats</h1>
+          <p class="explain">An instantaneous event contributes a marker but has no elapsed interval.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Statistics report one marker and maximum duration zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Instant → 1 marker → 0 µs. Statistics report one marker and maximum duration zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Instant</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 marker</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   InstantMarkerBasics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(maxDuration == 0);</code>
+        <template>registerTest(&quot;InstantMarkerBasics&quot;, &quot;Instant marker creation updates stats&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testInstantMarkerBasics, this));
+
+void testInstantMarkerBasics()
+{
+	auto fixture = createFixture(&quot;instant&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel4&quot;);
+
+	uint64_t markerID = pChannel-&gt;createInstantMarker(123);
+	assertTrue(markerID &gt; 0);
+
+	uint64_t totalMarkers = 0;
+	uint64_t maxDuration = 0;
+	pChannel-&gt;getStatistics(totalMarkers, maxDuration);
+	assertTrue(totalMarkers == 1);
+	assertTrue(maxDuration == 0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="IntervalMarkerFinish" data-line="60" data-description="Interval marker finish updates duration" aria-labelledby="heading-IntervalMarkerFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>06 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>IntervalMarkerFinish</div>
+          <h1 id="heading-IntervalMarkerFinish">Interval marker finish updates duration</h1>
+          <p class="explain">The clock advances between opening and finishing an interval marker.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The marker lasts 500 µs and the channel reports the same maximum.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Start → Finish → 500 µs. The marker lasts 500 µs and the channel reports the same maximum.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">500 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   IntervalMarkerFinish</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChannel-&gt;getMaxDurationInMicroseconds() == pMarker-&gt;getDuration());</code>
+        <template>registerTest(&quot;IntervalMarkerFinish&quot;, &quot;Interval marker finish updates duration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testIntervalMarkerFinish, this));
+
+void testIntervalMarkerFinish()
+{
+	auto fixture = createFixture(&quot;interval&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel5&quot;);
+
+	auto pMarker = pChannel-&gt;startIntervalMarker(17);
+	fixture.m_pChrono-&gt;advanceMicroseconds(500);
+	pMarker-&gt;finishMarker();
+
+	assertTrue(pMarker-&gt;isFinished());
+	assertTrue(pMarker-&gt;getDuration() == 500);
+	assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() == pMarker-&gt;getDuration());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="IntervalMarkerFinishTwiceThrows" data-line="61" data-description="Finishing marker twice fails" aria-labelledby="heading-IntervalMarkerFinishTwiceThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>07 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>IntervalMarkerFinishTwiceThrows</div>
+          <h1 id="heading-IntervalMarkerFinishTwiceThrows">Finishing marker twice fails</h1>
+          <p class="explain">The caller explicitly finishes an interval that has already ended.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second finish raises an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Start → Finish → Rejected. The second finish raises an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Start</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Telemetry   ·   IntervalMarkerFinishTwiceThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected second finish to throw&quot;);</code>
+        <template>registerTest(&quot;IntervalMarkerFinishTwiceThrows&quot;, &quot;Finishing marker twice fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testIntervalMarkerFinishTwiceThrows, this));
+
+void testIntervalMarkerFinishTwiceThrows()
+{
+	auto fixture = createFixture(&quot;finish_twice&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel6&quot;);
+
+	auto pMarker = pChannel-&gt;startIntervalMarker(22);
+	pMarker-&gt;finishMarker();
+
+	bool thrown = false;
+	try {
+		pMarker-&gt;finishMarker();
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected second finish to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MarkerDurationBeforeFinishThrows" data-line="62" data-description="Duration on unfinished marker fails" aria-labelledby="heading-MarkerDurationBeforeFinishThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>08 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>MarkerDurationBeforeFinishThrows</div>
+          <h1 id="heading-MarkerDurationBeforeFinishThrows">Duration on unfinished marker fails</h1>
+          <p class="explain">The caller asks for a duration while an interval is still open.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The premature duration query throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Open → Duration → Rejected. The premature duration query throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Duration</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Telemetry   ·   MarkerDurationBeforeFinishThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected duration query before finish to throw&quot;);</code>
+        <template>registerTest(&quot;MarkerDurationBeforeFinishThrows&quot;, &quot;Duration on unfinished marker fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testMarkerDurationBeforeFinishThrows, this));
+
+void testMarkerDurationBeforeFinishThrows()
+{
+	auto fixture = createFixture(&quot;duration_unfinished&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel7&quot;);
+
+	auto pMarker = pChannel-&gt;startIntervalMarker(0);
+	bool thrown = false;
+	try {
+		pMarker-&gt;getDuration();
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected duration query before finish to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScopeAutoFinish" data-line="63" data-description="Telemetry scope finishes marker on destruction" aria-labelledby="heading-ScopeAutoFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>09 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ScopeAutoFinish</div>
+          <h1 id="heading-ScopeAutoFinish">Telemetry scope finishes marker on destruction</h1>
+          <p class="explain">A marker belongs to a local scope that expires after the test clock advances.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One marker is counted and its maximum duration is 100 µs.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Scope → Exit → 100 µs. One marker is counted and its maximum duration is 100 µs.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Scope</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Exit</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">100 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   ScopeAutoFinish</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChannel-&gt;getMaxDurationInMicroseconds() == 100);</code>
+        <template>registerTest(&quot;ScopeAutoFinish&quot;, &quot;Telemetry scope finishes marker on destruction&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testScopeAutoFinish, this));
+
+void testScopeAutoFinish()
+{
+	auto fixture = createFixture(&quot;scope&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel8&quot;);
+
+	uint64_t markerID = 0;
+	{
+		auto scope = pChannel-&gt;startIntervalScope(99);
+		markerID = scope.getMarkerID();
+		fixture.m_pChrono-&gt;advanceMicroseconds(100);
+		assertTrue(markerID &gt; 0);
+	}
+
+	assertTrue(pChannel-&gt;getTotalMarkersCreated() == 1);
+	assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() == 100);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScopeMoveConstructor" data-line="64" data-description="Telemetry scope move constructor works correctly" aria-labelledby="heading-ScopeMoveConstructor">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>10 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ScopeMoveConstructor</div>
+          <h1 id="heading-ScopeMoveConstructor">Telemetry scope move constructor works correctly</h1>
+          <p class="explain">The fixture move-constructs a new owner for a telemetry scope and checks statistics around destruction.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Maximum duration changes from zero to 100 µs when the moved scope ends.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Scope → Move → 100 µs. Maximum duration changes from zero to 100 µs when the moved scope ends.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Scope</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Move</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">100 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   ScopeMoveConstructor</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(movedMarkerID2 == originalMarkerID, &quot;Moved scope should still be functional&quot;);</code>
+        <template>registerTest(&quot;ScopeMoveConstructor&quot;, &quot;Telemetry scope move constructor works correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testScopeMoveConstructor, this));
+
+void testScopeMoveConstructor()
+{
+	auto fixture = createFixture(&quot;scope_move_ctor&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel_move_ctor&quot;);
+
+	// Create an initial scope using startIntervalScope
+	AMC::CTelemetryScope originalScope = pChannel-&gt;startIntervalScope(12345);
+	uint64_t originalMarkerID = originalScope.getMarkerID();
+	uint64_t originalStartTimestamp = originalScope.getStartTimeStamp();
+
+	// Verify the original scope has valid data
+	assertTrue(originalMarkerID &gt; 0, &quot;Original scope should have a valid marker ID&quot;);
+	assertTrue(originalStartTimestamp &gt; 0, &quot;Original scope should have a valid start timestamp&quot;);
+
+	// Move construct a new scope from the original
+	AMC::CTelemetryScope movedScope(std::move(originalScope));
+
+	// Verify the moved scope has the same marker ID and timestamp
+	uint64_t movedMarkerID = movedScope.getMarkerID();
+	uint64_t movedStartTimestamp = movedScope.getStartTimeStamp();
+
+	assertTrue(movedMarkerID == originalMarkerID, &quot;Moved scope should have the same marker ID&quot;);
+	assertTrue(movedStartTimestamp == originalStartTimestamp, &quot;Moved scope should have the same start timestamp&quot;);
+
+	// Verify the moved scope is still functional (can get marker ID again)
+	uint64_t movedMarkerID2 = movedScope.getMarkerID();
+	assertTrue(movedMarkerID2 == originalMarkerID, &quot;Moved scope should still be functional&quot;);
+
+	// Verify that when the moved scope is destroyed, it finishes the marker
+	// The moved-from originalScope should have nullptr marker and won&#x27;t finish anything
+	uint64_t maxDurationBefore = pChannel-&gt;getMaxDurationInMicroseconds();
+	{
+		AMC::CTelemetryScope tempScope(std::move(movedScope));
+		// movedScope is now moved-from and should not finish anything
+		fixture.m_pChrono-&gt;advanceMicroseconds(100);
+	}
+	// tempScope should have finished the marker, updating max duration
+	uint64_t maxDurationAfter = pChannel-&gt;getMaxDurationInMicroseconds();
+	assertTrue(maxDurationAfter == 100 &amp;&amp; maxDurationBefore == 0, &quot;Max duration should be updated when moved scope is destroyed&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ScopeMoveAssignment" data-line="65" data-description="Telemetry scope move assignment operator works correctly" aria-labelledby="heading-ScopeMoveAssignment">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>11 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ScopeMoveAssignment</div>
+          <h1 id="heading-ScopeMoveAssignment">Telemetry scope move assignment operator works correctly</h1>
+          <p class="explain">Move assignment transfers an active scope into its destination. The fixture checks the final duration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The maximum stays zero before completion and reaches 100 µs on destruction.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Scope → Assign → 100 µs. The maximum stays zero before completion and reaches 100 µs on destruction.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Scope</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Assign</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">100 µs</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   ScopeMoveAssignment</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(scope2MarkerID2 == scope1MarkerID, &quot;After move assignment, scope2 should still be functional&quot;);</code>
+        <template>registerTest(&quot;ScopeMoveAssignment&quot;, &quot;Telemetry scope move assignment operator works correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testScopeMoveAssignment, this));
+
+void testScopeMoveAssignment()
+{
+	auto fixture = createFixture(&quot;scope_move_assign&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel_move_assign&quot;);
+
+	// Create two scopes
+	AMC::CTelemetryScope scope1 = pChannel-&gt;startIntervalScope(11111);
+	AMC::CTelemetryScope scope2 = pChannel-&gt;startIntervalScope(22222);
+
+	uint64_t scope1MarkerID = scope1.getMarkerID();
+	uint64_t scope2MarkerID = scope2.getMarkerID();
+	uint64_t scope1StartTimestamp = scope1.getStartTimeStamp();
+	uint64_t scope2StartTimestamp = scope2.getStartTimeStamp();
+
+	// Verify both scopes have valid data
+	assertTrue(scope1MarkerID &gt; 0, &quot;Scope1 should have a valid marker ID&quot;);
+	assertTrue(scope2MarkerID &gt; 0, &quot;Scope2 should have a valid marker ID&quot;);
+	assertTrue(scope1MarkerID != scope2MarkerID, &quot;Scopes should have different marker IDs&quot;);
+
+	// Move assign scope1 to scope2
+	// Replacing scope2 finishes its original marker (22222)
+	// scope2 will now own scope1&#x27;s marker (11111)
+	scope2 = std::move(scope1);
+
+	// Verify scope2 now has scope1&#x27;s marker ID and timestamp
+	uint64_t scope2AfterMoveMarkerID = scope2.getMarkerID();
+	uint64_t scope2AfterMoveStartTimestamp = scope2.getStartTimeStamp();
+
+	assertTrue(scope2AfterMoveMarkerID == scope1MarkerID, &quot;After move assignment, scope2 should have scope1&#x27;s marker ID&quot;);
+	assertTrue(scope2AfterMoveStartTimestamp == scope1StartTimestamp, &quot;After move assignment, scope2 should have scope1&#x27;s start timestamp&quot;);
+
+	// Verify scope2 is still functional
+	uint64_t scope2MarkerID2 = scope2.getMarkerID();
+	assertTrue(scope2MarkerID2 == scope1MarkerID, &quot;After move assignment, scope2 should still be functional&quot;);
+
+	// Verify that when scope2 is destroyed, it finishes the marker
+	// (scope1 is moved-from and should have nullptr marker, so it won&#x27;t finish anything)
+	uint64_t maxDurationBefore = pChannel-&gt;getMaxDurationInMicroseconds();
+	{
+		AMC::CTelemetryScope tempScope = pChannel-&gt;startIntervalScope(33333);
+		tempScope = std::move(scope2);
+		// scope2 is now moved-from and should not finish anything
+		fixture.m_pChrono-&gt;advanceMicroseconds(100);
+	}
+	// tempScope should have finished the marker, updating max duration
+	uint64_t maxDurationAfter = pChannel-&gt;getMaxDurationInMicroseconds();
+	assertTrue(maxDurationAfter == 100 &amp;&amp; maxDurationBefore == 0, &quot;Max duration should be updated when moved scope is destroyed&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TypeMappingRoundTrip" data-line="66" data-description="Telemetry channel type mapping round-trip" aria-labelledby="heading-TypeMappingRoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>12 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>TypeMappingRoundTrip</div>
+          <h1 id="heading-TypeMappingRoundTrip">Telemetry channel type mapping round-trip</h1>
+          <p class="explain">CustomMarker and RemoteQuery pass through the channel type string converters.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each type string maps back to its original enum.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Enum → Text → Same enum. Each type string maps back to its original enum.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Enum</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Restored</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">CustomMarker</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">CustomMarker</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">RemoteQuery</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">RemoteQuery</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Each channel type passes through its string form</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(
+		AMC::CTelemetryChannel::mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType::RemoteQuery))
+		== LibMCData::eTelemetryChannelType::RemoteQuery);</code>
+        <template>registerTest(&quot;TypeMappingRoundTrip&quot;, &quot;Telemetry channel type mapping round-trip&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTypeMappingRoundTrip, this));
+
+void testTypeMappingRoundTrip()
+{
+	assertTrue(AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(
+		AMC::CTelemetryChannel::mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType::CustomMarker))
+		== LibMCData::eTelemetryChannelType::CustomMarker);
+
+	assertTrue(AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(
+		AMC::CTelemetryChannel::mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType::RemoteQuery))
+		== LibMCData::eTelemetryChannelType::RemoteQuery);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TypeMappingInvalidThrows" data-line="67" data-description="Telemetry channel type mapping rejects invalid strings" aria-labelledby="heading-TypeMappingInvalidThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>13 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>TypeMappingInvalidThrows</div>
+          <h1 id="heading-TypeMappingInvalidThrows">Telemetry channel type mapping rejects invalid strings</h1>
+          <p class="explain">The parser receives the unrecognized channel type string invalid.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Conversion raises an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — invalid → Parse → Rejected. Conversion raises an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">invalid</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Parse</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   TypeMappingInvalidThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected invalid type string to throw&quot;);</code>
+        <template>registerTest(&quot;TypeMappingInvalidThrows&quot;, &quot;Telemetry channel type mapping rejects invalid strings&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTypeMappingInvalidThrows, this));
+
+void testTypeMappingInvalidThrows()
+{
+	bool thrown = false;
+	try {
+		AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(&quot;invalid&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected invalid type string to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ChunkArchivePath" data-line="68" data-description="Chunk read-only and archive path works" aria-labelledby="heading-ChunkArchivePath">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>14 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ChunkArchivePath</div>
+          <h1 id="heading-ChunkArchivePath">Chunk read-only and archive path works</h1>
+          <p class="explain">The handler opens later chunk intervals and then invokes archival of older chunks.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first chunk becomes read-only and the archive call completes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — First chunk → Advance → Read-only. The first chunk becomes read-only and the archive call completes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">First chunk</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Advance</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read-only</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   ChunkArchivePath</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChunk1-&gt;isReadOnly());</code>
+        <template>registerTest(&quot;ChunkArchivePath&quot;, &quot;Chunk read-only and archive path works&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testChunkArchivePath, this));
+
+void testChunkArchivePath()
+{
+	auto fixture = createFixture(&quot;archive&quot;);
+	auto pChannel = createChannel(fixture, &quot;channel9&quot;);
+	pChannel-&gt;createInstantMarker(1);
+
+	const uint64_t nChunkInterval = 60000000ULL;
+	auto pChunk1 = fixture.m_pWriter-&gt;getOrCreateChunkByTimestamp(1);
+	auto pChunk3 = fixture.m_pWriter-&gt;getOrCreateChunkByTimestamp(nChunkInterval * 2);
+	static_cast&lt;void&gt;(pChunk3);
+	assertTrue(pChunk1-&gt;isReadOnly());
+
+	fixture.m_pHandler-&gt;archiveOldChunksToDB();
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryOnCreatesDataFile" data-line="69" data-description="Telemetry enabled creates a telemetry data file" aria-labelledby="heading-TelemetryOnCreatesDataFile">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>15 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>TelemetryOnCreatesDataFile</div>
+          <h1 id="heading-TelemetryOnCreatesDataFile">Telemetry enabled creates a telemetry data file</h1>
+          <p class="explain">An enabled telemetry session records activity in a fresh directory.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Exactly one telemetry data file is created.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Enabled → Record → 1 file. Exactly one telemetry data file is created.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Enabled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Record</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 file</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   TelemetryOnCreatesDataFile</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(countTelemetryDataFiles(fixture.m_sBasePath) == 1, &quot;Expected exactly one telemetry data file&quot;);</code>
+        <template>registerTest(&quot;TelemetryOnCreatesDataFile&quot;, &quot;Telemetry enabled creates a telemetry data file&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOnCreatesDataFile, this));
+
+void testTelemetryOnCreatesDataFile()
+{
+	auto fixture = createUniqueFixture(&quot;mode_on&quot;, true);
+	assertTrue(fixture.m_pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should report as enabled&quot;);
+	assertTrue(countTelemetryDataFiles(fixture.m_sBasePath) == 1, &quot;Expected exactly one telemetry data file&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryOffCreatesNoDataFile" data-line="70" data-description="Telemetry disabled creates no telemetry data file" aria-labelledby="heading-TelemetryOffCreatesNoDataFile">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>16 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>TelemetryOffCreatesNoDataFile</div>
+          <h1 id="heading-TelemetryOffCreatesNoDataFile">Telemetry disabled creates no telemetry data file</h1>
+          <p class="explain">A disabled session still receives recording calls in a fresh directory.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The number of telemetry data files stays zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Disabled → Record → 0 files. The number of telemetry data files stays zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Disabled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Record</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 files</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Telemetry   ·   TelemetryOffCreatesNoDataFile</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(countTelemetryDataFiles(fixture.m_sBasePath) == 0, &quot;Expected no telemetry data file at session start&quot;);</code>
+        <template>registerTest(&quot;TelemetryOffCreatesNoDataFile&quot;, &quot;Telemetry disabled creates no telemetry data file&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffCreatesNoDataFile, this));
+
+void testTelemetryOffCreatesNoDataFile()
+{
+	auto fixture = createUniqueFixture(&quot;mode_off&quot;, false);
+	assertFalse(fixture.m_pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should report as disabled&quot;);
+	assertTrue(countTelemetryDataFiles(fixture.m_sBasePath) == 0, &quot;Expected no telemetry data file at session start&quot;);
+
+	// Recording activity must not create one later either.
+	auto pChannel = createChannel(fixture, &quot;off_channel&quot;);
+	for (uint32_t nIndex = 0; nIndex &lt; 32; nIndex++) {
+		auto scope = pChannel-&gt;startIntervalScope(nIndex);
+		fixture.m_pChrono-&gt;advanceMicroseconds(10);
+	}
+	pChannel-&gt;createInstantMarker(7);
+	fixture.m_pHandler-&gt;archiveOldChunksToDB();
+
+	assertTrue(countTelemetryDataFiles(fixture.m_sBasePath) == 0, &quot;Expected no telemetry data file after recording activity&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryOffKeepsMarkerStatistics" data-line="71" data-description="Telemetry disabled still updates marker statistics" aria-labelledby="heading-TelemetryOffKeepsMarkerStatistics">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>17 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>TelemetryOffKeepsMarkerStatistics</div>
+          <h1 id="heading-TelemetryOffKeepsMarkerStatistics">Telemetry disabled still updates marker statistics</h1>
+          <p class="explain">A marker is created with persistent telemetry turned off.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The in-memory channel still counts one marker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Disabled → Instant → Count 1. The in-memory channel still counts one marker.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Disabled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Instant</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">Telemetry   ·   TelemetryOffKeepsMarkerStatistics</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChannel-&gt;getTotalMarkersCreated() == 1, &quot;Marker count should be tracked with telemetry disabled&quot;);</code>
+        <template>registerTest(&quot;TelemetryOffKeepsMarkerStatistics&quot;, &quot;Telemetry disabled still updates marker statistics&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffKeepsMarkerStatistics, this));
+
+void testTelemetryOffKeepsMarkerStatistics()
+{
+	// This is the behaviour CStateSignalSlot::updateTimingStatistics depends on: the
+	// reactiontime_ / finishtime_ / acknowledgetime_ signal parameters are fed from
+	// getMaxDurationInMicroseconds, which must keep working with telemetry disabled.
+	auto fixture = createUniqueFixture(&quot;off_stats&quot;, false);
+	auto pChannel = createChannel(fixture, &quot;off_stats_channel&quot;);
+
+	auto pMarker = pChannel-&gt;startIntervalMarker(42);
+	fixture.m_pChrono-&gt;advanceMicroseconds(500);
+	pMarker-&gt;finishMarker();
+
+	assertTrue(pMarker-&gt;isFinished(), &quot;Marker should be finished with telemetry disabled&quot;);
+	assertTrue(pMarker-&gt;getDuration() == 500, &quot;Marker duration should be recorded with telemetry disabled&quot;);
+	assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() == pMarker-&gt;getDuration(), &quot;Channel max duration should track the marker with telemetry disabled&quot;);
+	assertTrue(pChannel-&gt;getTotalMarkersCreated() == 1, &quot;Marker count should be tracked with telemetry disabled&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryOffScopeDoesNotThrow" data-line="72" data-description="Telemetry disabled scopes complete without throwing" aria-labelledby="heading-TelemetryOffScopeDoesNotThrow">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>18 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>TelemetryOffScopeDoesNotThrow</div>
+          <h1 id="heading-TelemetryOffScopeDoesNotThrow">Telemetry disabled scopes complete without throwing</h1>
+          <p class="explain">The fixture opens and closes a marker scope while telemetry storage is off.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The scope completes and the channel records a positive maximum duration.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Disabled → Scope → Duration. The scope completes and the channel records a positive maximum duration.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Disabled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scope</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Duration</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Telemetry   ·   TelemetryOffScopeDoesNotThrow</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pChannel-&gt;getMaxDurationInMicroseconds() &gt; 0, &quot;Scope durations should still be recorded&quot;);</code>
+        <template>registerTest(&quot;TelemetryOffScopeDoesNotThrow&quot;, &quot;Telemetry disabled scopes complete without throwing&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffScopeDoesNotThrow, this));
+
+void testTelemetryOffScopeDoesNotThrow()
+{
+	auto fixture = createUniqueFixture(&quot;off_scope&quot;, false);
+	auto pChannel = createChannel(fixture, &quot;off_scope_channel&quot;);
+
+	bool thrown = false;
+	try {
+		for (uint32_t nIndex = 0; nIndex &lt; 16; nIndex++) {
+			auto scope = pChannel-&gt;startIntervalScope(nIndex);
+			fixture.m_pChrono-&gt;advanceMicroseconds(10);
+		}
+	}
+	catch (...) {
+		thrown = true;
+	}
+
+	assertFalse(thrown, &quot;Telemetry scopes must not throw with telemetry disabled&quot;);
+	assertTrue(pChannel-&gt;getTotalMarkersCreated() == 16, &quot;All markers should still be created&quot;);
+	assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() &gt; 0, &quot;Scope durations should still be recorded&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryOffReaderIsEmpty" data-line="73" data-description="Telemetry reader on a disabled session reports channels but no data" aria-labelledby="heading-TelemetryOffReaderIsEmpty">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>19 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>TelemetryOffReaderIsEmpty</div>
+          <h1 class="compact" id="heading-TelemetryOffReaderIsEmpty">Telemetry reader on a disabled session reports channels but no data</h1>
+          <p class="explain">A disabled session registers a channel and emits an instant marker before archival.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader can find off_reader_channel while the session contains no recorded chunks.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Disabled → 1 channel → 0 chunks. The reader can find off_reader_channel while the session contains no recorded chunks.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Disabled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 channel</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 chunks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">Telemetry   ·   TelemetryOffReaderIsEmpty</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pReader-&gt;GetChunkCount() == 0, &quot;Reader should report no chunks for a disabled session&quot;);</code>
+        <template>registerTest(&quot;TelemetryOffReaderIsEmpty&quot;, &quot;Telemetry reader on a disabled session reports channels but no data&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffReaderIsEmpty, this));
+
+void testTelemetryOffReaderIsEmpty()
+{
+	auto fixture = createUniqueFixture(&quot;off_reader&quot;, false);
+	auto pChannel = createChannel(fixture, &quot;off_reader_channel&quot;);
+	pChannel-&gt;createInstantMarker(1);
+	fixture.m_pHandler-&gt;archiveOldChunksToDB();
+
+	// Channel registration is deliberately unaffected by the off-switch, so that an &quot;off&quot;
+	// session is still self-describing.
+	auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+	assertTrue(pReader-&gt;GetChannelCount() == 1, &quot;Reader should report the registered channel&quot;);
+	assertTrue(pReader-&gt;GetChunkCount() == 0, &quot;Reader should report no chunks for a disabled session&quot;);
+
+	uint32_t nChannelIndex = 0;
+	assertTrue(pReader-&gt;FindChannelByIdentifier(&quot;off_reader_channel&quot;, nChannelIndex), &quot;Reader should find the registered channel&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetrySettingAfterInitThrows" data-line="74" data-description="Changing the telemetry setting after initialisation fails" aria-labelledby="heading-TelemetrySettingAfterInitThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>20 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>TelemetrySettingAfterInitThrows</div>
+          <h1 class="compact" id="heading-TelemetrySettingAfterInitThrows">Changing the telemetry setting after initialisation fails</h1>
+          <p class="explain">The caller changes telemetry settings after database initialization.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The late change throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — Initialize → Toggle → Rejected. The late change throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Initialize</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Toggle</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">Telemetry   ·   TelemetrySettingAfterInitThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected SetTelemetryEnabled after InitialiseDatabase to throw&quot;);</code>
+        <template>registerTest(&quot;TelemetrySettingAfterInitThrows&quot;, &quot;Changing the telemetry setting after initialisation fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetrySettingAfterInitThrows, this));
+
+void testTelemetrySettingAfterInitThrows()
+{
+	auto fixture = createUniqueFixture(&quot;set_after_init&quot;, true);
+
+	bool thrown = false;
+	try {
+		fixture.m_pDataModel-&gt;SetTelemetryEnabled(false);
+	}
+	catch (...) {
+		thrown = true;
+	}
+
+	assertTrue(thrown, &quot;Expected SetTelemetryEnabled after InitialiseDatabase to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="TelemetryEnabledDefaultsToOn" data-line="75" data-description="Telemetry defaults to enabled when never set" aria-labelledby="heading-TelemetryEnabledDefaultsToOn">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; Telemetry</b><span>21 / 21</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>TelemetryEnabledDefaultsToOn</div>
+          <h1 id="heading-TelemetryEnabledDefaultsToOn">Telemetry defaults to enabled when never set</h1>
+          <p class="explain">A fresh data model is queried without setting its telemetry option.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>GetTelemetryEnabled returns true.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Telemetry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Telemetry — New model → Default → Enabled. GetTelemetryEnabled returns true.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New model</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Default</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Enabled</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">Telemetry   ·   TelemetryEnabledDefaultsToOn</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should default to enabled&quot;);</code>
+        <template>registerTest(&quot;TelemetryEnabledDefaultsToOn&quot;, &quot;Telemetry defaults to enabled when never set&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryEnabledDefaultsToOn, this));
+
+void testTelemetryEnabledDefaultsToOn()
+{
+	// A caller that never calls SetTelemetryEnabled must get stock behaviour.
+	auto pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+	auto pDataModel = pDataWrapper-&gt;CreateDataModelInstance();
+	assertTrue(pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should default to enabled&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 21</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">Telemetry · 21 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_telemetry.hpp" data-file="Implementation/UnitTest/amc_unittests_telemetry.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 220d5cfaeaf4bc17520ef690888ff56a4906d78b">Source e852c313553c · Git blob 220d5cfaeaf4</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_TELEMETRY
+#define __AMCTEST_UNITTEST_TELEMETRY
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_manualclock.hpp&quot;
+#include &quot;amc_telemetry.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+#include &lt;filesystem&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_Telemetry : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;Telemetry&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;ChannelBasics&quot;, &quot;Create channel and validate properties&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testChannelBasics, this));
+			registerTest(&quot;ChannelFind&quot;, &quot;Find channel by identifier/UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testChannelFind, this));
+			registerTest(&quot;DuplicateChannelThrows&quot;, &quot;Duplicate channel identifier fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testDuplicateChannelThrows, this));
+			registerTest(&quot;InvalidIdentifierThrows&quot;, &quot;Invalid channel identifier fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testInvalidIdentifierThrows, this));
+			registerTest(&quot;InstantMarkerBasics&quot;, &quot;Instant marker creation updates stats&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testInstantMarkerBasics, this));
+			registerTest(&quot;IntervalMarkerFinish&quot;, &quot;Interval marker finish updates duration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testIntervalMarkerFinish, this));
+			registerTest(&quot;IntervalMarkerFinishTwiceThrows&quot;, &quot;Finishing marker twice fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testIntervalMarkerFinishTwiceThrows, this));
+			registerTest(&quot;MarkerDurationBeforeFinishThrows&quot;, &quot;Duration on unfinished marker fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testMarkerDurationBeforeFinishThrows, this));
+			registerTest(&quot;ScopeAutoFinish&quot;, &quot;Telemetry scope finishes marker on destruction&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testScopeAutoFinish, this));
+			registerTest(&quot;ScopeMoveConstructor&quot;, &quot;Telemetry scope move constructor works correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testScopeMoveConstructor, this));
+			registerTest(&quot;ScopeMoveAssignment&quot;, &quot;Telemetry scope move assignment operator works correctly&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testScopeMoveAssignment, this));
+			registerTest(&quot;TypeMappingRoundTrip&quot;, &quot;Telemetry channel type mapping round-trip&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTypeMappingRoundTrip, this));
+			registerTest(&quot;TypeMappingInvalidThrows&quot;, &quot;Telemetry channel type mapping rejects invalid strings&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTypeMappingInvalidThrows, this));
+			registerTest(&quot;ChunkArchivePath&quot;, &quot;Chunk read-only and archive path works&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testChunkArchivePath, this));
+			registerTest(&quot;TelemetryOnCreatesDataFile&quot;, &quot;Telemetry enabled creates a telemetry data file&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOnCreatesDataFile, this));
+			registerTest(&quot;TelemetryOffCreatesNoDataFile&quot;, &quot;Telemetry disabled creates no telemetry data file&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffCreatesNoDataFile, this));
+			registerTest(&quot;TelemetryOffKeepsMarkerStatistics&quot;, &quot;Telemetry disabled still updates marker statistics&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffKeepsMarkerStatistics, this));
+			registerTest(&quot;TelemetryOffScopeDoesNotThrow&quot;, &quot;Telemetry disabled scopes complete without throwing&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffScopeDoesNotThrow, this));
+			registerTest(&quot;TelemetryOffReaderIsEmpty&quot;, &quot;Telemetry reader on a disabled session reports channels but no data&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryOffReaderIsEmpty, this));
+			registerTest(&quot;TelemetrySettingAfterInitThrows&quot;, &quot;Changing the telemetry setting after initialisation fails&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetrySettingAfterInitThrows, this));
+			registerTest(&quot;TelemetryEnabledDefaultsToOn&quot;, &quot;Telemetry defaults to enabled when never set&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_Telemetry::testTelemetryEnabledDefaultsToOn, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		typedef struct _sTelemetryFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PTelemetrySession m_pTelemetrySession;
+			std::shared_ptr&lt;CManualClock&gt; m_pChrono;
+			AMC::PTelemetryWriter m_pWriter;
+			AMC::PTelemetryHandler m_pHandler;
+			std::string m_sBasePath;
+			std::string m_sJournalUUID;
+		} sTelemetryFixture;
+
+		sTelemetryFixture createFixture(const std::string&amp; sSuffix, bool bTelemetryEnabled = true)
+		{
+			sTelemetryFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			std::string sBasePath = sRootPath + &quot;/telemetry_&quot; + sSuffix;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sBasePath);
+
+			std::string sDatabaseFile = sBasePath + &quot;/telemetry.db&quot;;
+
+			fixture.m_sBasePath = sBasePath;
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+
+			// MUST happen before InitialiseDatabase, which is where the telemetry file is created.
+			fixture.m_pDataModel-&gt;SetTelemetryEnabled(bTelemetryEnabled);
+
+			fixture.m_pDataModel-&gt;InitialiseDatabase(sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pTelemetrySession = fixture.m_pDataModel-&gt;CreateTelemetrySession();
+			fixture.m_sJournalUUID = fixture.m_pDataModel-&gt;CreateJournalSession()-&gt;GetSessionUUID();
+
+			fixture.m_pChrono = std::make_shared&lt;CManualClock&gt;();
+			fixture.m_pWriter = std::make_shared&lt;AMC::CTelemetryWriter&gt;(fixture.m_pTelemetrySession, fixture.m_pChrono, bTelemetryEnabled);
+			fixture.m_pHandler = std::make_shared&lt;AMC::CTelemetryHandler&gt;(fixture.m_pWriter);
+
+			return fixture;
+		}
+
+		// Each telemetry-mode test needs a directory of its own, so that a data file left behind by
+		// an earlier run cannot be mistaken for one created by this one.
+		sTelemetryFixture createUniqueFixture(const std::string&amp; sSuffix, bool bTelemetryEnabled)
+		{
+			return createFixture(sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID(), bTelemetryEnabled);
+		}
+
+		uint32_t countTelemetryDataFiles(const std::string&amp; sBasePath)
+		{
+			uint32_t nCount = 0;
+			for (const auto&amp; entry : std::filesystem::directory_iterator(sBasePath)) {
+				if (!entry.is_regular_file())
+					continue;
+
+				std::string sFileName = entry.path().filename().string();
+				if ((sFileName.rfind(&quot;telemetry_&quot;, 0) == 0) &amp;&amp; (sFileName.size() &gt;= 5)
+					&amp;&amp; (sFileName.compare(sFileName.size() - 5, 5, &quot;.data&quot;) == 0))
+					nCount++;
+			}
+
+			return nCount;
+		}
+
+		AMC::PTelemetryChannel createChannel(sTelemetryFixture&amp; fixture, const std::string&amp; sIdentifier)
+		{
+			return fixture.m_pHandler-&gt;registerChannel(sIdentifier, &quot;channel description&quot;, LibMCData::eTelemetryChannelType::CustomMarker);
+		}
+
+		void testChannelBasics()
+		{
+			auto fixture = createFixture(&quot;basics&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel1&quot;);
+
+			assertFalse(pChannel-&gt;getChannelUUID().empty());
+			assertTrue(pChannel-&gt;getChannelIndex() == 1);
+			assertTrue(pChannel-&gt;getChannelIdentifier() == &quot;channel1&quot;);
+			assertTrue(pChannel-&gt;getChannelDescription() == &quot;channel description&quot;);
+			assertTrue(pChannel-&gt;getChannelType() == LibMCData::eTelemetryChannelType::CustomMarker);
+		}
+
+		void testChannelFind()
+		{
+			auto fixture = createFixture(&quot;find&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel2&quot;);
+
+			auto pFoundByIdentifier = fixture.m_pHandler-&gt;findChannelByIdentifier(&quot;channel2&quot;, true);
+			assertTrue(pFoundByIdentifier.get() == pChannel.get());
+
+			auto pFoundByUUID = fixture.m_pHandler-&gt;findChannelByUUID(pChannel-&gt;getChannelUUID());
+			assertTrue(pFoundByUUID.get() == pChannel.get());
+
+			auto pMissing = fixture.m_pHandler-&gt;findChannelByIdentifier(&quot;missing&quot;, false);
+			assertTrue(pMissing.get() == nullptr);
+		}
+
+		void testDuplicateChannelThrows()
+		{
+			auto fixture = createFixture(&quot;duplicate&quot;);
+			createChannel(fixture, &quot;channel3&quot;);
+
+			bool thrown = false;
+			try {
+				createChannel(fixture, &quot;channel3&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected duplicate channel identifier to throw&quot;);
+		}
+
+		void testInvalidIdentifierThrows()
+		{
+			auto fixture = createFixture(&quot;invalid&quot;);
+
+			bool thrown = false;
+			try {
+				createChannel(fixture, &quot;invalid id&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected invalid channel identifier to throw&quot;);
+		}
+
+		void testInstantMarkerBasics()
+		{
+			auto fixture = createFixture(&quot;instant&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel4&quot;);
+
+			uint64_t markerID = pChannel-&gt;createInstantMarker(123);
+			assertTrue(markerID &gt; 0);
+
+			uint64_t totalMarkers = 0;
+			uint64_t maxDuration = 0;
+			pChannel-&gt;getStatistics(totalMarkers, maxDuration);
+			assertTrue(totalMarkers == 1);
+			assertTrue(maxDuration == 0);
+		}
+
+		void testIntervalMarkerFinish()
+		{
+			auto fixture = createFixture(&quot;interval&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel5&quot;);
+
+			auto pMarker = pChannel-&gt;startIntervalMarker(17);
+			fixture.m_pChrono-&gt;advanceMicroseconds(500);
+			pMarker-&gt;finishMarker();
+
+			assertTrue(pMarker-&gt;isFinished());
+			assertTrue(pMarker-&gt;getDuration() == 500);
+			assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() == pMarker-&gt;getDuration());
+		}
+
+		void testIntervalMarkerFinishTwiceThrows()
+		{
+			auto fixture = createFixture(&quot;finish_twice&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel6&quot;);
+
+			auto pMarker = pChannel-&gt;startIntervalMarker(22);
+			pMarker-&gt;finishMarker();
+
+			bool thrown = false;
+			try {
+				pMarker-&gt;finishMarker();
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected second finish to throw&quot;);
+		}
+
+		void testMarkerDurationBeforeFinishThrows()
+		{
+			auto fixture = createFixture(&quot;duration_unfinished&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel7&quot;);
+
+			auto pMarker = pChannel-&gt;startIntervalMarker(0);
+			bool thrown = false;
+			try {
+				pMarker-&gt;getDuration();
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected duration query before finish to throw&quot;);
+		}
+
+		void testScopeAutoFinish()
+		{
+			auto fixture = createFixture(&quot;scope&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel8&quot;);
+
+			uint64_t markerID = 0;
+			{
+				auto scope = pChannel-&gt;startIntervalScope(99);
+				markerID = scope.getMarkerID();
+				fixture.m_pChrono-&gt;advanceMicroseconds(100);
+				assertTrue(markerID &gt; 0);
+			}
+
+			assertTrue(pChannel-&gt;getTotalMarkersCreated() == 1);
+			assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() == 100);
+		}
+
+		void testScopeMoveConstructor()
+		{
+			auto fixture = createFixture(&quot;scope_move_ctor&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel_move_ctor&quot;);
+
+			// Create an initial scope using startIntervalScope
+			AMC::CTelemetryScope originalScope = pChannel-&gt;startIntervalScope(12345);
+			uint64_t originalMarkerID = originalScope.getMarkerID();
+			uint64_t originalStartTimestamp = originalScope.getStartTimeStamp();
+
+			// Verify the original scope has valid data
+			assertTrue(originalMarkerID &gt; 0, &quot;Original scope should have a valid marker ID&quot;);
+			assertTrue(originalStartTimestamp &gt; 0, &quot;Original scope should have a valid start timestamp&quot;);
+
+			// Move construct a new scope from the original
+			AMC::CTelemetryScope movedScope(std::move(originalScope));
+
+			// Verify the moved scope has the same marker ID and timestamp
+			uint64_t movedMarkerID = movedScope.getMarkerID();
+			uint64_t movedStartTimestamp = movedScope.getStartTimeStamp();
+
+			assertTrue(movedMarkerID == originalMarkerID, &quot;Moved scope should have the same marker ID&quot;);
+			assertTrue(movedStartTimestamp == originalStartTimestamp, &quot;Moved scope should have the same start timestamp&quot;);
+
+			// Verify the moved scope is still functional (can get marker ID again)
+			uint64_t movedMarkerID2 = movedScope.getMarkerID();
+			assertTrue(movedMarkerID2 == originalMarkerID, &quot;Moved scope should still be functional&quot;);
+
+			// Verify that when the moved scope is destroyed, it finishes the marker
+			// The moved-from originalScope should have nullptr marker and won&#x27;t finish anything
+			uint64_t maxDurationBefore = pChannel-&gt;getMaxDurationInMicroseconds();
+			{
+				AMC::CTelemetryScope tempScope(std::move(movedScope));
+				// movedScope is now moved-from and should not finish anything
+				fixture.m_pChrono-&gt;advanceMicroseconds(100);
+			}
+			// tempScope should have finished the marker, updating max duration
+			uint64_t maxDurationAfter = pChannel-&gt;getMaxDurationInMicroseconds();
+			assertTrue(maxDurationAfter == 100 &amp;&amp; maxDurationBefore == 0, &quot;Max duration should be updated when moved scope is destroyed&quot;);
+		}
+
+		void testScopeMoveAssignment()
+		{
+			auto fixture = createFixture(&quot;scope_move_assign&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel_move_assign&quot;);
+
+			// Create two scopes
+			AMC::CTelemetryScope scope1 = pChannel-&gt;startIntervalScope(11111);
+			AMC::CTelemetryScope scope2 = pChannel-&gt;startIntervalScope(22222);
+
+			uint64_t scope1MarkerID = scope1.getMarkerID();
+			uint64_t scope2MarkerID = scope2.getMarkerID();
+			uint64_t scope1StartTimestamp = scope1.getStartTimeStamp();
+			uint64_t scope2StartTimestamp = scope2.getStartTimeStamp();
+
+			// Verify both scopes have valid data
+			assertTrue(scope1MarkerID &gt; 0, &quot;Scope1 should have a valid marker ID&quot;);
+			assertTrue(scope2MarkerID &gt; 0, &quot;Scope2 should have a valid marker ID&quot;);
+			assertTrue(scope1MarkerID != scope2MarkerID, &quot;Scopes should have different marker IDs&quot;);
+
+			// Move assign scope1 to scope2
+			// Replacing scope2 finishes its original marker (22222)
+			// scope2 will now own scope1&#x27;s marker (11111)
+			scope2 = std::move(scope1);
+
+			// Verify scope2 now has scope1&#x27;s marker ID and timestamp
+			uint64_t scope2AfterMoveMarkerID = scope2.getMarkerID();
+			uint64_t scope2AfterMoveStartTimestamp = scope2.getStartTimeStamp();
+
+			assertTrue(scope2AfterMoveMarkerID == scope1MarkerID, &quot;After move assignment, scope2 should have scope1&#x27;s marker ID&quot;);
+			assertTrue(scope2AfterMoveStartTimestamp == scope1StartTimestamp, &quot;After move assignment, scope2 should have scope1&#x27;s start timestamp&quot;);
+
+			// Verify scope2 is still functional
+			uint64_t scope2MarkerID2 = scope2.getMarkerID();
+			assertTrue(scope2MarkerID2 == scope1MarkerID, &quot;After move assignment, scope2 should still be functional&quot;);
+
+			// Verify that when scope2 is destroyed, it finishes the marker
+			// (scope1 is moved-from and should have nullptr marker, so it won&#x27;t finish anything)
+			uint64_t maxDurationBefore = pChannel-&gt;getMaxDurationInMicroseconds();
+			{
+				AMC::CTelemetryScope tempScope = pChannel-&gt;startIntervalScope(33333);
+				tempScope = std::move(scope2);
+				// scope2 is now moved-from and should not finish anything
+				fixture.m_pChrono-&gt;advanceMicroseconds(100);
+			}
+			// tempScope should have finished the marker, updating max duration
+			uint64_t maxDurationAfter = pChannel-&gt;getMaxDurationInMicroseconds();
+			assertTrue(maxDurationAfter == 100 &amp;&amp; maxDurationBefore == 0, &quot;Max duration should be updated when moved scope is destroyed&quot;);
+		}
+
+		void testTypeMappingRoundTrip()
+		{
+			assertTrue(AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(
+				AMC::CTelemetryChannel::mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType::CustomMarker))
+				== LibMCData::eTelemetryChannelType::CustomMarker);
+
+			assertTrue(AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(
+				AMC::CTelemetryChannel::mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType::RemoteQuery))
+				== LibMCData::eTelemetryChannelType::RemoteQuery);
+		}
+
+		void testTypeMappingInvalidThrows()
+		{
+			bool thrown = false;
+			try {
+				AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(&quot;invalid&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected invalid type string to throw&quot;);
+		}
+
+		void testChunkArchivePath()
+		{
+			auto fixture = createFixture(&quot;archive&quot;);
+			auto pChannel = createChannel(fixture, &quot;channel9&quot;);
+			pChannel-&gt;createInstantMarker(1);
+
+			const uint64_t nChunkInterval = 60000000ULL;
+			auto pChunk1 = fixture.m_pWriter-&gt;getOrCreateChunkByTimestamp(1);
+			auto pChunk3 = fixture.m_pWriter-&gt;getOrCreateChunkByTimestamp(nChunkInterval * 2);
+			static_cast&lt;void&gt;(pChunk3);
+			assertTrue(pChunk1-&gt;isReadOnly());
+
+			fixture.m_pHandler-&gt;archiveOldChunksToDB();
+		}
+
+		void testTelemetryOnCreatesDataFile()
+		{
+			auto fixture = createUniqueFixture(&quot;mode_on&quot;, true);
+			assertTrue(fixture.m_pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should report as enabled&quot;);
+			assertTrue(countTelemetryDataFiles(fixture.m_sBasePath) == 1, &quot;Expected exactly one telemetry data file&quot;);
+		}
+
+		void testTelemetryOffCreatesNoDataFile()
+		{
+			auto fixture = createUniqueFixture(&quot;mode_off&quot;, false);
+			assertFalse(fixture.m_pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should report as disabled&quot;);
+			assertTrue(countTelemetryDataFiles(fixture.m_sBasePath) == 0, &quot;Expected no telemetry data file at session start&quot;);
+
+			// Recording activity must not create one later either.
+			auto pChannel = createChannel(fixture, &quot;off_channel&quot;);
+			for (uint32_t nIndex = 0; nIndex &lt; 32; nIndex++) {
+				auto scope = pChannel-&gt;startIntervalScope(nIndex);
+				fixture.m_pChrono-&gt;advanceMicroseconds(10);
+			}
+			pChannel-&gt;createInstantMarker(7);
+			fixture.m_pHandler-&gt;archiveOldChunksToDB();
+
+			assertTrue(countTelemetryDataFiles(fixture.m_sBasePath) == 0, &quot;Expected no telemetry data file after recording activity&quot;);
+		}
+
+		void testTelemetryOffKeepsMarkerStatistics()
+		{
+			// This is the behaviour CStateSignalSlot::updateTimingStatistics depends on: the
+			// reactiontime_ / finishtime_ / acknowledgetime_ signal parameters are fed from
+			// getMaxDurationInMicroseconds, which must keep working with telemetry disabled.
+			auto fixture = createUniqueFixture(&quot;off_stats&quot;, false);
+			auto pChannel = createChannel(fixture, &quot;off_stats_channel&quot;);
+
+			auto pMarker = pChannel-&gt;startIntervalMarker(42);
+			fixture.m_pChrono-&gt;advanceMicroseconds(500);
+			pMarker-&gt;finishMarker();
+
+			assertTrue(pMarker-&gt;isFinished(), &quot;Marker should be finished with telemetry disabled&quot;);
+			assertTrue(pMarker-&gt;getDuration() == 500, &quot;Marker duration should be recorded with telemetry disabled&quot;);
+			assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() == pMarker-&gt;getDuration(), &quot;Channel max duration should track the marker with telemetry disabled&quot;);
+			assertTrue(pChannel-&gt;getTotalMarkersCreated() == 1, &quot;Marker count should be tracked with telemetry disabled&quot;);
+		}
+
+		void testTelemetryOffScopeDoesNotThrow()
+		{
+			auto fixture = createUniqueFixture(&quot;off_scope&quot;, false);
+			auto pChannel = createChannel(fixture, &quot;off_scope_channel&quot;);
+
+			bool thrown = false;
+			try {
+				for (uint32_t nIndex = 0; nIndex &lt; 16; nIndex++) {
+					auto scope = pChannel-&gt;startIntervalScope(nIndex);
+					fixture.m_pChrono-&gt;advanceMicroseconds(10);
+				}
+			}
+			catch (...) {
+				thrown = true;
+			}
+
+			assertFalse(thrown, &quot;Telemetry scopes must not throw with telemetry disabled&quot;);
+			assertTrue(pChannel-&gt;getTotalMarkersCreated() == 16, &quot;All markers should still be created&quot;);
+			assertTrue(pChannel-&gt;getMaxDurationInMicroseconds() &gt; 0, &quot;Scope durations should still be recorded&quot;);
+		}
+
+		void testTelemetryOffReaderIsEmpty()
+		{
+			auto fixture = createUniqueFixture(&quot;off_reader&quot;, false);
+			auto pChannel = createChannel(fixture, &quot;off_reader_channel&quot;);
+			pChannel-&gt;createInstantMarker(1);
+			fixture.m_pHandler-&gt;archiveOldChunksToDB();
+
+			// Channel registration is deliberately unaffected by the off-switch, so that an &quot;off&quot;
+			// session is still self-describing.
+			auto pReader = fixture.m_pDataModel-&gt;CreateTelemetryReader(fixture.m_sJournalUUID);
+			assertTrue(pReader-&gt;GetChannelCount() == 1, &quot;Reader should report the registered channel&quot;);
+			assertTrue(pReader-&gt;GetChunkCount() == 0, &quot;Reader should report no chunks for a disabled session&quot;);
+
+			uint32_t nChannelIndex = 0;
+			assertTrue(pReader-&gt;FindChannelByIdentifier(&quot;off_reader_channel&quot;, nChannelIndex), &quot;Reader should find the registered channel&quot;);
+		}
+
+		void testTelemetrySettingAfterInitThrows()
+		{
+			auto fixture = createUniqueFixture(&quot;set_after_init&quot;, true);
+
+			bool thrown = false;
+			try {
+				fixture.m_pDataModel-&gt;SetTelemetryEnabled(false);
+			}
+			catch (...) {
+				thrown = true;
+			}
+
+			assertTrue(thrown, &quot;Expected SetTelemetryEnabled after InitialiseDatabase to throw&quot;);
+		}
+
+		void testTelemetryEnabledDefaultsToOn()
+		{
+			// A caller that never calls SetTelemetryEnabled must get stock behaviour.
+			auto pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			auto pDataModel = pDataWrapper-&gt;CreateDataModelInstance();
+			assertTrue(pDataModel-&gt;GetTelemetryEnabled(), &quot;Telemetry should default to enabled&quot;);
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_TELEMETRY</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

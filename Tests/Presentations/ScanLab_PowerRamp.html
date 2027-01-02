@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ScanLab_PowerRamp">
+<meta name="amcf-group-title" content="Scanner power ramps">
+<meta name="amcf-group-summary" content="Turn profile values into power steps and check how tolerance and support points affect the result.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_scanlab_powerramp.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="ea4c97717ef80d92a0b7d497c868263f2649fd16">
+<meta name="amcf-source-state" content="committed">
+<title>ScanLab_PowerRamp · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ScanLab_PowerRamp</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Evaluate" data-line="81" data-description="The ramp curve interpolates linearly between its knots" aria-labelledby="heading-Evaluate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>01 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Evaluate</div>
+          <h1 id="heading-Evaluate">Interpolate between neighboring knots</h1>
+          <p class="explain">Two interior points divide a ramp into three straight sections. Samples on each section and at the first knot check the choice of neighbors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Parameters 0.1, 0.2, 0.5 and 0.9 give 0.5, 0.8, 0.7 and 0.8 respectively.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — 0.1 → 0.5 → 0.5 → 0.7 → 0.9 → 0.8. Parameters 0.1, 0.2, 0.5 and 0.9 give 0.5, 0.8, 0.7 and 0.8 respectively.">
+            <g class="step" style="--i:0"><path d="M58 242L506 242" stroke="#c6dfeb" stroke-width="2" stroke-linecap="round"/><path d="M58 242L58 24" stroke="#c6dfeb" stroke-width="2" stroke-linecap="round"/></g><g class="step" style="--i:0"><text x="58" y="269" text-anchor="middle" fill="#c6dfeb" font-size="16">0</text><text x="30" y="187.2" text-anchor="middle" fill="#61ead1" font-size="18">0.2</text><circle cx="58" cy="201.2" r="5" fill="#61ead1"/></g><g class="step" style="--i:1"><text x="147.60000000000002" y="269" text-anchor="middle" fill="#c6dfeb" font-size="16">0.2</text><text x="147.60000000000002" y="64.79999999999998" text-anchor="middle" fill="#61ead1" font-size="18">0.8</text><path d="M58 201.2L147.60000000000002 78.79999999999998" stroke="#61ead1" stroke-width="3" stroke-linecap="round"/><circle cx="147.60000000000002" cy="78.79999999999998" r="5" fill="#61ead1"/></g><g class="step" style="--i:2"><text x="416.40000000000003" y="269" text-anchor="middle" fill="#c6dfeb" font-size="16">0.8</text><text x="416.40000000000003" y="105.60000000000001" text-anchor="middle" fill="#61ead1" font-size="18">0.6</text><path d="M147.60000000000002 78.79999999999998L416.40000000000003 119.60000000000001" stroke="#61ead1" stroke-width="3" stroke-linecap="round"/><circle cx="416.40000000000003" cy="119.60000000000001" r="5" fill="#61ead1"/></g><g class="step" style="--i:3"><text x="506" y="269" text-anchor="middle" fill="#c6dfeb" font-size="16">1</text><text x="506" y="24" text-anchor="middle" fill="#61ead1" font-size="18">1</text><path d="M416.40000000000003 119.60000000000001L506 38" stroke="#61ead1" stroke-width="3" stroke-linecap="round"/><circle cx="506" cy="38" r="5" fill="#61ead1"/></g><g class="step" style="--i:4"><path d="M282 242L282 99" stroke="#ffc27e" stroke-width="2" stroke-linecap="round"/><text x="326" y="157" text-anchor="middle" fill="#ffc27e" font-size="19">0.7</text><text x="282" y="269" text-anchor="middle" fill="#ffc27e" font-size="16">0.5</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.5), 0.7), &quot;middle piece&quot;);</code>
+        <template>registerTest(&quot;Evaluate&quot;, &quot;The ramp curve interpolates linearly between its knots&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testEvaluate, this));
+
+void testEvaluate()
+{
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, nullptr, 0, 0.0), 100.0), &quot;start&quot;);
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, nullptr, 0, 1.0), 200.0), &quot;end&quot;);
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, nullptr, 0, 0.25), 125.0), &quot;linear&quot;);
+
+	// The example from the specification: f1=0.2, sub t=0.2 f=0.8, sub t=0.8 f=0.6, f2=1.0
+	sSupportPoint supportPoints[2] = { { 0.2, 0.8 }, { 0.8, 0.6 } };
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.1), 0.5), &quot;first piece&quot;);
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.2), 0.8), &quot;first support point&quot;);
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.5), 0.7), &quot;middle piece&quot;);
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.9), 0.8), &quot;last piece&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ConstantVector" data-line="82" data-description="A constant value gives one sub-vector" aria-labelledby="heading-ConstantVector">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>02 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ConstantVector</div>
+          <h1 id="heading-ConstantVector">Merge equal power settings</h1>
+          <p class="explain">A constant vector is evaluated with and without a support point at the same value. An extra knot should create no power change.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A single step covers the vector at 150 W in either case.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — 150 W → 150 W → One step. A single step covers the vector at 150 W in either case.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">150 W</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">150 W</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">One step</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   ConstantVector</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(steps.size() == 1, &quot;one step with support point&quot;);</code>
+        <template>registerTest(&quot;ConstantVector&quot;, &quot;A constant value gives one sub-vector&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testConstantVector, this));
+
+void testConstantVector()
+{
+	std::vector&lt;sStep&gt; steps;
+	CPowerRamp::computeSteps(10.0, 150.0, 150.0, nullptr, 0, 0.1, 0.001, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 1, &quot;one step&quot;);
+	assertTrue(nearlyEqual(steps[0].m_dValue, 150.0), &quot;constant value&quot;);
+
+	// Support points on the constant value merge into the same step.
+	sSupportPoint supportPoints[1] = { { 0.5, 150.0 } };
+	CPowerRamp::computeSteps(10.0, 150.0, 150.0, supportPoints, 1, 0.1, 0.001, steps);
+	assertTrue(steps.size() == 1, &quot;one step with support point&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LinearRamp" data-line="83" data-description="A linear ramp is split into sub-vectors at their midpoint value" aria-labelledby="heading-LinearRamp">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>03 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>LinearRamp</div>
+          <h1 id="heading-LinearRamp">Sample each interval at its midpoint</h1>
+          <p class="explain">A 1 mm vector rises from 100 to 200 W in 0.1 mm steps. The test also reverses it and tries short and zero-length vectors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Ten steps cover the ramp. The falling ramp starts at 195 W and a zero-length vector still yields one step.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — 100 W → 10 steps → 200 W. Ten steps cover the ramp. The falling ramp starts at 195 W and a zero-length vector still yields one step.">
+            <text x="280" y="33" text-anchor="middle" fill="#c6dfeb" font-size="20">1 mm in ten steps of 0.1 mm</text><g class="step" style="--i:0"><rect x="44" y="147" width="44" height="85" rx="7" fill="#125361" stroke="#61ead1"/><text x="66" y="137" text-anchor="middle" fill="#61ead1" font-size="16">105</text></g><g class="step" style="--i:0"><rect x="92" y="137" width="44" height="95" rx="7" fill="#125361" stroke="#61ead1"/><text x="114" y="127" text-anchor="middle" fill="#61ead1" font-size="16">115</text></g><g class="step" style="--i:1"><rect x="140" y="127" width="44" height="105" rx="7" fill="#125361" stroke="#61ead1"/><text x="162" y="117" text-anchor="middle" fill="#61ead1" font-size="16">125</text></g><g class="step" style="--i:1"><rect x="188" y="117" width="44" height="115" rx="7" fill="#125361" stroke="#61ead1"/><text x="210" y="107" text-anchor="middle" fill="#61ead1" font-size="16">135</text></g><g class="step" style="--i:2"><rect x="236" y="107" width="44" height="125" rx="7" fill="#125361" stroke="#61ead1"/><text x="258" y="97" text-anchor="middle" fill="#61ead1" font-size="16">145</text></g><g class="step" style="--i:2"><rect x="284" y="97" width="44" height="135" rx="7" fill="#125361" stroke="#61ead1"/><text x="306" y="87" text-anchor="middle" fill="#61ead1" font-size="16">155</text></g><g class="step" style="--i:3"><rect x="332" y="87" width="44" height="145" rx="7" fill="#125361" stroke="#61ead1"/><text x="354" y="77" text-anchor="middle" fill="#61ead1" font-size="16">165</text></g><g class="step" style="--i:3"><rect x="380" y="77" width="44" height="155" rx="7" fill="#125361" stroke="#61ead1"/><text x="402" y="67" text-anchor="middle" fill="#61ead1" font-size="16">175</text></g><g class="step" style="--i:4"><rect x="428" y="67" width="44" height="165" rx="7" fill="#125361" stroke="#61ead1"/><text x="450" y="57" text-anchor="middle" fill="#61ead1" font-size="16">185</text></g><g class="step" style="--i:4"><rect x="476" y="57" width="44" height="175" rx="7" fill="#125361" stroke="#61ead1"/><text x="498" y="47" text-anchor="middle" fill="#61ead1" font-size="16">195</text></g><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="17">Midpoint power in watts</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(steps.size() == 10, &quot;1 mm in 0.1 mm steps&quot;);</code>
+        <template>registerTest(&quot;LinearRamp&quot;, &quot;A linear ramp is split into sub-vectors at their midpoint value&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testLinearRamp, this));
+
+void testLinearRamp()
+{
+	std::vector&lt;sStep&gt; steps;
+	CPowerRamp::computeSteps(1.0, 100.0, 200.0, nullptr, 0, 0.1, 0.001, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 10, &quot;1 mm in 0.1 mm steps&quot;);
+	assertTrue(nearlyEqual(steps.front().m_dValue, 105.0), &quot;first step at its midpoint&quot;);
+	assertTrue(nearlyEqual(steps.back().m_dValue, 195.0), &quot;last step at its midpoint&quot;);
+
+	// The mean value of the sub-vectors equals the mean value of the ramp.
+	double dWeightedSum = 0.0;
+	for (auto&amp; step : steps)
+		dWeightedSum += step.m_dValue * (step.m_dEndParameter - step.m_dStartParameter);
+	assertTrue(nearlyEqual(dWeightedSum, 150.0), &quot;mean value&quot;);
+
+	// Shorter vectors than the step length give one step at the mean value.
+	CPowerRamp::computeSteps(0.05, 100.0, 200.0, nullptr, 0, 0.1, 0.001, steps);
+	assertTrue(steps.size() == 1, &quot;short vector&quot;);
+	assertTrue(nearlyEqual(steps[0].m_dValue, 150.0), &quot;short vector mean value&quot;);
+
+	// Falling ramps work the same way.
+	CPowerRamp::computeSteps(1.0, 200.0, 100.0, nullptr, 0, 0.1, 0.001, steps);
+	assertTrue(steps.size() == 10, &quot;falling ramp&quot;);
+	assertTrue(nearlyEqual(steps.front().m_dValue, 195.0), &quot;falling ramp first step&quot;);
+
+	// Zero length vectors still get one step.
+	CPowerRamp::computeSteps(0.0, 100.0, 200.0, nullptr, 0, 0.1, 0.001, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 1, &quot;zero length vector&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SupportPoints" data-line="84" data-description="Support points are sub-vector boundaries" aria-labelledby="heading-SupportPoints">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>04 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SupportPoints</div>
+          <h1 id="heading-SupportPoints">Keep the plateau boundaries</h1>
+          <p class="explain">A rising section meets a constant plateau and then falls. Support points must delimit those pieces even when neighboring steps merge.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The 300 W plateau ends at parameter 0.8. The first and last midpoint values are both 150 W.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Rise → 300 W → Fall. The 300 W plateau ends at parameter 0.8. The first and last midpoint values are both 150 W.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Rise</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">300 W</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Fall</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   SupportPoints</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(steps[4].m_dValue, 150.0), &quot;falling piece midpoint&quot;);</code>
+        <template>registerTest(&quot;SupportPoints&quot;, &quot;Support points are sub-vector boundaries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testSupportPoints, this));
+
+void testSupportPoints()
+{
+	std::vector&lt;sStep&gt; steps;
+	sSupportPoint supportPoints[2] = { { 0.2, 300.0 }, { 0.8, 300.0 } };
+	CPowerRamp::computeSteps(1.0, 100.0, 100.0, supportPoints, 2, 0.1, 0.001, steps);
+	assertStepsCoverVector(steps);
+
+	// 2 steps up to t=0.2, one constant step to t=0.8, 2 steps down to t=1.0
+	assertTrue(steps.size() == 5, &quot;step count&quot;);
+	assertTrue(nearlyEqual(steps[1].m_dEndParameter, 0.2), &quot;support point is a boundary&quot;);
+	assertTrue(nearlyEqual(steps[2].m_dStartParameter, 0.2), &quot;constant piece starts at the support point&quot;);
+	assertTrue(nearlyEqual(steps[2].m_dEndParameter, 0.8), &quot;constant piece ends at the support point&quot;);
+	assertTrue(nearlyEqual(steps[2].m_dValue, 300.0), &quot;constant piece value&quot;);
+	assertTrue(nearlyEqual(steps[0].m_dValue, 150.0), &quot;rising piece midpoint&quot;);
+	assertTrue(nearlyEqual(steps[4].m_dValue, 150.0), &quot;falling piece midpoint&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StepLimit" data-line="85" data-description="Very long vectors are limited in sub-vector count" aria-labelledby="heading-StepLimit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>05 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>StepLimit</div>
+          <h1 id="heading-StepLimit">Bound the number of steps</h1>
+          <p class="explain">A very long vector challenges the subdivision limit. A second call omits a usable step length.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The steps span the vector within the configured maximum. A missing length gives one step.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Long vector → Limit count → Full span. The steps span the vector within the configured maximum. A missing length gives one step.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Long vector</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Limit count</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Full span</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   StepLimit</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(steps.size() &lt;= RTCPOWERRAMP_MAX_STEPSPERVECTOR, &quot;step count is limited&quot;);</code>
+        <template>registerTest(&quot;StepLimit&quot;, &quot;Very long vectors are limited in sub-vector count&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testStepLimit, this));
+
+void testStepLimit()
+{
+	std::vector&lt;sStep&gt; steps;
+	CPowerRamp::computeSteps(10000.0, 0.0, 100.0, nullptr, 0, 0.1, 0.001, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() &lt;= RTCPOWERRAMP_MAX_STEPSPERVECTOR, &quot;step count is limited&quot;);
+
+	CPowerRamp::computeSteps(1.0, 0.0, 100.0, nullptr, 0, 0.0, 0.001, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 1, &quot;no step length gives one step&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidSupportPoints" data-line="86" data-description="Support points out of order or at the ends are ignored" aria-labelledby="heading-InvalidSupportPoints">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>06 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>InvalidSupportPoints</div>
+          <h1 id="heading-InvalidSupportPoints">Ignore misplaced support points</h1>
+          <p class="explain">The profile includes points at the ends and out of order. Both direct evaluation and step generation must retain the valid interior point.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The peak is 300 W at 0.5. The two midpoint values are 200 and 250 W.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — 200 W → Peak at 0.5 → 250 W. The peak is 300 W at 0.5. The two midpoint values are 200 and 250 W.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">200 W</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Peak at 0.5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">250 W</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ScanLab_PowerRamp   ·   InvalidSupportPoints</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(steps[1].m_dValue, 250.0), &quot;falling piece midpoint&quot;);</code>
+        <template>registerTest(&quot;InvalidSupportPoints&quot;, &quot;Support points out of order or at the ends are ignored&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testInvalidSupportPoints, this));
+
+void testInvalidSupportPoints()
+{
+	std::vector&lt;sStep&gt; steps;
+	sSupportPoint supportPoints[4] = { { 0.5, 300.0 }, { 0.4, 0.0 }, { 0.0, 0.0 }, { 1.0, 0.0 } };
+	CPowerRamp::computeSteps(1.0, 100.0, 200.0, supportPoints, 4, 1.0, 0.001, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 2, &quot;only the first support point is used&quot;);
+	assertTrue(nearlyEqual(steps[0].m_dEndParameter, 0.5), &quot;boundary at the valid support point&quot;);
+	assertTrue(nearlyEqual(steps[0].m_dValue, 200.0), &quot;rising piece midpoint&quot;);
+	assertTrue(nearlyEqual(steps[1].m_dValue, 250.0), &quot;falling piece midpoint&quot;);
+	assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, supportPoints, 4, 0.5), 300.0), &quot;evaluate ignores them as well&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RampList" data-line="87" data-description="The ramp list stores the steps per element" aria-labelledby="heading-RampList">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>07 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RampList</div>
+          <h1 id="heading-RampList">Keep step lists separate</h1>
+          <p class="explain">The fixture stores a ramp, an empty element and a constant element, then looks beyond the list and clears it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty element has zero steps and the constant one has one. Out-of-range lookup returns null and clearing leaves zero elements.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Ramp → Empty → Constant. The empty element has zero steps and the constant one has one. Out-of-range lookup returns null and clearing leaves zero elements.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Ramp</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Empty</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Constant</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   RampList</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(rampList.getElementCount() == 0, &quot;cleared list&quot;);</code>
+        <template>registerTest(&quot;RampList&quot;, &quot;The ramp list stores the steps per element&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testRampList, this));
+
+void testRampList()
+{
+	CPowerRampList rampList;
+	assertTrue(rampList.getElementCount() == 0, &quot;empty list&quot;);
+
+	std::vector&lt;sStep&gt; steps;
+	CPowerRamp::computeSteps(1.0, 100.0, 200.0, nullptr, 0, 0.5, 0.001, steps);
+	rampList.addElement(steps);
+	rampList.addElement(std::vector&lt;sStep&gt;());
+	CPowerRamp::computeSteps(1.0, 100.0, 100.0, nullptr, 0, 0.5, 0.001, steps);
+	rampList.addElement(steps);
+
+	assertTrue(rampList.getElementCount() == 3, &quot;element count&quot;);
+	assertTrue(rampList.getTotalStepCount() == 3, &quot;total step count&quot;);
+
+	size_t nStepCount = 0;
+	auto pSteps = rampList.getElementSteps(0, nStepCount);
+	assertTrue((pSteps != nullptr) &amp;&amp; (nStepCount == 2), &quot;first element&quot;);
+	assertTrue(nearlyEqual(pSteps[1].m_dValue, 175.0), &quot;first element values&quot;);
+
+	pSteps = rampList.getElementSteps(1, nStepCount);
+	assertTrue((pSteps == nullptr) &amp;&amp; (nStepCount == 0), &quot;empty element&quot;);
+
+	pSteps = rampList.getElementSteps(2, nStepCount);
+	assertTrue((pSteps != nullptr) &amp;&amp; (nStepCount == 1), &quot;constant element&quot;);
+
+	pSteps = rampList.getElementSteps(3, nStepCount);
+	assertTrue(pSteps == nullptr, &quot;element out of range&quot;);
+
+	rampList.clear();
+	assertTrue(rampList.getElementCount() == 0, &quot;cleared list&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Tolerance" data-line="88" data-description="Power changes within the tolerance are not subdivided" aria-labelledby="heading-Tolerance">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>08 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Tolerance</div>
+          <h1 id="heading-Tolerance">Merge small power changes</h1>
+          <p class="explain">The test compares a small excursion with a longer ramp whose steps can merge while they remain close to the first value in a group.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The small change gives a mean of 100.25 W. The larger example retains four steps.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Small change → Tolerance → 100.25 W. The small change gives a mean of 100.25 W. The larger example retains four steps.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Small change</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Tolerance</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">100.25 W</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   Tolerance</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(steps[0].m_dValue, 100.25), &quot;mean value of the piece&quot;);</code>
+        <template>registerTest(&quot;Tolerance&quot;, &quot;Power changes within the tolerance are not subdivided&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testTolerance, this));
+
+void testTolerance()
+{
+	std::vector&lt;sStep&gt; steps;
+
+	// A 0.5 W change is subdivided with the default tolerance, but not with a tolerance of 1 W.
+	CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, 0.1, RTCPOWERRAMP_DEFAULT_TOLERANCEINWATTS, false, steps);
+	assertTrue(steps.size() == 10, &quot;small change with the default tolerance&quot;);
+
+	CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, 0.1, 1.0, false, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 1, &quot;small change within the tolerance&quot;);
+	assertTrue(nearlyEqual(steps[0].m_dValue, 100.25), &quot;mean value of the piece&quot;);
+
+	// Steps of a larger ramp are merged while they stay within the tolerance of the first one.
+	CPowerRamp::computeSteps(1.0, 100.0, 110.0, nullptr, 0, 0.1, 2.5, false, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 4, &quot;merged steps&quot;);
+
+	// The old signature keeps the old behaviour.
+	std::vector&lt;sStep&gt; legacySteps;
+	CPowerRamp::computeSteps(1.0, 100.0, 110.0, nullptr, 0, 0.1, 2.5, legacySteps);
+	assertTrue(legacySteps.size() == steps.size(), &quot;legacy signature&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AlwaysSubdivide" data-line="89" data-description="Always subdivides constant pieces to the step length and merges nothing" aria-labelledby="heading-AlwaysSubdivide">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>09 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>AlwaysSubdivide</div>
+          <h1 id="heading-AlwaysSubdivide">Force equal-length subdivisions</h1>
+          <p class="explain">With subdivision forced, a constant 1 mm vector uses the requested 0.1 mm spacing. Even equal values must remain separate.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>There are ten 150 W steps. The maximum still applies and a missing length yields one step.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — 1 mm → 0.1 mm → 10 steps. There are ten 150 W steps. The maximum still applies and a missing length yields one step.">
+            <text x="280" y="33" text-anchor="middle" fill="#c6dfeb" font-size="20">1 mm in ten steps of 0.1 mm</text><g class="step" style="--i:0"><rect x="44" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="66" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:0"><rect x="92" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="114" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:1"><rect x="140" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="162" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:1"><rect x="188" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="210" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:2"><rect x="236" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="258" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:2"><rect x="284" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="306" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:3"><rect x="332" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="354" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:3"><rect x="380" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="402" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:4"><rect x="428" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="450" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><g class="step" style="--i:4"><rect x="476" y="102" width="44" height="130" rx="7" fill="#125361" stroke="#61ead1"/><text x="498" y="92" text-anchor="middle" fill="#61ead1" font-size="16">150</text></g><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="17">Midpoint power in watts</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(steps.size() == 10, &quot;constant vector in 0.1 mm steps&quot;);</code>
+        <template>registerTest(&quot;AlwaysSubdivide&quot;, &quot;Always subdivides constant pieces to the step length and merges nothing&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testAlwaysSubdivide, this));
+
+void testAlwaysSubdivide()
+{
+	std::vector&lt;sStep&gt; steps;
+
+	// A constant vector is split into steps of the step length, all with the same value.
+	CPowerRamp::computeSteps(1.0, 150.0, 150.0, nullptr, 0, 0.1, 0.001, true, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 10, &quot;constant vector in 0.1 mm steps&quot;);
+	for (auto&amp; step : steps)
+		assertTrue(nearlyEqual(step.m_dValue, 150.0), &quot;constant value&quot;);
+
+	// The tolerance does not merge anything.
+	CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, 0.1, 1000.0, true, steps);
+	assertTrue(steps.size() == 10, &quot;tolerance is ignored&quot;);
+
+	// The constant piece between the support points is split as well: 2 + 4 + 2 steps.
+	sSupportPoint supportPoints[2] = { { 0.25, 300.0 }, { 0.75, 300.0 } };
+	CPowerRamp::computeSteps(1.0, 100.0, 100.0, supportPoints, 2, 0.125, 0.001, true, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 8, &quot;constant piece is split&quot;);
+	assertTrue(nearlyEqual(steps[2].m_dStartParameter, 0.25), &quot;support point is still a boundary&quot;);
+	assertTrue(nearlyEqual(steps[3].m_dValue, 300.0), &quot;constant piece value&quot;);
+
+	// The step limit and a missing step length still apply.
+	CPowerRamp::computeSteps(10000.0, 100.0, 100.0, nullptr, 0, 0.1, 0.001, true, steps);
+	assertTrue(steps.size() &lt;= RTCPOWERRAMP_MAX_STEPSPERVECTOR, &quot;step count is limited&quot;);
+	CPowerRamp::computeSteps(1.0, 100.0, 100.0, nullptr, 0, 0.0, 0.001, true, steps);
+	assertTrue(steps.size() == 1, &quot;no step length gives one step&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ProfileOverride" data-line="90" data-description="Profile values replace the context settings one by one" aria-labelledby="heading-ProfileOverride">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>10 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ProfileOverride</div>
+          <h1 id="heading-ProfileOverride">Apply only the supplied settings</h1>
+          <p class="explain">Several profiles override selected context settings. A constant hatch tests the new spacing and a small change tests a coarser tolerance.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The fully specified profile produces eight steps. The tolerance override reduces the other case to one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Context → Profile → Resolved. The fully specified profile produces eight steps. The tolerance override reduces the other case to one.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Context</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Profile</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Resolved</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   ProfileOverride</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(steps.size() == 8, &quot;constant hatch split with the profile step length&quot;);</code>
+        <template>registerTest(&quot;ProfileOverride&quot;, &quot;Profile values replace the context settings one by one&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testProfileOverride, this));
+
+void testProfileOverride()
+{
+	sSettings contextSettings = { 0.1, false, 0.001 };
+	sSettings resolved = { 0.0, false, 0.0 };
+
+	sProfileValues noValues = { false, 0.0, false, 0.0, false, 0.0 };
+	assertTrue(CPowerRamp::resolveSegmentSettings(noValues, contextSettings, resolved) == eOverride::Valid, &quot;no values&quot;);
+	assertTrue(nearlyEqual(resolved.m_dStepLengthInMM, 0.1) &amp;&amp; !resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 0.001), &quot;no values keep the context settings&quot;);
+
+	sProfileValues stepLengthOnly = { true, 0.25, false, 0.0, false, 0.0 };
+	assertTrue(CPowerRamp::resolveSegmentSettings(stepLengthOnly, contextSettings, resolved) == eOverride::Valid, &quot;step length only&quot;);
+	assertTrue(nearlyEqual(resolved.m_dStepLengthInMM, 0.25) &amp;&amp; !resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 0.001), &quot;only the step length is replaced&quot;);
+
+	sProfileValues always = { false, 0.0, true, 1.0, false, 0.0 };
+	assertTrue(CPowerRamp::resolveSegmentSettings(always, contextSettings, resolved) == eOverride::Valid, &quot;subdivision always&quot;);
+	assertTrue(resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dStepLengthInMM, 0.1), &quot;subdivision 1 is always&quot;);
+
+	sSettings alwaysContext = { 0.1, true, 0.001 };
+	sProfileValues onPowerChange = { false, 0.0, true, 0.0, true, 0.0 };
+	assertTrue(CPowerRamp::resolveSegmentSettings(onPowerChange, alwaysContext, resolved) == eOverride::Valid, &quot;subdivision on power change&quot;);
+	assertTrue(!resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 0.0), &quot;subdivision 0 and a tolerance of 0 are valid&quot;);
+
+	// The resolved settings drive the step computation.
+	sProfileValues allValues = { true, 0.125, true, 1.0, true, 5.0 };
+	assertTrue(CPowerRamp::resolveSegmentSettings(allValues, contextSettings, resolved) == eOverride::Valid, &quot;all values&quot;);
+	std::vector&lt;sStep&gt; steps;
+	CPowerRamp::computeSteps(1.0, 100.0, 100.0, nullptr, 0, resolved, steps);
+	assertStepsCoverVector(steps);
+	assertTrue(steps.size() == 8, &quot;constant hatch split with the profile step length&quot;);
+
+	sProfileValues coarseTolerance = { false, 0.0, false, 0.0, true, 1.0 };
+	assertTrue(CPowerRamp::resolveSegmentSettings(coarseTolerance, contextSettings, resolved) == eOverride::Valid, &quot;tolerance only&quot;);
+	CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, resolved, steps);
+	assertTrue(steps.size() == 1, &quot;power change within the profile tolerance&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidProfileOverride" data-line="91" data-description="Invalid profile values are rejected and leave the result untouched" aria-labelledby="heading-InvalidProfileOverride">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>11 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>InvalidProfileOverride</div>
+          <h1 id="heading-InvalidProfileOverride">Keep settings after invalid input</h1>
+          <p class="explain">The resolver receives invalid combinations with known output values already in place. The fixture checks the status and the accompanying message.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Errors preserve the original settings, including 7 W tolerance, and supply a message. Valid input has no error text.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Known values → Bad profile → Unchanged. Errors preserve the original settings, including 7 W tolerance, and supply a message. Valid input has no error text.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Known values</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bad profile</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unchanged</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ScanLab_PowerRamp   ·   InvalidProfileOverride</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(CPowerRamp::resolveSegmentSettings(testCase.m_Values, contextSettings, resolved) == testCase.m_Expected, testCase.m_pszName);</code>
+        <template>registerTest(&quot;InvalidProfileOverride&quot;, &quot;Invalid profile values are rejected and leave the result untouched&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testInvalidProfileOverride, this));
+
+void testInvalidProfileOverride()
+{
+	sSettings contextSettings = { 0.1, false, 0.001 };
+	sSettings untouched = { 7.0, true, 7.0 };
+
+	struct sCase {
+		sProfileValues m_Values;
+		eOverride m_Expected;
+		const char* m_pszName;
+	};
+
+	sCase cases[] = {
+		{ { true, 0.0, false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;step length 0&quot; },
+		{ { true, -0.1, false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;negative step length&quot; },
+		{ { true, std::nan(&quot;&quot;), false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;step length NaN&quot; },
+		{ { true, HUGE_VAL, false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;infinite step length&quot; },
+		{ { false, 0.0, true, 2.0, false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision 2&quot; },
+		{ { false, 0.0, true, -1.0, false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision -1&quot; },
+		{ { false, 0.0, true, 0.5, false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision 0.5&quot; },
+		{ { false, 0.0, true, std::nan(&quot;&quot;), false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision NaN&quot; },
+		{ { false, 0.0, false, 0.0, true, -0.001 }, eOverride::InvalidTolerance, &quot;negative tolerance&quot; },
+		{ { false, 0.0, false, 0.0, true, HUGE_VAL }, eOverride::InvalidTolerance, &quot;infinite tolerance&quot; },
+		{ { true, 0.2, true, 1.0, true, -1.0 }, eOverride::InvalidTolerance, &quot;valid values do not hide an invalid one&quot; },
+	};
+
+	for (auto&amp; testCase : cases) {
+		sSettings resolved = untouched;
+		assertTrue(CPowerRamp::resolveSegmentSettings(testCase.m_Values, contextSettings, resolved) == testCase.m_Expected, testCase.m_pszName);
+		assertTrue(nearlyEqual(resolved.m_dStepLengthInMM, 7.0) &amp;&amp; resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 7.0), std::string(&quot;result untouched: &quot;) + testCase.m_pszName);
+		assertTrue(!CPowerRamp::getOverrideErrorMessage(testCase.m_Expected, testCase.m_Values).empty(), std::string(&quot;error message: &quot;) + testCase.m_pszName);
+	}
+
+	sProfileValues noValues = { false, 0.0, false, 0.0, false, 0.0 };
+	assertTrue(CPowerRamp::getOverrideErrorMessage(eOverride::Valid, noValues).empty(), &quot;no message for valid values&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadProfileValues" data-line="92" data-description="Profile values are read from the power ramp namespace only" aria-labelledby="heading-ReadProfileValues">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_PowerRamp</b><span>12 / 12</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ReadProfileValues</div>
+          <h1 id="heading-ReadProfileValues">Read only the power ramp namespace</h1>
+          <p class="explain">The fixture presents similar values from different namespaces before reading the ramp settings. Unrelated entries must leave the presence flags clear.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The ramp namespace supplies 0.2 mm step length, subdivision value 1 and 0.5 W tolerance.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scanner power ramps</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scanner power ramps — Namespace → Read values → 0.2 mm · 0.5 W. The ramp namespace supplies 0.2 mm step length, subdivision value 1 and 0.5 W tolerance.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Namespace</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read values</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">0.2 mm · 0.5 W</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_PowerRamp   ·   ReadProfileValues</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values.m_bHasTolerance &amp;&amp; nearlyEqual(values.m_dToleranceInWatts, 0.5), &quot;tolerance&quot;);</code>
+        <template>registerTest(&quot;ReadProfileValues&quot;, &quot;Profile values are read from the power ramp namespace only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testReadProfileValues, this));
+
+void testReadProfileValues()
+{
+	CUnitTestPowerRampProfileLayer layer;
+	auto emptyValues = CPowerRamp::readProfileValues(&amp;layer, 0);
+	assertTrue(!emptyValues.m_bHasStepLength &amp;&amp; !emptyValues.m_bHasSubdivision &amp;&amp; !emptyValues.m_bHasTolerance, &quot;empty profile&quot;);
+
+	// Values of the same name in other namespaces are not read.
+	layer.setValue(&quot;&quot;, &quot;steplength&quot;, 5.0);
+	layer.setValue(&quot;http://schemas.scanlab.com/jump/2026/10&quot;, &quot;tolerance&quot;, 5.0);
+	auto foreignValues = CPowerRamp::readProfileValues(&amp;layer, 0);
+	assertTrue(!foreignValues.m_bHasStepLength &amp;&amp; !foreignValues.m_bHasTolerance, &quot;other namespaces are ignored&quot;);
+
+	layer.setValue(&quot;http://schemas.scanlab.com/powerramp/2026/12&quot;, &quot;steplength&quot;, 0.2);
+	layer.setValue(&quot;http://schemas.scanlab.com/powerramp/2026/12&quot;, &quot;subdivision&quot;, 1.0);
+	layer.setValue(&quot;http://schemas.scanlab.com/powerramp/2026/12&quot;, &quot;tolerance&quot;, 0.5);
+	auto values = CPowerRamp::readProfileValues(&amp;layer, 0);
+	assertTrue(values.m_bHasStepLength &amp;&amp; nearlyEqual(values.m_dStepLengthInMM, 0.2), &quot;step length&quot;);
+	assertTrue(values.m_bHasSubdivision &amp;&amp; nearlyEqual(values.m_dSubdivision, 1.0), &quot;subdivision&quot;);
+	assertTrue(values.m_bHasTolerance &amp;&amp; nearlyEqual(values.m_dToleranceInWatts, 0.5), &quot;tolerance&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 12</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ScanLab_PowerRamp · 12 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_scanlab_powerramp.hpp" data-file="Implementation/UnitTest/amc_unittests_scanlab_powerramp.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · ea4c97717ef80d92a0b7d497c868263f2649fd16">Source e852c313553c · Git blob ea4c97717ef8</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+
+#ifndef __AMCTEST_UNITTEST_SCANLAB_POWERRAMP
+#define __AMCTEST_UNITTEST_SCANLAB_POWERRAMP
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;Drivers/ScanLab/Implementation/libmcdriver_scanlab_rtcpowerramp.hpp&quot;
+
+#include &lt;cmath&gt;
+#include &lt;vector&gt;
+#include &lt;map&gt;
+#include &lt;string&gt;
+#include &lt;stdexcept&gt;
+
+
+namespace AMCUnitTest {
+
+	// Stands in for LibMCEnv::CToolpathLayer in CRTCPowerRamp::readProfileValues.
+	class CUnitTestPowerRampProfileLayer {
+	private:
+		std::map&lt;std::pair&lt;std::string, std::string&gt;, double&gt; m_Values;
+
+	public:
+		void setValue(const std::string&amp; sNamespace, const std::string&amp; sValueName, double dValue)
+		{
+			m_Values[std::make_pair(sNamespace, sValueName)] = dValue;
+		}
+
+		bool SegmentProfileHasValue(uint32_t nSegmentIndex, const std::string&amp; sNamespace, const std::string&amp; sValueName)
+		{
+			return m_Values.find(std::make_pair(sNamespace, sValueName)) != m_Values.end();
+		}
+
+		double GetSegmentProfileDoubleValue(uint32_t nSegmentIndex, const std::string&amp; sNamespace, const std::string&amp; sValueName)
+		{
+			auto iIter = m_Values.find(std::make_pair(sNamespace, sValueName));
+			if (iIter == m_Values.end())
+				throw std::runtime_error(&quot;profile value not found: &quot; + sValueName);
+			return iIter-&gt;second;
+		}
+	};
+
+	class CUnitTestGroup_ScanLab_PowerRamp : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;ScanLab_PowerRamp&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;Evaluate&quot;, &quot;The ramp curve interpolates linearly between its knots&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testEvaluate, this));
+			registerTest(&quot;ConstantVector&quot;, &quot;A constant value gives one sub-vector&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testConstantVector, this));
+			registerTest(&quot;LinearRamp&quot;, &quot;A linear ramp is split into sub-vectors at their midpoint value&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testLinearRamp, this));
+			registerTest(&quot;SupportPoints&quot;, &quot;Support points are sub-vector boundaries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testSupportPoints, this));
+			registerTest(&quot;StepLimit&quot;, &quot;Very long vectors are limited in sub-vector count&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testStepLimit, this));
+			registerTest(&quot;InvalidSupportPoints&quot;, &quot;Support points out of order or at the ends are ignored&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testInvalidSupportPoints, this));
+			registerTest(&quot;RampList&quot;, &quot;The ramp list stores the steps per element&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testRampList, this));
+			registerTest(&quot;Tolerance&quot;, &quot;Power changes within the tolerance are not subdivided&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testTolerance, this));
+			registerTest(&quot;AlwaysSubdivide&quot;, &quot;Always subdivides constant pieces to the step length and merges nothing&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testAlwaysSubdivide, this));
+			registerTest(&quot;ProfileOverride&quot;, &quot;Profile values replace the context settings one by one&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testProfileOverride, this));
+			registerTest(&quot;InvalidProfileOverride&quot;, &quot;Invalid profile values are rejected and leave the result untouched&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testInvalidProfileOverride, this));
+			registerTest(&quot;ReadProfileValues&quot;, &quot;Profile values are read from the power ramp namespace only&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_PowerRamp::testReadProfileValues, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		typedef LibMCDriver_ScanLab::Impl::CRTCPowerRamp CPowerRamp;
+		typedef LibMCDriver_ScanLab::Impl::CRTCPowerRampList CPowerRampList;
+		typedef LibMCDriver_ScanLab::Impl::sRTCPowerRampSupportPoint sSupportPoint;
+		typedef LibMCDriver_ScanLab::Impl::sRTCPowerRampStep sStep;
+		typedef LibMCDriver_ScanLab::Impl::sRTCPowerRampSettings sSettings;
+		typedef LibMCDriver_ScanLab::Impl::sRTCPowerRampProfileValues sProfileValues;
+		typedef LibMCDriver_ScanLab::Impl::eRTCPowerRampOverride eOverride;
+
+		bool nearlyEqual(const double a, const double b, const double epsilon = 1.0e-9)
+		{
+			return std::abs(a - b) &lt; epsilon;
+		}
+
+		// Steps must cover the vector from 0 to 1 without gaps.
+		void assertStepsCoverVector(const std::vector&lt;sStep&gt;&amp; steps)
+		{
+			assertTrue(!steps.empty(), &quot;steps are not empty&quot;);
+			assertTrue(nearlyEqual(steps.front().m_dStartParameter, 0.0), &quot;steps start at 0&quot;);
+			assertTrue(nearlyEqual(steps.back().m_dEndParameter, 1.0), &quot;steps end at 1&quot;);
+			for (size_t nIndex = 1; nIndex &lt; steps.size(); nIndex++) {
+				assertTrue(nearlyEqual(steps[nIndex - 1].m_dEndParameter, steps[nIndex].m_dStartParameter), &quot;steps are contiguous&quot;);
+				assertTrue(steps[nIndex].m_dEndParameter &gt; steps[nIndex].m_dStartParameter, &quot;steps have positive length&quot;);
+			}
+		}
+
+		void testEvaluate()
+		{
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, nullptr, 0, 0.0), 100.0), &quot;start&quot;);
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, nullptr, 0, 1.0), 200.0), &quot;end&quot;);
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, nullptr, 0, 0.25), 125.0), &quot;linear&quot;);
+
+			// The example from the specification: f1=0.2, sub t=0.2 f=0.8, sub t=0.8 f=0.6, f2=1.0
+			sSupportPoint supportPoints[2] = { { 0.2, 0.8 }, { 0.8, 0.6 } };
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.1), 0.5), &quot;first piece&quot;);
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.2), 0.8), &quot;first support point&quot;);
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.5), 0.7), &quot;middle piece&quot;);
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(0.2, 1.0, supportPoints, 2, 0.9), 0.8), &quot;last piece&quot;);
+		}
+
+		void testConstantVector()
+		{
+			std::vector&lt;sStep&gt; steps;
+			CPowerRamp::computeSteps(10.0, 150.0, 150.0, nullptr, 0, 0.1, 0.001, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 1, &quot;one step&quot;);
+			assertTrue(nearlyEqual(steps[0].m_dValue, 150.0), &quot;constant value&quot;);
+
+			// Support points on the constant value merge into the same step.
+			sSupportPoint supportPoints[1] = { { 0.5, 150.0 } };
+			CPowerRamp::computeSteps(10.0, 150.0, 150.0, supportPoints, 1, 0.1, 0.001, steps);
+			assertTrue(steps.size() == 1, &quot;one step with support point&quot;);
+		}
+
+		void testLinearRamp()
+		{
+			std::vector&lt;sStep&gt; steps;
+			CPowerRamp::computeSteps(1.0, 100.0, 200.0, nullptr, 0, 0.1, 0.001, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 10, &quot;1 mm in 0.1 mm steps&quot;);
+			assertTrue(nearlyEqual(steps.front().m_dValue, 105.0), &quot;first step at its midpoint&quot;);
+			assertTrue(nearlyEqual(steps.back().m_dValue, 195.0), &quot;last step at its midpoint&quot;);
+
+			// The mean value of the sub-vectors equals the mean value of the ramp.
+			double dWeightedSum = 0.0;
+			for (auto&amp; step : steps)
+				dWeightedSum += step.m_dValue * (step.m_dEndParameter - step.m_dStartParameter);
+			assertTrue(nearlyEqual(dWeightedSum, 150.0), &quot;mean value&quot;);
+
+			// Shorter vectors than the step length give one step at the mean value.
+			CPowerRamp::computeSteps(0.05, 100.0, 200.0, nullptr, 0, 0.1, 0.001, steps);
+			assertTrue(steps.size() == 1, &quot;short vector&quot;);
+			assertTrue(nearlyEqual(steps[0].m_dValue, 150.0), &quot;short vector mean value&quot;);
+
+			// Falling ramps work the same way.
+			CPowerRamp::computeSteps(1.0, 200.0, 100.0, nullptr, 0, 0.1, 0.001, steps);
+			assertTrue(steps.size() == 10, &quot;falling ramp&quot;);
+			assertTrue(nearlyEqual(steps.front().m_dValue, 195.0), &quot;falling ramp first step&quot;);
+
+			// Zero length vectors still get one step.
+			CPowerRamp::computeSteps(0.0, 100.0, 200.0, nullptr, 0, 0.1, 0.001, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 1, &quot;zero length vector&quot;);
+		}
+
+		void testSupportPoints()
+		{
+			std::vector&lt;sStep&gt; steps;
+			sSupportPoint supportPoints[2] = { { 0.2, 300.0 }, { 0.8, 300.0 } };
+			CPowerRamp::computeSteps(1.0, 100.0, 100.0, supportPoints, 2, 0.1, 0.001, steps);
+			assertStepsCoverVector(steps);
+
+			// 2 steps up to t=0.2, one constant step to t=0.8, 2 steps down to t=1.0
+			assertTrue(steps.size() == 5, &quot;step count&quot;);
+			assertTrue(nearlyEqual(steps[1].m_dEndParameter, 0.2), &quot;support point is a boundary&quot;);
+			assertTrue(nearlyEqual(steps[2].m_dStartParameter, 0.2), &quot;constant piece starts at the support point&quot;);
+			assertTrue(nearlyEqual(steps[2].m_dEndParameter, 0.8), &quot;constant piece ends at the support point&quot;);
+			assertTrue(nearlyEqual(steps[2].m_dValue, 300.0), &quot;constant piece value&quot;);
+			assertTrue(nearlyEqual(steps[0].m_dValue, 150.0), &quot;rising piece midpoint&quot;);
+			assertTrue(nearlyEqual(steps[4].m_dValue, 150.0), &quot;falling piece midpoint&quot;);
+		}
+
+		void testStepLimit()
+		{
+			std::vector&lt;sStep&gt; steps;
+			CPowerRamp::computeSteps(10000.0, 0.0, 100.0, nullptr, 0, 0.1, 0.001, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() &lt;= RTCPOWERRAMP_MAX_STEPSPERVECTOR, &quot;step count is limited&quot;);
+
+			CPowerRamp::computeSteps(1.0, 0.0, 100.0, nullptr, 0, 0.0, 0.001, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 1, &quot;no step length gives one step&quot;);
+		}
+
+		void testInvalidSupportPoints()
+		{
+			std::vector&lt;sStep&gt; steps;
+			sSupportPoint supportPoints[4] = { { 0.5, 300.0 }, { 0.4, 0.0 }, { 0.0, 0.0 }, { 1.0, 0.0 } };
+			CPowerRamp::computeSteps(1.0, 100.0, 200.0, supportPoints, 4, 1.0, 0.001, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 2, &quot;only the first support point is used&quot;);
+			assertTrue(nearlyEqual(steps[0].m_dEndParameter, 0.5), &quot;boundary at the valid support point&quot;);
+			assertTrue(nearlyEqual(steps[0].m_dValue, 200.0), &quot;rising piece midpoint&quot;);
+			assertTrue(nearlyEqual(steps[1].m_dValue, 250.0), &quot;falling piece midpoint&quot;);
+			assertTrue(nearlyEqual(CPowerRamp::evaluate(100.0, 200.0, supportPoints, 4, 0.5), 300.0), &quot;evaluate ignores them as well&quot;);
+		}
+
+		void testRampList()
+		{
+			CPowerRampList rampList;
+			assertTrue(rampList.getElementCount() == 0, &quot;empty list&quot;);
+
+			std::vector&lt;sStep&gt; steps;
+			CPowerRamp::computeSteps(1.0, 100.0, 200.0, nullptr, 0, 0.5, 0.001, steps);
+			rampList.addElement(steps);
+			rampList.addElement(std::vector&lt;sStep&gt;());
+			CPowerRamp::computeSteps(1.0, 100.0, 100.0, nullptr, 0, 0.5, 0.001, steps);
+			rampList.addElement(steps);
+
+			assertTrue(rampList.getElementCount() == 3, &quot;element count&quot;);
+			assertTrue(rampList.getTotalStepCount() == 3, &quot;total step count&quot;);
+
+			size_t nStepCount = 0;
+			auto pSteps = rampList.getElementSteps(0, nStepCount);
+			assertTrue((pSteps != nullptr) &amp;&amp; (nStepCount == 2), &quot;first element&quot;);
+			assertTrue(nearlyEqual(pSteps[1].m_dValue, 175.0), &quot;first element values&quot;);
+
+			pSteps = rampList.getElementSteps(1, nStepCount);
+			assertTrue((pSteps == nullptr) &amp;&amp; (nStepCount == 0), &quot;empty element&quot;);
+
+			pSteps = rampList.getElementSteps(2, nStepCount);
+			assertTrue((pSteps != nullptr) &amp;&amp; (nStepCount == 1), &quot;constant element&quot;);
+
+			pSteps = rampList.getElementSteps(3, nStepCount);
+			assertTrue(pSteps == nullptr, &quot;element out of range&quot;);
+
+			rampList.clear();
+			assertTrue(rampList.getElementCount() == 0, &quot;cleared list&quot;);
+		}
+
+		void testTolerance()
+		{
+			std::vector&lt;sStep&gt; steps;
+
+			// A 0.5 W change is subdivided with the default tolerance, but not with a tolerance of 1 W.
+			CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, 0.1, RTCPOWERRAMP_DEFAULT_TOLERANCEINWATTS, false, steps);
+			assertTrue(steps.size() == 10, &quot;small change with the default tolerance&quot;);
+
+			CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, 0.1, 1.0, false, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 1, &quot;small change within the tolerance&quot;);
+			assertTrue(nearlyEqual(steps[0].m_dValue, 100.25), &quot;mean value of the piece&quot;);
+
+			// Steps of a larger ramp are merged while they stay within the tolerance of the first one.
+			CPowerRamp::computeSteps(1.0, 100.0, 110.0, nullptr, 0, 0.1, 2.5, false, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 4, &quot;merged steps&quot;);
+
+			// The old signature keeps the old behaviour.
+			std::vector&lt;sStep&gt; legacySteps;
+			CPowerRamp::computeSteps(1.0, 100.0, 110.0, nullptr, 0, 0.1, 2.5, legacySteps);
+			assertTrue(legacySteps.size() == steps.size(), &quot;legacy signature&quot;);
+		}
+
+		void testAlwaysSubdivide()
+		{
+			std::vector&lt;sStep&gt; steps;
+
+			// A constant vector is split into steps of the step length, all with the same value.
+			CPowerRamp::computeSteps(1.0, 150.0, 150.0, nullptr, 0, 0.1, 0.001, true, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 10, &quot;constant vector in 0.1 mm steps&quot;);
+			for (auto&amp; step : steps)
+				assertTrue(nearlyEqual(step.m_dValue, 150.0), &quot;constant value&quot;);
+
+			// The tolerance does not merge anything.
+			CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, 0.1, 1000.0, true, steps);
+			assertTrue(steps.size() == 10, &quot;tolerance is ignored&quot;);
+
+			// The constant piece between the support points is split as well: 2 + 4 + 2 steps.
+			sSupportPoint supportPoints[2] = { { 0.25, 300.0 }, { 0.75, 300.0 } };
+			CPowerRamp::computeSteps(1.0, 100.0, 100.0, supportPoints, 2, 0.125, 0.001, true, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 8, &quot;constant piece is split&quot;);
+			assertTrue(nearlyEqual(steps[2].m_dStartParameter, 0.25), &quot;support point is still a boundary&quot;);
+			assertTrue(nearlyEqual(steps[3].m_dValue, 300.0), &quot;constant piece value&quot;);
+
+			// The step limit and a missing step length still apply.
+			CPowerRamp::computeSteps(10000.0, 100.0, 100.0, nullptr, 0, 0.1, 0.001, true, steps);
+			assertTrue(steps.size() &lt;= RTCPOWERRAMP_MAX_STEPSPERVECTOR, &quot;step count is limited&quot;);
+			CPowerRamp::computeSteps(1.0, 100.0, 100.0, nullptr, 0, 0.0, 0.001, true, steps);
+			assertTrue(steps.size() == 1, &quot;no step length gives one step&quot;);
+		}
+
+		void testProfileOverride()
+		{
+			sSettings contextSettings = { 0.1, false, 0.001 };
+			sSettings resolved = { 0.0, false, 0.0 };
+
+			sProfileValues noValues = { false, 0.0, false, 0.0, false, 0.0 };
+			assertTrue(CPowerRamp::resolveSegmentSettings(noValues, contextSettings, resolved) == eOverride::Valid, &quot;no values&quot;);
+			assertTrue(nearlyEqual(resolved.m_dStepLengthInMM, 0.1) &amp;&amp; !resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 0.001), &quot;no values keep the context settings&quot;);
+
+			sProfileValues stepLengthOnly = { true, 0.25, false, 0.0, false, 0.0 };
+			assertTrue(CPowerRamp::resolveSegmentSettings(stepLengthOnly, contextSettings, resolved) == eOverride::Valid, &quot;step length only&quot;);
+			assertTrue(nearlyEqual(resolved.m_dStepLengthInMM, 0.25) &amp;&amp; !resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 0.001), &quot;only the step length is replaced&quot;);
+
+			sProfileValues always = { false, 0.0, true, 1.0, false, 0.0 };
+			assertTrue(CPowerRamp::resolveSegmentSettings(always, contextSettings, resolved) == eOverride::Valid, &quot;subdivision always&quot;);
+			assertTrue(resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dStepLengthInMM, 0.1), &quot;subdivision 1 is always&quot;);
+
+			sSettings alwaysContext = { 0.1, true, 0.001 };
+			sProfileValues onPowerChange = { false, 0.0, true, 0.0, true, 0.0 };
+			assertTrue(CPowerRamp::resolveSegmentSettings(onPowerChange, alwaysContext, resolved) == eOverride::Valid, &quot;subdivision on power change&quot;);
+			assertTrue(!resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 0.0), &quot;subdivision 0 and a tolerance of 0 are valid&quot;);
+
+			// The resolved settings drive the step computation.
+			sProfileValues allValues = { true, 0.125, true, 1.0, true, 5.0 };
+			assertTrue(CPowerRamp::resolveSegmentSettings(allValues, contextSettings, resolved) == eOverride::Valid, &quot;all values&quot;);
+			std::vector&lt;sStep&gt; steps;
+			CPowerRamp::computeSteps(1.0, 100.0, 100.0, nullptr, 0, resolved, steps);
+			assertStepsCoverVector(steps);
+			assertTrue(steps.size() == 8, &quot;constant hatch split with the profile step length&quot;);
+
+			sProfileValues coarseTolerance = { false, 0.0, false, 0.0, true, 1.0 };
+			assertTrue(CPowerRamp::resolveSegmentSettings(coarseTolerance, contextSettings, resolved) == eOverride::Valid, &quot;tolerance only&quot;);
+			CPowerRamp::computeSteps(1.0, 100.0, 100.5, nullptr, 0, resolved, steps);
+			assertTrue(steps.size() == 1, &quot;power change within the profile tolerance&quot;);
+		}
+
+		void testInvalidProfileOverride()
+		{
+			sSettings contextSettings = { 0.1, false, 0.001 };
+			sSettings untouched = { 7.0, true, 7.0 };
+
+			struct sCase {
+				sProfileValues m_Values;
+				eOverride m_Expected;
+				const char* m_pszName;
+			};
+
+			sCase cases[] = {
+				{ { true, 0.0, false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;step length 0&quot; },
+				{ { true, -0.1, false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;negative step length&quot; },
+				{ { true, std::nan(&quot;&quot;), false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;step length NaN&quot; },
+				{ { true, HUGE_VAL, false, 0.0, false, 0.0 }, eOverride::InvalidStepLength, &quot;infinite step length&quot; },
+				{ { false, 0.0, true, 2.0, false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision 2&quot; },
+				{ { false, 0.0, true, -1.0, false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision -1&quot; },
+				{ { false, 0.0, true, 0.5, false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision 0.5&quot; },
+				{ { false, 0.0, true, std::nan(&quot;&quot;), false, 0.0 }, eOverride::InvalidSubdivision, &quot;subdivision NaN&quot; },
+				{ { false, 0.0, false, 0.0, true, -0.001 }, eOverride::InvalidTolerance, &quot;negative tolerance&quot; },
+				{ { false, 0.0, false, 0.0, true, HUGE_VAL }, eOverride::InvalidTolerance, &quot;infinite tolerance&quot; },
+				{ { true, 0.2, true, 1.0, true, -1.0 }, eOverride::InvalidTolerance, &quot;valid values do not hide an invalid one&quot; },
+			};
+
+			for (auto&amp; testCase : cases) {
+				sSettings resolved = untouched;
+				assertTrue(CPowerRamp::resolveSegmentSettings(testCase.m_Values, contextSettings, resolved) == testCase.m_Expected, testCase.m_pszName);
+				assertTrue(nearlyEqual(resolved.m_dStepLengthInMM, 7.0) &amp;&amp; resolved.m_bAlwaysSubdivide &amp;&amp; nearlyEqual(resolved.m_dToleranceInWatts, 7.0), std::string(&quot;result untouched: &quot;) + testCase.m_pszName);
+				assertTrue(!CPowerRamp::getOverrideErrorMessage(testCase.m_Expected, testCase.m_Values).empty(), std::string(&quot;error message: &quot;) + testCase.m_pszName);
+			}
+
+			sProfileValues noValues = { false, 0.0, false, 0.0, false, 0.0 };
+			assertTrue(CPowerRamp::getOverrideErrorMessage(eOverride::Valid, noValues).empty(), &quot;no message for valid values&quot;);
+		}
+
+		void testReadProfileValues()
+		{
+			CUnitTestPowerRampProfileLayer layer;
+			auto emptyValues = CPowerRamp::readProfileValues(&amp;layer, 0);
+			assertTrue(!emptyValues.m_bHasStepLength &amp;&amp; !emptyValues.m_bHasSubdivision &amp;&amp; !emptyValues.m_bHasTolerance, &quot;empty profile&quot;);
+
+			// Values of the same name in other namespaces are not read.
+			layer.setValue(&quot;&quot;, &quot;steplength&quot;, 5.0);
+			layer.setValue(&quot;http://schemas.scanlab.com/jump/2026/10&quot;, &quot;tolerance&quot;, 5.0);
+			auto foreignValues = CPowerRamp::readProfileValues(&amp;layer, 0);
+			assertTrue(!foreignValues.m_bHasStepLength &amp;&amp; !foreignValues.m_bHasTolerance, &quot;other namespaces are ignored&quot;);
+
+			layer.setValue(&quot;http://schemas.scanlab.com/powerramp/2026/12&quot;, &quot;steplength&quot;, 0.2);
+			layer.setValue(&quot;http://schemas.scanlab.com/powerramp/2026/12&quot;, &quot;subdivision&quot;, 1.0);
+			layer.setValue(&quot;http://schemas.scanlab.com/powerramp/2026/12&quot;, &quot;tolerance&quot;, 0.5);
+			auto values = CPowerRamp::readProfileValues(&amp;layer, 0);
+			assertTrue(values.m_bHasStepLength &amp;&amp; nearlyEqual(values.m_dStepLengthInMM, 0.2), &quot;step length&quot;);
+			assertTrue(values.m_bHasSubdivision &amp;&amp; nearlyEqual(values.m_dSubdivision, 1.0), &quot;subdivision&quot;);
+			assertTrue(values.m_bHasTolerance &amp;&amp; nearlyEqual(values.m_dToleranceInWatts, 0.5), &quot;tolerance&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_SCANLAB_POWERRAMP</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

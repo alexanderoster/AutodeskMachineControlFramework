@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ScanLab_RTC4CommandBuffer">
+<meta name="amcf-group-title" content="RTC4 command buffer">
+<meta name="amcf-group-summary" content="Inspect simulated board commands, suppression, timing and transport failures.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_scanlab_rtc4commandbuffer.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="a15fd843b1541f46d56ae9d3a0f47a3f434932ef">
+<meta name="amcf-source-state" content="committed">
+<title>ScanLab_RTC4CommandBuffer · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ScanLab_RTC4CommandBuffer</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="CoordinateMapping" data-line="139" data-description="Build plate coordinates are mapped through origin, scaling, rotation, offset and calibration" aria-labelledby="heading-CoordinateMapping">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>CoordinateMapping</div>
+          <h1 id="heading-CoordinateMapping">Map plate positions to board coordinates</h1>
+          <p class="explain">The mapper combines origin, scale, rotation, offset and a 1,000 bits per mm calibration. The test also tries invalid setters.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The transformed coordinates match the rounded expectations. Failed edits retain calibration at 1,000.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Plate → Transform → Board bits. The transformed coordinates match the rounded expectations. Failed edits retain calibration at 1,000.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Plate</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Transform</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Board bits</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ScanLab_RTC4CommandBuffer   ·   CoordinateMapping</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(mapping.getBitsPerMM(), 1000.0), &quot;failed setters keep the calibration&quot;);</code>
+        <template>registerTest(&quot;CoordinateMapping&quot;, &quot;Build plate coordinates are mapped through origin, scaling, rotation, offset and calibration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCoordinateMapping, this));
+
+void testCoordinateMapping()
+{
+	CMapping mapping;
+	int32_t nX = 0;
+	int32_t nY = 0;
+	assertTrue(mapping.mapPoint(0.0, 0.0, nX, nY) == eResult::NoCalibration, &quot;no calibration factor&quot;);
+
+	assertTrue(mapping.setBitsPerMM(1000.0));
+	assertTrue(mapping.mapPoint(1.0, -2.0, nX, nY) == eResult::Success);
+	assertIntegerRange(nX, 1000, 1000, &quot;x without transformation&quot;);
+	assertIntegerRange(nY, -2000, -2000, &quot;y without transformation&quot;);
+
+	mapping.setOrigin(10.0, 20.0);
+	assertTrue(mapping.mapPoint(11.0, 20.0, nX, nY) == eResult::Success);
+	assertIntegerRange(nX, 1000, 1000, &quot;x relative to origin&quot;);
+	assertIntegerRange(nY, 0, 0, &quot;y relative to origin&quot;);
+
+	assertTrue(mapping.setTransformation(90.0, 1.0, 1.0, 0.0, 0.0));
+	assertTrue(mapping.mapPoint(11.0, 20.0, nX, nY) == eResult::Success);
+	assertIntegerRange(nX, 0, 0, &quot;x after rotation&quot;);
+	assertIntegerRange(nY, 1000, 1000, &quot;y after rotation&quot;);
+
+	// Scaling first, then rotation, then the offset in mm.
+	assertTrue(mapping.setTransformation(90.0, 2.0, 1.0, 0.5, 0.0));
+	assertTrue(mapping.mapPoint(11.0, 20.0, nX, nY) == eResult::Success);
+	assertIntegerRange(nX, 500, 500, &quot;x after scaling, rotation and offset&quot;);
+	assertIntegerRange(nY, 2000, 2000, &quot;y after scaling, rotation and offset&quot;);
+
+	assertTrue(mapping.setTransformation(0.0, 1.0, 1.0, 0.0, 0.0));
+	assertTrue(mapping.mapPoint(10.0004, 19.9996, nX, nY) == eResult::Success);
+	assertIntegerRange(nX, 0, 0, &quot;x is rounded&quot;);
+	assertIntegerRange(nY, 0, 0, &quot;y is rounded&quot;);
+	assertTrue(mapping.mapPoint(10.0006, 19.9994, nX, nY) == eResult::Success);
+	assertIntegerRange(nX, 1, 1, &quot;x is rounded up&quot;);
+	assertIntegerRange(nY, -1, -1, &quot;y is rounded down&quot;);
+
+	assertFalse(mapping.setBitsPerMM(0.0), &quot;zero calibration&quot;);
+	assertFalse(mapping.setBitsPerMM(-5.0), &quot;negative calibration&quot;);
+	assertFalse(mapping.setBitsPerMM(NAN), &quot;NaN calibration&quot;);
+	assertFalse(mapping.setTransformation(0.0, 0.0, 1.0, 0.0, 0.0), &quot;zero scale&quot;);
+	assertTrue(nearlyEqual(mapping.getBitsPerMM(), 1000.0), &quot;failed setters keep the calibration&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CoordinateLimits" data-line="140" data-description="Coordinates outside of the laser field or the 16 bit range are rejected" aria-labelledby="heading-CoordinateLimits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CoordinateLimits</div>
+          <h1 class="compact" id="heading-CoordinateLimits">Coordinates outside of the laser field or the 16 bit range are rejected</h1>
+          <p class="explain">The mapper tests signed 16-bit boundaries, nonfinite values and a laser field narrower than the numeric range.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Out-of-field positions fail until the field is reset. Then (−10.5, 0) maps successfully.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Field limit → Reset → Accepted. Out-of-field positions fail until the field is reset. Then (−10.5, 0) maps successfully.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Field limit</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reset</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Accepted</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ScanLab_RTC4CommandBuffer   ·   CoordinateLimits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(mapping.mapPoint(-10.5, 0.0, nX, nY) == eResult::Success, &quot;laser field reset&quot;);</code>
+        <template>registerTest(&quot;CoordinateLimits&quot;, &quot;Coordinates outside of the laser field or the 16 bit range are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCoordinateLimits, this));
+
+void testCoordinateLimits()
+{
+	CMapping mapping;
+	int32_t nX = 0;
+	int32_t nY = 0;
+	assertTrue(mapping.setBitsPerMM(1000.0));
+
+	assertTrue(mapping.mapPoint(32.767, -32.768, nX, nY) == eResult::Success, &quot;range boundary&quot;);
+	assertIntegerRange(nX, 32767, 32767);
+	assertIntegerRange(nY, -32768, -32768);
+	assertTrue(mapping.mapPoint(32.768, 0.0, nX, nY) == eResult::OutsideOfRange, &quot;above range&quot;);
+	assertTrue(mapping.mapPoint(0.0, -32.769, nX, nY) == eResult::OutsideOfRange, &quot;below range&quot;);
+	assertTrue(mapping.mapPoint(INFINITY, 0.0, nX, nY) == eResult::OutsideOfRange, &quot;infinite coordinate&quot;);
+
+	assertFalse(mapping.setLaserField(10.0, 0.0, 5.0, 10.0), &quot;inverted laser field&quot;);
+	assertTrue(mapping.setLaserField(-10.0, -10.0, 10.0, 10.0));
+	assertTrue(mapping.mapPoint(10.0, -10.0, nX, nY) == eResult::Success, &quot;laser field boundary&quot;);
+	assertTrue(mapping.mapPoint(10.001, 0.0, nX, nY) == eResult::OutsideOfLaserField, &quot;outside of laser field&quot;);
+
+	// The laser field is checked in build plate coordinates, before the origin is subtracted.
+	mapping.setOrigin(5.0, 0.0);
+	assertTrue(mapping.mapPoint(10.0, 0.0, nX, nY) == eResult::Success, &quot;inside of the field, relative to the origin&quot;);
+	assertIntegerRange(nX, 5000, 5000);
+	assertTrue(mapping.mapPoint(-10.5, 0.0, nX, nY) == eResult::OutsideOfLaserField, &quot;outside of the field, although in range relative to the origin&quot;);
+
+	mapping.resetLaserField();
+	assertTrue(mapping.mapPoint(-10.5, 0.0, nX, nY) == eResult::Success, &quot;laser field reset&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FocusAndSpeedMapping" data-line="141" data-description="Focus and speeds are mapped and range checked" aria-labelledby="heading-FocusAndSpeedMapping">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>FocusAndSpeedMapping</div>
+          <h1 id="heading-FocusAndSpeedMapping">Focus and speeds are mapped and range checked</h1>
+          <p class="explain">The mapper converts focus and speed with different calibration and field scales.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At 2,000 bits per mm, 1,000 mm per second maps to 2,000 bits per millisecond before field scaling.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — 1000 mm/s → Calibrate → 2000 bits/ms. At 2,000 bits per mm, 1,000 mm per second maps to 2,000 bits per millisecond before field scaling.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1000 mm/s</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Calibrate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2000 bits/ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ScanLab_RTC4CommandBuffer   ·   FocusAndSpeedMapping</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(dSpeed, 1000.0), &quot;speed follows the field scaling&quot;);</code>
+        <template>registerTest(&quot;FocusAndSpeedMapping&quot;, &quot;Focus and speeds are mapped and range checked&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testFocusAndSpeedMapping, this));
+
+void testFocusAndSpeedMapping()
+{
+	CMapping mapping;
+	int32_t nZ = 7;
+	assertTrue(mapping.mapFocus(0.0, nZ) == eResult::Success, &quot;zero focus without defocus factor&quot;);
+	assertIntegerRange(nZ, 0, 0);
+	assertTrue(mapping.mapFocus(1.0, nZ) == eResult::NoCalibration, &quot;focus without defocus factor&quot;);
+
+	assertTrue(mapping.setDefocusBitsPerMM(-100.0), &quot;negative defocus factor flips the axis&quot;);
+	assertTrue(mapping.mapFocus(2.5, nZ) == eResult::Success);
+	assertIntegerRange(nZ, -250, -250);
+	assertTrue(mapping.mapFocus(400.0, nZ) == eResult::OutsideOfRange, &quot;focus outside of the 16 bit range&quot;);
+	assertFalse(mapping.setDefocusBitsPerMM(0.0), &quot;zero defocus factor&quot;);
+
+	double dSpeed = 0.0;
+	assertTrue(mapping.mapSpeed(1000.0, dSpeed) == eResult::NoCalibration, &quot;speed without calibration&quot;);
+	assertTrue(mapping.setBitsPerMM(2000.0));
+	assertTrue(mapping.mapSpeed(1000.0, dSpeed) == eResult::Success);
+	assertTrue(nearlyEqual(dSpeed, 2000.0), &quot;1000 mm/s at 2000 bits/mm is 2000 bits/ms&quot;);
+	assertTrue(mapping.mapSpeed(25000.0, dSpeed) == eResult::Success, &quot;maximum speed&quot;);
+	assertTrue(mapping.mapSpeed(25001.0, dSpeed) == eResult::OutsideOfRange, &quot;above maximum speed&quot;);
+	assertTrue(mapping.mapSpeed(0.1, dSpeed) == eResult::OutsideOfRange, &quot;below minimum speed&quot;);
+
+	assertTrue(mapping.setTransformation(0.0, 0.5, 0.5, 0.0, 0.0));
+	assertTrue(mapping.mapSpeed(1000.0, dSpeed) == eResult::Success);
+	assertTrue(nearlyEqual(dSpeed, 1000.0), &quot;speed follows the field scaling&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CommandSuppression" data-line="142" data-description="Commands that do not change the board state are suppressed" aria-labelledby="heading-CommandSuppression">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>CommandSuppression</div>
+          <h1 class="compact" id="heading-CommandSuppression">Commands that do not change the board state are suppressed</h1>
+          <p class="explain">Repeated board settings and out-of-range commands are submitted to a command buffer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only eight commands remain after the rejected writes. Clearing leaves zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Commands → 8 retained → Clear. Only eight commands remain after the rejected writes. Clearing leaves zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Commands</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">8 retained</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Clear</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ScanLab_RTC4CommandBuffer   ·   CommandSuppression</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertIntegerRange((int64_t)buffer.getCommandCount(), 8, 8, &quot;rejected commands are not written&quot;);</code>
+        <template>registerTest(&quot;CommandSuppression&quot;, &quot;Commands that do not change the board state are suppressed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCommandSuppression, this));
+
+void testCommandSuppression()
+{
+	CBuffer buffer;
+	assertTrue(buffer.setJumpSpeed(1000.0));
+	assertTrue(buffer.setJumpSpeed(1000.0));
+	assertTrue(buffer.setMarkSpeed(500.0));
+	assertTrue(buffer.setMarkSpeed(500.0));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 2, 2, &quot;repeated speeds&quot;);
+
+	assertTrue(buffer.addJump(10, 20));
+	assertTrue(buffer.addJump(10, 20));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;null jump&quot;);
+
+	assertTrue(buffer.addMark(10, 20));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 4, 4, &quot;zero length marks are kept&quot;);
+
+	assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+	assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 5, 5, &quot;repeated power&quot;);
+
+	buffer.invalidateState();
+	assertTrue(buffer.setJumpSpeed(1000.0));
+	assertTrue(buffer.addJump(10, 20));
+	assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 8, 8, &quot;invalidated state is written again&quot;);
+
+	assertFalse(buffer.setJumpSpeed(0.5), &quot;speed below range&quot;);
+	assertFalse(buffer.setMarkSpeed(50001.0), &quot;speed above range&quot;);
+	assertFalse(buffer.addJump(32768, 0), &quot;coordinate above range&quot;);
+	assertFalse(buffer.addMark(0, -32769), &quot;coordinate below range&quot;);
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 8, 8, &quot;rejected commands are not written&quot;);
+
+	buffer.clear();
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 0, 0, &quot;cleared&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PowerChannels" data-line="143" data-description="Laser power is written to the configured output" aria-labelledby="heading-PowerChannels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>PowerChannels</div>
+          <h1 id="heading-PowerChannels">Laser power is written to the configured output</h1>
+          <p class="explain">Power requests target analog outputs, digital ports and pulse timing. The fixture also tries excess power and invalid port values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Power clamps to the allowed range. Raw writes of 256 to 8 bits and 65,536 to 16 bits fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Power → Map output → Range check. Power clamps to the allowed range. Raw writes of 256 to 8 bits and 65,536 to 16 bits fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Power</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Map output</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Range check</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ScanLab_RTC4CommandBuffer   ·   PowerChannels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(buffer.writeIOPort(65536), &quot;16 bit value above range&quot;);</code>
+        <template>registerTest(&quot;PowerChannels&quot;, &quot;Laser power is written to the configured output&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testPowerChannels, this));
+
+void testPowerChannels()
+{
+	CBuffer buffer;
+	assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+	assertCommand(buffer, 0, eCommand::WriteDA1, 512, &quot;analog out 1 at 50 percent&quot;);
+	assertTrue(buffer.setPower(eChannel::AnalogOut2, 100.0));
+	assertCommand(buffer, 1, eCommand::WriteDA2, 1023, &quot;analog out 2 at 100 percent&quot;);
+	assertTrue(buffer.setPower(eChannel::Digital8Bit, 100.0));
+	assertCommand(buffer, 2, eCommand::Write8BitPort, 255, &quot;8 bit port at 100 percent&quot;);
+	assertTrue(buffer.setPower(eChannel::Digital8Bit, 150.0));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;power above 100 percent is clamped&quot;);
+	assertTrue(buffer.setPower(eChannel::AnalogOut1, -10.0));
+	assertCommand(buffer, 3, eCommand::WriteDA1, 0, &quot;power below 0 percent is clamped&quot;);
+	assertFalse(buffer.setPower(eChannel::AnalogOut1, NAN), &quot;NaN power&quot;);
+
+	assertFalse(buffer.setPower(eChannel::PulseWidth, 50.0), &quot;pulse width without full power timing&quot;);
+	assertTrue(buffer.setFullPowerLaserTiming(80, 40, 20));
+	assertTrue(buffer.setPower(eChannel::PulseWidth, 50.0));
+	auto&amp; command = buffer.getCommands().back();
+	assertTrue(command.m_Type == eCommand::SetLaserTiming, &quot;pulse width power sets the laser timing&quot;);
+	assertIntegerRange(command.m_nParam1, 80, 80, &quot;half period&quot;);
+	assertIntegerRange(command.m_nParam2, 20, 20, &quot;pulse width 1 is scaled&quot;);
+	assertIntegerRange(command.m_nParam3, 20, 20, &quot;pulse width 2 is kept&quot;);
+	assertIntegerRange(command.m_nParam4, RTC4_LASERTIMING_TIMEBASE8MHZ, RTC4_LASERTIMING_TIMEBASE8MHZ, &quot;8 MHz time base&quot;);
+
+	assertFalse(buffer.writeAnalogOut(3, 0), &quot;invalid analog port&quot;);
+	assertFalse(buffer.writeAnalogOut(1, 1024), &quot;analog value above range&quot;);
+	assertFalse(buffer.write8BitPort(256), &quot;8 bit value above range&quot;);
+	assertFalse(buffer.writeIOPort(65536), &quot;16 bit value above range&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ThreeDimensional" data-line="144" data-description="Focus needs 3D commands" aria-labelledby="heading-ThreeDimensional">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ThreeDimensional</div>
+          <h1 id="heading-ThreeDimensional">Focus needs 3D commands</h1>
+          <p class="explain">A three-dimensional jump and mark are followed by a change in focus at the same planar position.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three commands remain. The last uses Z = −10.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — 3D jump → 3D mark → Z −10. All three commands remain. The last uses Z = −10.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3D jump</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3D mark</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Z −10</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ScanLab_RTC4CommandBuffer   ·   ThreeDimensional</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertIntegerRange(buffer.getCommands()[2].m_nParam3, -10, -10, &quot;z coordinate&quot;);</code>
+        <template>registerTest(&quot;ThreeDimensional&quot;, &quot;Focus needs 3D commands&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testThreeDimensional, this));
+
+void testThreeDimensional()
+{
+	CBuffer buffer;
+	assertFalse(buffer.addJump(0, 0, 10), &quot;focus without 3D&quot;);
+	assertTrue(buffer.addJump(0, 0, 0));
+	assertCommand(buffer, 0, eCommand::JumpAbs, 0, &quot;2D jump&quot;);
+
+	buffer.clear();
+	buffer.setUse3D(true);
+	assertTrue(buffer.addJump(5, 6, 10));
+	assertTrue(buffer.addMark(7, 8, 10));
+	assertTrue(buffer.addJump(7, 8, -10));
+	assertCommand(buffer, 0, eCommand::JumpAbs3D, 5, &quot;3D jump&quot;);
+	assertCommand(buffer, 1, eCommand::MarkAbs3D, 7, &quot;3D mark&quot;);
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;a focus change is not a null jump&quot;);
+	assertIntegerRange(buffer.getCommands()[2].m_nParam3, -10, -10, &quot;z coordinate&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongDelay" data-line="145" data-description="Long delays are split into long_delay commands" aria-labelledby="heading-LongDelay">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>LongDelay</div>
+          <h1 id="heading-LongDelay">Long delays are split into long_delay commands</h1>
+          <p class="explain">The buffer receives zero delay and then 140,000 board ticks.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Zero emits nothing. Two 65,500-tick commands and one 9,000-tick command total 1,400 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — 65500 → 65500 → 9000. Zero emits nothing. Two 65,500-tick commands and one 9,000-tick command total 1,400 ms.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Command</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Board ticks</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">First</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">65,500</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Second</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">65,500</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Remainder</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">9,000</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">140,000 ticks at 10 microseconds each</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(buffer.getEstimatedDurationInMS(), 1400.0), &quot;140000 ticks are 1400 ms&quot;);</code>
+        <template>registerTest(&quot;LongDelay&quot;, &quot;Long delays are split into long_delay commands&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testLongDelay, this));
+
+void testLongDelay()
+{
+	CBuffer buffer;
+	buffer.addLongDelay(0);
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 0, 0, &quot;zero delay&quot;);
+
+	buffer.addLongDelay(140000);
+	assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;split delay&quot;);
+	assertCommand(buffer, 0, eCommand::LongDelay, 65500, &quot;first part&quot;);
+	assertCommand(buffer, 1, eCommand::LongDelay, 65500, &quot;second part&quot;);
+	assertCommand(buffer, 2, eCommand::LongDelay, 9000, &quot;remainder&quot;);
+	assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 1400.0), &quot;140000 ticks are 1400 ms&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Validation" data-line="146" data-description="Delays and laser timing outside of the RTC4 ranges are rejected" aria-labelledby="heading-Validation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Validation</div>
+          <h1 class="compact" id="heading-Validation">Delays and laser timing outside of the RTC4 ranges are rejected</h1>
+          <p class="explain">The fixture tests scanner delays and laser timing against the board’s allowed ranges and counts list entries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid settings are refused. The accepted timing and delay commands occupy six entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Validate → Buffer → 6 entries. Invalid settings are refused. The accepted timing and delay commands occupy six entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Validate</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Buffer</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">6 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_RTC4CommandBuffer   ·   Validation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(buffer.setFullPowerLaserTiming(100, -1, 0), &quot;negative pulse width&quot;);</code>
+        <template>registerTest(&quot;Validation&quot;, &quot;Delays and laser timing outside of the RTC4 ranges are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testValidation, this));
+
+void testValidation()
+{
+	CBuffer buffer;
+	assertTrue(buffer.setLaserDelays(-8000, 8000), &quot;laser delay range&quot;);
+	assertFalse(buffer.setLaserDelays(-8001, 100), &quot;laser on delay below range&quot;);
+	assertFalse(buffer.setLaserDelays(100, 8001), &quot;laser off delay above range&quot;);
+	assertFalse(buffer.setLaserDelays(0, 1), &quot;laser off delay below range&quot;);
+	assertFalse(buffer.setLaserDelays(200, 100), &quot;laser off delay must be larger than laser on delay&quot;);
+
+	assertTrue(buffer.setScannerDelays(0, 32767, 5), &quot;scanner delay range&quot;);
+	assertFalse(buffer.setScannerDelays(-1, 0, 0), &quot;negative scanner delay&quot;);
+	assertFalse(buffer.setScannerDelays(0, 32768, 0), &quot;scanner delay above range&quot;);
+
+	assertTrue(buffer.setLaserTiming(2, 0, 65500), &quot;laser timing range&quot;);
+	assertFalse(buffer.setLaserTiming(1, 0, 0), &quot;half period below range&quot;);
+	assertFalse(buffer.setLaserTiming(65501, 0, 0), &quot;half period above range&quot;);
+	assertFalse(buffer.setLaserTiming(100, 65501, 0), &quot;pulse width above range&quot;);
+	assertFalse(buffer.setFullPowerLaserTiming(100, -1, 0), &quot;negative pulse width&quot;);
+
+	assertIntegerRange(CBuffer::getEntryCost(eCommand::SetLaserTiming), 2, 2, &quot;laser timing entry cost&quot;);
+	assertIntegerRange(CBuffer::getEntryCost(eCommand::MarkAbs), 1, 1, &quot;mark entry cost&quot;);
+	assertIntegerRange((int64_t)buffer.getEntryCount(), 6, 6, &quot;entry count of delays and timing&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Recording" data-line="147" data-description="The trigger is the first command and the sample period covers the layer" aria-labelledby="heading-Recording">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Recording</div>
+          <h1 class="compact" id="heading-Recording">The trigger is the first command and the sample period covers the layer</h1>
+          <p class="explain">The recorder configures a trigger for a bounded sample buffer and tries long layer durations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The trigger comes first. Sampling intervals grow to cover the layer and saturate at the maximum period.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Trigger → 32768 slots → Period limit. The trigger comes first. Sampling intervals grow to cover the layer and saturate at the maximum period.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Trigger</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">32768 slots</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Period limit</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_RTC4CommandBuffer   ·   Recording</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertIntegerRange(CBuffer::computeRecordingPeriod(400.0), 2, 2, &quot;needs 20 microseconds per sample&quot;);</code>
+        <template>registerTest(&quot;Recording&quot;, &quot;The trigger is the first command and the sample period covers the layer&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testRecording, this));
+
+void testRecording()
+{
+	CBuffer buffer;
+	fillBuffer(buffer, 10);
+	size_t nCommandCount = buffer.getCommandCount();
+
+	assertFalse(buffer.insertTriggerAtFront(0, 7, 8), &quot;zero sample period&quot;);
+	assertFalse(buffer.insertTriggerAtFront(1, 16, 8), &quot;invalid signal&quot;);
+	assertTrue(buffer.insertTriggerAtFront(5, 7, 8));
+	assertIntegerRange((int64_t)buffer.getCommandCount(), (int64_t)nCommandCount + 1, (int64_t)nCommandCount + 1);
+	assertCommand(buffer, 0, eCommand::SetTrigger, 5, &quot;trigger is the first command&quot;);
+
+	assertIntegerRange(CBuffer::computeRecordingPeriod(0.0), 1, 1, &quot;no duration&quot;);
+	assertIntegerRange(CBuffer::computeRecordingPeriod(300.0), 1, 1, &quot;fits into 32768 samples of 10 microseconds&quot;);
+	assertIntegerRange(CBuffer::computeRecordingPeriod(400.0), 2, 2, &quot;needs 20 microseconds per sample&quot;);
+	assertIntegerRange(CBuffer::computeRecordingPeriod(10000.0), 31, 31, &quot;10 seconds&quot;);
+	assertIntegerRange(CBuffer::computeRecordingPeriod(1.0e12), RTC4_RECORDING_MAXPERIODTICKS, RTC4_RECORDING_MAXPERIODTICKS, &quot;clamped period&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EstimatedDuration" data-line="148" data-description="The duration estimate includes travel and delays" aria-labelledby="heading-EstimatedDuration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>EstimatedDuration</div>
+          <h1 id="heading-EstimatedDuration">The duration estimate includes travel and delays</h1>
+          <p class="explain">The fixture adds mark and jump travel and delays to the estimated execution time.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The accumulated estimate is 20.15 + 0.2 + 1.0 + 0.1 = 21.45 ms.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — 20.15 ms → Add 1.3 ms → 21.45 ms. The accumulated estimate is 20.15 + 0.2 + 1.0 + 0.1 = 21.45 ms.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">20.15 ms</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add 1.3 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">21.45 ms</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ScanLab_RTC4CommandBuffer   ·   EstimatedDuration</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nearlyEqual(buffer.getEstimatedDurationInMS(), 20.15 + 0.2 + 1.0 + 0.1), &quot;mark delay, jump and jump delay&quot;);</code>
+        <template>registerTest(&quot;EstimatedDuration&quot;, &quot;The duration estimate includes travel and delays&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testEstimatedDuration, this));
+
+void testEstimatedDuration()
+{
+	CBuffer buffer;
+	assertTrue(buffer.setScannerDelays(10, 20, 5));
+	assertTrue(buffer.setJumpSpeed(1000.0));
+	assertTrue(buffer.setMarkSpeed(100.0));
+
+	// The first jump has no known start position, so only its delay counts.
+	assertTrue(buffer.addJump(0, 0));
+	assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 0.1), &quot;jump delay&quot;);
+
+	assertTrue(buffer.addMark(1000, 0));
+	assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 10.1), &quot;mark of 1000 bits at 100 bits/ms&quot;);
+
+	assertTrue(buffer.addMark(1000, 1000));
+	assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 20.15), &quot;second mark with polygon delay&quot;);
+
+	assertTrue(buffer.addJump(0, 1000));
+	assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 20.15 + 0.2 + 1.0 + 0.1), &quot;mark delay, jump and jump delay&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StreamLargeList" data-line="149" data-description="A list larger than the queue is streamed without overflowing it" aria-labelledby="heading-StreamLargeList">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>StreamLargeList</div>
+          <h1 class="compact" id="heading-StreamLargeList">A list larger than the queue is streamed without overflowing it</h1>
+          <p class="explain">The simulated queue is smaller than the command list. The streamer tracks its remaining local capacity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The list fits through successive writes. Space queries occur fewer than once per ten commands.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Large list → Queue → Streamed. The list fits through successive writes. Space queries occur fewer than once per ten commands.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Large list</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Queue</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Streamed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ScanLab_RTC4CommandBuffer   ·   StreamLargeList</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sink.m_bQueueOverflow, &quot;the reserve of the queue is never used&quot;);</code>
+        <template>registerTest(&quot;StreamLargeList&quot;, &quot;A list larger than the queue is streamed without overflowing it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamLargeList, this));
+
+void testStreamLargeList()
+{
+	CBuffer buffer;
+	assertTrue(buffer.setLaserTiming(40, 40, 40));
+	fillBuffer(buffer, 30000);
+
+	CUnitTestRTC4QueueSink sink;
+	sink.m_nEntriesPerMillisecond = 50;
+
+	std::atomic&lt;bool&gt; bAbort(false);
+	size_t nWrittenCount = 0;
+	auto&amp; commands = buffer.getCommands();
+	auto result = CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 1000, nWrittenCount);
+
+	assertTrue(result == eStream::Success, &quot;streaming succeeds&quot;);
+	assertIntegerRange((int64_t)nWrittenCount, (int64_t)commands.size(), (int64_t)commands.size(), &quot;all commands written&quot;);
+	assertIntegerRange((int64_t)sink.m_nWrittenCommands, (int64_t)commands.size(), (int64_t)commands.size(), &quot;sink received all commands&quot;);
+	assertIntegerRange((int64_t)sink.m_nEndOfListCount, 1, 1, &quot;one end of list&quot;);
+	assertFalse(sink.m_bQueueOverflow, &quot;the reserve of the queue is never used&quot;);
+	assertTrue(sink.m_nSpaceQueries &lt; commands.size() / 10, &quot;list space is only queried when the local budget is used up&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StreamTimeout" data-line="150" data-description="A queue without progress times out" aria-labelledby="heading-StreamTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>StreamTimeout</div>
+          <h1 id="heading-StreamTimeout">A queue without progress times out</h1>
+          <p class="explain">The test sink stops accepting commands and the simulated clock advances.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stream times out 100 to 110 ms after the last progress with commands still unwritten.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Stalled → 100 ms → Timed out. The stream times out 100 to 110 ms after the last progress with commands still unwritten.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Stalled</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">100 ms</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Timed out</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ScanLab_RTC4CommandBuffer   ·   StreamTimeout</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nWrittenCount &lt; commands.size(), &quot;not all commands written&quot;);</code>
+        <template>registerTest(&quot;StreamTimeout&quot;, &quot;A queue without progress times out&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamTimeout, this));
+
+void testStreamTimeout()
+{
+	CBuffer buffer;
+	fillBuffer(buffer, 10000);
+
+	CUnitTestRTC4QueueSink sink;
+	sink.m_nEntriesPerMillisecond = 0;
+
+	std::atomic&lt;bool&gt; bAbort(false);
+	size_t nWrittenCount = 0;
+	auto&amp; commands = buffer.getCommands();
+	auto result = CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 100, nWrittenCount);
+
+	assertTrue(result == eStream::QueueTimeout, &quot;streaming times out&quot;);
+	assertFalse(sink.m_bQueueOverflow, &quot;the queue never overflows&quot;);
+	assertIntegerRange((int64_t)sink.m_nEndOfListCount, 0, 0, &quot;no end of list after a timeout&quot;);
+	assertIntegerRange((int64_t)sink.m_nTimeInMS, 100, 110, &quot;timeout counts from the last progress&quot;);
+	assertTrue(nWrittenCount &lt; commands.size(), &quot;not all commands written&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StreamAbort" data-line="151" data-description="The abort flag stops streaming and waiting" aria-labelledby="heading-StreamAbort">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>StreamAbort</div>
+          <h1 id="heading-StreamAbort">The abort flag stops streaming and waiting</h1>
+          <p class="explain">The fixture sets an abort flag during streaming and waiting. A missing sink is also tested.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The operations return Aborted instead of waiting for more capacity.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Active → Abort → Stopped. The operations return Aborted instead of waiting for more capacity.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Active</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Abort</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Stopped</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ScanLab_RTC4CommandBuffer   ·   StreamAbort</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(CStreamer::waitForCompletion(&amp;sink, bAbort, 1000) == eStream::Aborted, &quot;waiting is aborted&quot;);</code>
+        <template>registerTest(&quot;StreamAbort&quot;, &quot;The abort flag stops streaming and waiting&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamAbort, this));
+
+void testStreamAbort()
+{
+	CBuffer buffer;
+	fillBuffer(buffer, 100);
+
+	CUnitTestRTC4QueueSink sink;
+	std::atomic&lt;bool&gt; bAbort(true);
+	size_t nWrittenCount = 0;
+	auto&amp; commands = buffer.getCommands();
+	auto result = CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 1000, nWrittenCount);
+	assertTrue(result == eStream::Aborted, &quot;streaming is aborted&quot;);
+	assertIntegerRange((int64_t)nWrittenCount, 0, 0, &quot;nothing written&quot;);
+
+	sink.m_nBusyPolls = 1000;
+	assertTrue(CStreamer::waitForCompletion(&amp;sink, bAbort, 1000) == eStream::Aborted, &quot;waiting is aborted&quot;);
+
+	assertTrue(CStreamer::streamCommands(nullptr, commands.data(), commands.size(), bAbort, 1000, nWrittenCount) == eStream::Aborted, &quot;missing sink&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="WaitForCompletion" data-line="152" data-description="Waiting ends when the board is idle and times out without progress" aria-labelledby="heading-WaitForCompletion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>WaitForCompletion</div>
+          <h1 class="compact" id="heading-WaitForCompletion">Waiting ends when the board is idle and times out without progress</h1>
+          <p class="explain">The streamer polls a simulated board that becomes idle and another that remains stuck.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Idle completes normally. The stalled board reports QueueTimeout with a 50 ms limit.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Poll → Stalled → Timed out. Idle completes normally. The stalled board reports QueueTimeout with a 50 ms limit.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Poll</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Stalled</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Timed out</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ScanLab_RTC4CommandBuffer   ·   WaitForCompletion</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(CStreamer::waitForCompletion(&amp;stuckSink, bAbort, 50) == eStream::QueueTimeout, &quot;board makes no progress&quot;);</code>
+        <template>registerTest(&quot;WaitForCompletion&quot;, &quot;Waiting ends when the board is idle and times out without progress&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testWaitForCompletion, this));
+
+void testWaitForCompletion()
+{
+	std::atomic&lt;bool&gt; bAbort(false);
+
+	CUnitTestRTC4QueueSink busySink;
+	busySink.m_nBusyPolls = 50;
+	assertTrue(CStreamer::waitForCompletion(&amp;busySink, bAbort, 1000) == eStream::Success, &quot;board finishes&quot;);
+	assertIntegerRange(busySink.m_nBusyPolls, 0, 0, &quot;waited until idle&quot;);
+
+	CUnitTestRTC4QueueSink idleSink;
+	assertTrue(CStreamer::waitForCompletion(&amp;idleSink, bAbort, 1000) == eStream::Success, &quot;board is idle&quot;);
+	assertIntegerRange((int64_t)idleSink.m_nTimeInMS, RTC4_COMPLETION_GRACEPERIODINMS, RTC4_COMPLETION_GRACEPERIODINMS, &quot;grace period before idle is accepted&quot;);
+
+	CUnitTestRTC4QueueSink stuckSink;
+	stuckSink.m_nBusyPolls = 100000;
+	stuckSink.m_bAdvancePosition = false;
+	assertTrue(CStreamer::waitForCompletion(&amp;stuckSink, bAbort, 50) == eStream::QueueTimeout, &quot;board makes no progress&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CountingSink" data-line="153" data-description="The simulation sink consumes every command" aria-labelledby="heading-CountingSink">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>CountingSink</div>
+          <h1 id="heading-CountingSink">The simulation sink consumes every command</h1>
+          <p class="explain">A counting sink accepts the buffered commands without physical scanner hardware.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Command and entry totals match the buffer and the list ends exactly once.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Buffer → Count → 1 end. Command and entry totals match the buffer and the list ends exactly once.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Buffer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Count</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 end</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ScanLab_RTC4CommandBuffer   ·   CountingSink</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertIntegerRange((int64_t)sink.getEndOfListCount(), 1, 1, &quot;end of list&quot;);</code>
+        <template>registerTest(&quot;CountingSink&quot;, &quot;The simulation sink consumes every command&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCountingSink, this));
+
+void testCountingSink()
+{
+	CBuffer buffer;
+	assertTrue(buffer.setLaserTiming(40, 40, 40));
+	fillBuffer(buffer, 20000);
+
+	CCountingSink sink;
+	std::atomic&lt;bool&gt; bAbort(false);
+	size_t nWrittenCount = 0;
+	auto&amp; commands = buffer.getCommands();
+	assertTrue(CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 1000, nWrittenCount) == eStream::Success);
+	assertTrue(CStreamer::waitForCompletion(&amp;sink, bAbort, 1000) == eStream::Success);
+
+	assertIntegerRange((int64_t)sink.getCommandCount(), (int64_t)commands.size(), (int64_t)commands.size(), &quot;command count&quot;);
+	assertIntegerRange((int64_t)sink.getEntryCount(), (int64_t)buffer.getEntryCount(), (int64_t)buffer.getEntryCount(), &quot;entry count&quot;);
+	assertIntegerRange((int64_t)sink.getEndOfListCount(), 1, 1, &quot;end of list&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RecordedSequence" data-line="154" data-description="Verify ordering and suppression at the transport boundary" aria-labelledby="heading-RecordedSequence">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>RecordedSequence</div>
+          <h1 class="compact" id="heading-RecordedSequence">Verify ordering and suppression at the transport boundary</h1>
+          <p class="explain">A recording sink captures the emitted sequence after redundant settings are suppressed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four commands arrive in order, speed, jump and two marks, followed by one end marker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Speed → Jump → 2 marks. Four commands arrive in order, speed, jump and two marks, followed by one end marker.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Speed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Jump</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 marks</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ScanLab_RTC4CommandBuffer   ·   RecordedSequence</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sink.commands.at(i).m_Type == eCommand::MarkAbs &amp;&amp; sink.commands.at(i).m_nParam2 == 40);</code>
+        <template>registerTest(&quot;RecordedSequence&quot;, &quot;Verify ordering and suppression at the transport boundary&quot;, eUnitTestCategory::utMandatoryPass, [this]() { testRecordedSequence(); });
+
+void testRecordedSequence()
+{
+	CRecordingRTC4Sink sink;
+	size_t written = 0;
+	assertTrue(sendSequence(sink, written) == eStream::Success);
+	assertTrue(written == 4 &amp;&amp; sink.commands.size() == 4 &amp;&amp; sink.ends == 1);
+	assertTrue(sink.commands.at(0).m_Type == eCommand::SetMarkSpeed);
+	assertTrue(sink.commands.at(1).m_Type == eCommand::JumpAbs &amp;&amp; sink.commands.at(1).m_nParam1 == 10);
+	for (size_t i : {2, 3})
+		assertTrue(sink.commands.at(i).m_Type == eCommand::MarkAbs &amp;&amp; sink.commands.at(i).m_nParam2 == 40);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InterruptedSequence" data-line="155" data-description="Timeout and disconnect must not commit a partial list" aria-labelledby="heading-InterruptedSequence">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScanLab_RTC4CommandBuffer</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>InterruptedSequence</div>
+          <h1 id="heading-InterruptedSequence">Timeout and disconnect must not commit a partial list</h1>
+          <p class="explain">The simulated writer stalls before the first command and separately disconnects after the second.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The blocked case writes zero and the disconnected case writes two. Neither commits an end marker.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">RTC4 command buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="RTC4 command buffer — Partial list → Interrupt → 0 ends. The blocked case writes zero and the disconnected case writes two. Neither commits an end marker.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Partial list</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Interrupt</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 ends</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ScanLab_RTC4CommandBuffer   ·   InterruptedSequence</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(lost.commands.at(1).m_Type == eCommand::JumpAbs);</code>
+        <template>registerTest(&quot;InterruptedSequence&quot;, &quot;Timeout and disconnect must not commit a partial list&quot;, eUnitTestCategory::utMandatoryPass, [this]() { testInterruptedSequence(); });
+
+void testInterruptedSequence()
+{
+	CRecordingRTC4Sink blocked;
+	blocked.listSpace = 0;
+	size_t written = 0;
+	assertTrue(sendSequence(blocked, written) == eStream::QueueTimeout);
+	assertTrue(blocked.now == 6 &amp;&amp; written == 0 &amp;&amp; blocked.commands.empty() &amp;&amp; blocked.ends == 0);
+
+	CRecordingRTC4Sink lost;
+	lost.disconnectAt = 2;
+	try {
+		sendSequence(lost, written);
+		assertTrue(false, &quot;Disconnect was swallowed&quot;);
+	}
+	catch (const CRecordingRTC4Sink::Disconnected&amp;) {
+		assertTrue(written == 2 &amp;&amp; lost.commands.size() == 2 &amp;&amp; lost.ends == 0);
+		assertTrue(lost.commands.at(1).m_Type == eCommand::JumpAbs);
+	}
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ScanLab_RTC4CommandBuffer · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_scanlab_rtc4commandbuffer.hpp" data-file="Implementation/UnitTest/amc_unittests_scanlab_rtc4commandbuffer.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · a15fd843b1541f46d56ae9d3a0f47a3f434932ef">Source e852c313553c · Git blob a15fd843b154</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+
+#ifndef __AMCTEST_UNITTEST_SCANLAB_RTC4COMMANDBUFFER
+#define __AMCTEST_UNITTEST_SCANLAB_RTC4COMMANDBUFFER
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;Drivers/ScanLab/Implementation/libmcdriver_scanlab_rtc4commandbuffer.hpp&quot;
+
+#include &lt;cmath&gt;
+#include &lt;atomic&gt;
+
+
+namespace AMCUnitTest {
+
+	// Simulates the circular list queue of an RTC4 board, which executes a fixed number of entries per millisecond.
+	class CUnitTestRTC4QueueSink : public LibMCDriver_ScanLab::Impl::IRTC4ListSink {
+	public:
+		uint32_t m_nUsedEntries = 0;
+		uint32_t m_nEntriesPerMillisecond = 0;
+		uint32_t m_nBusyPolls = 0;
+		bool m_bAdvancePosition = true;
+		uint32_t m_nPosition = 0;
+		uint64_t m_nTimeInMS = 0;
+		uint64_t m_nSpaceQueries = 0;
+		uint64_t m_nWrittenCommands = 0;
+		uint64_t m_nEndOfListCount = 0;
+		bool m_bQueueOverflow = false;
+
+		uint32_t getListSpace() override
+		{
+			m_nSpaceQueries++;
+			return RTC4_LISTQUEUE_CAPACITY - m_nUsedEntries;
+		}
+
+		void writeCommand(const LibMCDriver_ScanLab::Impl::sRTC4Command&amp; command) override
+		{
+			uint32_t nCost = LibMCDriver_ScanLab::Impl::CRTC4CommandBuffer::getEntryCost(command.m_Type);
+			if (RTC4_LISTQUEUE_CAPACITY - m_nUsedEntries &lt; nCost + RTC4_LISTQUEUE_RESERVE)
+				m_bQueueOverflow = true;
+			m_nUsedEntries += nCost;
+			m_nWrittenCommands++;
+		}
+
+		void setEndOfList() override
+		{
+			if (m_nUsedEntries &gt;= RTC4_LISTQUEUE_CAPACITY)
+				m_bQueueOverflow = true;
+			m_nUsedEntries++;
+			m_nEndOfListCount++;
+		}
+
+		void getStatus(bool&amp; bBusy, uint32_t&amp; nPosition) override
+		{
+			bBusy = (m_nBusyPolls &gt; 0);
+			if (bBusy) {
+				m_nBusyPolls--;
+				if (m_bAdvancePosition)
+					m_nPosition++;
+			}
+			nPosition = m_nPosition;
+		}
+
+		void sleepMilliseconds(uint32_t nMilliseconds) override
+		{
+			m_nTimeInMS += nMilliseconds;
+			uint64_t nExecuted = (uint64_t)m_nEntriesPerMillisecond * nMilliseconds;
+			m_nUsedEntries = (nExecuted &gt;= m_nUsedEntries) ? 0 : (m_nUsedEntries - (uint32_t)nExecuted);
+		}
+
+		uint64_t getTimeInMilliseconds() override
+		{
+			return m_nTimeInMS;
+		}
+	};
+
+	// Unlike the capacity model above, keep the exact order accepted by the transport.
+	class CRecordingRTC4Sink : public LibMCDriver_ScanLab::Impl::IRTC4ListSink {
+	public:
+		struct Disconnected : std::runtime_error {
+			Disconnected() : std::runtime_error(&quot;Simulated RTC4 disconnect&quot;) {}
+		};
+		std::vector&lt;LibMCDriver_ScanLab::Impl::sRTC4Command&gt; commands;
+		size_t disconnectAt = SIZE_MAX;
+		uint32_t listSpace = RTC4_LISTQUEUE_CAPACITY;
+		uint32_t ends = 0;
+		uint64_t now = 0;
+
+		uint32_t getListSpace() override { return listSpace; }
+		void writeCommand(const LibMCDriver_ScanLab::Impl::sRTC4Command&amp; command) override
+		{
+			if (commands.size() == disconnectAt)
+				throw Disconnected();
+			commands.push_back(command);
+		}
+		void setEndOfList() override { ++ends; }
+		void getStatus(bool&amp; busy, uint32_t&amp; position) override { busy = false; position = 0; }
+		uint64_t getTimeInMilliseconds() override { return now; }
+		void sleepMilliseconds(uint32_t ms) override { now += ms; }
+	};
+
+	class CUnitTestGroup_ScanLab_RTC4CommandBuffer : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;ScanLab_RTC4CommandBuffer&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;CoordinateMapping&quot;, &quot;Build plate coordinates are mapped through origin, scaling, rotation, offset and calibration&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCoordinateMapping, this));
+			registerTest(&quot;CoordinateLimits&quot;, &quot;Coordinates outside of the laser field or the 16 bit range are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCoordinateLimits, this));
+			registerTest(&quot;FocusAndSpeedMapping&quot;, &quot;Focus and speeds are mapped and range checked&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testFocusAndSpeedMapping, this));
+			registerTest(&quot;CommandSuppression&quot;, &quot;Commands that do not change the board state are suppressed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCommandSuppression, this));
+			registerTest(&quot;PowerChannels&quot;, &quot;Laser power is written to the configured output&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testPowerChannels, this));
+			registerTest(&quot;ThreeDimensional&quot;, &quot;Focus needs 3D commands&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testThreeDimensional, this));
+			registerTest(&quot;LongDelay&quot;, &quot;Long delays are split into long_delay commands&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testLongDelay, this));
+			registerTest(&quot;Validation&quot;, &quot;Delays and laser timing outside of the RTC4 ranges are rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testValidation, this));
+			registerTest(&quot;Recording&quot;, &quot;The trigger is the first command and the sample period covers the layer&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testRecording, this));
+			registerTest(&quot;EstimatedDuration&quot;, &quot;The duration estimate includes travel and delays&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testEstimatedDuration, this));
+			registerTest(&quot;StreamLargeList&quot;, &quot;A list larger than the queue is streamed without overflowing it&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamLargeList, this));
+			registerTest(&quot;StreamTimeout&quot;, &quot;A queue without progress times out&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamTimeout, this));
+			registerTest(&quot;StreamAbort&quot;, &quot;The abort flag stops streaming and waiting&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamAbort, this));
+			registerTest(&quot;WaitForCompletion&quot;, &quot;Waiting ends when the board is idle and times out without progress&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testWaitForCompletion, this));
+			registerTest(&quot;CountingSink&quot;, &quot;The simulation sink consumes every command&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCountingSink, this));
+			registerTest(&quot;RecordedSequence&quot;, &quot;Verify ordering and suppression at the transport boundary&quot;, eUnitTestCategory::utMandatoryPass, [this]() { testRecordedSequence(); });
+			registerTest(&quot;InterruptedSequence&quot;, &quot;Timeout and disconnect must not commit a partial list&quot;, eUnitTestCategory::utMandatoryPass, [this]() { testInterruptedSequence(); });
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		typedef LibMCDriver_ScanLab::Impl::CRTC4CoordinateMapping CMapping;
+		typedef LibMCDriver_ScanLab::Impl::CRTC4CommandBuffer CBuffer;
+		typedef LibMCDriver_ScanLab::Impl::CRTC4QueueStreamer CStreamer;
+		typedef LibMCDriver_ScanLab::Impl::CRTC4CountingSink CCountingSink;
+		typedef LibMCDriver_ScanLab::Impl::eRTC4CoordinateResult eResult;
+		typedef LibMCDriver_ScanLab::Impl::eRTC4CommandType eCommand;
+		typedef LibMCDriver_ScanLab::Impl::eRTC4PowerChannel eChannel;
+		typedef LibMCDriver_ScanLab::Impl::eRTC4StreamResult eStream;
+
+		eStream sendSequence(CRecordingRTC4Sink&amp; sink, size_t&amp; written)
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setMarkSpeed(500.0));
+			assertTrue(buffer.setMarkSpeed(500.0));
+			assertTrue(buffer.addJump(10, 20));
+			assertTrue(buffer.addJump(10, 20));
+			assertTrue(buffer.addMark(30, 40));
+			assertTrue(buffer.addMark(30, 40)); // A stationary mark is still significant.
+			const auto&amp; commands = buffer.getCommands();
+			const std::atomic&lt;bool&gt; abort{false};
+			return CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), abort, 5, written);
+		}
+
+		void testRecordedSequence()
+		{
+			CRecordingRTC4Sink sink;
+			size_t written = 0;
+			assertTrue(sendSequence(sink, written) == eStream::Success);
+			assertTrue(written == 4 &amp;&amp; sink.commands.size() == 4 &amp;&amp; sink.ends == 1);
+			assertTrue(sink.commands.at(0).m_Type == eCommand::SetMarkSpeed);
+			assertTrue(sink.commands.at(1).m_Type == eCommand::JumpAbs &amp;&amp; sink.commands.at(1).m_nParam1 == 10);
+			for (size_t i : {2, 3})
+				assertTrue(sink.commands.at(i).m_Type == eCommand::MarkAbs &amp;&amp; sink.commands.at(i).m_nParam2 == 40);
+		}
+
+		void testInterruptedSequence()
+		{
+			CRecordingRTC4Sink blocked;
+			blocked.listSpace = 0;
+			size_t written = 0;
+			assertTrue(sendSequence(blocked, written) == eStream::QueueTimeout);
+			assertTrue(blocked.now == 6 &amp;&amp; written == 0 &amp;&amp; blocked.commands.empty() &amp;&amp; blocked.ends == 0);
+
+			CRecordingRTC4Sink lost;
+			lost.disconnectAt = 2;
+			try {
+				sendSequence(lost, written);
+				assertTrue(false, &quot;Disconnect was swallowed&quot;);
+			}
+			catch (const CRecordingRTC4Sink::Disconnected&amp;) {
+				assertTrue(written == 2 &amp;&amp; lost.commands.size() == 2 &amp;&amp; lost.ends == 0);
+				assertTrue(lost.commands.at(1).m_Type == eCommand::JumpAbs);
+			}
+		}
+
+		bool nearlyEqual(const double a, const double b, const double epsilon = 1.0e-9)
+		{
+			return std::abs(a - b) &lt; epsilon;
+		}
+
+		void assertCommand(const CBuffer&amp; buffer, size_t nIndex, eCommand commandType, int32_t nParam1, const std::string&amp; sContext)
+		{
+			auto&amp; commands = buffer.getCommands();
+			assertTrue(nIndex &lt; commands.size(), sContext + &quot;: command exists&quot;);
+			assertTrue(commands[nIndex].m_Type == commandType, sContext + &quot;: command type&quot;);
+			assertIntegerRange(commands[nIndex].m_nParam1, nParam1, nParam1, sContext + &quot;: first parameter&quot;);
+		}
+
+		void fillBuffer(CBuffer&amp; buffer, uint32_t nMarkCount)
+		{
+			assertTrue(buffer.setJumpSpeed(1000.0));
+			assertTrue(buffer.setMarkSpeed(500.0));
+			for (uint32_t nIndex = 0; nIndex &lt; nMarkCount; nIndex++) {
+				int32_t nX = (int32_t)(nIndex % 2000);
+				assertTrue(buffer.addMark(nX, (int32_t)(nIndex % 7)));
+			}
+		}
+
+		void testCoordinateMapping()
+		{
+			CMapping mapping;
+			int32_t nX = 0;
+			int32_t nY = 0;
+			assertTrue(mapping.mapPoint(0.0, 0.0, nX, nY) == eResult::NoCalibration, &quot;no calibration factor&quot;);
+
+			assertTrue(mapping.setBitsPerMM(1000.0));
+			assertTrue(mapping.mapPoint(1.0, -2.0, nX, nY) == eResult::Success);
+			assertIntegerRange(nX, 1000, 1000, &quot;x without transformation&quot;);
+			assertIntegerRange(nY, -2000, -2000, &quot;y without transformation&quot;);
+
+			mapping.setOrigin(10.0, 20.0);
+			assertTrue(mapping.mapPoint(11.0, 20.0, nX, nY) == eResult::Success);
+			assertIntegerRange(nX, 1000, 1000, &quot;x relative to origin&quot;);
+			assertIntegerRange(nY, 0, 0, &quot;y relative to origin&quot;);
+
+			assertTrue(mapping.setTransformation(90.0, 1.0, 1.0, 0.0, 0.0));
+			assertTrue(mapping.mapPoint(11.0, 20.0, nX, nY) == eResult::Success);
+			assertIntegerRange(nX, 0, 0, &quot;x after rotation&quot;);
+			assertIntegerRange(nY, 1000, 1000, &quot;y after rotation&quot;);
+
+			// Scaling first, then rotation, then the offset in mm.
+			assertTrue(mapping.setTransformation(90.0, 2.0, 1.0, 0.5, 0.0));
+			assertTrue(mapping.mapPoint(11.0, 20.0, nX, nY) == eResult::Success);
+			assertIntegerRange(nX, 500, 500, &quot;x after scaling, rotation and offset&quot;);
+			assertIntegerRange(nY, 2000, 2000, &quot;y after scaling, rotation and offset&quot;);
+
+			assertTrue(mapping.setTransformation(0.0, 1.0, 1.0, 0.0, 0.0));
+			assertTrue(mapping.mapPoint(10.0004, 19.9996, nX, nY) == eResult::Success);
+			assertIntegerRange(nX, 0, 0, &quot;x is rounded&quot;);
+			assertIntegerRange(nY, 0, 0, &quot;y is rounded&quot;);
+			assertTrue(mapping.mapPoint(10.0006, 19.9994, nX, nY) == eResult::Success);
+			assertIntegerRange(nX, 1, 1, &quot;x is rounded up&quot;);
+			assertIntegerRange(nY, -1, -1, &quot;y is rounded down&quot;);
+
+			assertFalse(mapping.setBitsPerMM(0.0), &quot;zero calibration&quot;);
+			assertFalse(mapping.setBitsPerMM(-5.0), &quot;negative calibration&quot;);
+			assertFalse(mapping.setBitsPerMM(NAN), &quot;NaN calibration&quot;);
+			assertFalse(mapping.setTransformation(0.0, 0.0, 1.0, 0.0, 0.0), &quot;zero scale&quot;);
+			assertTrue(nearlyEqual(mapping.getBitsPerMM(), 1000.0), &quot;failed setters keep the calibration&quot;);
+		}
+
+		void testCoordinateLimits()
+		{
+			CMapping mapping;
+			int32_t nX = 0;
+			int32_t nY = 0;
+			assertTrue(mapping.setBitsPerMM(1000.0));
+
+			assertTrue(mapping.mapPoint(32.767, -32.768, nX, nY) == eResult::Success, &quot;range boundary&quot;);
+			assertIntegerRange(nX, 32767, 32767);
+			assertIntegerRange(nY, -32768, -32768);
+			assertTrue(mapping.mapPoint(32.768, 0.0, nX, nY) == eResult::OutsideOfRange, &quot;above range&quot;);
+			assertTrue(mapping.mapPoint(0.0, -32.769, nX, nY) == eResult::OutsideOfRange, &quot;below range&quot;);
+			assertTrue(mapping.mapPoint(INFINITY, 0.0, nX, nY) == eResult::OutsideOfRange, &quot;infinite coordinate&quot;);
+
+			assertFalse(mapping.setLaserField(10.0, 0.0, 5.0, 10.0), &quot;inverted laser field&quot;);
+			assertTrue(mapping.setLaserField(-10.0, -10.0, 10.0, 10.0));
+			assertTrue(mapping.mapPoint(10.0, -10.0, nX, nY) == eResult::Success, &quot;laser field boundary&quot;);
+			assertTrue(mapping.mapPoint(10.001, 0.0, nX, nY) == eResult::OutsideOfLaserField, &quot;outside of laser field&quot;);
+
+			// The laser field is checked in build plate coordinates, before the origin is subtracted.
+			mapping.setOrigin(5.0, 0.0);
+			assertTrue(mapping.mapPoint(10.0, 0.0, nX, nY) == eResult::Success, &quot;inside of the field, relative to the origin&quot;);
+			assertIntegerRange(nX, 5000, 5000);
+			assertTrue(mapping.mapPoint(-10.5, 0.0, nX, nY) == eResult::OutsideOfLaserField, &quot;outside of the field, although in range relative to the origin&quot;);
+
+			mapping.resetLaserField();
+			assertTrue(mapping.mapPoint(-10.5, 0.0, nX, nY) == eResult::Success, &quot;laser field reset&quot;);
+		}
+
+		void testFocusAndSpeedMapping()
+		{
+			CMapping mapping;
+			int32_t nZ = 7;
+			assertTrue(mapping.mapFocus(0.0, nZ) == eResult::Success, &quot;zero focus without defocus factor&quot;);
+			assertIntegerRange(nZ, 0, 0);
+			assertTrue(mapping.mapFocus(1.0, nZ) == eResult::NoCalibration, &quot;focus without defocus factor&quot;);
+
+			assertTrue(mapping.setDefocusBitsPerMM(-100.0), &quot;negative defocus factor flips the axis&quot;);
+			assertTrue(mapping.mapFocus(2.5, nZ) == eResult::Success);
+			assertIntegerRange(nZ, -250, -250);
+			assertTrue(mapping.mapFocus(400.0, nZ) == eResult::OutsideOfRange, &quot;focus outside of the 16 bit range&quot;);
+			assertFalse(mapping.setDefocusBitsPerMM(0.0), &quot;zero defocus factor&quot;);
+
+			double dSpeed = 0.0;
+			assertTrue(mapping.mapSpeed(1000.0, dSpeed) == eResult::NoCalibration, &quot;speed without calibration&quot;);
+			assertTrue(mapping.setBitsPerMM(2000.0));
+			assertTrue(mapping.mapSpeed(1000.0, dSpeed) == eResult::Success);
+			assertTrue(nearlyEqual(dSpeed, 2000.0), &quot;1000 mm/s at 2000 bits/mm is 2000 bits/ms&quot;);
+			assertTrue(mapping.mapSpeed(25000.0, dSpeed) == eResult::Success, &quot;maximum speed&quot;);
+			assertTrue(mapping.mapSpeed(25001.0, dSpeed) == eResult::OutsideOfRange, &quot;above maximum speed&quot;);
+			assertTrue(mapping.mapSpeed(0.1, dSpeed) == eResult::OutsideOfRange, &quot;below minimum speed&quot;);
+
+			assertTrue(mapping.setTransformation(0.0, 0.5, 0.5, 0.0, 0.0));
+			assertTrue(mapping.mapSpeed(1000.0, dSpeed) == eResult::Success);
+			assertTrue(nearlyEqual(dSpeed, 1000.0), &quot;speed follows the field scaling&quot;);
+		}
+
+		void testCommandSuppression()
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setJumpSpeed(1000.0));
+			assertTrue(buffer.setJumpSpeed(1000.0));
+			assertTrue(buffer.setMarkSpeed(500.0));
+			assertTrue(buffer.setMarkSpeed(500.0));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 2, 2, &quot;repeated speeds&quot;);
+
+			assertTrue(buffer.addJump(10, 20));
+			assertTrue(buffer.addJump(10, 20));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;null jump&quot;);
+
+			assertTrue(buffer.addMark(10, 20));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 4, 4, &quot;zero length marks are kept&quot;);
+
+			assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+			assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 5, 5, &quot;repeated power&quot;);
+
+			buffer.invalidateState();
+			assertTrue(buffer.setJumpSpeed(1000.0));
+			assertTrue(buffer.addJump(10, 20));
+			assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 8, 8, &quot;invalidated state is written again&quot;);
+
+			assertFalse(buffer.setJumpSpeed(0.5), &quot;speed below range&quot;);
+			assertFalse(buffer.setMarkSpeed(50001.0), &quot;speed above range&quot;);
+			assertFalse(buffer.addJump(32768, 0), &quot;coordinate above range&quot;);
+			assertFalse(buffer.addMark(0, -32769), &quot;coordinate below range&quot;);
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 8, 8, &quot;rejected commands are not written&quot;);
+
+			buffer.clear();
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 0, 0, &quot;cleared&quot;);
+		}
+
+		void testPowerChannels()
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setPower(eChannel::AnalogOut1, 50.0));
+			assertCommand(buffer, 0, eCommand::WriteDA1, 512, &quot;analog out 1 at 50 percent&quot;);
+			assertTrue(buffer.setPower(eChannel::AnalogOut2, 100.0));
+			assertCommand(buffer, 1, eCommand::WriteDA2, 1023, &quot;analog out 2 at 100 percent&quot;);
+			assertTrue(buffer.setPower(eChannel::Digital8Bit, 100.0));
+			assertCommand(buffer, 2, eCommand::Write8BitPort, 255, &quot;8 bit port at 100 percent&quot;);
+			assertTrue(buffer.setPower(eChannel::Digital8Bit, 150.0));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;power above 100 percent is clamped&quot;);
+			assertTrue(buffer.setPower(eChannel::AnalogOut1, -10.0));
+			assertCommand(buffer, 3, eCommand::WriteDA1, 0, &quot;power below 0 percent is clamped&quot;);
+			assertFalse(buffer.setPower(eChannel::AnalogOut1, NAN), &quot;NaN power&quot;);
+
+			assertFalse(buffer.setPower(eChannel::PulseWidth, 50.0), &quot;pulse width without full power timing&quot;);
+			assertTrue(buffer.setFullPowerLaserTiming(80, 40, 20));
+			assertTrue(buffer.setPower(eChannel::PulseWidth, 50.0));
+			auto&amp; command = buffer.getCommands().back();
+			assertTrue(command.m_Type == eCommand::SetLaserTiming, &quot;pulse width power sets the laser timing&quot;);
+			assertIntegerRange(command.m_nParam1, 80, 80, &quot;half period&quot;);
+			assertIntegerRange(command.m_nParam2, 20, 20, &quot;pulse width 1 is scaled&quot;);
+			assertIntegerRange(command.m_nParam3, 20, 20, &quot;pulse width 2 is kept&quot;);
+			assertIntegerRange(command.m_nParam4, RTC4_LASERTIMING_TIMEBASE8MHZ, RTC4_LASERTIMING_TIMEBASE8MHZ, &quot;8 MHz time base&quot;);
+
+			assertFalse(buffer.writeAnalogOut(3, 0), &quot;invalid analog port&quot;);
+			assertFalse(buffer.writeAnalogOut(1, 1024), &quot;analog value above range&quot;);
+			assertFalse(buffer.write8BitPort(256), &quot;8 bit value above range&quot;);
+			assertFalse(buffer.writeIOPort(65536), &quot;16 bit value above range&quot;);
+		}
+
+		void testThreeDimensional()
+		{
+			CBuffer buffer;
+			assertFalse(buffer.addJump(0, 0, 10), &quot;focus without 3D&quot;);
+			assertTrue(buffer.addJump(0, 0, 0));
+			assertCommand(buffer, 0, eCommand::JumpAbs, 0, &quot;2D jump&quot;);
+
+			buffer.clear();
+			buffer.setUse3D(true);
+			assertTrue(buffer.addJump(5, 6, 10));
+			assertTrue(buffer.addMark(7, 8, 10));
+			assertTrue(buffer.addJump(7, 8, -10));
+			assertCommand(buffer, 0, eCommand::JumpAbs3D, 5, &quot;3D jump&quot;);
+			assertCommand(buffer, 1, eCommand::MarkAbs3D, 7, &quot;3D mark&quot;);
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;a focus change is not a null jump&quot;);
+			assertIntegerRange(buffer.getCommands()[2].m_nParam3, -10, -10, &quot;z coordinate&quot;);
+		}
+
+		void testLongDelay()
+		{
+			CBuffer buffer;
+			buffer.addLongDelay(0);
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 0, 0, &quot;zero delay&quot;);
+
+			buffer.addLongDelay(140000);
+			assertIntegerRange((int64_t)buffer.getCommandCount(), 3, 3, &quot;split delay&quot;);
+			assertCommand(buffer, 0, eCommand::LongDelay, 65500, &quot;first part&quot;);
+			assertCommand(buffer, 1, eCommand::LongDelay, 65500, &quot;second part&quot;);
+			assertCommand(buffer, 2, eCommand::LongDelay, 9000, &quot;remainder&quot;);
+			assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 1400.0), &quot;140000 ticks are 1400 ms&quot;);
+		}
+
+		void testValidation()
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setLaserDelays(-8000, 8000), &quot;laser delay range&quot;);
+			assertFalse(buffer.setLaserDelays(-8001, 100), &quot;laser on delay below range&quot;);
+			assertFalse(buffer.setLaserDelays(100, 8001), &quot;laser off delay above range&quot;);
+			assertFalse(buffer.setLaserDelays(0, 1), &quot;laser off delay below range&quot;);
+			assertFalse(buffer.setLaserDelays(200, 100), &quot;laser off delay must be larger than laser on delay&quot;);
+
+			assertTrue(buffer.setScannerDelays(0, 32767, 5), &quot;scanner delay range&quot;);
+			assertFalse(buffer.setScannerDelays(-1, 0, 0), &quot;negative scanner delay&quot;);
+			assertFalse(buffer.setScannerDelays(0, 32768, 0), &quot;scanner delay above range&quot;);
+
+			assertTrue(buffer.setLaserTiming(2, 0, 65500), &quot;laser timing range&quot;);
+			assertFalse(buffer.setLaserTiming(1, 0, 0), &quot;half period below range&quot;);
+			assertFalse(buffer.setLaserTiming(65501, 0, 0), &quot;half period above range&quot;);
+			assertFalse(buffer.setLaserTiming(100, 65501, 0), &quot;pulse width above range&quot;);
+			assertFalse(buffer.setFullPowerLaserTiming(100, -1, 0), &quot;negative pulse width&quot;);
+
+			assertIntegerRange(CBuffer::getEntryCost(eCommand::SetLaserTiming), 2, 2, &quot;laser timing entry cost&quot;);
+			assertIntegerRange(CBuffer::getEntryCost(eCommand::MarkAbs), 1, 1, &quot;mark entry cost&quot;);
+			assertIntegerRange((int64_t)buffer.getEntryCount(), 6, 6, &quot;entry count of delays and timing&quot;);
+		}
+
+		void testRecording()
+		{
+			CBuffer buffer;
+			fillBuffer(buffer, 10);
+			size_t nCommandCount = buffer.getCommandCount();
+
+			assertFalse(buffer.insertTriggerAtFront(0, 7, 8), &quot;zero sample period&quot;);
+			assertFalse(buffer.insertTriggerAtFront(1, 16, 8), &quot;invalid signal&quot;);
+			assertTrue(buffer.insertTriggerAtFront(5, 7, 8));
+			assertIntegerRange((int64_t)buffer.getCommandCount(), (int64_t)nCommandCount + 1, (int64_t)nCommandCount + 1);
+			assertCommand(buffer, 0, eCommand::SetTrigger, 5, &quot;trigger is the first command&quot;);
+
+			assertIntegerRange(CBuffer::computeRecordingPeriod(0.0), 1, 1, &quot;no duration&quot;);
+			assertIntegerRange(CBuffer::computeRecordingPeriod(300.0), 1, 1, &quot;fits into 32768 samples of 10 microseconds&quot;);
+			assertIntegerRange(CBuffer::computeRecordingPeriod(400.0), 2, 2, &quot;needs 20 microseconds per sample&quot;);
+			assertIntegerRange(CBuffer::computeRecordingPeriod(10000.0), 31, 31, &quot;10 seconds&quot;);
+			assertIntegerRange(CBuffer::computeRecordingPeriod(1.0e12), RTC4_RECORDING_MAXPERIODTICKS, RTC4_RECORDING_MAXPERIODTICKS, &quot;clamped period&quot;);
+		}
+
+		void testEstimatedDuration()
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setScannerDelays(10, 20, 5));
+			assertTrue(buffer.setJumpSpeed(1000.0));
+			assertTrue(buffer.setMarkSpeed(100.0));
+
+			// The first jump has no known start position, so only its delay counts.
+			assertTrue(buffer.addJump(0, 0));
+			assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 0.1), &quot;jump delay&quot;);
+
+			assertTrue(buffer.addMark(1000, 0));
+			assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 10.1), &quot;mark of 1000 bits at 100 bits/ms&quot;);
+
+			assertTrue(buffer.addMark(1000, 1000));
+			assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 20.15), &quot;second mark with polygon delay&quot;);
+
+			assertTrue(buffer.addJump(0, 1000));
+			assertTrue(nearlyEqual(buffer.getEstimatedDurationInMS(), 20.15 + 0.2 + 1.0 + 0.1), &quot;mark delay, jump and jump delay&quot;);
+		}
+
+		void testStreamLargeList()
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setLaserTiming(40, 40, 40));
+			fillBuffer(buffer, 30000);
+
+			CUnitTestRTC4QueueSink sink;
+			sink.m_nEntriesPerMillisecond = 50;
+
+			std::atomic&lt;bool&gt; bAbort(false);
+			size_t nWrittenCount = 0;
+			auto&amp; commands = buffer.getCommands();
+			auto result = CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 1000, nWrittenCount);
+
+			assertTrue(result == eStream::Success, &quot;streaming succeeds&quot;);
+			assertIntegerRange((int64_t)nWrittenCount, (int64_t)commands.size(), (int64_t)commands.size(), &quot;all commands written&quot;);
+			assertIntegerRange((int64_t)sink.m_nWrittenCommands, (int64_t)commands.size(), (int64_t)commands.size(), &quot;sink received all commands&quot;);
+			assertIntegerRange((int64_t)sink.m_nEndOfListCount, 1, 1, &quot;one end of list&quot;);
+			assertFalse(sink.m_bQueueOverflow, &quot;the reserve of the queue is never used&quot;);
+			assertTrue(sink.m_nSpaceQueries &lt; commands.size() / 10, &quot;list space is only queried when the local budget is used up&quot;);
+		}
+
+		void testStreamTimeout()
+		{
+			CBuffer buffer;
+			fillBuffer(buffer, 10000);
+
+			CUnitTestRTC4QueueSink sink;
+			sink.m_nEntriesPerMillisecond = 0;
+
+			std::atomic&lt;bool&gt; bAbort(false);
+			size_t nWrittenCount = 0;
+			auto&amp; commands = buffer.getCommands();
+			auto result = CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 100, nWrittenCount);
+
+			assertTrue(result == eStream::QueueTimeout, &quot;streaming times out&quot;);
+			assertFalse(sink.m_bQueueOverflow, &quot;the queue never overflows&quot;);
+			assertIntegerRange((int64_t)sink.m_nEndOfListCount, 0, 0, &quot;no end of list after a timeout&quot;);
+			assertIntegerRange((int64_t)sink.m_nTimeInMS, 100, 110, &quot;timeout counts from the last progress&quot;);
+			assertTrue(nWrittenCount &lt; commands.size(), &quot;not all commands written&quot;);
+		}
+
+		void testStreamAbort()
+		{
+			CBuffer buffer;
+			fillBuffer(buffer, 100);
+
+			CUnitTestRTC4QueueSink sink;
+			std::atomic&lt;bool&gt; bAbort(true);
+			size_t nWrittenCount = 0;
+			auto&amp; commands = buffer.getCommands();
+			auto result = CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 1000, nWrittenCount);
+			assertTrue(result == eStream::Aborted, &quot;streaming is aborted&quot;);
+			assertIntegerRange((int64_t)nWrittenCount, 0, 0, &quot;nothing written&quot;);
+
+			sink.m_nBusyPolls = 1000;
+			assertTrue(CStreamer::waitForCompletion(&amp;sink, bAbort, 1000) == eStream::Aborted, &quot;waiting is aborted&quot;);
+
+			assertTrue(CStreamer::streamCommands(nullptr, commands.data(), commands.size(), bAbort, 1000, nWrittenCount) == eStream::Aborted, &quot;missing sink&quot;);
+		}
+
+		void testWaitForCompletion()
+		{
+			std::atomic&lt;bool&gt; bAbort(false);
+
+			CUnitTestRTC4QueueSink busySink;
+			busySink.m_nBusyPolls = 50;
+			assertTrue(CStreamer::waitForCompletion(&amp;busySink, bAbort, 1000) == eStream::Success, &quot;board finishes&quot;);
+			assertIntegerRange(busySink.m_nBusyPolls, 0, 0, &quot;waited until idle&quot;);
+
+			CUnitTestRTC4QueueSink idleSink;
+			assertTrue(CStreamer::waitForCompletion(&amp;idleSink, bAbort, 1000) == eStream::Success, &quot;board is idle&quot;);
+			assertIntegerRange((int64_t)idleSink.m_nTimeInMS, RTC4_COMPLETION_GRACEPERIODINMS, RTC4_COMPLETION_GRACEPERIODINMS, &quot;grace period before idle is accepted&quot;);
+
+			CUnitTestRTC4QueueSink stuckSink;
+			stuckSink.m_nBusyPolls = 100000;
+			stuckSink.m_bAdvancePosition = false;
+			assertTrue(CStreamer::waitForCompletion(&amp;stuckSink, bAbort, 50) == eStream::QueueTimeout, &quot;board makes no progress&quot;);
+		}
+
+		void testCountingSink()
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setLaserTiming(40, 40, 40));
+			fillBuffer(buffer, 20000);
+
+			CCountingSink sink;
+			std::atomic&lt;bool&gt; bAbort(false);
+			size_t nWrittenCount = 0;
+			auto&amp; commands = buffer.getCommands();
+			assertTrue(CStreamer::streamCommands(&amp;sink, commands.data(), commands.size(), bAbort, 1000, nWrittenCount) == eStream::Success);
+			assertTrue(CStreamer::waitForCompletion(&amp;sink, bAbort, 1000) == eStream::Success);
+
+			assertIntegerRange((int64_t)sink.getCommandCount(), (int64_t)commands.size(), (int64_t)commands.size(), &quot;command count&quot;);
+			assertIntegerRange((int64_t)sink.getEntryCount(), (int64_t)buffer.getEntryCount(), (int64_t)buffer.getEntryCount(), &quot;entry count&quot;);
+			assertIntegerRange((int64_t)sink.getEndOfListCount(), 1, 1, &quot;end of list&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_SCANLAB_RTC4COMMANDBUFFER</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -136,7 +136,10 @@ for path in sorted(Path("Tests/Presentations").rglob("*.html")):
         print(g, "working-tree snapshot, refresh after commit")
     if git("hash-object","--path="+src,src) != blob:
         issue(g, "source changed, review all pages")
-    lines = Path(src).read_text("utf-8-sig").splitlines()
+    # The legacy Chrono header contains Windows-1252 apostrophes in comments.
+    encoding = "cp1252" if Path(src).name == "amc_unittests_chrono.hpp" else "utf-8-sig"
+    source = Path(src).read_text(encoding)
+    lines = source.splitlines()
     for page in doc.pages:
         n = page.get("data-line","")
         if not n.isdecimal() or not 1 <= int(n) <= len(lines) or not page.get("data-description"):
@@ -145,8 +148,50 @@ for path in sorted(Path("Tests/Presentations").rglob("*.html")):
         start = int(n)-1
         line = lines[start]
         snippet = page.get("snippet", "").strip().splitlines()
+        # A factory invocation and its helper definitions can be far apart.
+        spans = page.get("data-source-ranges")
+        factory = re.match(r'\s*(check|rejects?|rejectXML|rejectParameter|malformed)\("([^"]+)"', line)
+        if spans is not None or factory:
+            if not factory or factory[2] != page.get("id"):
+                issue(g, "factory invocation differs at " + n)
+                continue
+            if not re.fullmatch(r"\d+-\d+(,\d+-\d+)+", spans or ""):
+                issue(g, "missing or invalid source ranges at " + n)
+                continue
+            pairs = [tuple(map(int, part.split("-"))) for part in spans.split(",")]
+            if pairs[0][0] != start+1 or any(not 1 <= a <= b <= len(lines) for a,b in pairs):
+                issue(g, "source range outside the registration or file at " + n)
+                continue
+            blocks = ["\n".join(lines[a-1:b]) for a,b in pairs]
+            if (not blocks[0].rstrip().endswith(");") or
+                not re.search(r"\b(?:void|auto)\s+" + factory[1] + r"\b", blocks[1]) or
+                any(not block.rstrip().endswith(("}", "};")) for block in blocks[1:]) or
+                "registerTest(" not in blocks[-1]):
+                issue(g, "incomplete factory or helper at " + n)
+            original = "\n\n".join(blocks).splitlines()
+            if [r.strip() for r in snippet] != [r.strip() for r in original]:
+                issue(g, "factory or helper differs at " + n)
+            continue
+        # Some registrations put the entire callable on the following line.
+        registration = [line]
+        if line.rstrip().endswith(",") and start+1 < len(lines):
+            registration.append(lines[start+1])
+        bound = re.search(r'std::bind\(&\w+::(\w+),\s*this\)\);\s*$', registration[-1])
+        delegate = re.search(r'\[this\]\(\) \{ (\w+)\((true|false)?\); \}\);\s*$', registration[-1])
         if not snippet:
             issue(g, "missing C++ snippet at " + n)
+        elif bound or delegate:
+            target = bound or delegate
+            method = re.escape(target[1])
+            params = r"bool\s+\w+" if delegate and delegate[2] else ""
+            definitions = list(re.finditer(
+                rf'(?ms)^([ \t]*)void\s+{method}\({params}\)\s*\{{.*?^\1\}}[ \t]*$', source))
+            if len(definitions) != 1:
+                issue(g, "cannot uniquely locate test method " + target[1])
+            else:
+                original = registration + [""] + definitions[0][0].splitlines()
+                if [r.strip() for r in snippet] != [r.strip() for r in original]:
+                    issue(g, "registration or test method differs at " + n)
         elif 'registerTest("' in line:
             original = lines[start:start+len(snippet)]
             if [r.strip() for r in snippet] != [r.strip() for r in original] or snippet[-1].strip() != "});":

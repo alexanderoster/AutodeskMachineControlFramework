@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="OperationEditor">
+<meta name="amcf-group-title" content="Operation editor">
+<meta name="amcf-group-summary" content="Track route drafts, publication conflicts, validation and revision recovery.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_ui.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="43a0232efcce400e44d872cb19ed97166fe3bd26">
+<meta name="amcf-source-state" content="committed">
+<title>OperationEditor · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">OperationEditor</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="MissingMachine" data-line="84" data-description="Require the machine name on editor construction" aria-labelledby="heading-MissingMachine">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>01 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>MissingMachine</div>
+          <h1 id="heading-MissingMachine">Require the machine name on editor construction</h1>
+          <p class="explain">The editor is configured without identifying a state machine.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Construction fails with MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — No machine → Configure → Rejected. Construction fails with MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No machine</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Configure</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="14">LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE</span>, [&amp;]() {
+		f.configure(R&quot;(&lt;operationsequenceeditor name=&quot;editor&quot;/&gt;)&quot;);
+	});</code>
+        <template>registerTest(&quot;MissingMachine&quot;, &quot;Require the machine name on editor construction&quot;, mandatory, [this]() {
+	CUIFixture f;
+	expectError(LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE, [&amp;]() {
+		f.configure(R&quot;(&lt;operationsequenceeditor name=&quot;editor&quot;/&gt;)&quot;);
+	});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Catalog" data-line="90" data-description="Expose the machine catalog, default recipe and parameter definitions" aria-labelledby="heading-Catalog">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>02 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Catalog</div>
+          <h1 class="compact" id="heading-Catalog">Expose the machine catalog, default recipe and parameter definitions</h1>
+          <p class="explain">The editor loads a catalog containing the route sequence and its operation definitions.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The route entry exposes its factory default and parameter metadata.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Catalog → route → Default. The route entry exposes its factory default and parameter metadata.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Catalog</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">route</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Default</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   Catalog</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(type, &quot;type&quot;) == &quot;travel&quot; &amp;&amp; str(entry(type, &quot;parameters&quot;), &quot;name&quot;) == &quot;speed&quot;);</code>
+        <template>registerTest(&quot;Catalog&quot;, &quot;Expose the machine catalog, default recipe and parameter definitions&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	auto doc = f.render();
+	const auto&amp; view = attrs(item(rootModule(doc)));
+	assertTrue(str(view, &quot;statemachine&quot;) == &quot;cell&quot; &amp;&amp; member(view, &quot;canedit&quot;) == true);
+	auto&amp; type = entry(view, &quot;catalog&quot;);
+	assertTrue(str(type, &quot;type&quot;) == &quot;travel&quot; &amp;&amp; str(entry(type, &quot;parameters&quot;), &quot;name&quot;) == &quot;speed&quot;);
+	assertTrue(str(entry(view, &quot;sequences&quot;), &quot;name&quot;) == &quot;route&quot; &amp;&amp; member(entry(view, &quot;sequences&quot;), &quot;hasdefault&quot;) == true);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Edit" data-line="99" data-description="Publish two steps with typed values, then remove one and reload the other" aria-labelledby="heading-Edit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>03 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Edit</div>
+          <h1 class="compact" id="heading-Edit">Publish two steps with typed values, then remove one and reload the other</h1>
+          <p class="explain">Two typed steps are published. A follow-up edit removes one and reloads the route.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The remaining step persists and the session reports saved revision 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — 2 steps → Remove → Revision 3. The remaining step persists and the session reports saved revision 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 steps</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Remove</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Revision 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   Edit</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(str(member(steps[0], &quot;values&quot;), &quot;speed&quot;) == &quot;9&quot;);</code>
+        <template>registerTest(&quot;Edit&quot;, &quot;Publish two steps with typed values, then remove one and reload the other&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	auto saved = f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;comment&quot;:&quot;first&quot;,&quot;enabled&quot;:false},
+		{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:12,&quot;rapid&quot;:true},&quot;items&quot;:{&quot;points&quot;:[{&quot;offset&quot;:2.5}]}}])&quot;);
+	assertTrue(str(saved, &quot;status&quot;) == &quot;saved&quot;);
+	auto&amp; seq = member(saved, &quot;sequence&quot;);
+	assertTrue(member(seq, &quot;revision&quot;) == 2 &amp;&amp; member(entry(seq, &quot;operations&quot;), &quot;enabled&quot;) == false);
+	auto&amp; second = entry(seq, &quot;operations&quot;, 1);
+	assertTrue(str(member(second, &quot;values&quot;), &quot;speed&quot;) == &quot;12&quot; &amp;&amp; str(member(second, &quot;values&quot;), &quot;rapid&quot;) == &quot;1&quot;);
+	assertTrue(str(entry(member(second, &quot;items&quot;), &quot;points&quot;), &quot;offset&quot;) == &quot;2.5&quot;);
+	auto id = str(second, &quot;uuid&quot;);
+	auto reduced = f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;uuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;values&quot;:{&quot;speed&quot;:9}}])&quot;, 2);
+	assertTrue(str(reduced, &quot;status&quot;) == &quot;saved&quot;);
+	auto current = f.request(&quot;loadsequence&quot;);
+	auto&amp; steps = member(member(current, &quot;sequence&quot;), &quot;operations&quot;);
+	assertTrue(steps.IsArray() &amp;&amp; steps.Size() == 1 &amp;&amp; str(steps[0], &quot;uuid&quot;) == id);
+	assertTrue(str(member(steps[0], &quot;values&quot;), &quot;speed&quot;) == &quot;9&quot;);
+	auto session = f.auth-&gt;getLegacyParameterHandler(true)-&gt;findGroup(&quot;home.editor&quot;, true);
+	assertTrue(session-&gt;getParameterValueByName(&quot;savedsequence&quot;) == &quot;route&quot; &amp;&amp; session-&gt;getIntParameterValueByName(&quot;savedrevision&quot;) == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="History" data-line="119" data-description="Load and export a specific revision after editing" aria-labelledby="heading-History">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>04 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>History</div>
+          <h1 id="heading-History">Load and export a specific revision after editing</h1>
+          <p class="explain">The caller asks for a historical revision after changing the current sequence.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Exporting the earlier revision still emits speed 3 in XML.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Edit → Read history → Speed 3. Exporting the earlier revision still emits speed 3 in XML.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Edit</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read history</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Speed 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   History</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(xml.find(&quot;speed=\&quot;3\&quot;&quot;) != std::string::npos);</code>
+        <template>registerTest(&quot;History&quot;, &quot;Load and export a specific revision after editing&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:11}}])&quot;);
+	auto history = f.request(&quot;listrevisions&quot;);
+	assertTrue(member(history, &quot;revisions&quot;).Size() == 2);
+	const std::string first = R&quot;({&quot;name&quot;:&quot;route&quot;,&quot;revision&quot;:1})&quot;;
+	auto original = f.request(&quot;loadsequence&quot;, first);
+	assertTrue(member(original, &quot;latestrevision&quot;) == 2 &amp;&amp; member(member(original, &quot;sequence&quot;), &quot;revision&quot;) == 1);
+	auto xml = str(f.request(&quot;exportsequence&quot;, first), &quot;xml&quot;);
+	assertTrue(xml.find(&quot;speed=\&quot;3\&quot;&quot;) != std::string::npos);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FactoryReset" data-line="130" data-description="Return the original factory draft without automatically publishing it" aria-labelledby="heading-FactoryReset">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>05 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>FactoryReset</div>
+          <h1 class="compact" id="heading-FactoryReset">Return the original factory draft without automatically publishing it</h1>
+          <p class="explain">A factory reset retrieves the original draft after a new revision has been published.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The draft shows speed 3 while the latest published revision remains 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Revision 2 → Reset → No publish. The draft shows speed 3 while the latest published revision remains 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Revision 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reset</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No publish</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   FactoryReset</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getLatestRevisionNumber(&quot;route&quot;) == 2);</code>
+        <template>registerTest(&quot;FactoryReset&quot;, &quot;Return the original factory draft without automatically publishing it&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:11}}])&quot;);
+	auto draft = f.request(&quot;resetsequence&quot;);
+	assertTrue(str(member(entry(member(draft, &quot;sequence&quot;), &quot;operations&quot;), &quot;values&quot;), &quot;speed&quot;) == &quot;3&quot;);
+	assertTrue(f.registry-&gt;getLatestRevisionNumber(&quot;route&quot;) == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Import" data-line="137" data-description="Import exported XML under another name without publishing it" aria-labelledby="heading-Import">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>06 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Import</div>
+          <h1 class="compact" id="heading-Import">Import exported XML under another name without publishing it</h1>
+          <p class="explain">The editor imports exported XML into a draft named copy.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Validation succeeds and the registry has no published sequence named copy.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Export → Import → Draft. Validation succeeds and the registry has no published sequence named copy.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Export</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Import</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Draft</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   Import</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(f.registry-&gt;hasSequence(&quot;copy&quot;));</code>
+        <template>registerTest(&quot;Import&quot;, &quot;Import exported XML under another name without publishing it&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	AMC::CJSONWriter payload;
+	payload.addString(&quot;xml&quot;, str(f.request(&quot;exportsequence&quot;), &quot;xml&quot;));
+	payload.addString(&quot;name&quot;, &quot;copy&quot;);
+	auto result = f.request(&quot;importsequence&quot;, payload.saveToString());
+	assertTrue(str(member(result, &quot;sequence&quot;), &quot;name&quot;) == &quot;copy&quot; &amp;&amp; member(member(result, &quot;validation&quot;), &quot;valid&quot;) == true);
+	assertFalse(f.registry-&gt;hasSequence(&quot;copy&quot;));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Conflict" data-line="146" data-description="Reject stale edits without replacing the new revision" aria-labelledby="heading-Conflict">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>07 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Conflict</div>
+          <h1 id="heading-Conflict">Reject stale edits without replacing the new revision</h1>
+          <p class="explain">A stale draft attempts to overwrite a completed edit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Revision 2 remains current with the operation comment winner.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Two edits → Conflict → winner. Revision 2 remains current with the operation comment winner.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Two edits</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Conflict</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">winner</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   Conflict</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getOperation(0)-&gt;getComment() == &quot;winner&quot;);</code>
+        <template>registerTest(&quot;Conflict&quot;, &quot;Reject stale edits without replacing the new revision&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;comment&quot;:&quot;winner&quot;}])&quot;);
+	auto conflict = f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;comment&quot;:&quot;loser&quot;}])&quot;);
+	assertTrue(str(conflict, &quot;status&quot;) == &quot;conflict&quot; &amp;&amp; member(conflict, &quot;latestrevision&quot;) == 2);
+	assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getOperation(0)-&gt;getComment() == &quot;winner&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Validation" data-line="153" data-description="Report invalid operation types without publishing rejected data" aria-labelledby="heading-Validation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>08 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Validation</div>
+          <h1 class="compact" id="heading-Validation">Report invalid operation types without publishing rejected data</h1>
+          <p class="explain">The editor validates a step with an invalid operation type.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One issue is reported and the latest route revision stays at 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Bad type → 1 issue → Revision 1. One issue is reported and the latest route revision stays at 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad type</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 issue</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Revision 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">OperationEditor   ·   Validation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getLatestRevisionNumber(&quot;route&quot;) == 1);</code>
+        <template>registerTest(&quot;Validation&quot;, &quot;Report invalid operation types without publishing rejected data&quot;, mandatory, [this]() {
+	CEditorFixture f;
+	auto doc = f.request(&quot;validatesequence&quot;, R&quot;({&quot;sequence&quot;:{&quot;name&quot;:&quot;route&quot;,&quot;operations&quot;:[{&quot;type&quot;:&quot;missing&quot;}]}})&quot;);
+	assertTrue(member(member(doc, &quot;validation&quot;), &quot;valid&quot;) == false);
+	auto rejected = f.save(R&quot;([{&quot;type&quot;:&quot;missing&quot;}])&quot;);
+	assertTrue(str(rejected, &quot;status&quot;) == &quot;invalid&quot; &amp;&amp; member(member(rejected, &quot;validation&quot;), &quot;issues&quot;).Size() == 1);
+	assertTrue(f.registry-&gt;getLatestRevisionNumber(&quot;route&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Filter" data-line="161" data-description="Reject requests for an existing sequence outside the editor filter" aria-labelledby="heading-Filter">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>09 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Filter</div>
+          <h1 class="compact" id="heading-Filter">Reject requests for an existing sequence outside the editor filter</h1>
+          <p class="explain">The route exists in storage but falls outside the editor’s sequence filter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both load and save report OPERATIONSEQUENCENOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Hidden route → Access → Rejected. Both load and save report OPERATIONSEQUENCENOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Hidden route</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Access</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND</span>, [&amp;]() { f.save(&quot;[]&quot;); });</code>
+        <template>registerTest(&quot;Filter&quot;, &quot;Reject requests for an existing sequence outside the editor filter&quot;, mandatory, [this]() {
+	CEditorFixture f(R&quot;(sequences=&quot;other&quot;)&quot;);
+	expectError(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, [&amp;]() { f.request(&quot;loadsequence&quot;); });
+	expectError(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, [&amp;]() { f.save(&quot;[]&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadOnly" data-line="166" data-description="Enforce edit permission on direct save requests" aria-labelledby="heading-ReadOnly">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>10 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ReadOnly</div>
+          <h1 id="heading-ReadOnly">Enforce edit permission on direct save requests</h1>
+          <p class="explain">A caller without edit permission submits a save directly to the editor endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The write is rejected and loading still reports revision 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Read only → Save → Rejected. The write is rejected and loading still reports revision 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Read only</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(member(f.request(&quot;loadsequence&quot;), &quot;latestrevision&quot;) == 1);</code>
+        <template>registerTest(&quot;ReadOnly&quot;, &quot;Enforce edit permission on direct save requests&quot;, mandatory, [this]() {
+	CEditorFixture f(R&quot;(editpermission=&quot;editrecipe&quot;)&quot;);
+	expectError(LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED, [&amp;]() { f.save(&quot;[]&quot;); });
+	assertTrue(member(f.request(&quot;loadsequence&quot;), &quot;latestrevision&quot;) == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OperationsShape" data-line="179" data-source-ranges="179-179,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-OperationsShape">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>11 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>OperationsShape</div>
+          <h1 id="heading-OperationsShape">Require an array of operations</h1>
+          <p class="explain">An empty object takes the place of the step array in a route edit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Object → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Object</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;OperationsShape&quot;, &quot;{}&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="OperationShape" data-line="180" data-source-ranges="180-180,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-OperationShape">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>12 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>OperationShape</div>
+          <h1 id="heading-OperationShape">Require an object for each step</h1>
+          <p class="explain">The array contains the number 1 instead of a structured operation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Number 1 → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Number 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;OperationShape&quot;, &quot;[1]&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingType" data-line="181" data-source-ranges="181-181,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-MissingType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>13 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MissingType</div>
+          <h1 id="heading-MissingType">Require the step type</h1>
+          <p class="explain">A step object has no type field from which to resolve its definition.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Empty object → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty object</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;MissingType&quot;, &quot;[{}]&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidUUID" data-line="182" data-source-ranges="182-182,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-InvalidUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>14 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>InvalidUUID</div>
+          <h1 id="heading-InvalidUUID">Check the step UUID</h1>
+          <p class="explain">The travel step provides bad as its UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — bad → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">bad</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;InvalidUUID&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;uuid&quot;:&quot;bad&quot;}])&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="EnabledType" data-line="183" data-source-ranges="183-183,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-EnabledType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>15 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>EnabledType</div>
+          <h1 id="heading-EnabledType">Use a Boolean enabled flag</h1>
+          <p class="explain">The travel operation uses the text false in place of a Boolean.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — String false → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">String false</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;EnabledType&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;enabled&quot;:&quot;false&quot;}])&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="ReservedKey" data-line="184" data-source-ranges="184-184,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-ReservedKey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>16 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ReservedKey</div>
+          <h1 id="heading-ReservedKey">Protect the reserved UUID key</h1>
+          <p class="explain">The values object attempts to store uuid as an ordinary parameter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — values.uuid → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">values.uuid</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;ReservedKey&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;uuid&quot;:1}}])&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="NestedValue" data-line="185" data-source-ranges="185-185,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-NestedValue">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>17 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>NestedValue</div>
+          <h1 id="heading-NestedValue">Reject a nested speed value</h1>
+          <p class="explain">The travel step supplies an array in its scalar speed field.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Speed array → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Speed array</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;NestedValue&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:[]}}])&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="ListShape" data-line="186" data-source-ranges="186-186,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-ListShape">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>18 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>ListShape</div>
+          <h1 id="heading-ListShape">Require an array of points</h1>
+          <p class="explain">The points list is represented by an object in the submitted edit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Points object → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Points object</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;ListShape&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;items&quot;:{&quot;points&quot;:{}}}])&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+    <section class="slide" id="ItemShape" data-line="187" data-source-ranges="187-187,171-178" data-description="Reject malformed editor data and preserve the current revision" aria-labelledby="heading-ItemShape">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; OperationEditor</b><span>19 / 19</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ItemShape</div>
+          <h1 id="heading-ItemShape">Check the shape of each point</h1>
+          <p class="explain">The points array contains a single numeric zero instead of a structured item.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Operation editor</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Operation editor — Point 0 → Save → Rejected. Saving raises INVALIDOPERATIONSEQUENCEJSON. The current route revision stays unchanged.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Point 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Save</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);</code>
+        <template>malformed(&quot;ItemShape&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;items&quot;:{&quot;points&quot;:[0]}}])&quot;);
+
+auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+	registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+		CEditorFixture f;
+		auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+		expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+		assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+	});
+};</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 19</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">OperationEditor · 19 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_ui.cpp" data-file="Implementation/UnitTest/amc_unittests_ui.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 43a0232efcce400e44d872cb19ed97166fe3bd26">Source e852c313553c · Git blob 43a0232efcce</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_uifixture.hpp&quot;
+
+namespace AMCUnitTest {
+	namespace {
+
+		struct CEditorFixture : CUIFixture {
+			AMC::POperationSequenceRegistry registry = system-&gt;operationSequenceHandler()-&gt;createRegistry(&quot;cell&quot;);
+			AMC::PUIModuleItem widget;
+
+			explicit CEditorFixture(const std::string&amp; extra = &quot;&quot;)
+			{
+				registry-&gt;registerState(&quot;move&quot;, {});
+				auto type = registry-&gt;registerOperationType(&quot;travel&quot;, &quot;move&quot;);
+				type-&gt;addIntegerParameter(&quot;speed&quot;, &quot;Speed&quot;, 1, 0, 100);
+				type-&gt;addBoolParameter(&quot;rapid&quot;, &quot;Rapid&quot;, false);
+				type-&gt;addItemList(&quot;points&quot;, &quot;Points&quot;, 3)-&gt;addDoubleParameter(&quot;offset&quot;, &quot;Offset&quot;, 0, -10, 10);
+				auto factory = registry-&gt;createSequence(&quot;route&quot;);
+				factory-&gt;insertOperation(0, &quot;travel&quot;, &quot;&quot;)-&gt;values().setValue(&quot;speed&quot;, &quot;3&quot;);
+				registry-&gt;ensureSequence(&quot;route&quot;, &quot;default&quot;, factory-&gt;serializeToXMLString());
+				configure(R&quot;(&lt;operationsequenceeditor name=&quot;editor&quot; statemachine=&quot;cell&quot; )&quot; + extra + &quot;/&gt;&quot;);
+				AMC::CLanguageString title(&quot;roles.viewer&quot;, &quot;Viewer&quot;);
+				system-&gt;accessControl()-&gt;addRole(&quot;viewer&quot;, title, title);
+				auto user = std::make_shared&lt;AMC::CUserInformation&gt;(AMCCommon::CUtils::createUUID(), &quot;guest&quot;, &quot;Guest&quot;, &quot;viewer&quot;, &quot;en&quot;);
+				auth = std::make_shared&lt;AMC::CAPIAuth&gt;(AMCCommon::CUtils::createUUID(), std::string(64, &#x27;b&#x27;), user, true, auth-&gt;getFrontendState());
+				auto doc = render();
+				widget = ui-&gt;findModuleItem(str(item(rootModule(doc)), &quot;uuid&quot;));
+				if (!widget)
+					throw std::runtime_error(&quot;Missing operation sequence editor&quot;);
+			}
+
+			rapidjson::Document request(const std::string&amp; command, const std::string&amp; body = R&quot;({&quot;name&quot;:&quot;route&quot;})&quot;)
+			{
+				AMC::CAPIJSONRequest data(reinterpret_cast&lt;const uint8_t*&gt;(body.data()), body.size());
+				AMC::CJSONWriter response;
+				widget-&gt;handleCustomRequest(auth, command, data, response, ui);
+				return parseJSON(response.saveToString());
+			}
+
+			rapidjson::Document save(const std::string&amp; operations, unsigned revision = 1)
+			{
+				return request(&quot;savesequence&quot;, R&quot;({&quot;sequence&quot;:{&quot;name&quot;:&quot;route&quot;,&quot;operations&quot;:)&quot; + operations
+					+ R&quot;(},&quot;baserevision&quot;:)&quot; + std::to_string(revision) + &quot;}&quot;);
+			}
+		};
+	}
+
+	class CEditorTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;OperationEditor&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;MissingMachine&quot;, &quot;Require the machine name on editor construction&quot;, mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE, [&amp;]() {
+					f.configure(R&quot;(&lt;operationsequenceeditor name=&quot;editor&quot;/&gt;)&quot;);
+				});
+			});
+			registerTest(&quot;Catalog&quot;, &quot;Expose the machine catalog, default recipe and parameter definitions&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				auto doc = f.render();
+				const auto&amp; view = attrs(item(rootModule(doc)));
+				assertTrue(str(view, &quot;statemachine&quot;) == &quot;cell&quot; &amp;&amp; member(view, &quot;canedit&quot;) == true);
+				auto&amp; type = entry(view, &quot;catalog&quot;);
+				assertTrue(str(type, &quot;type&quot;) == &quot;travel&quot; &amp;&amp; str(entry(type, &quot;parameters&quot;), &quot;name&quot;) == &quot;speed&quot;);
+				assertTrue(str(entry(view, &quot;sequences&quot;), &quot;name&quot;) == &quot;route&quot; &amp;&amp; member(entry(view, &quot;sequences&quot;), &quot;hasdefault&quot;) == true);
+			});
+			registerTest(&quot;Edit&quot;, &quot;Publish two steps with typed values, then remove one and reload the other&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				auto saved = f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;comment&quot;:&quot;first&quot;,&quot;enabled&quot;:false},
+					{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:12,&quot;rapid&quot;:true},&quot;items&quot;:{&quot;points&quot;:[{&quot;offset&quot;:2.5}]}}])&quot;);
+				assertTrue(str(saved, &quot;status&quot;) == &quot;saved&quot;);
+				auto&amp; seq = member(saved, &quot;sequence&quot;);
+				assertTrue(member(seq, &quot;revision&quot;) == 2 &amp;&amp; member(entry(seq, &quot;operations&quot;), &quot;enabled&quot;) == false);
+				auto&amp; second = entry(seq, &quot;operations&quot;, 1);
+				assertTrue(str(member(second, &quot;values&quot;), &quot;speed&quot;) == &quot;12&quot; &amp;&amp; str(member(second, &quot;values&quot;), &quot;rapid&quot;) == &quot;1&quot;);
+				assertTrue(str(entry(member(second, &quot;items&quot;), &quot;points&quot;), &quot;offset&quot;) == &quot;2.5&quot;);
+				auto id = str(second, &quot;uuid&quot;);
+				auto reduced = f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;uuid&quot;:&quot;)&quot; + id + R&quot;(&quot;,&quot;values&quot;:{&quot;speed&quot;:9}}])&quot;, 2);
+				assertTrue(str(reduced, &quot;status&quot;) == &quot;saved&quot;);
+				auto current = f.request(&quot;loadsequence&quot;);
+				auto&amp; steps = member(member(current, &quot;sequence&quot;), &quot;operations&quot;);
+				assertTrue(steps.IsArray() &amp;&amp; steps.Size() == 1 &amp;&amp; str(steps[0], &quot;uuid&quot;) == id);
+				assertTrue(str(member(steps[0], &quot;values&quot;), &quot;speed&quot;) == &quot;9&quot;);
+				auto session = f.auth-&gt;getLegacyParameterHandler(true)-&gt;findGroup(&quot;home.editor&quot;, true);
+				assertTrue(session-&gt;getParameterValueByName(&quot;savedsequence&quot;) == &quot;route&quot; &amp;&amp; session-&gt;getIntParameterValueByName(&quot;savedrevision&quot;) == 3);
+			});
+			registerTest(&quot;History&quot;, &quot;Load and export a specific revision after editing&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:11}}])&quot;);
+				auto history = f.request(&quot;listrevisions&quot;);
+				assertTrue(member(history, &quot;revisions&quot;).Size() == 2);
+				const std::string first = R&quot;({&quot;name&quot;:&quot;route&quot;,&quot;revision&quot;:1})&quot;;
+				auto original = f.request(&quot;loadsequence&quot;, first);
+				assertTrue(member(original, &quot;latestrevision&quot;) == 2 &amp;&amp; member(member(original, &quot;sequence&quot;), &quot;revision&quot;) == 1);
+				auto xml = str(f.request(&quot;exportsequence&quot;, first), &quot;xml&quot;);
+				assertTrue(xml.find(&quot;speed=\&quot;3\&quot;&quot;) != std::string::npos);
+			});
+			registerTest(&quot;FactoryReset&quot;, &quot;Return the original factory draft without automatically publishing it&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:11}}])&quot;);
+				auto draft = f.request(&quot;resetsequence&quot;);
+				assertTrue(str(member(entry(member(draft, &quot;sequence&quot;), &quot;operations&quot;), &quot;values&quot;), &quot;speed&quot;) == &quot;3&quot;);
+				assertTrue(f.registry-&gt;getLatestRevisionNumber(&quot;route&quot;) == 2);
+			});
+			registerTest(&quot;Import&quot;, &quot;Import exported XML under another name without publishing it&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				AMC::CJSONWriter payload;
+				payload.addString(&quot;xml&quot;, str(f.request(&quot;exportsequence&quot;), &quot;xml&quot;));
+				payload.addString(&quot;name&quot;, &quot;copy&quot;);
+				auto result = f.request(&quot;importsequence&quot;, payload.saveToString());
+				assertTrue(str(member(result, &quot;sequence&quot;), &quot;name&quot;) == &quot;copy&quot; &amp;&amp; member(member(result, &quot;validation&quot;), &quot;valid&quot;) == true);
+				assertFalse(f.registry-&gt;hasSequence(&quot;copy&quot;));
+			});
+			registerTest(&quot;Conflict&quot;, &quot;Reject stale edits without replacing the new revision&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;comment&quot;:&quot;winner&quot;}])&quot;);
+				auto conflict = f.save(R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;comment&quot;:&quot;loser&quot;}])&quot;);
+				assertTrue(str(conflict, &quot;status&quot;) == &quot;conflict&quot; &amp;&amp; member(conflict, &quot;latestrevision&quot;) == 2);
+				assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getOperation(0)-&gt;getComment() == &quot;winner&quot;);
+			});
+			registerTest(&quot;Validation&quot;, &quot;Report invalid operation types without publishing rejected data&quot;, mandatory, [this]() {
+				CEditorFixture f;
+				auto doc = f.request(&quot;validatesequence&quot;, R&quot;({&quot;sequence&quot;:{&quot;name&quot;:&quot;route&quot;,&quot;operations&quot;:[{&quot;type&quot;:&quot;missing&quot;}]}})&quot;);
+				assertTrue(member(member(doc, &quot;validation&quot;), &quot;valid&quot;) == false);
+				auto rejected = f.save(R&quot;([{&quot;type&quot;:&quot;missing&quot;}])&quot;);
+				assertTrue(str(rejected, &quot;status&quot;) == &quot;invalid&quot; &amp;&amp; member(member(rejected, &quot;validation&quot;), &quot;issues&quot;).Size() == 1);
+				assertTrue(f.registry-&gt;getLatestRevisionNumber(&quot;route&quot;) == 1);
+			});
+			registerTest(&quot;Filter&quot;, &quot;Reject requests for an existing sequence outside the editor filter&quot;, mandatory, [this]() {
+				CEditorFixture f(R&quot;(sequences=&quot;other&quot;)&quot;);
+				expectError(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, [&amp;]() { f.request(&quot;loadsequence&quot;); });
+				expectError(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, [&amp;]() { f.save(&quot;[]&quot;); });
+			});
+			registerTest(&quot;ReadOnly&quot;, &quot;Enforce edit permission on direct save requests&quot;, mandatory, [this]() {
+				CEditorFixture f(R&quot;(editpermission=&quot;editrecipe&quot;)&quot;);
+				expectError(LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED, [&amp;]() { f.save(&quot;[]&quot;); });
+				assertTrue(member(f.request(&quot;loadsequence&quot;), &quot;latestrevision&quot;) == 1);
+			});
+			auto malformed = [this, mandatory](const std::string&amp; name, const std::string&amp; steps) {
+				registerTest(name, &quot;Reject malformed editor data and preserve the current revision&quot;, mandatory, [this, steps]() {
+					CEditorFixture f;
+					auto original = f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID();
+					expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&amp;]() { f.save(steps); });
+					assertTrue(f.registry-&gt;getSequence(&quot;route&quot;)-&gt;getRevisionUUID() == original);
+				});
+			};
+			malformed(&quot;OperationsShape&quot;, &quot;{}&quot;);
+			malformed(&quot;OperationShape&quot;, &quot;[1]&quot;);
+			malformed(&quot;MissingType&quot;, &quot;[{}]&quot;);
+			malformed(&quot;InvalidUUID&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;uuid&quot;:&quot;bad&quot;}])&quot;);
+			malformed(&quot;EnabledType&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;enabled&quot;:&quot;false&quot;}])&quot;);
+			malformed(&quot;ReservedKey&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;uuid&quot;:1}}])&quot;);
+			malformed(&quot;NestedValue&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;values&quot;:{&quot;speed&quot;:[]}}])&quot;);
+			malformed(&quot;ListShape&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;items&quot;:{&quot;points&quot;:{}}}])&quot;);
+			malformed(&quot;ItemShape&quot;, R&quot;([{&quot;type&quot;:&quot;travel&quot;,&quot;items&quot;:{&quot;points&quot;:[0]}}])&quot;);
+		}
+	};
+
+	class CUITests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UIComponents&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;ScalarFormValues&quot;, &quot;Deliver integer, decimal and boolean form inputs to the event handler&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto doc = f.render();
+				auto id = str(child(item(rootModule(doc))), &quot;uuid&quot;);
+				auto submit = [&amp;](const std::string&amp; value) {
+					auto response = f.ui-&gt;handleEvent(&quot;apply&quot;, id, &quot;{\&quot;&quot; + id + &quot;\&quot;:&quot; + value + &quot;}&quot;, &quot;&quot;, f.auth);
+					assertTrue(response.getErrorCode() == 0, response.getErrorMessage());
+					return str(parseJSON(response.getReturnValueJSON()), &quot;received&quot;);
+				};
+				assertTrue(submit(&quot;-42&quot;) == &quot;-42&quot; &amp;&amp; std::stod(submit(&quot;1.25&quot;)) == 1.25);
+				assertTrue(submit(&quot;true&quot;) == &quot;1&quot; &amp;&amp; submit(&quot;false&quot;) == &quot;0&quot;);
+			});
+
+			registerTest(&quot;InvalidWorkflow&quot;, &quot;Require workflow step IDs and parameter names&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_INVALIDPARAM, []() {
+					CUIFixture().configure(R&quot;(&lt;workflow name=&quot;bad&quot;&gt;&lt;step label=&quot;Heat&quot;/&gt;&lt;/workflow&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_INVALIDPARAM, []() {
+					CUIFixture().configure(R&quot;(&lt;workflow name=&quot;bad&quot;&gt;&lt;step id=&quot;heat&quot;&gt;&lt;param/&gt;&lt;/step&gt;&lt;/workflow&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;ListSelections&quot;, &quot;Route list field IDs to the correct selection and row action&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;buildlist name=&quot;jobs&quot; entriesperpage=&quot;4&quot;&gt;&lt;button name=&quot;details&quot; caption=&quot;View&quot; event=&quot;inspect&quot;/&gt;&lt;/buildlist&gt;
+					&lt;executionlist name=&quot;runs&quot; entriesperpage=&quot;4&quot;&gt;&lt;button name=&quot;details&quot; caption=&quot;View&quot; event=&quot;inspect&quot;/&gt;&lt;/executionlist&gt;
+					&lt;configurationlist name=&quot;configs&quot; entriesperpage=&quot;4&quot; schema=&quot;machine&quot;&gt;
+						&lt;button name=&quot;details&quot; caption=&quot;View&quot; event=&quot;inspect&quot;/&gt;&lt;/configurationlist&gt;)&quot;);
+				auto doc = f.render();
+				auto variables = f.auth-&gt;getFrontendState()-&gt;getLegacyParameterHandler();
+				for (unsigned index = 0; index &lt; 3; ++index) {
+					auto&amp; leaf = rootModule(doc, index);
+					auto&amp; list = attrs(item(leaf));
+					auto&amp; button = entry(list, &quot;entrybuttons&quot;);
+					assertTrue(member(list, &quot;entriesperpage&quot;) == 4 &amp;&amp; str(button, &quot;caption&quot;) == &quot;View&quot;);
+					auto selection = AMCCommon::CUtils::createUUID();
+					auto payload = &quot;{\&quot;&quot; + str(list, &quot;selectionvalueuuid&quot;) + &quot;\&quot;:\&quot;&quot; + selection
+						+ &quot;\&quot;,\&quot;&quot; + str(list, &quot;buttonvalueuuid&quot;) + &quot;\&quot;:\&quot;&quot; + str(button, &quot;uuid&quot;) + &quot;\&quot;}&quot;;
+					auto response = f.ui-&gt;handleEvent(str(button, &quot;selectevent&quot;), str(item(leaf), &quot;uuid&quot;), payload, &quot;&quot;, f.auth);
+					assertTrue(response.getErrorCode() == 0, response.getErrorMessage());
+					auto path = &quot;home.&quot; + str(attrs(leaf), &quot;name&quot;);
+					assertTrue(str(parseJSON(response.getReturnValueJSON()), &quot;sender&quot;) == path);
+					auto group = variables-&gt;findGroup(path, true);
+					assertTrue(group-&gt;getParameterValueByName(&quot;selecteduuid&quot;) == selection);
+					assertTrue(group-&gt;getParameterValueByName(&quot;buttonname&quot;) == &quot;details&quot;);
+				}
+				assertTrue(str(attrs(item(rootModule(doc, 2))), &quot;schema&quot;) == &quot;machine&quot;);
+			});
+
+			registerTest(&quot;InvalidLists&quot;, &quot;Reject invalid page sizes, duplicate list actions and bad event names&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_INVALIDENTRIESPERPAGE, []() {
+					CUIFixture().configure(R&quot;(&lt;alertlist name=&quot;alerts&quot; entriesperpage=&quot;3&quot;/&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_INVALIDENTRIESPERPAGE, []() {
+					CUIFixture().configure(R&quot;(&lt;executionlist name=&quot;runs&quot; entriesperpage=&quot;1025&quot;/&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_DUPLICATEBUTTONNAME, []() {
+					CUIFixture().configure(R&quot;(&lt;buildlist name=&quot;jobs&quot;&gt;&lt;button name=&quot;edit&quot;/&gt;&lt;button name=&quot;edit&quot;/&gt;&lt;/buildlist&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_INVALIDEVENTNAME, []() {
+					CUIFixture().configure(R&quot;(&lt;configurationlist name=&quot;configs&quot;&gt;&lt;button name=&quot;edit&quot; event=&quot;bad.event&quot;/&gt;&lt;/configurationlist&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;ChartSessions&quot;, &quot;Expose chart data and its current version only in the selected session&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;chart name=&quot;trend&quot;/&gt;&lt;journalhistory name=&quot;history&quot; title=&quot;Power&quot; compact=&quot;1&quot; livewindow=&quot;60&quot;/&gt;)&quot;);
+				auto series = f.system-&gt;getDataSeriesHandlerInstance()-&gt;createDataSeries(&quot;power&quot;);
+				auto state = f.auth-&gt;getFrontendState();
+				auto chart = state-&gt;getLegacyParameterHandler()-&gt;findGroup(&quot;home.trend&quot;, true);
+				chart-&gt;setParameterValueByName(&quot;dataseries&quot;, series-&gt;getUUID());
+				series-&gt;increaseVersion();
+				auto doc = f.render();
+				auto&amp; view = attrs(item(rootModule(doc)));
+				assertTrue(str(view, &quot;dataseries&quot;) == series-&gt;getUUID() &amp;&amp; member(view, &quot;version&quot;) == series-&gt;getVersion());
+				auto&amp; history = attrs(item(rootModule(doc, 1)));
+				assertTrue(member(history, &quot;compact&quot;) == true &amp;&amp; member(history, &quot;livewindow&quot;) == 60);
+				f.auth = f.session();
+				auto other = f.render();
+				assertTrue(str(attrs(item(rootModule(other))), &quot;dataseries&quot;) == AMCCommon::CUtils::createEmptyUUID());
+				assertTrue(member(attrs(item(rootModule(other))), &quot;version&quot;) == 0);
+			});
+
+			registerTest(&quot;StatusAndControls&quot;, &quot;Render numeric status, state labels, alerts and toggle events&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;statuslist name=&quot;summary&quot; title=&quot;System&quot;&gt;
+					&lt;row label=&quot;Power&quot; source=&quot;12.345&quot; display=&quot;number&quot; decimals=&quot;1&quot; unit=&quot;W&quot; severity=&quot;ok&quot;/&gt;
+					&lt;row label=&quot;State&quot; source=&quot;1&quot; display=&quot;map&quot;&gt;&lt;map value=&quot;1&quot; text=&quot;Heating&quot; severity=&quot;warning&quot;/&gt;&lt;/row&gt;
+				&lt;/statuslist&gt;
+				&lt;togglepanel name=&quot;switches&quot; columns=&quot;2&quot;&gt;&lt;toggle label=&quot;Heater&quot; event=&quot;inspect&quot; mode=&quot;switch&quot; source=&quot;1&quot;/&gt;&lt;/togglepanel&gt;
+				&lt;alertlist name=&quot;alarms&quot; entriesperpage=&quot;8&quot; selectevent=&quot;inspect&quot;/&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; summary = attrs(item(rootModule(doc)));
+				auto&amp; power = entry(summary, &quot;rows&quot;);
+				assertTrue(str(power, &quot;value&quot;) == &quot;12.3&quot; &amp;&amp; str(power, &quot;unit&quot;) == &quot;W&quot; &amp;&amp; str(power, &quot;severity&quot;) == &quot;ok&quot;);
+				auto&amp; map = entry(entry(summary, &quot;rows&quot;, 1), &quot;maps&quot;);
+				assertTrue(str(map, &quot;text&quot;) == &quot;Heating&quot; &amp;&amp; str(map, &quot;severity&quot;) == &quot;warning&quot;);
+				auto&amp; toggle = entry(attrs(item(rootModule(doc, 1))), &quot;toggles&quot;);
+				assertTrue(str(toggle, &quot;event&quot;) == &quot;inspect&quot; &amp;&amp; str(toggle, &quot;value&quot;) == &quot;1&quot;);
+				auto&amp; alerts = attrs(item(rootModule(doc, 2)));
+				assertTrue(member(alerts, &quot;entriesperpage&quot;) == 8 &amp;&amp; member(alerts, &quot;alertlistheadid&quot;).IsNumber());
+			});
+
+			registerTest(&quot;EventParameterShape&quot;, &quot;Reject non-object event parameters before dispatching to a plugin&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(&quot;&quot;);
+				for (const auto* params : {&quot;[&quot;, &quot;[]&quot;, &quot;null&quot;, &quot;42&quot;}) {
+					auto response = f.ui-&gt;handleEvent(&quot;inspect&quot;, &quot;&quot;, &quot;&quot;, params, f.auth);
+					assertTrue(response.getErrorCode() == LIBMC_ERROR_COULDNOTHANDLEEVENT &amp;&amp; response.getReturnValueJSON().empty(), params);
+				}
+			});
+
+			registerTest(&quot;MalformedForm&quot;, &quot;Leave client fields unchanged when a later payload value is malformed&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto doc = f.render();
+				auto id = str(child(item(rootModule(doc))), &quot;uuid&quot;);
+				auto group = f.auth-&gt;getFrontendState()-&gt;getLegacyParameterHandler()-&gt;findGroup(&quot;home.editor.title&quot;, true);
+				auto original = group-&gt;getParameterValueByName(&quot;value&quot;);
+				auto response = f.ui-&gt;handleEvent(&quot;apply&quot;, id, &quot;{\&quot;&quot; + id + &quot;\&quot;:\&quot;uncommitted\&quot;,\&quot;other\&quot;:[]}&quot;, &quot;&quot;, f.auth);
+				assertTrue(response.getErrorCode() == LIBMC_ERROR_INVALIDEVENTPARAMETERS, response.getErrorMessage());
+				assertTrue(group-&gt;getParameterValueByName(&quot;value&quot;) == original, &quot;Rejected payload changed an earlier field&quot;);
+			});
+
+			registerTest(&quot;ParameterUpdates&quot;, &quot;Check row selection, definition changes and unchanged value responses&quot;, mandatory, [this]() {
+				CUIFixture f;
+				auto data = f.system-&gt;stateMachineData();
+				auto handler = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;Controller&quot;, f.clock, data-&gt;getFrontendChangeCounter());
+				auto group = handler-&gt;addGroup(&quot;job&quot;, &quot;Job&quot;);
+				group-&gt;addNewIntParameter(&quot;count&quot;, &quot;Copies&quot;, 2);
+				group-&gt;addNewStringParameter(&quot;label&quot;, &quot;Label&quot;, &quot;A&quot;);
+				data-&gt;registerParameterHandler(&quot;main&quot;, handler, f.clock);
+				f.configure(R&quot;(&lt;parameterlist name=&quot;params&quot; editevent=&quot;inspect&quot;&gt;
+					&lt;entry statemachine=&quot;main&quot; group=&quot;job&quot; editable=&quot;1&quot; min=&quot;0&quot; max=&quot;9&quot; step=&quot;1&quot;/&gt;&lt;/parameterlist&gt;)&quot;);
+				auto doc = f.render();
+				auto id = str(item(rootModule(doc)), &quot;uuid&quot;);
+				auto definition = f.parameters(id);
+				auto hash = str(definition, &quot;definitionhash&quot;);
+				auto&amp; count = entry(definition, &quot;entries&quot;);
+				assertTrue(str(count, &quot;paramType&quot;) == &quot;integer&quot; &amp;&amp; str(count, &quot;paramName&quot;) == &quot;count&quot;);
+				assertTrue(member(count, &quot;paramEditable&quot;) == true &amp;&amp; str(count, &quot;paramMax&quot;) == &quot;9&quot;);
+				assertTrue(entry(definition, &quot;values&quot;) == &quot;2&quot; &amp;&amp; entry(definition, &quot;values&quot;, 1) == &quot;A&quot;);
+				auto selected = f.parameters(id, hash, &quot;&quot;, &quot;1,0&quot;);
+				assertTrue(entry(selected, &quot;values&quot;) == &quot;A&quot; &amp;&amp; entry(selected, &quot;values&quot;, 1) == &quot;2&quot;);
+				auto previous = str(selected, &quot;valueshash&quot;);
+				auto unchanged = f.parameters(id, hash, previous, &quot;1,0&quot;);
+				assertTrue(member(unchanged, &quot;unchanged&quot;) == true &amp;&amp; !unchanged.HasMember(&quot;values&quot;));
+				auto reordered = f.parameters(id, hash, previous, &quot;0-1&quot;);
+				assertTrue(entry(reordered, &quot;values&quot;) == &quot;2&quot; &amp;&amp; str(reordered, &quot;valueshash&quot;) != previous);
+				group-&gt;setParameterValueByName(&quot;count&quot;, &quot;4&quot;);
+				auto updated = f.parameters(id, hash, previous, &quot;1,0&quot;);
+				assertTrue(entry(updated, &quot;values&quot;, 1) == &quot;4&quot; &amp;&amp; str(updated, &quot;valueshash&quot;) != previous);
+				expectError(LIBMC_ERROR_INVALIDINDEX, [&amp;]() { f.parameters(id, hash, &quot;&quot;, &quot;2&quot;); });
+				expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { f.parameters(id, hash, &quot;&quot;, &quot;1-0&quot;); });
+				group-&gt;addNewBoolParameter(&quot;busy&quot;, &quot;Busy&quot;, false);
+				auto changed = f.parameters(id, hash);
+				assertTrue(member(changed, &quot;definitionchanged&quot;) == true &amp;&amp; !changed.HasMember(&quot;values&quot;));
+			});
+
+			registerTest(&quot;ParameterVisibility&quot;, &quot;Reject hidden lists, unknown IDs and non-list widgets consistently&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;paragraph name=&quot;message&quot; text=&quot;Visible&quot;/&gt;)&quot;,
+					R&quot;(&lt;page name=&quot;private&quot; visible=&quot;0&quot;&gt;&lt;parameterlist name=&quot;params&quot;/&gt;&lt;/page&gt;)&quot;);
+				auto doc = f.render();
+				auto hidden = str(item(entry(entry(doc, &quot;pages&quot;, 1), &quot;modules&quot;)), &quot;uuid&quot;);
+				expectError(LIBMC_ERROR_MODULEITEMNOTFOUND, [&amp;]() { f.parameters(hidden); });
+				expectError(LIBMC_ERROR_MODULEITEMNOTFOUND, [&amp;]() { f.parameters(str(item(rootModule(doc)), &quot;uuid&quot;)); });
+				expectError(LIBMC_ERROR_MODULEITEMNOTFOUND, [&amp;]() { f.parameters(AMCCommon::CUtils::createUUID()); });
+			});
+
+			registerTest(&quot;FormSubmission&quot;, &quot;Pass a posted edit through the UI plugin and render a session-local patch&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto other = f.session();
+				auto before = f.render();
+				auto id = str(child(item(rootModule(before))), &quot;uuid&quot;);
+				auto response = f.ui-&gt;handleEvent(&quot;apply&quot;, id, &quot;{\&quot;&quot; + id + &quot;\&quot;:\&quot;new title\&quot;}&quot;, &quot;&quot;, f.auth);
+				assertTrue(response.getErrorCode() == 0, response.getErrorMessage());
+				auto result = parseJSON(response.getReturnValueJSON());
+				assertTrue(str(result, &quot;sender&quot;) == &quot;home.editor.title&quot; &amp;&amp; str(result, &quot;senderid&quot;) == id);
+				assertTrue(str(result, &quot;received&quot;) == &quot;new title&quot;);
+				auto after = f.render();
+				auto preview = str(item(rootModule(after, 1)), &quot;uuid&quot;);
+				AMC::CUIFrontendSnapshot first, second;
+				first.readFromFrontendJSON(before);
+				second.readFromFrontendJSON(after);
+				auto patch = AMC::CUIFrontendPatch::createDiff(first, second);
+				assertTrue(patch.getChanges().size() == 2 &amp;&amp; patch.getChanges().count(id) &amp;&amp; patch.getChanges().count(preview));
+				assertTrue(second.getValue(id, &quot;value&quot;) == &quot;\&quot;new title\&quot;&quot; &amp;&amp; second.getValue(preview, &quot;text&quot;) == &quot;\&quot;new title\&quot;&quot;);
+				f.auth = other;
+				auto untouched = f.render();
+				assertTrue(str(attrs(item(rootModule(untouched, 1))), &quot;text&quot;) == &quot;initial&quot;);
+			});
+
+			registerTest(&quot;RejectedEvents&quot;, &quot;Reject invalid senders, unknown events and malformed form data&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto doc = f.render();
+				auto id = str(child(item(rootModule(doc))), &quot;uuid&quot;);
+				f.ui-&gt;ensureUIEventExists(&quot;apply&quot;);
+				expectError(LIBMC_ERROR_EVENTNOTFOUND, [&amp;]() { f.ui-&gt;ensureUIEventExists(&quot;missing&quot;); });
+				auto verify = [&amp;](const std::string&amp; sender, const std::string&amp; payload, uint32_t expected) {
+					auto response = f.ui-&gt;handleEvent(&quot;apply&quot;, sender, payload, &quot;&quot;, f.auth);
+					assertTrue(response.getErrorCode() == expected, response.getErrorMessage());
+					assertTrue(response.getClientActions().empty() &amp;&amp; response.getReturnValueJSON().empty());
+					assertTrue(f.auth-&gt;getFrontendState()-&gt;getSessionVariable(&quot;label&quot;) == &quot;initial&quot;);
+				};
+				verify(AMCCommon::CUtils::createUUID(), &quot;{}&quot;, LIBMC_ERROR_COULDNOTFINDEVENTSENDERPAGE);
+				verify(id, &quot;[&quot;, LIBMC_ERROR_COULDNOTPARSEEVENTPARAMETERS);
+				verify(id, &quot;{\&quot;&quot; + id + &quot;\&quot;:[]}&quot;, LIBMC_ERROR_INVALIDEVENTPARAMETERS);
+			});
+
+			registerTest(&quot;NavigationEvents&quot;, &quot;Map page and toolbar senders to an ordered sequence of client actions&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.load(R&quot;(&lt;ui appname=&quot;Test&quot; copyright=&quot;AMC&quot; mainpage=&quot;home&quot;&gt;&lt;page name=&quot;home&quot;/&gt;
+					&lt;menu&gt;&lt;item id=&quot;main&quot; icon=&quot;home&quot; caption=&quot;Home&quot; targetpage=&quot;home&quot;/&gt;&lt;/menu&gt;
+					&lt;toolbar&gt;&lt;item id=&quot;details&quot; icon=&quot;info&quot; caption=&quot;Details&quot; event=&quot;open&quot;/&gt;&lt;/toolbar&gt;
+					&lt;dialog name=&quot;confirm&quot;/&gt;&lt;/ui&gt;)&quot;);
+				auto doc = f.render();
+				assertTrue(str(entry(doc, &quot;menuitems&quot;), &quot;targetpage&quot;) == &quot;home&quot;);
+				auto toolbar = str(entry(doc, &quot;toolbaritems&quot;), &quot;uuid&quot;);
+				auto open = f.ui-&gt;handleEvent(&quot;open&quot;, toolbar, &quot;&quot;, R&quot;({&quot;message&quot;:&quot;Continue?&quot;})&quot;, f.auth);
+				assertTrue(open.getErrorCode() == 0, open.getErrorMessage());
+				auto result = parseJSON(open.getReturnValueJSON());
+				assertTrue(str(result, &quot;sender&quot;) == &quot;toolbar.details&quot; &amp;&amp; str(result, &quot;message&quot;) == &quot;Continue?&quot;);
+				auto show = actions(open);
+				assertTrue(str(entry(show, &quot;actions&quot;), &quot;action&quot;) == &quot;activatemodaldialog&quot; &amp;&amp; str(entry(show, &quot;actions&quot;), &quot;dialogname&quot;) == &quot;confirm&quot;);
+				auto close = f.ui-&gt;handleEvent(&quot;close&quot;, str(entry(doc, &quot;pages&quot;), &quot;uuid&quot;), &quot;&quot;, &quot;&quot;, f.auth);
+				assertTrue(close.getErrorCode() == 0, close.getErrorMessage());
+				assertTrue(str(parseJSON(close.getReturnValueJSON()), &quot;sender&quot;) == &quot;home&quot;);
+				auto hide = actions(close);
+				assertTrue(str(entry(hide, &quot;actions&quot;), &quot;action&quot;) == &quot;closemodaldialog&quot;);
+				assertTrue(str(entry(hide, &quot;actions&quot;, 1), &quot;action&quot;) == &quot;activatepage&quot; &amp;&amp; str(entry(hide, &quot;actions&quot;, 1), &quot;pagename&quot;) == &quot;home&quot;);
+			});
+
+			registerTest(&quot;ButtonBindings&quot;, &quot;Resolve form and field references and dispatch a nested button by UUID&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;content name=&quot;panel&quot;&gt;&lt;buttongroup name=&quot;actions&quot; distribution=&quot;equal&quot;&gt;
+					&lt;button name=&quot;send&quot; caption=&quot;Send&quot; event=&quot;inspect&quot; formvalues=&quot;editor&quot;/&gt;
+					&lt;button name=&quot;one&quot; caption=&quot;One&quot; event=&quot;inspect&quot; formvalues=&quot;editor.note&quot;/&gt;&lt;/buttongroup&gt;
+					&lt;form name=&quot;editor&quot;&gt;&lt;edit name=&quot;title&quot;/&gt;&lt;memo name=&quot;note&quot; rows=&quot;3&quot;/&gt;&lt;/form&gt;&lt;/content&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; buttons = item(child(rootModule(doc)));
+				auto&amp; form = item(child(rootModule(doc), 1));
+				auto title = str(child(form), &quot;uuid&quot;), note = str(child(form, 1), &quot;uuid&quot;);
+				assertTrue(str(attrs(child(buttons)), &quot;eventformvalues&quot;) == title + &quot; &quot; + note);
+				assertTrue(str(attrs(child(buttons, 1)), &quot;eventformvalues&quot;) == note);
+				auto response = f.ui-&gt;handleEvent(&quot;inspect&quot;, str(child(buttons), &quot;uuid&quot;), &quot;&quot;, &quot;&quot;, f.auth);
+				assertTrue(response.getErrorCode() == 0, response.getErrorMessage());
+				assertTrue(str(parseJSON(response.getReturnValueJSON()), &quot;sender&quot;) == &quot;home.panel.actions.send&quot;);
+			});
+
+			registerTest(&quot;InvalidBindings&quot;, &quot;Reject missing form targets, duplicate buttons and duplicate fields&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_FORMNOTFOUND, []() {
+					CUIFixture().configure(R&quot;(&lt;buttongroup name=&quot;actions&quot;&gt;&lt;button name=&quot;save&quot; formvalues=&quot;missing&quot;/&gt;&lt;/buttongroup&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_FORMENTITYNOTFOUND, []() {
+					CUIFixture().configure(R&quot;(&lt;form name=&quot;editor&quot;/&gt;&lt;buttongroup name=&quot;actions&quot;&gt;&lt;button name=&quot;save&quot; formvalues=&quot;editor.missing&quot;/&gt;&lt;/buttongroup&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_DUPLICATEBUTTONNAME, []() {
+					CUIFixture().configure(R&quot;(&lt;buttongroup name=&quot;actions&quot;&gt;&lt;button name=&quot;save&quot;/&gt;&lt;button name=&quot;save&quot;/&gt;&lt;/buttongroup&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_DUPLICATEENTITYNAME, []() {
+					CUIFixture().configure(R&quot;(&lt;form name=&quot;editor&quot;&gt;&lt;edit name=&quot;title&quot;/&gt;&lt;memo name=&quot;title&quot;/&gt;&lt;/form&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;FormControls&quot;, &quot;Preserve types and nested choices across form controls&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;form name=&quot;editor&quot; layout=&quot;row&quot;&gt;
+					&lt;section name=&quot;settings&quot; caption=&quot;Settings&quot; collapsible=&quot;1&quot; defaultopen=&quot;1&quot;&gt;
+						&lt;switch name=&quot;active&quot; value=&quot;1&quot;/&gt;&lt;number name=&quot;power&quot; value=&quot;3&quot; step=&quot;0.5&quot; unit=&quot;W&quot;/&gt;
+					&lt;/section&gt;
+					&lt;combobox name=&quot;material&quot; valuetype=&quot;string&quot; value=&quot;Co&quot;&gt;&lt;item text=&quot;Cobalt&quot; value=&quot;Co&quot;/&gt;&lt;item text=&quot;Tin&quot; value=&quot;Sn&quot;/&gt;&lt;/combobox&gt;
+					&lt;slider name=&quot;speed&quot; min=&quot;0&quot; max=&quot;120&quot; value=&quot;20&quot; unit=&quot;mm/s&quot;/&gt;
+					&lt;datetime name=&quot;when&quot; mode=&quot;date&quot; value=&quot;2026-01-02&quot;/&gt;
+					&lt;multiselect name=&quot;options&quot;&gt;&lt;item text=&quot;Detail&quot; value=&quot;1&quot;/&gt;&lt;/multiselect&gt;
+				&lt;/form&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; form = item(rootModule(doc));
+				assertTrue(str(attrs(form), &quot;layout&quot;) == &quot;row&quot;);
+				auto&amp; section = child(form);
+				assertTrue(member(attrs(section), &quot;collapsible&quot;) == true &amp;&amp; member(attrs(child(section)), &quot;value&quot;) == true);
+				assertTrue(str(attrs(child(section, 1)), &quot;unit&quot;) == &quot;W&quot; &amp;&amp; str(attrs(child(section, 1)), &quot;step&quot;) == &quot;0.5&quot;);
+				auto&amp; choices = child(form, 1);
+				assertTrue(str(attrs(choices), &quot;value&quot;) == &quot;Co&quot; &amp;&amp; str(attrs(child(choices, 1)), &quot;value&quot;) == &quot;Sn&quot;);
+				assertTrue(str(attrs(child(form, 2)), &quot;maxvalue&quot;) == &quot;120&quot;);
+				assertTrue(str(attrs(child(form, 3)), &quot;mode&quot;) == &quot;date&quot;);
+				assertTrue(member(attrs(child(child(form, 4))), &quot;value&quot;) == 1);
+			});
+
+			registerTest(&quot;SessionSDK&quot;, &quot;Isolate typed session writes and apply state broadcasts to existing sessions&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(&quot;&quot;, R&quot;(&lt;sessionvariables&gt;
+					&lt;parameter name=&quot;name&quot; type=&quot;string&quot; default=&quot;original&quot;/&gt;
+					&lt;parameter name=&quot;count&quot; type=&quot;int&quot; default=&quot;1&quot;/&gt;
+					&lt;parameter name=&quot;height&quot; type=&quot;double&quot; default=&quot;0&quot;/&gt;
+					&lt;parameter name=&quot;enabled&quot; type=&quot;bool&quot; default=&quot;0&quot;/&gt;
+					&lt;parameter name=&quot;job&quot; type=&quot;uuid&quot; default=&quot;00000000-0000-0000-0000-000000000000&quot;/&gt;
+				&lt;/sessionvariables&gt;)&quot;);
+				auto sender = AMCCommon::CUtils::createUUID();
+				LibMCEnv::Impl::CUIEnvironment first(f.ui, sender, &quot;home.run&quot;, f.auth, &quot;&quot;);
+				LibMCEnv::Impl::CUIEnvironment second(f.ui, sender, &quot;home.run&quot;, f.session(), &quot;&quot;);
+				auto parameters = std::make_shared&lt;AMC::CParameterHandler&gt;(&quot;main&quot;, f.clock, f.system-&gt;stateMachineData()-&gt;getFrontendChangeCounter());
+				LibMCEnv::Impl::CStateEnvironment state(f.system, parameters, &quot;main&quot;, f.clock-&gt;getStartTimeStampInMicrosecondsSince1970(), &quot;idle&quot;);
+				assertTrue(first.HasSessionVariable(&quot;height&quot;) &amp;&amp; state.HasSessionVariable(&quot;count&quot;) &amp;&amp; !second.HasSessionVariable(&quot;unknown&quot;));
+				first.SetSessionVariable(&quot;name&quot;, &quot;first&quot;);
+				first.SetSessionVariableAsInteger(&quot;count&quot;, 42);
+				first.SetSessionVariableAsBool(&quot;enabled&quot;, true);
+				first.SetSessionVariableAsDouble(&quot;height&quot;, 2.5);
+				first.SetSessionVariableAsUUID(&quot;job&quot;, sender);
+				assertTrue(first.GetSessionVariable(&quot;name&quot;) == &quot;first&quot; &amp;&amp; first.GetSessionVariableAsInteger(&quot;count&quot;) == 42);
+				assertTrue(first.GetSessionVariableAsBool(&quot;enabled&quot;) &amp;&amp; first.GetSessionVariableAsDouble(&quot;height&quot;) == 2.5);
+				assertTrue(first.GetSessionVariableAsUUID(&quot;job&quot;) == sender);
+				assertTrue(second.GetSessionVariable(&quot;name&quot;) == &quot;original&quot; &amp;&amp; second.GetSessionVariableAsInteger(&quot;count&quot;) == 1);
+				assertFalse(second.GetSessionVariableAsBool(&quot;enabled&quot;));
+				state.SetSessionVariableForAllSessions(&quot;name&quot;, &quot;broadcast&quot;);
+				state.SetSessionVariableForAllSessionsAsInteger(&quot;count&quot;, 7);
+				state.SetSessionVariableForAllSessionsAsDouble(&quot;height&quot;, 1.5);
+				state.SetSessionVariableForAllSessionsAsBool(&quot;enabled&quot;, false);
+				state.SetSessionVariableForAllSessionsAsUUID(&quot;job&quot;, &quot;&quot;);
+				for (auto* ui : {&amp;first, &amp;second}) {
+					assertTrue(ui-&gt;GetSessionVariable(&quot;name&quot;) == &quot;broadcast&quot; &amp;&amp; ui-&gt;GetSessionVariableAsInteger(&quot;count&quot;) == 7);
+					assertTrue(ui-&gt;GetSessionVariableAsDouble(&quot;height&quot;) == 1.5 &amp;&amp; !ui-&gt;GetSessionVariableAsBool(&quot;enabled&quot;));
+					assertTrue(ui-&gt;GetSessionVariableAsUUID(&quot;job&quot;) == AMCCommon::CUtils::createEmptyUUID());
+				}
+				expectError(LIBMC_ERROR_SESSIONVARIABLENOTFOUND, [&amp;]() { state.SetSessionVariableForAllSessions(&quot;unknown&quot;, &quot;bad&quot;); });
+			});
+			registerTest(&quot;PostedProperty&quot;, &quot;Prefer posted form values until the plugin deliberately writes the property&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto doc = f.render();
+				const auto id = str(child(item(rootModule(doc))), &quot;uuid&quot;);
+				LibMCEnv::Impl::CUIEnvironment ui(f.ui, id, &quot;home.editor.title&quot;, f.auth, &quot;&quot;);
+				auto group = f.auth-&gt;getLegacyParameterHandler(true)-&gt;findGroup(&quot;home.editor.title&quot;, true);
+				ui.capturePostedFormValue(&quot;home.editor.title&quot;, group, &quot;posted&quot;);
+				group-&gt;setParameterValueByName(&quot;value&quot;, &quot;polled&quot;);
+				assertTrue(ui.GetUIProperty(&quot;home.editor.title&quot;, &quot;value&quot;) == &quot;posted&quot;);
+				ui.SetUIProperty(&quot;home.editor.title&quot;, &quot;value&quot;, &quot;accepted&quot;);
+				assertTrue(ui.GetUIProperty(&quot;home.editor.title&quot;, &quot;value&quot;) == &quot;accepted&quot; &amp;&amp; group-&gt;getParameterValueByName(&quot;value&quot;) == &quot;accepted&quot;);
+			});
+			registerTest(&quot;TypedProperties&quot;, &quot;Keep typed property writes scoped to the current frontend&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto group = f.auth-&gt;getLegacyParameterHandler(true)-&gt;addGroup(&quot;probe&quot;, &quot;Probe&quot;);
+				group-&gt;setJournal(nullptr, &quot;ui&quot;);
+				group-&gt;addNewIntParameter(&quot;count&quot;, &quot;Count&quot;, 0);
+				group-&gt;addNewBoolParameter(&quot;ready&quot;, &quot;Ready&quot;, false);
+				group-&gt;addNewDoubleParameter(&quot;speed&quot;, &quot;Speed&quot;, 0, 0.001);
+				group-&gt;addNewUUIDParameter(&quot;job&quot;, &quot;Job&quot;, AMCCommon::CUtils::createEmptyUUID());
+				auto id = AMCCommon::CUtils::createUUID();
+				LibMCEnv::Impl::CUIEnvironment ui(f.ui, id, &quot;home.editor&quot;, f.auth, &quot;&quot;);
+				ui.SetUIPropertyAsInteger(&quot;probe&quot;, &quot;count&quot;, 7000000000LL);
+				ui.SetUIPropertyAsDouble(&quot;probe&quot;, &quot;speed&quot;, 0.125);
+				ui.SetUIPropertyAsBool(&quot;probe&quot;, &quot;ready&quot;, true);
+				ui.SetUIPropertyAsUUID(&quot;probe&quot;, &quot;job&quot;, id);
+				assertTrue(ui.GetUIPropertyAsInteger(&quot;probe&quot;, &quot;count&quot;) == 7000000000LL &amp;&amp; ui.GetUIPropertyAsDouble(&quot;probe&quot;, &quot;speed&quot;) == 0.125);
+				assertTrue(ui.GetUIPropertyAsBool(&quot;probe&quot;, &quot;ready&quot;) &amp;&amp; ui.GetUIPropertyAsUUID(&quot;probe&quot;, &quot;job&quot;) == id);
+				assertFalse(f.session()-&gt;getLegacyParameterHandler(true)-&gt;hasGroup(&quot;probe&quot;));
+			});
+			registerTest(&quot;SessionVisibility&quot;, &quot;Keep session expressions local and propagate broadcasts to existing sessions&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;content name=&quot;details&quot; sync:visible=&quot;session.enabled&quot;&gt;
+					&lt;paragraph sync:text=&quot;session.label&quot;/&gt;&lt;/content&gt;)&quot;,
+					R&quot;(&lt;sessionvariables&gt;&lt;parameter name=&quot;enabled&quot; type=&quot;bool&quot; default=&quot;0&quot;/&gt;
+						&lt;parameter name=&quot;label&quot; type=&quot;string&quot; default=&quot;ready&quot;/&gt;&lt;/sessionvariables&gt;
+						&lt;dialog name=&quot;details&quot; sync:active=&quot;session.enabled&quot; sync:closable=&quot;not session.enabled&quot;/&gt;)&quot;);
+				auto other = f.session();
+				f.auth-&gt;getFrontendState()-&gt;setSessionVariableAsBool(&quot;enabled&quot;, true);
+				auto active = f.render();
+				assertTrue(member(attrs(rootModule(active)), &quot;visible&quot;) == true);
+				assertTrue(member(entry(active, &quot;dialogs&quot;), &quot;active&quot;) == true &amp;&amp; member(entry(active, &quot;dialogs&quot;), &quot;closable&quot;) == false);
+				f.ui-&gt;getFrontendDefinition()-&gt;broadcastSessionVariable(&quot;label&quot;, &quot;paused&quot;);
+				assertTrue(f.auth-&gt;getFrontendState()-&gt;getSessionVariable(&quot;label&quot;) == &quot;paused&quot;);
+				f.auth = other;
+				auto inactive = f.render();
+				assertTrue(member(attrs(rootModule(inactive)), &quot;visible&quot;) == false &amp;&amp; member(entry(inactive, &quot;dialogs&quot;), &quot;active&quot;) == false);
+				assertTrue(str(attrs(item(child(rootModule(inactive)))), &quot;text&quot;) == &quot;paused&quot;);
+				assertTrue(f.session()-&gt;getFrontendState()-&gt;getSessionVariable(&quot;label&quot;) == &quot;ready&quot;);
+			});
+
+			registerTest(&quot;InvalidConfiguration&quot;, &quot;Reject missing bootstrap fields, invalid colors and unknown pages&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_MISSINGAPPNAME, []() { CUIFixture().load(&quot;&lt;ui/&gt;&quot;); });
+				expectError(LIBMC_ERROR_MISSINGMENUNODE, []() {
+					CUIFixture().load(R&quot;(&lt;ui appname=&quot;Test&quot; copyright=&quot;AMC&quot; mainpage=&quot;home&quot;&gt;&lt;page name=&quot;home&quot;/&gt;&lt;/ui&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_PAGENOTFOUND, []() {
+					CUIFixture().load(R&quot;(&lt;ui appname=&quot;Test&quot; copyright=&quot;AMC&quot; mainpage=&quot;absent&quot;&gt;&lt;menu/&gt;&lt;toolbar/&gt;&lt;/ui&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_INVALIDCOLORGREENCHANNEL, []() {
+					CUIFixture().configure(&quot;&quot;, R&quot;(&lt;colors&gt;&lt;color name=&quot;primary&quot; red=&quot;0&quot; green=&quot;1.1&quot; blue=&quot;1&quot;/&gt;&lt;/colors&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;InvalidModules&quot;, &quot;Reject unknown components, invalid item paths and duplicate pages&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_INVALIDMODULETYPE, []() {
+					CUIFixture().configure(R&quot;(&lt;content name=&quot;panel&quot;&gt;&lt;typo/&gt;&lt;/content&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_INVALIDITEMPATH, []() {
+					CUIFixture().configure(R&quot;(&lt;content name=&quot;panel&quot;&gt;&lt;paragraph name=&quot;a.b&quot;/&gt;&lt;/content&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_DUPLICATEPAGE, []() {
+					CUIFixture().configure(&quot;&quot;, R&quot;(&lt;page name=&quot;home&quot;/&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_DUPLICATEDIALOG, []() {
+					CUIFixture().configure(&quot;&quot;, R&quot;(&lt;dialog name=&quot;modal&quot;/&gt;&lt;dialog name=&quot;modal&quot;/&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;InvalidSessions&quot;, &quot;Validate declarations and references during UI loading&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_MISSINGSESSIONVARIABLETYPE, []() {
+					CUIFixture().configure(&quot;&quot;, R&quot;(&lt;sessionvariables&gt;&lt;parameter name=&quot;power&quot;/&gt;&lt;/sessionvariables&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_DUPLICATESESSIONVARIABLE, []() {
+					CUIFixture().configure(&quot;&quot;, R&quot;(&lt;sessionvariables&gt;&lt;parameter name=&quot;power&quot; type=&quot;double&quot;/&gt;
+						&lt;parameter name=&quot;power&quot; type=&quot;string&quot;/&gt;&lt;/sessionvariables&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_SESSIONVARIABLENOTFOUND, []() {
+					CUIFixture().configure(R&quot;(&lt;content name=&quot;panel&quot; sync:visible=&quot;session.unknown&quot;/&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;ScopedPages&quot;, &quot;Include modules only on active pages, custom pages and dialogs&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;content name=&quot;first&quot;/&gt;)&quot;, R&quot;(&lt;page name=&quot;other&quot;&gt;&lt;content name=&quot;second&quot;/&gt;&lt;/page&gt;
+					&lt;custompage name=&quot;custom&quot; component=&quot;preview&quot;&gt;&lt;modules&gt;&lt;content name=&quot;tools&quot;/&gt;&lt;/modules&gt;&lt;/custompage&gt;
+					&lt;dialog name=&quot;prompt&quot; title=&quot;Confirm&quot; active=&quot;1&quot; closable=&quot;0&quot;&gt;&lt;content name=&quot;choices&quot;/&gt;&lt;/dialog&gt;
+					&lt;dialog name=&quot;warning&quot;/&gt;)&quot;);
+				auto full = f.render();
+				assertTrue(str(entry(full, &quot;custompages&quot;), &quot;component&quot;) == &quot;preview&quot;);
+				auto&amp; modules = member(entry(full, &quot;custompages&quot;), &quot;modules&quot;);
+				assertTrue(modules.IsArray() &amp;&amp; modules.Size() == 2);
+				auto&amp; prompt = entry(full, &quot;dialogs&quot;);
+				assertTrue(str(prompt, &quot;title&quot;) == &quot;Confirm&quot; &amp;&amp; member(prompt, &quot;active&quot;) == true &amp;&amp; member(prompt, &quot;closable&quot;) == false);
+				assertTrue(!entry(full, &quot;dialogs&quot;, 1).HasMember(&quot;active&quot;) &amp;&amp; member(entry(full, &quot;dialogs&quot;, 1), &quot;closable&quot;) == true);
+				std::set&lt;std::string&gt; pages{&quot;other&quot;}, dialogs{&quot;prompt&quot;};
+				auto scoped = f.render(&amp;pages, &amp;dialogs);
+				assertTrue(!entry(scoped, &quot;pages&quot;).HasMember(&quot;modules&quot;) &amp;&amp; !entry(scoped, &quot;custompages&quot;).HasMember(&quot;modules&quot;));
+				assertTrue(str(entry(entry(scoped, &quot;pages&quot;, 1), &quot;modules&quot;), &quot;uuid&quot;) == str(entry(entry(full, &quot;pages&quot;, 1), &quot;modules&quot;), &quot;uuid&quot;));
+				assertTrue(entry(scoped, &quot;dialogs&quot;).HasMember(&quot;modules&quot;) &amp;&amp; !entry(scoped, &quot;dialogs&quot;, 1).HasMember(&quot;modules&quot;));
+			});
+
+			registerTest(&quot;ContentTree&quot;, &quot;Preserve widget order, visibility, escaping and default names&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;content name=&quot;panel&quot; cardstyle=&quot;outlined&quot; title=&quot;A &amp;amp; B&quot; spacing=&quot;3&quot;&gt;
+					&lt;paragraph text=&quot;First&quot; variant=&quot;h2&quot;/&gt;&lt;separator orientation=&quot;vertical&quot;/&gt;
+					&lt;statusbanner title=&quot;Check&quot; severity=&quot;warning&quot; description=&quot;Review&quot; visible=&quot;0&quot;/&gt;
+					&lt;paragraph text=&quot;Last&quot;/&gt;&lt;/content&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; panel = rootModule(doc);
+				assertTrue(str(attrs(panel), &quot;title&quot;) == &quot;A &amp; B&quot; &amp;&amp; str(attrs(panel), &quot;cardstyle&quot;) == &quot;outlined&quot;);
+				assertTrue(str(attrs(item(child(panel))), &quot;text&quot;) == &quot;First&quot; &amp;&amp; str(attrs(item(child(panel, 1))), &quot;orientation&quot;) == &quot;vertical&quot;);
+				auto&amp; banner = child(panel, 2);
+				assertTrue(str(attrs(item(banner)), &quot;severity&quot;) == &quot;warning&quot; &amp;&amp; member(attrs(banner), &quot;visible&quot;) == false);
+				assertTrue(str(attrs(item(child(panel, 3))), &quot;text&quot;) == &quot;Last&quot;);
+				assertTrue(str(attrs(child(panel)), &quot;name&quot;) == &quot;paragraph1&quot; &amp;&amp; str(attrs(child(panel, 3)), &quot;name&quot;) == &quot;paragraph4&quot;);
+			});
+
+			registerTest(&quot;WorkflowCatalog&quot;, &quot;Expose workflow steps and typed parameter defaults&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;workflow name=&quot;recipe&quot;&gt;&lt;step id=&quot;heat&quot; category=&quot;thermal&quot; label=&quot;Preheat&quot;&gt;
+					&lt;param name=&quot;temp&quot; type=&quot;double&quot; unit=&quot;C&quot; default=&quot;50&quot;/&gt;&lt;/step&gt;&lt;step id=&quot;finish&quot;/&gt;&lt;/workflow&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; workflow = attrs(item(rootModule(doc)));
+				auto&amp; heat = entry(workflow, &quot;catalog&quot;);
+				assertTrue(str(heat, &quot;label&quot;) == &quot;Preheat&quot; &amp;&amp; str(heat, &quot;category&quot;) == &quot;thermal&quot;);
+				auto&amp; temp = entry(heat, &quot;params&quot;);
+				assertTrue(str(temp, &quot;unit&quot;) == &quot;C&quot; &amp;&amp; str(temp, &quot;default&quot;) == &quot;50&quot; &amp;&amp; str(temp, &quot;type&quot;) == &quot;double&quot;);
+				auto&amp; finish = entry(workflow, &quot;catalog&quot;, 1);
+				assertTrue(str(finish, &quot;label&quot;) == &quot;finish&quot; &amp;&amp; !finish.HasMember(&quot;params&quot;));
+			});
+
+			registerTest(&quot;GridAndTabs&quot;, &quot;Render a grid with nested tabs, captions and upload options&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(R&quot;(&lt;grid name=&quot;layout&quot;&gt;&lt;column width=&quot;1&quot; unit=&quot;free&quot;/&gt;&lt;column width=&quot;50&quot; unit=&quot;pt&quot;/&gt;&lt;row height=&quot;1&quot; unit=&quot;free&quot;/&gt;
+					&lt;tabs name=&quot;jobs&quot; columnstart=&quot;1&quot; columnend=&quot;2&quot; rowstart=&quot;1&quot; rowend=&quot;1&quot; scrollbars=&quot;1&quot; title=&quot;Jobs&quot;&gt;
+						&lt;content name=&quot;first&quot; caption=&quot;Load&quot;&gt;&lt;upload class=&quot;build&quot; caption=&quot;Upload&quot; successevent=&quot;inspect&quot;/&gt;&lt;/content&gt;
+						&lt;content name=&quot;second&quot; caption=&quot;Review&quot;/&gt;
+					&lt;/tabs&gt;&lt;/grid&gt;)&quot;);
+				auto doc = f.render();
+				auto&amp; grid = rootModule(doc);
+				assertTrue(member(attrs(grid), &quot;columncount&quot;) == 2 &amp;&amp; member(attrs(grid), &quot;rowcount&quot;) == 1);
+				auto&amp; tabs = child(grid);
+				assertTrue(str(tabs, &quot;moduletype&quot;) == &quot;tabs&quot; &amp;&amp; str(attrs(tabs), &quot;title&quot;) == &quot;Jobs&quot;);
+				assertTrue(str(attrs(child(tabs, 1)), &quot;caption&quot;) == &quot;Review&quot;);
+				auto&amp; upload = attrs(item(child(child(tabs))));
+				assertTrue(str(upload, &quot;uploadclass&quot;) == &quot;build&quot; &amp;&amp; str(upload, &quot;successevent&quot;) == &quot;inspect&quot;);
+			});
+
+			registerTest(&quot;InvalidGrid&quot;, &quot;Reject incomplete dimensions and reversed column ranges&quot;, mandatory, [this]() {
+				expectError(LIBMC_ERROR_MISSINGCOLUMNUNIT, []() {
+					CUIFixture().configure(R&quot;(&lt;grid name=&quot;layout&quot;&gt;&lt;column width=&quot;1&quot;/&gt;&lt;/grid&gt;)&quot;);
+				});
+				expectError(LIBMC_ERROR_INVALIDCOLUMNENDATTRIB, []() {
+					CUIFixture().configure(R&quot;(&lt;grid name=&quot;layout&quot;&gt;&lt;column width=&quot;1&quot; unit=&quot;free&quot;/&gt;&lt;column width=&quot;1&quot; unit=&quot;free&quot;/&gt;
+						&lt;row height=&quot;1&quot; unit=&quot;free&quot;/&gt;&lt;content name=&quot;item&quot; columnstart=&quot;2&quot; columnend=&quot;1&quot; rowstart=&quot;1&quot; rowend=&quot;1&quot;/&gt;&lt;/grid&gt;)&quot;);
+				});
+			});
+
+			registerTest(&quot;Bootstrap&quot;, &quot;Serialize theme, colors and login options&quot;, mandatory, [this]() {
+				CUIFixture f;
+				f.configure(&quot;&quot;, R&quot;(&lt;colors&gt;&lt;color name=&quot;primary&quot; red=&quot;1&quot; green=&quot;0.5&quot; blue=&quot;0&quot;/&gt;&lt;/colors&gt;
+					&lt;darkcolors&gt;&lt;color name=&quot;primary&quot; red=&quot;0&quot; green=&quot;0&quot; blue=&quot;1&quot;/&gt;&lt;/darkcolors&gt;
+					&lt;login welcomemessage=&quot;Hello&quot; showappname=&quot;false&quot;/&gt;)&quot;);
+				AMC::CJSONWriter writer;
+				f.ui-&gt;writeConfigurationToJSON(writer);
+				auto doc = parseJSON(writer.saveToString());
+				assertTrue(str(doc, &quot;appname&quot;) == &quot;Test&quot; &amp;&amp; str(doc, &quot;mainpage&quot;) == &quot;home&quot;);
+				assertTrue(str(doc, &quot;defaulttheme&quot;) == &quot;light&quot; &amp;&amp; str(doc, &quot;loginwelcomemessage&quot;) == &quot;Hello&quot;);
+				assertTrue(member(doc, &quot;loginshowappname&quot;) == false);
+				assertTrue(str(member(doc, &quot;colors&quot;), &quot;primary&quot;) == &quot;#ff7f00&quot;);
+				assertTrue(str(member(doc, &quot;darkcolors&quot;), &quot;primary&quot;) == &quot;#0000ff&quot;);
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerUITests()
+{
+	registerTestGroup(std::make_shared&lt;AMCUnitTest::CUITests&gt;());
+	registerTestGroup(std::make_shared&lt;AMCUnitTest::CEditorTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

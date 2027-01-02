@@ -1,0 +1,1591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="DataTableEncoding">
+<meta name="amcf-group-title" content="Column encoding">
+<meta name="amcf-group-summary" content="Inspect delta blocks, bit packing, compression and fallback to plain values.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_datatableencoding.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="32c38865e677c521e8274b80eb13a374733057b4">
+<meta name="amcf-source-state" content="committed">
+<title>DataTableEncoding · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">DataTableEncoding</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="DeltaKnownAnswers" data-line="57" data-description="Delta encoding produces the byte layout of Parquet DELTA_BINARY_PACKED" aria-labelledby="heading-DeltaKnownAnswers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>01 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>DeltaKnownAnswers</div>
+          <h1 id="heading-DeltaKnownAnswers">Compare packed deltas byte for byte</h1>
+          <p class="explain">Two integer sequences exercise constant and mixed differences. The encoder output is compared with fixed examples of the Parquet DELTA_BINARY_PACKED layout.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both byte sequences match their reference buffers exactly.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Values → Deltas → Known bytes. Both byte sequences match their reference buffers exactly.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Values</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Deltas</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Known bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   DeltaKnownAnswers</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(encoded == expected, &quot;mixed delta sequence has the specified layout&quot;);</code>
+        <template>registerTest(&quot;DeltaKnownAnswers&quot;, &quot;Delta encoding produces the byte layout of Parquet DELTA_BINARY_PACKED&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaKnownAnswers, this));
+
+void testDeltaKnownAnswers()
+{
+	// The examples of the Parquet format specification, with the block layout of this implementation:
+	// blocks of 128 values in 4 miniblocks.
+	{
+		std::vector&lt;int64_t&gt; values = { 1, 2, 3, 4, 5 };
+		std::vector&lt;uint8_t&gt; encoded;
+		AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+		// block size 128, 4 miniblocks, 5 values, first value 1 (zigzag 2),
+		// block: min delta 1 (zigzag 2), bit widths 0 0 0 0, no miniblock data
+		std::vector&lt;uint8_t&gt; expected = { 0x80, 0x01, 0x04, 0x05, 0x02, 0x02, 0x00, 0x00, 0x00, 0x00 };
+		assertTrue(encoded == expected, &quot;constant delta sequence has the specified layout&quot;);
+	}
+
+	{
+		std::vector&lt;int64_t&gt; values = { 7, 5, 3, 1, 2, 3, 4, 5 };
+		std::vector&lt;uint8_t&gt; encoded;
+		AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+		// deltas -2 -2 -2 1 1 1 1, min delta -2 (zigzag 3), relative deltas 0 0 0 3 3 3 3 on 2 bits,
+		// packed least significant bit first and padded to a full miniblock of 32 values
+		std::vector&lt;uint8_t&gt; expected = { 0x80, 0x01, 0x04, 0x08, 0x0E, 0x03, 0x02, 0x00, 0x00, 0x00, 0xC0, 0x3F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+		assertTrue(encoded == expected, &quot;mixed delta sequence has the specified layout&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DeltaRoundTrip" data-line="58" data-description="Delta encoding round trip across block boundaries and value extremes" aria-labelledby="heading-DeltaRoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>02 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>DeltaRoundTrip</div>
+          <h1 id="heading-DeltaRoundTrip">Cross delta block boundaries</h1>
+          <p class="explain">The fixture encodes singletons, repeated values, ramps and random walks at several lengths. Extreme integer pairs also exercise wrapping differences.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Decoding every sequence reproduces the original values in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Integers → Pack blocks → Same integers. Decoding every sequence reproduces the original values in order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Integers</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Pack blocks</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Same integers</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   DeltaRoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertDeltaRoundTrip(random, &quot;full range random values of &quot; + std::to_string(nCount));</code>
+        <template>registerTest(&quot;DeltaRoundTrip&quot;, &quot;Delta encoding round trip across block boundaries and value extremes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaRoundTrip, this));
+
+void testDeltaRoundTrip()
+{
+	assertDeltaRoundTrip({}, &quot;empty&quot;);
+	assertDeltaRoundTrip({ 42 }, &quot;single value&quot;);
+	assertDeltaRoundTrip({ -5, -5 }, &quot;two equal values&quot;);
+	assertDeltaRoundTrip({ (std::numeric_limits&lt;int64_t&gt;::min)(), (std::numeric_limits&lt;int64_t&gt;::max)(), 0, -1, 1 }, &quot;value extremes with wrapping deltas&quot;);
+
+	// Lengths around miniblock and block boundaries
+	for (size_t nCount : { 2, 31, 32, 33, 34, 64, 65, 128, 129, 130, 161, 256, 257, 258, 1000, 4097 }) {
+		std::vector&lt;int64_t&gt; ramp(nCount);
+		for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+			ramp[nIndex] = 1000 + (int64_t)nIndex * 7;
+		assertDeltaRoundTrip(ramp, &quot;ramp of &quot; + std::to_string(nCount));
+
+		uint64_t nState = 12345 + nCount;
+		std::vector&lt;int64_t&gt; noisy(nCount);
+		int64_t nValue = 0;
+		for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++) {
+			nValue += (int64_t)(nextRandom(nState) % 2001) - 1000;
+			noisy[nIndex] = nValue;
+		}
+		assertDeltaRoundTrip(noisy, &quot;random walk of &quot; + std::to_string(nCount));
+
+		std::vector&lt;int64_t&gt; random(nCount);
+		for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+			random[nIndex] = (int64_t)nextRandom(nState);
+		assertDeltaRoundTrip(random, &quot;full range random values of &quot; + std::to_string(nCount));
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DeltaFixedRateClock" data-line="59" data-description="A fixed-rate clock deltas to almost nothing" aria-labelledby="heading-DeltaFixedRateClock">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>03 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>DeltaFixedRateClock</div>
+          <h1 id="heading-DeltaFixedRateClock">Compress a fixed-rate clock</h1>
+          <p class="explain">A 100 kHz clock supplies 65,536 timestamps in microseconds. The regular ten-microsecond interval gives the delta encoder a predictable pattern.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Encoded size is below 1% of the plain size. Decoding restores every timestamp.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — 65,536 times → 10 µs steps → Below 1%. Encoded size is below 1% of the plain size. Decoding restores every timestamp.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">65,536 times</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">10 µs steps</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Below 1%</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   DeltaFixedRateClock</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(encoded.size() * 100 &lt; nPlainSize, &quot;fixed-rate clock encodes to less than one percent, got &quot; + std::to_string(encoded.size()) + &quot; of &quot; + std::to_string(nPlainSize) + &quot; bytes&quot;);</code>
+        <template>registerTest(&quot;DeltaFixedRateClock&quot;, &quot;A fixed-rate clock deltas to almost nothing&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaFixedRateClock, this));
+
+void testDeltaFixedRateClock()
+{
+	// 65536 timestamps of a 100 kHz clock in microseconds
+	std::vector&lt;int64_t&gt; timestamps(65536);
+	for (size_t nIndex = 0; nIndex &lt; timestamps.size(); nIndex++)
+		timestamps[nIndex] = 1700000000000000LL + (int64_t)nIndex * 10;
+
+	std::vector&lt;uint8_t&gt; encoded;
+	AMC::CDataTableEncoding::encodeDelta(timestamps.data(), timestamps.size(), encoded);
+
+	size_t nPlainSize = timestamps.size() * sizeof(int64_t);
+	assertTrue(encoded.size() * 100 &lt; nPlainSize, &quot;fixed-rate clock encodes to less than one percent, got &quot; + std::to_string(encoded.size()) + &quot; of &quot; + std::to_string(nPlainSize) + &quot; bytes&quot;);
+
+	std::vector&lt;int64_t&gt; decoded(timestamps.size());
+	AMC::CDataTableEncoding::decodeDelta(encoded.data(), encoded.size(), decoded.data(), decoded.size());
+	assertTrue(decoded == timestamps, &quot;fixed-rate clock round trip&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="DeltaCorruptData" data-line="60" data-description="Corrupt and truncated delta data is rejected" aria-labelledby="heading-DeltaCorruptData">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>04 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>DeltaCorruptData</div>
+          <h1 id="heading-DeltaCorruptData">Reject malformed delta blocks</h1>
+          <p class="explain">The decoder sees truncated buffers and deliberately inconsistent metadata. Cases include a wrong value count, excessive bit width and zero block size.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The tested cuts and each malformed header are rejected, including widths above 64 bits.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Bad header → Decode → Rejected. The tested cuts and each malformed header are rejected, including widths above 64 bits.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad header</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Decode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   DeltaCorruptData</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(invalidLayout.data(), invalidLayout.size(), one.data(), one.size()); }) == nCorrupt, &quot;zero block size is rejected&quot;);</code>
+        <template>registerTest(&quot;DeltaCorruptData&quot;, &quot;Corrupt and truncated delta data is rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaCorruptData, this));
+
+void testDeltaCorruptData()
+{
+	uint64_t nState = 99;
+	std::vector&lt;int64_t&gt; values(300);
+	for (auto&amp; nValue : values)
+		nValue = (int64_t)(nextRandom(nState) % 100000);
+
+	std::vector&lt;uint8_t&gt; encoded;
+	AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+	std::vector&lt;int64_t&gt; decoded(values.size());
+	uint32_t nCorrupt = (uint32_t)AMC::eDataTableFormatError::Corrupt;
+
+	// Every truncation is rejected.
+	for (size_t nCutSize = 0; nCutSize &lt; encoded.size(); nCutSize++) {
+		std::vector&lt;uint8_t&gt; cut(encoded.begin(), encoded.begin() + nCutSize);
+		cut.reserve(1);
+		uint32_t nError = formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(cut.data(), cut.size(), decoded.data(), decoded.size()); });
+		assertTrue((nError == nCorrupt) || ((nCutSize == 0) &amp;&amp; (nError == (uint32_t)AMC::eDataTableFormatError::InvalidParam)), &quot;delta data cut at &quot; + std::to_string(nCutSize) + &quot; is rejected, got &quot; + std::to_string(nError));
+	}
+
+	// A different number of values than the page directory states is rejected.
+	std::vector&lt;int64_t&gt; tooFew(values.size() - 1);
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(encoded.data(), encoded.size(), tooFew.data(), tooFew.size()); }) == nCorrupt, &quot;value count mismatch is rejected&quot;);
+
+	// An invalid bit width is rejected. The first width byte follows the header and the minimum delta.
+	{
+		std::vector&lt;int64_t&gt; fewValues = { 1, 2, 3, 4, 5 };
+		std::vector&lt;uint8_t&gt; smallEncoded;
+		AMC::CDataTableEncoding::encodeDelta(fewValues.data(), fewValues.size(), smallEncoded);
+		smallEncoded[6] = 65;
+		std::vector&lt;int64_t&gt; smallDecoded(5);
+		assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(smallEncoded.data(), smallEncoded.size(), smallDecoded.data(), smallDecoded.size()); }) == nCorrupt, &quot;bit width above 64 is rejected&quot;);
+	}
+
+	// An invalid block layout is rejected.
+	{
+		std::vector&lt;uint8_t&gt; invalidLayout = { 0x00, 0x04, 0x01, 0x02 };
+		std::vector&lt;int64_t&gt; one(1);
+		assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(invalidLayout.data(), invalidLayout.size(), one.data(), one.size()); }) == nCorrupt, &quot;zero block size is rejected&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="BitPack" data-line="61" data-description="Bool bit packing round trip" aria-labelledby="heading-BitPack">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>05 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>BitPack</div>
+          <h1 id="heading-BitPack">Pack flags from the low bit upward</h1>
+          <p class="explain">The fixture varies the number of Boolean values, compares actual and predicted buffer sizes and inspects the bit order.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first flag occupies the least significant bit. Decoding restores the flags and rejects a wrong buffer length.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Flags → Low bit first → Bytes. The first flag occupies the least significant bit. Decoding restores the flags and rejects a wrong buffer length.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Flags</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Low bit first</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   BitPack</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(packed.size() == AMC::CDataTableEncoding::getBitPackSize(nCount), &quot;bit packed size matches the prediction&quot;);</code>
+        <template>registerTest(&quot;BitPack&quot;, &quot;Bool bit packing round trip&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testBitPack, this));
+
+void testBitPack()
+{
+	for (size_t nCount : { 0, 1, 7, 8, 9, 63, 64, 65, 1000 }) {
+		std::vector&lt;uint8_t&gt; values(nCount);
+		for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+			values[nIndex] = ((nIndex % 3) == 0) ? (uint8_t)((nIndex % 200) + 1) : 0;
+
+		std::vector&lt;uint8_t&gt; packed;
+		AMC::CDataTableEncoding::encodeBitPack(values.data(), values.size(), packed);
+		assertTrue(packed.size() == (nCount + 7) / 8, &quot;bit packed size of &quot; + std::to_string(nCount) + &quot; values&quot;);
+		assertTrue(packed.size() == AMC::CDataTableEncoding::getBitPackSize(nCount), &quot;bit packed size matches the prediction&quot;);
+
+		std::vector&lt;uint8_t&gt; unpacked(nCount, 7);
+		unpacked.reserve(1);
+		packed.reserve(1);
+		AMC::CDataTableEncoding::decodeBitPack(packed.data(), packed.size(), unpacked.data(), unpacked.size());
+		for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+			assertTrue(unpacked[nIndex] == (((nIndex % 3) == 0) ? 1 : 0), &quot;bit &quot; + std::to_string(nIndex) + &quot; of &quot; + std::to_string(nCount));
+	}
+
+	// Least significant bit first
+	std::vector&lt;uint8_t&gt; pattern = { 1, 0, 0, 0, 0, 0, 0, 1, 1 };
+	std::vector&lt;uint8_t&gt; packed;
+	AMC::CDataTableEncoding::encodeBitPack(pattern.data(), pattern.size(), packed);
+	assertTrue((packed.size() == 2) &amp;&amp; (packed[0] == 0x81) &amp;&amp; (packed[1] == 0x01), &quot;bits are packed least significant bit first&quot;);
+
+	std::vector&lt;uint8_t&gt; unpacked(9);
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeBitPack(packed.data(), 1, unpacked.data(), unpacked.size()); }) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;bit packed data of the wrong size is rejected&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Codecs" data-line="62" data-description="LZ4 and deflate page compression" aria-labelledby="heading-Codecs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>06 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Codecs</div>
+          <h1 id="heading-Codecs">Compare page compression modes</h1>
+          <p class="explain">LZ4 and deflate compress a repeating pattern and restore it. The fixture also exercises plain copying, undersized output and unknown codecs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both compressors shrink the pattern substantially and restore the bytes. Unknown codecs fail in both directions.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Pattern → Compress → Restore. Both compressors shrink the pattern substantially and restore the bytes. Unknown codecs fail in both directions.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Pattern</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Compress</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Restore</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   Codecs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy == compressible, &quot;codec none copies&quot;);</code>
+        <template>registerTest(&quot;Codecs&quot;, &quot;LZ4 and deflate page compression&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testCodecs, this));
+
+void testCodecs()
+{
+	// Compressible data: a slowly changing byte pattern
+	std::vector&lt;uint8_t&gt; compressible(100000);
+	for (size_t nIndex = 0; nIndex &lt; compressible.size(); nIndex++)
+		compressible[nIndex] = (uint8_t)((nIndex / 100) &amp; 0xff);
+
+	// Incompressible data
+	uint64_t nState = 7;
+	std::vector&lt;uint8_t&gt; random(100000);
+	for (auto&amp; nByte : random)
+		nByte = (uint8_t)(nextRandom(nState) &gt;&gt; 24);
+
+	uint32_t nCorrupt = (uint32_t)AMC::eDataTableFormatError::Corrupt;
+
+	for (uint32_t nCodec : { (uint32_t)DATATABLE_V2_CODEC_LZ4, (uint32_t)DATATABLE_V2_CODEC_DEFLATE }) {
+		std::string sCodec = &quot;codec &quot; + std::to_string(nCodec);
+
+		std::vector&lt;uint8_t&gt; compressed;
+		assertTrue(AMC::CDataTableEncoding::compress(nCodec, compressible.data(), compressible.size(), compressed), sCodec + &quot; compresses compressible data&quot;);
+		assertTrue(compressed.size() &lt; compressible.size() / 10, sCodec + &quot; shrinks the pattern by an order of magnitude&quot;);
+
+		std::vector&lt;uint8_t&gt; decompressed(compressible.size());
+		AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size(), decompressed.data(), decompressed.size());
+		assertTrue(decompressed == compressible, sCodec + &quot; round trip&quot;);
+
+		// The decompressed size must match exactly.
+		std::vector&lt;uint8_t&gt; tooSmall(compressible.size() - 1);
+		assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size(), tooSmall.data(), tooSmall.size()); }) == nCorrupt, sCodec + &quot; rejects a target that is too small&quot;);
+		std::vector&lt;uint8_t&gt; tooLarge(compressible.size() + 1);
+		assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size(), tooLarge.data(), tooLarge.size()); }) == nCorrupt, sCodec + &quot; rejects a target that is too large&quot;);
+
+		// Truncated compressed data
+		assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size() / 2, decompressed.data(), decompressed.size()); }) == nCorrupt, sCodec + &quot; rejects truncated data&quot;);
+
+		// Data that does not get smaller is reported, so that the page is stored uncompressed.
+		std::vector&lt;uint8_t&gt; notSmaller;
+		assertFalse(AMC::CDataTableEncoding::compress(nCodec, random.data(), random.size(), notSmaller), sCodec + &quot; does not shrink random data&quot;);
+		assertFalse(AMC::CDataTableEncoding::compress(nCodec, random.data(), 0, notSmaller), sCodec + &quot; does not compress empty data&quot;);
+	}
+
+	std::vector&lt;uint8_t&gt; unused;
+	assertFalse(AMC::CDataTableEncoding::compress(DATATABLE_V2_CODEC_NONE, compressible.data(), compressible.size(), unused), &quot;codec none never compresses&quot;);
+
+	std::vector&lt;uint8_t&gt; copy(compressible.size());
+	AMC::CDataTableEncoding::decompress(DATATABLE_V2_CODEC_NONE, compressible.data(), compressible.size(), copy.data(), copy.size());
+	assertTrue(copy == compressible, &quot;codec none copies&quot;);
+
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::compress(9, compressible.data(), compressible.size(), unused); }) == (uint32_t)AMC::eDataTableFormatError::UnsupportedCodec, &quot;unknown codec is rejected on compression&quot;);
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(9, compressible.data(), compressible.size(), copy.data(), copy.size()); }) == (uint32_t)AMC::eDataTableFormatError::UnsupportedCodec, &quot;unknown codec is rejected on decompression&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EncodedChunkRoundTrip" data-line="63" data-description="A chunk with all encodings and codecs is read back" aria-labelledby="heading-EncodedChunkRoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>07 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>EncodedChunkRoundTrip</div>
+          <h1 id="heading-EncodedChunkRoundTrip">Read a chunk across codecs</h1>
+          <p class="explain">A chunk combines several column encodings. Each codec is exercised while the test tracks stored size, decoded samples, quantized statistics and page reads.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The encoded chunk is under half the plain size. Statistics match decoded values and each page is read once.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Mixed chunk → Encode → One read each. The encoded chunk is under half the plain size. Statistics match decoded values and each page is read once.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Mixed chunk</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Encode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">One read each</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">DataTableEncoding   ·   EncodedChunkRoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader.getPageReadCount() == 18, sCodec + &quot;every page was read once&quot;);</code>
+        <template>registerTest(&quot;EncodedChunkRoundTrip&quot;, &quot;A chunk with all encodings and codecs is read back&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testEncodedChunkRoundTrip, this));
+
+void testEncodedChunkRoundTrip()
+{
+	auto columns = sampleColumns();
+	auto data1 = sampleData(1000);
+	auto data2 = sampleData(300);
+
+	size_t nPlainChunkSize = 1000 * (8 + 4 + 4 + 8 + 8 + 1 + 4 + 8 + 8);
+
+	for (uint32_t nCodec : { (uint32_t)DATATABLE_V2_CODEC_NONE, (uint32_t)DATATABLE_V2_CODEC_LZ4, (uint32_t)DATATABLE_V2_CODEC_DEFLATE }) {
+		std::string sCodec = &quot;codec &quot; + std::to_string(nCodec) + &quot;: &quot;;
+
+		AMC::CDataTableV2ChunkEncoder encoder(columns, nCodec);
+		AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 1000);
+		AMC::sDataTableV2EncodedChunk chunk;
+
+		std::vector&lt;uint8_t&gt; bytes;
+		builder.appendHeader(bytes);
+
+		encoder.encodeChunk(columnPointers(data1), 1000, chunk);
+		assertTrue(chunk.m_Bytes.size() &lt; nPlainChunkSize / 2, sCodec + &quot;encoded chunk is less than half of the plain size, got &quot; + std::to_string(chunk.m_Bytes.size()));
+		assertTrue(chunk.m_Bytes.size() &lt;= builder.getChunkSizeInBytes(1000), sCodec + &quot;encoded chunk is never larger than the plain chunk&quot;);
+		builder.appendEncodedChunk(chunk, bytes);
+
+		encoder.encodeChunk(columnPointers(data2), 300, chunk);
+		builder.appendEncodedChunk(chunk, bytes);
+
+		builder.appendFooter(bytes);
+		assertTrue(builder.getCurrentSize() == bytes.size(), sCodec + &quot;builder size is the segment size&quot;);
+
+		AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+		assertTrue(reader.getRowCount() == 1300, sCodec + &quot;row count&quot;);
+		assertTrue(reader.getChunkCount() == 2, sCodec + &quot;chunk count&quot;);
+
+		// The schema records encoding and quantisation.
+		assertTrue(reader.getColumn(0).m_nEncoding == DATATABLE_V2_ENCODING_DELTA, sCodec + &quot;timestamp column encoding in the schema&quot;);
+		assertTrue(reader.getColumn(5).m_nEncoding == DATATABLE_V2_ENCODING_BITPACK, sCodec + &quot;bool column encoding in the schema&quot;);
+		assertTrue(reader.getColumn(7).m_dQuantizationStep == 0.001, sCodec + &quot;quantisation step in the schema&quot;);
+		assertTrue(reader.getColumn(8).m_dQuantizationStep == 0.0, sCodec + &quot;plain double column is not quantised&quot;);
+
+		// The page directory records what was actually stored.
+		auto&amp; timestampEntry = reader.getPageEntry(0, 0);
+		assertTrue(timestampEntry.m_nEncoding == DATATABLE_V2_ENCODING_DELTA, sCodec + &quot;timestamp page is delta encoded&quot;);
+		assertTrue(timestampEntry.m_nUncompressedSize &lt; 100, sCodec + &quot;fixed-rate timestamp page is tiny, got &quot; + std::to_string(timestampEntry.m_nUncompressedSize));
+		assertTrue(timestampEntry.m_nMinValue == 1700000000000000ULL, sCodec + &quot;timestamp page minimum&quot;);
+		assertTrue(timestampEntry.m_nMaxValue == 1700000000000000ULL + 9990, sCodec + &quot;timestamp page maximum&quot;);
+
+		auto&amp; boolEntry = reader.getPageEntry(0, 5);
+		assertTrue(boolEntry.m_nEncoding == DATATABLE_V2_ENCODING_BITPACK, sCodec + &quot;bool page is bit packed&quot;);
+		assertTrue(boolEntry.m_nUncompressedSize == 125, sCodec + &quot;bool page holds one bit per row&quot;);
+
+		auto&amp; floatEntry = reader.getPageEntry(0, 6);
+		assertTrue(floatEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, sCodec + &quot;float page is plain&quot;);
+		assertTrue(floatEntry.m_nUncompressedSize == 4000, sCodec + &quot;float page size&quot;);
+		if (nCodec == DATATABLE_V2_CODEC_NONE)
+			assertTrue(floatEntry.m_nCodec == DATATABLE_V2_CODEC_NONE, sCodec + &quot;float page is uncompressed&quot;);
+
+		auto&amp; quantizedEntry = reader.getPageEntry(0, 7);
+		assertTrue(quantizedEntry.m_nEncoding == DATATABLE_V2_ENCODING_DELTA, sCodec + &quot;quantised page is delta encoded&quot;);
+		assertTrue(quantizedEntry.m_nUncompressedSize &lt; 4000, sCodec + &quot;quantised page is less than half of the plain doubles&quot;);
+
+		// Exact columns
+		std::vector&lt;uint64_t&gt; expectedTimestamps = data1.m_Timestamps;
+		expectedTimestamps.insert(expectedTimestamps.end(), data2.m_Timestamps.begin(), data2.m_Timestamps.end());
+		assertTrue(readColumn&lt;uint64_t&gt;(reader, 0) == expectedTimestamps, sCodec + &quot;timestamp column is exact&quot;);
+
+		std::vector&lt;int32_t&gt; expectedInt32s = data1.m_Int32s;
+		expectedInt32s.insert(expectedInt32s.end(), data2.m_Int32s.begin(), data2.m_Int32s.end());
+		assertTrue(readColumn&lt;int32_t&gt;(reader, 1) == expectedInt32s, sCodec + &quot;int32 column is exact&quot;);
+
+		std::vector&lt;uint32_t&gt; expectedUint32s = data1.m_Uint32s;
+		expectedUint32s.insert(expectedUint32s.end(), data2.m_Uint32s.begin(), data2.m_Uint32s.end());
+		assertTrue(readColumn&lt;uint32_t&gt;(reader, 2) == expectedUint32s, sCodec + &quot;uint32 column is exact&quot;);
+
+		std::vector&lt;int64_t&gt; expectedInt64s = data1.m_Int64s;
+		expectedInt64s.insert(expectedInt64s.end(), data2.m_Int64s.begin(), data2.m_Int64s.end());
+		assertTrue(readColumn&lt;int64_t&gt;(reader, 3) == expectedInt64s, sCodec + &quot;int64 column is exact&quot;);
+
+		std::vector&lt;uint64_t&gt; expectedUint64s = data1.m_Uint64s;
+		expectedUint64s.insert(expectedUint64s.end(), data2.m_Uint64s.begin(), data2.m_Uint64s.end());
+		assertTrue(readColumn&lt;uint64_t&gt;(reader, 4) == expectedUint64s, sCodec + &quot;uint64 column is exact&quot;);
+
+		std::vector&lt;uint8_t&gt; expectedBools = data1.m_Bools;
+		expectedBools.insert(expectedBools.end(), data2.m_Bools.begin(), data2.m_Bools.end());
+		assertTrue(readColumn&lt;uint8_t&gt;(reader, 5) == expectedBools, sCodec + &quot;bool column is exact&quot;);
+
+		std::vector&lt;float&gt; expectedFloats = data1.m_Floats;
+		expectedFloats.insert(expectedFloats.end(), data2.m_Floats.begin(), data2.m_Floats.end());
+		assertTrue(readColumn&lt;float&gt;(reader, 6) == expectedFloats, sCodec + &quot;float column is bit-exact&quot;);
+
+		std::vector&lt;double&gt; expectedDoubles = data1.m_Doubles;
+		expectedDoubles.insert(expectedDoubles.end(), data2.m_Doubles.begin(), data2.m_Doubles.end());
+		assertTrue(readColumn&lt;double&gt;(reader, 8) == expectedDoubles, sCodec + &quot;unquantised double column is bit-exact&quot;);
+
+		// The quantised column is exact to half a step and holds integer multiples of the step.
+		auto quantized = readColumn&lt;double&gt;(reader, 7);
+		for (size_t nIndex = 0; nIndex &lt; 1000; nIndex++) {
+			double dOriginal = data1.m_Quantized[nIndex];
+			assertTrue(std::fabs(quantized[nIndex] - dOriginal) &lt;= 0.0005 + 1.0e-9, sCodec + &quot;quantised value &quot; + std::to_string(nIndex) + &quot; is within half a step&quot;);
+			assertTrue(quantized[nIndex] == (double)std::llround(dOriginal / 0.001) * 0.001, sCodec + &quot;quantised value &quot; + std::to_string(nIndex) + &quot; is a multiple of the step&quot;);
+		}
+
+		// The statistics of the quantised page describe the values as they are read back.
+		double dPageMin = AMC::CDataTableV2::statisticsValueToDouble(AMC::eDataTableV2DataType::Double, quantizedEntry.m_nMinValue);
+		double dPageMax = AMC::CDataTableV2::statisticsValueToDouble(AMC::eDataTableV2DataType::Double, quantizedEntry.m_nMaxValue);
+		double dReadMin = quantized[0];
+		double dReadMax = quantized[0];
+		for (size_t nIndex = 0; nIndex &lt; 1000; nIndex++) {
+			if (quantized[nIndex] &lt; dReadMin)
+				dReadMin = quantized[nIndex];
+			if (quantized[nIndex] &gt; dReadMax)
+				dReadMax = quantized[nIndex];
+		}
+		assertTrue((dPageMin == dReadMin) &amp;&amp; (dPageMax == dReadMax), sCodec + &quot;quantised page statistics match the values read back&quot;);
+
+		assertTrue(reader.getPageReadCount() == 18, sCodec + &quot;every page was read once&quot;);
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FallbackToPlain" data-line="64" data-description="Pages that do not get smaller stay plain and uncompressed" aria-labelledby="heading-FallbackToPlain">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>08 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>FallbackToPlain</div>
+          <h1 id="heading-FallbackToPlain">Keep a plain page when encoding fails</h1>
+          <p class="explain">Random integers resist compression. A second page contains NaN, which prevents quantization. Removing NaN allows rounding to half-unit steps.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The integer page stays at 1,600 bytes. The fallback keeps 1.26 exactly while the quantized page returns 1.5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — 1.26 → Step 0.5 → 1.5. The integer page stays at 1,600 bytes. The fallback keeps 1.26 exactly while the quantized page returns 1.5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1.26</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Step 0.5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1.5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   FallbackToPlain</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readColumn&lt;double&gt;(quantizedReader, 1)[0] == 1.5, &quot;1.26 is stored as the nearest multiple of 0.5&quot;);</code>
+        <template>registerTest(&quot;FallbackToPlain&quot;, &quot;Pages that do not get smaller stay plain and uncompressed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testFallbackToPlain, this));
+
+void testFallbackToPlain()
+{
+	uint64_t nState = 4711;
+
+	std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+	columns.push_back({ &quot;r&quot;, &quot;Random&quot;, AMC::eDataTableV2DataType::Int64, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+	columns.push_back({ &quot;q&quot;, &quot;Quantised with NaN&quot;, AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.5 });
+	columns.push_back({ &quot;b&quot;, &quot;Bool&quot;, AMC::eDataTableV2DataType::Bool, DATATABLE_V2_ENCODING_BITPACK, 0.0 });
+
+	// Full range random integers have deltas as wide as the values.
+	std::vector&lt;int64_t&gt; random(200);
+	for (auto&amp; nValue : random)
+		nValue = (int64_t)nextRandom(nState);
+
+	// A value that can not be quantised keeps the page plain and bit-exact.
+	std::vector&lt;double&gt; withNaN(200, 1.26);
+	withNaN[17] = std::numeric_limits&lt;double&gt;::quiet_NaN();
+
+	std::vector&lt;uint8_t&gt; bools(200, 1);
+
+	AMC::CDataTableV2ChunkEncoder encoder(columns, DATATABLE_V2_CODEC_LZ4);
+	AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 200);
+	AMC::sDataTableV2EncodedChunk chunk;
+
+	std::vector&lt;uint8_t&gt; bytes;
+	builder.appendHeader(bytes);
+	encoder.encodeChunk({ (const uint8_t*)random.data(), (const uint8_t*)withNaN.data(), bools.data() }, 200, chunk);
+	builder.appendEncodedChunk(chunk, bytes);
+
+	// A single bool does not get smaller by bit packing.
+	encoder.encodeChunk({ (const uint8_t*)random.data(), (const uint8_t*)withNaN.data(), bools.data() }, 1, chunk);
+	builder.appendEncodedChunk(chunk, bytes);
+	builder.appendFooter(bytes);
+
+	AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+
+	auto&amp; randomEntry = reader.getPageEntry(0, 0);
+	assertTrue(randomEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;random integers fall back to plain&quot;);
+	assertTrue(randomEntry.m_nCodec == DATATABLE_V2_CODEC_NONE, &quot;random integers stay uncompressed&quot;);
+	assertTrue(randomEntry.m_nCompressedSize == 1600, &quot;random integer page has the plain size&quot;);
+
+	auto&amp; nanEntry = reader.getPageEntry(0, 1);
+	assertTrue(nanEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;a page with NaN is not quantised&quot;);
+
+	assertTrue(reader.getPageEntry(0, 2).m_nEncoding == DATATABLE_V2_ENCODING_BITPACK, &quot;bool page of 200 rows is bit packed&quot;);
+	assertTrue(reader.getPageEntry(1, 2).m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;bool page of one row stays plain&quot;);
+
+	auto randomOut = readColumn&lt;int64_t&gt;(reader, 0);
+	assertTrue(std::vector&lt;int64_t&gt;(randomOut.begin(), randomOut.begin() + 200) == random, &quot;plain fallback is exact&quot;);
+
+	auto nanOut = readColumn&lt;double&gt;(reader, 1);
+	assertTrue(nanOut[0] == 1.26, &quot;unquantised fallback page is bit-exact&quot;);
+	assertTrue(std::isnan(nanOut[17]), &quot;NaN survives in the fallback page&quot;);
+
+	// Without the NaN the same column is quantised.
+	withNaN[17] = 1.26;
+	std::vector&lt;uint8_t&gt; quantizedBytes;
+	AMC::CDataTableV2SegmentBuilder quantizedBuilder(columns, 0, 0, 200);
+	quantizedBuilder.appendHeader(quantizedBytes);
+	quantizedBuilder.appendChunk({ (const uint8_t*)random.data(), (const uint8_t*)withNaN.data(), bools.data() }, 200, quantizedBytes);
+	quantizedBuilder.appendFooter(quantizedBytes);
+
+	AMC::CDataTableV2SegmentReader quantizedReader(memoryReader(quantizedBytes), quantizedBytes.size());
+	assertTrue(quantizedReader.getPageEntry(0, 1).m_nEncoding == DATATABLE_V2_ENCODING_DELTA, &quot;the page is quantised without the NaN&quot;);
+	assertTrue(readColumn&lt;double&gt;(quantizedReader, 1)[0] == 1.5, &quot;1.26 is stored as the nearest multiple of 0.5&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EncodingValidation" data-line="65" data-description="Encodings that do not fit the column type are rejected on write and read" aria-labelledby="heading-EncodingValidation">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; DataTableEncoding</b><span>09 / 9</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>EncodingValidation</div>
+          <h1 id="heading-EncodingValidation">Match the encoding to the data type</h1>
+          <p class="explain">The builder receives incompatible requests such as bit packing an integer. The reader also encounters pages whose declared encoding conflicts with their column.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Invalid combinations fail in both directions, including delta or bit packing on float pages.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Column encoding</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Column encoding — Column type → Bad encoding → Rejected. Invalid combinations fail in both directions, including delta or bit packing on float pages.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Column type</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Bad encoding</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">DataTableEncoding   ·   EncodingValidation</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Double) == DATATABLE_V2_ENCODING_PLAIN, &quot;doubles default to plain&quot;);</code>
+        <template>registerTest(&quot;EncodingValidation&quot;, &quot;Encodings that do not fit the column type are rejected on write and read&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testEncodingValidation, this));
+
+void testEncodingValidation()
+{
+	uint32_t nUnsupportedEncoding = (uint32_t)AMC::eDataTableFormatError::UnsupportedEncoding;
+
+	auto encoderError = [&amp;](AMC::eDataTableV2DataType dataType, uint32_t nEncoding, double dStep) {
+		std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+		columns.push_back({ &quot;x&quot;, &quot;X&quot;, dataType, nEncoding, dStep });
+		return formatErrorOf([&amp;]() { AMC::CDataTableV2ChunkEncoder encoder(columns, DATATABLE_V2_CODEC_NONE); });
+	};
+
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Float, DATATABLE_V2_ENCODING_DELTA, 0.0) == nUnsupportedEncoding, &quot;delta on a float column is rejected&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.0) == nUnsupportedEncoding, &quot;delta on an unquantised double column is rejected&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Int32, DATATABLE_V2_ENCODING_BITPACK, 0.0) == nUnsupportedEncoding, &quot;bit packing on an integer column is rejected&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Bool, DATATABLE_V2_ENCODING_DELTA, 0.0) == nUnsupportedEncoding, &quot;delta on a bool column is rejected&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Int32, 42, 0.0) == nUnsupportedEncoding, &quot;unknown encoding is rejected&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, -1.0) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;negative quantisation step is rejected&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.01) == 0, &quot;delta on a quantised double column is accepted&quot;);
+	assertTrue(encoderError(AMC::eDataTableV2DataType::Timestamp, DATATABLE_V2_ENCODING_DELTA, 0.0) == 0, &quot;delta on a timestamp column is accepted&quot;);
+
+	assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Timestamp) == DATATABLE_V2_ENCODING_DELTA, &quot;timestamps default to delta&quot;);
+	assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Uint32) == DATATABLE_V2_ENCODING_DELTA, &quot;integers default to delta&quot;);
+	assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Bool) == DATATABLE_V2_ENCODING_BITPACK, &quot;bools default to bit packing&quot;);
+	assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Float) == DATATABLE_V2_ENCODING_PLAIN, &quot;floats default to plain&quot;);
+	assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Double) == DATATABLE_V2_ENCODING_PLAIN, &quot;doubles default to plain&quot;);
+
+	// A directory that claims a delta page in a float column is rejected by the reader.
+	std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+	columns.push_back({ &quot;f&quot;, &quot;Float&quot;, AMC::eDataTableV2DataType::Float });
+	std::vector&lt;float&gt; floats(10, 1.0f);
+
+	AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 10);
+	std::vector&lt;uint8_t&gt; bytes;
+	builder.appendHeader(bytes);
+	builder.appendChunk({ (const uint8_t*)floats.data() }, 10, bytes);
+	builder.appendFooter(bytes);
+
+	AMC::sDataTableV2Trailer trailer;
+	memcpy(&amp;trailer, bytes.data() + bytes.size() - sizeof(trailer), sizeof(trailer));
+	size_t nEntryOffset = bytes.size() - sizeof(trailer) - sizeof(AMC::sDataTableV2PageEntry);
+
+	AMC::sDataTableV2PageEntry entry;
+	memcpy(&amp;entry, bytes.data() + nEntryOffset, sizeof(entry));
+	entry.m_nEncoding = DATATABLE_V2_ENCODING_DELTA;
+	memcpy(bytes.data() + nEntryOffset, &amp;entry, sizeof(entry));
+
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size()); }) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;delta page in a float column is rejected on read&quot;);
+
+	entry.m_nEncoding = DATATABLE_V2_ENCODING_BITPACK;
+	memcpy(bytes.data() + nEntryOffset, &amp;entry, sizeof(entry));
+	assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size()); }) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;bit packed page in a float column is rejected on read&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 9</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">DataTableEncoding · 9 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_datatableencoding.hpp" data-file="Implementation/UnitTest/amc_unittests_datatableencoding.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 32c38865e677c521e8274b80eb13a374733057b4">Source e852c313553c · Git blob 32c38865e677</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2020 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the Autodesk Inc. nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_DATATABLEENCODING
+#define __AMCTEST_UNITTEST_DATATABLEENCODING
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_constants.hpp&quot;
+#include &quot;amc_datatableformat.hpp&quot;
+#include &quot;amc_datatableencoding.hpp&quot;
+
+#include &lt;cmath&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_DataTableEncoding : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;DataTableEncoding&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;DeltaKnownAnswers&quot;, &quot;Delta encoding produces the byte layout of Parquet DELTA_BINARY_PACKED&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaKnownAnswers, this));
+			registerTest(&quot;DeltaRoundTrip&quot;, &quot;Delta encoding round trip across block boundaries and value extremes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaRoundTrip, this));
+			registerTest(&quot;DeltaFixedRateClock&quot;, &quot;A fixed-rate clock deltas to almost nothing&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaFixedRateClock, this));
+			registerTest(&quot;DeltaCorruptData&quot;, &quot;Corrupt and truncated delta data is rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testDeltaCorruptData, this));
+			registerTest(&quot;BitPack&quot;, &quot;Bool bit packing round trip&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testBitPack, this));
+			registerTest(&quot;Codecs&quot;, &quot;LZ4 and deflate page compression&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testCodecs, this));
+			registerTest(&quot;EncodedChunkRoundTrip&quot;, &quot;A chunk with all encodings and codecs is read back&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testEncodedChunkRoundTrip, this));
+			registerTest(&quot;FallbackToPlain&quot;, &quot;Pages that do not get smaller stay plain and uncompressed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testFallbackToPlain, this));
+			registerTest(&quot;EncodingValidation&quot;, &quot;Encodings that do not fit the column type are rejected on write and read&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_DataTableEncoding::testEncodingValidation, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		template &lt;typename F&gt;
+		uint32_t formatErrorOf(F&amp;&amp; fn)
+		{
+			try {
+				fn();
+			}
+			catch (AMC::EDataTableFormatException&amp; formatException) {
+				return (uint32_t)formatException.getError();
+			}
+			return 0;
+		}
+
+		AMC::CDataTableV2SegmentReader::ReadCallback memoryReader(const std::vector&lt;uint8_t&gt;&amp; bytes)
+		{
+			return [&amp;bytes](uint64_t nOffset, uint64_t nSize, uint8_t* pBuffer) {
+				if ((nOffset &gt; bytes.size()) || (nSize &gt; bytes.size() - nOffset))
+					throw std::out_of_range(&quot;segment reader read outside of the stream&quot;);
+				if (nSize &gt; 0)
+					memcpy(pBuffer, bytes.data() + nOffset, (size_t)nSize);
+			};
+		}
+
+		// Deterministic pseudo random numbers, so that the tests are reproducible.
+		uint64_t nextRandom(uint64_t&amp; nState)
+		{
+			nState = nState * 6364136223846793005ULL + 1442695040888963407ULL;
+			return nState ^ (nState &gt;&gt; 29);
+		}
+
+		void assertDeltaRoundTrip(const std::vector&lt;int64_t&gt;&amp; values, const std::string&amp; sContext)
+		{
+			std::vector&lt;uint8_t&gt; encoded;
+			AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+			std::vector&lt;int64_t&gt; decoded(values.size(), -1);
+			AMC::CDataTableEncoding::decodeDelta(encoded.data(), encoded.size(), decoded.data(), decoded.size());
+
+			assertTrue(decoded == values, &quot;delta round trip: &quot; + sContext);
+		}
+
+		void testDeltaKnownAnswers()
+		{
+			// The examples of the Parquet format specification, with the block layout of this implementation:
+			// blocks of 128 values in 4 miniblocks.
+			{
+				std::vector&lt;int64_t&gt; values = { 1, 2, 3, 4, 5 };
+				std::vector&lt;uint8_t&gt; encoded;
+				AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+				// block size 128, 4 miniblocks, 5 values, first value 1 (zigzag 2),
+				// block: min delta 1 (zigzag 2), bit widths 0 0 0 0, no miniblock data
+				std::vector&lt;uint8_t&gt; expected = { 0x80, 0x01, 0x04, 0x05, 0x02, 0x02, 0x00, 0x00, 0x00, 0x00 };
+				assertTrue(encoded == expected, &quot;constant delta sequence has the specified layout&quot;);
+			}
+
+			{
+				std::vector&lt;int64_t&gt; values = { 7, 5, 3, 1, 2, 3, 4, 5 };
+				std::vector&lt;uint8_t&gt; encoded;
+				AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+				// deltas -2 -2 -2 1 1 1 1, min delta -2 (zigzag 3), relative deltas 0 0 0 3 3 3 3 on 2 bits,
+				// packed least significant bit first and padded to a full miniblock of 32 values
+				std::vector&lt;uint8_t&gt; expected = { 0x80, 0x01, 0x04, 0x08, 0x0E, 0x03, 0x02, 0x00, 0x00, 0x00, 0xC0, 0x3F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+				assertTrue(encoded == expected, &quot;mixed delta sequence has the specified layout&quot;);
+			}
+		}
+
+		void testDeltaRoundTrip()
+		{
+			assertDeltaRoundTrip({}, &quot;empty&quot;);
+			assertDeltaRoundTrip({ 42 }, &quot;single value&quot;);
+			assertDeltaRoundTrip({ -5, -5 }, &quot;two equal values&quot;);
+			assertDeltaRoundTrip({ (std::numeric_limits&lt;int64_t&gt;::min)(), (std::numeric_limits&lt;int64_t&gt;::max)(), 0, -1, 1 }, &quot;value extremes with wrapping deltas&quot;);
+
+			// Lengths around miniblock and block boundaries
+			for (size_t nCount : { 2, 31, 32, 33, 34, 64, 65, 128, 129, 130, 161, 256, 257, 258, 1000, 4097 }) {
+				std::vector&lt;int64_t&gt; ramp(nCount);
+				for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+					ramp[nIndex] = 1000 + (int64_t)nIndex * 7;
+				assertDeltaRoundTrip(ramp, &quot;ramp of &quot; + std::to_string(nCount));
+
+				uint64_t nState = 12345 + nCount;
+				std::vector&lt;int64_t&gt; noisy(nCount);
+				int64_t nValue = 0;
+				for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++) {
+					nValue += (int64_t)(nextRandom(nState) % 2001) - 1000;
+					noisy[nIndex] = nValue;
+				}
+				assertDeltaRoundTrip(noisy, &quot;random walk of &quot; + std::to_string(nCount));
+
+				std::vector&lt;int64_t&gt; random(nCount);
+				for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+					random[nIndex] = (int64_t)nextRandom(nState);
+				assertDeltaRoundTrip(random, &quot;full range random values of &quot; + std::to_string(nCount));
+			}
+		}
+
+		void testDeltaFixedRateClock()
+		{
+			// 65536 timestamps of a 100 kHz clock in microseconds
+			std::vector&lt;int64_t&gt; timestamps(65536);
+			for (size_t nIndex = 0; nIndex &lt; timestamps.size(); nIndex++)
+				timestamps[nIndex] = 1700000000000000LL + (int64_t)nIndex * 10;
+
+			std::vector&lt;uint8_t&gt; encoded;
+			AMC::CDataTableEncoding::encodeDelta(timestamps.data(), timestamps.size(), encoded);
+
+			size_t nPlainSize = timestamps.size() * sizeof(int64_t);
+			assertTrue(encoded.size() * 100 &lt; nPlainSize, &quot;fixed-rate clock encodes to less than one percent, got &quot; + std::to_string(encoded.size()) + &quot; of &quot; + std::to_string(nPlainSize) + &quot; bytes&quot;);
+
+			std::vector&lt;int64_t&gt; decoded(timestamps.size());
+			AMC::CDataTableEncoding::decodeDelta(encoded.data(), encoded.size(), decoded.data(), decoded.size());
+			assertTrue(decoded == timestamps, &quot;fixed-rate clock round trip&quot;);
+		}
+
+		void testDeltaCorruptData()
+		{
+			uint64_t nState = 99;
+			std::vector&lt;int64_t&gt; values(300);
+			for (auto&amp; nValue : values)
+				nValue = (int64_t)(nextRandom(nState) % 100000);
+
+			std::vector&lt;uint8_t&gt; encoded;
+			AMC::CDataTableEncoding::encodeDelta(values.data(), values.size(), encoded);
+
+			std::vector&lt;int64_t&gt; decoded(values.size());
+			uint32_t nCorrupt = (uint32_t)AMC::eDataTableFormatError::Corrupt;
+
+			// Every truncation is rejected.
+			for (size_t nCutSize = 0; nCutSize &lt; encoded.size(); nCutSize++) {
+				std::vector&lt;uint8_t&gt; cut(encoded.begin(), encoded.begin() + nCutSize);
+				cut.reserve(1);
+				uint32_t nError = formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(cut.data(), cut.size(), decoded.data(), decoded.size()); });
+				assertTrue((nError == nCorrupt) || ((nCutSize == 0) &amp;&amp; (nError == (uint32_t)AMC::eDataTableFormatError::InvalidParam)), &quot;delta data cut at &quot; + std::to_string(nCutSize) + &quot; is rejected, got &quot; + std::to_string(nError));
+			}
+
+			// A different number of values than the page directory states is rejected.
+			std::vector&lt;int64_t&gt; tooFew(values.size() - 1);
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(encoded.data(), encoded.size(), tooFew.data(), tooFew.size()); }) == nCorrupt, &quot;value count mismatch is rejected&quot;);
+
+			// An invalid bit width is rejected. The first width byte follows the header and the minimum delta.
+			{
+				std::vector&lt;int64_t&gt; fewValues = { 1, 2, 3, 4, 5 };
+				std::vector&lt;uint8_t&gt; smallEncoded;
+				AMC::CDataTableEncoding::encodeDelta(fewValues.data(), fewValues.size(), smallEncoded);
+				smallEncoded[6] = 65;
+				std::vector&lt;int64_t&gt; smallDecoded(5);
+				assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(smallEncoded.data(), smallEncoded.size(), smallDecoded.data(), smallDecoded.size()); }) == nCorrupt, &quot;bit width above 64 is rejected&quot;);
+			}
+
+			// An invalid block layout is rejected.
+			{
+				std::vector&lt;uint8_t&gt; invalidLayout = { 0x00, 0x04, 0x01, 0x02 };
+				std::vector&lt;int64_t&gt; one(1);
+				assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeDelta(invalidLayout.data(), invalidLayout.size(), one.data(), one.size()); }) == nCorrupt, &quot;zero block size is rejected&quot;);
+			}
+		}
+
+		void testBitPack()
+		{
+			for (size_t nCount : { 0, 1, 7, 8, 9, 63, 64, 65, 1000 }) {
+				std::vector&lt;uint8_t&gt; values(nCount);
+				for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+					values[nIndex] = ((nIndex % 3) == 0) ? (uint8_t)((nIndex % 200) + 1) : 0;
+
+				std::vector&lt;uint8_t&gt; packed;
+				AMC::CDataTableEncoding::encodeBitPack(values.data(), values.size(), packed);
+				assertTrue(packed.size() == (nCount + 7) / 8, &quot;bit packed size of &quot; + std::to_string(nCount) + &quot; values&quot;);
+				assertTrue(packed.size() == AMC::CDataTableEncoding::getBitPackSize(nCount), &quot;bit packed size matches the prediction&quot;);
+
+				std::vector&lt;uint8_t&gt; unpacked(nCount, 7);
+				unpacked.reserve(1);
+				packed.reserve(1);
+				AMC::CDataTableEncoding::decodeBitPack(packed.data(), packed.size(), unpacked.data(), unpacked.size());
+				for (size_t nIndex = 0; nIndex &lt; nCount; nIndex++)
+					assertTrue(unpacked[nIndex] == (((nIndex % 3) == 0) ? 1 : 0), &quot;bit &quot; + std::to_string(nIndex) + &quot; of &quot; + std::to_string(nCount));
+			}
+
+			// Least significant bit first
+			std::vector&lt;uint8_t&gt; pattern = { 1, 0, 0, 0, 0, 0, 0, 1, 1 };
+			std::vector&lt;uint8_t&gt; packed;
+			AMC::CDataTableEncoding::encodeBitPack(pattern.data(), pattern.size(), packed);
+			assertTrue((packed.size() == 2) &amp;&amp; (packed[0] == 0x81) &amp;&amp; (packed[1] == 0x01), &quot;bits are packed least significant bit first&quot;);
+
+			std::vector&lt;uint8_t&gt; unpacked(9);
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decodeBitPack(packed.data(), 1, unpacked.data(), unpacked.size()); }) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;bit packed data of the wrong size is rejected&quot;);
+		}
+
+		void testCodecs()
+		{
+			// Compressible data: a slowly changing byte pattern
+			std::vector&lt;uint8_t&gt; compressible(100000);
+			for (size_t nIndex = 0; nIndex &lt; compressible.size(); nIndex++)
+				compressible[nIndex] = (uint8_t)((nIndex / 100) &amp; 0xff);
+
+			// Incompressible data
+			uint64_t nState = 7;
+			std::vector&lt;uint8_t&gt; random(100000);
+			for (auto&amp; nByte : random)
+				nByte = (uint8_t)(nextRandom(nState) &gt;&gt; 24);
+
+			uint32_t nCorrupt = (uint32_t)AMC::eDataTableFormatError::Corrupt;
+
+			for (uint32_t nCodec : { (uint32_t)DATATABLE_V2_CODEC_LZ4, (uint32_t)DATATABLE_V2_CODEC_DEFLATE }) {
+				std::string sCodec = &quot;codec &quot; + std::to_string(nCodec);
+
+				std::vector&lt;uint8_t&gt; compressed;
+				assertTrue(AMC::CDataTableEncoding::compress(nCodec, compressible.data(), compressible.size(), compressed), sCodec + &quot; compresses compressible data&quot;);
+				assertTrue(compressed.size() &lt; compressible.size() / 10, sCodec + &quot; shrinks the pattern by an order of magnitude&quot;);
+
+				std::vector&lt;uint8_t&gt; decompressed(compressible.size());
+				AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size(), decompressed.data(), decompressed.size());
+				assertTrue(decompressed == compressible, sCodec + &quot; round trip&quot;);
+
+				// The decompressed size must match exactly.
+				std::vector&lt;uint8_t&gt; tooSmall(compressible.size() - 1);
+				assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size(), tooSmall.data(), tooSmall.size()); }) == nCorrupt, sCodec + &quot; rejects a target that is too small&quot;);
+				std::vector&lt;uint8_t&gt; tooLarge(compressible.size() + 1);
+				assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size(), tooLarge.data(), tooLarge.size()); }) == nCorrupt, sCodec + &quot; rejects a target that is too large&quot;);
+
+				// Truncated compressed data
+				assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(nCodec, compressed.data(), compressed.size() / 2, decompressed.data(), decompressed.size()); }) == nCorrupt, sCodec + &quot; rejects truncated data&quot;);
+
+				// Data that does not get smaller is reported, so that the page is stored uncompressed.
+				std::vector&lt;uint8_t&gt; notSmaller;
+				assertFalse(AMC::CDataTableEncoding::compress(nCodec, random.data(), random.size(), notSmaller), sCodec + &quot; does not shrink random data&quot;);
+				assertFalse(AMC::CDataTableEncoding::compress(nCodec, random.data(), 0, notSmaller), sCodec + &quot; does not compress empty data&quot;);
+			}
+
+			std::vector&lt;uint8_t&gt; unused;
+			assertFalse(AMC::CDataTableEncoding::compress(DATATABLE_V2_CODEC_NONE, compressible.data(), compressible.size(), unused), &quot;codec none never compresses&quot;);
+
+			std::vector&lt;uint8_t&gt; copy(compressible.size());
+			AMC::CDataTableEncoding::decompress(DATATABLE_V2_CODEC_NONE, compressible.data(), compressible.size(), copy.data(), copy.size());
+			assertTrue(copy == compressible, &quot;codec none copies&quot;);
+
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::compress(9, compressible.data(), compressible.size(), unused); }) == (uint32_t)AMC::eDataTableFormatError::UnsupportedCodec, &quot;unknown codec is rejected on compression&quot;);
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableEncoding::decompress(9, compressible.data(), compressible.size(), copy.data(), copy.size()); }) == (uint32_t)AMC::eDataTableFormatError::UnsupportedCodec, &quot;unknown codec is rejected on decompression&quot;);
+		}
+
+		struct SSampleData {
+			std::vector&lt;uint64_t&gt; m_Timestamps;
+			std::vector&lt;int32_t&gt; m_Int32s;
+			std::vector&lt;uint32_t&gt; m_Uint32s;
+			std::vector&lt;int64_t&gt; m_Int64s;
+			std::vector&lt;uint64_t&gt; m_Uint64s;
+			std::vector&lt;uint8_t&gt; m_Bools;
+			std::vector&lt;float&gt; m_Floats;
+			std::vector&lt;double&gt; m_Quantized;
+			std::vector&lt;double&gt; m_Doubles;
+		};
+
+		std::vector&lt;AMC::sDataTableV2Column&gt; sampleColumns()
+		{
+			std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+			columns.push_back({ &quot;t&quot;, &quot;Time&quot;, AMC::eDataTableV2DataType::Timestamp, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+			columns.push_back({ &quot;i32&quot;, &quot;Int32&quot;, AMC::eDataTableV2DataType::Int32, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+			columns.push_back({ &quot;u32&quot;, &quot;Uint32&quot;, AMC::eDataTableV2DataType::Uint32, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+			columns.push_back({ &quot;i64&quot;, &quot;Int64&quot;, AMC::eDataTableV2DataType::Int64, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+			columns.push_back({ &quot;u64&quot;, &quot;Uint64&quot;, AMC::eDataTableV2DataType::Uint64, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+			columns.push_back({ &quot;b&quot;, &quot;Bool&quot;, AMC::eDataTableV2DataType::Bool, DATATABLE_V2_ENCODING_BITPACK, 0.0 });
+			columns.push_back({ &quot;f&quot;, &quot;Float&quot;, AMC::eDataTableV2DataType::Float, DATATABLE_V2_ENCODING_PLAIN, 0.0 });
+			columns.push_back({ &quot;q&quot;, &quot;Quantised double&quot;, AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.001 });
+			columns.push_back({ &quot;d&quot;, &quot;Double&quot;, AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_PLAIN, 0.0 });
+			return columns;
+		}
+
+		SSampleData sampleData(uint32_t nRowCount)
+		{
+			SSampleData data;
+			for (uint32_t nIndex = 0; nIndex &lt; nRowCount; nIndex++) {
+				data.m_Timestamps.push_back(1700000000000000ULL + (uint64_t)nIndex * 10);
+				data.m_Int32s.push_back(-500 + (int32_t)(nIndex % 17) - (int32_t)nIndex);
+				data.m_Uint32s.push_back(4000000000U + nIndex);
+				data.m_Int64s.push_back(-5000000000LL + (int64_t)nIndex * 3);
+				data.m_Uint64s.push_back(18000000000000000000ULL + nIndex);
+				data.m_Bools.push_back(((nIndex / 50) % 2) ? 1 : 0);
+				data.m_Floats.push_back(20.0f + (float)std::sin(nIndex * 0.01) * 5.0f);
+				data.m_Quantized.push_back(1500.0 + std::sin(nIndex * 0.01) * 300.0);
+				data.m_Doubles.push_back(std::cos(nIndex * 0.013) * 1.0e-3);
+			}
+			return data;
+		}
+
+		std::vector&lt;const uint8_t*&gt; columnPointers(const SSampleData&amp; data)
+		{
+			return {
+				(const uint8_t*)data.m_Timestamps.data(), (const uint8_t*)data.m_Int32s.data(), (const uint8_t*)data.m_Uint32s.data(),
+				(const uint8_t*)data.m_Int64s.data(), (const uint8_t*)data.m_Uint64s.data(), data.m_Bools.data(),
+				(const uint8_t*)data.m_Floats.data(), (const uint8_t*)data.m_Quantized.data(), (const uint8_t*)data.m_Doubles.data()
+			};
+		}
+
+		template &lt;typename T&gt;
+		std::vector&lt;T&gt; readColumn(AMC::CDataTableV2SegmentReader&amp; reader, uint32_t nColumnIndex)
+		{
+			std::vector&lt;T&gt; values((size_t)reader.getRowCount());
+			size_t nRowOffset = 0;
+			for (uint32_t nChunkIndex = 0; nChunkIndex &lt; reader.getChunkCount(); nChunkIndex++) {
+				reader.readPage(nChunkIndex, nColumnIndex, (uint8_t*)(values.data() + nRowOffset), (values.size() - nRowOffset) * sizeof(T));
+				nRowOffset += reader.getChunkRowCount(nChunkIndex);
+			}
+			return values;
+		}
+
+		void testEncodedChunkRoundTrip()
+		{
+			auto columns = sampleColumns();
+			auto data1 = sampleData(1000);
+			auto data2 = sampleData(300);
+
+			size_t nPlainChunkSize = 1000 * (8 + 4 + 4 + 8 + 8 + 1 + 4 + 8 + 8);
+
+			for (uint32_t nCodec : { (uint32_t)DATATABLE_V2_CODEC_NONE, (uint32_t)DATATABLE_V2_CODEC_LZ4, (uint32_t)DATATABLE_V2_CODEC_DEFLATE }) {
+				std::string sCodec = &quot;codec &quot; + std::to_string(nCodec) + &quot;: &quot;;
+
+				AMC::CDataTableV2ChunkEncoder encoder(columns, nCodec);
+				AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 1000);
+				AMC::sDataTableV2EncodedChunk chunk;
+
+				std::vector&lt;uint8_t&gt; bytes;
+				builder.appendHeader(bytes);
+
+				encoder.encodeChunk(columnPointers(data1), 1000, chunk);
+				assertTrue(chunk.m_Bytes.size() &lt; nPlainChunkSize / 2, sCodec + &quot;encoded chunk is less than half of the plain size, got &quot; + std::to_string(chunk.m_Bytes.size()));
+				assertTrue(chunk.m_Bytes.size() &lt;= builder.getChunkSizeInBytes(1000), sCodec + &quot;encoded chunk is never larger than the plain chunk&quot;);
+				builder.appendEncodedChunk(chunk, bytes);
+
+				encoder.encodeChunk(columnPointers(data2), 300, chunk);
+				builder.appendEncodedChunk(chunk, bytes);
+
+				builder.appendFooter(bytes);
+				assertTrue(builder.getCurrentSize() == bytes.size(), sCodec + &quot;builder size is the segment size&quot;);
+
+				AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+				assertTrue(reader.getRowCount() == 1300, sCodec + &quot;row count&quot;);
+				assertTrue(reader.getChunkCount() == 2, sCodec + &quot;chunk count&quot;);
+
+				// The schema records encoding and quantisation.
+				assertTrue(reader.getColumn(0).m_nEncoding == DATATABLE_V2_ENCODING_DELTA, sCodec + &quot;timestamp column encoding in the schema&quot;);
+				assertTrue(reader.getColumn(5).m_nEncoding == DATATABLE_V2_ENCODING_BITPACK, sCodec + &quot;bool column encoding in the schema&quot;);
+				assertTrue(reader.getColumn(7).m_dQuantizationStep == 0.001, sCodec + &quot;quantisation step in the schema&quot;);
+				assertTrue(reader.getColumn(8).m_dQuantizationStep == 0.0, sCodec + &quot;plain double column is not quantised&quot;);
+
+				// The page directory records what was actually stored.
+				auto&amp; timestampEntry = reader.getPageEntry(0, 0);
+				assertTrue(timestampEntry.m_nEncoding == DATATABLE_V2_ENCODING_DELTA, sCodec + &quot;timestamp page is delta encoded&quot;);
+				assertTrue(timestampEntry.m_nUncompressedSize &lt; 100, sCodec + &quot;fixed-rate timestamp page is tiny, got &quot; + std::to_string(timestampEntry.m_nUncompressedSize));
+				assertTrue(timestampEntry.m_nMinValue == 1700000000000000ULL, sCodec + &quot;timestamp page minimum&quot;);
+				assertTrue(timestampEntry.m_nMaxValue == 1700000000000000ULL + 9990, sCodec + &quot;timestamp page maximum&quot;);
+
+				auto&amp; boolEntry = reader.getPageEntry(0, 5);
+				assertTrue(boolEntry.m_nEncoding == DATATABLE_V2_ENCODING_BITPACK, sCodec + &quot;bool page is bit packed&quot;);
+				assertTrue(boolEntry.m_nUncompressedSize == 125, sCodec + &quot;bool page holds one bit per row&quot;);
+
+				auto&amp; floatEntry = reader.getPageEntry(0, 6);
+				assertTrue(floatEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, sCodec + &quot;float page is plain&quot;);
+				assertTrue(floatEntry.m_nUncompressedSize == 4000, sCodec + &quot;float page size&quot;);
+				if (nCodec == DATATABLE_V2_CODEC_NONE)
+					assertTrue(floatEntry.m_nCodec == DATATABLE_V2_CODEC_NONE, sCodec + &quot;float page is uncompressed&quot;);
+
+				auto&amp; quantizedEntry = reader.getPageEntry(0, 7);
+				assertTrue(quantizedEntry.m_nEncoding == DATATABLE_V2_ENCODING_DELTA, sCodec + &quot;quantised page is delta encoded&quot;);
+				assertTrue(quantizedEntry.m_nUncompressedSize &lt; 4000, sCodec + &quot;quantised page is less than half of the plain doubles&quot;);
+
+				// Exact columns
+				std::vector&lt;uint64_t&gt; expectedTimestamps = data1.m_Timestamps;
+				expectedTimestamps.insert(expectedTimestamps.end(), data2.m_Timestamps.begin(), data2.m_Timestamps.end());
+				assertTrue(readColumn&lt;uint64_t&gt;(reader, 0) == expectedTimestamps, sCodec + &quot;timestamp column is exact&quot;);
+
+				std::vector&lt;int32_t&gt; expectedInt32s = data1.m_Int32s;
+				expectedInt32s.insert(expectedInt32s.end(), data2.m_Int32s.begin(), data2.m_Int32s.end());
+				assertTrue(readColumn&lt;int32_t&gt;(reader, 1) == expectedInt32s, sCodec + &quot;int32 column is exact&quot;);
+
+				std::vector&lt;uint32_t&gt; expectedUint32s = data1.m_Uint32s;
+				expectedUint32s.insert(expectedUint32s.end(), data2.m_Uint32s.begin(), data2.m_Uint32s.end());
+				assertTrue(readColumn&lt;uint32_t&gt;(reader, 2) == expectedUint32s, sCodec + &quot;uint32 column is exact&quot;);
+
+				std::vector&lt;int64_t&gt; expectedInt64s = data1.m_Int64s;
+				expectedInt64s.insert(expectedInt64s.end(), data2.m_Int64s.begin(), data2.m_Int64s.end());
+				assertTrue(readColumn&lt;int64_t&gt;(reader, 3) == expectedInt64s, sCodec + &quot;int64 column is exact&quot;);
+
+				std::vector&lt;uint64_t&gt; expectedUint64s = data1.m_Uint64s;
+				expectedUint64s.insert(expectedUint64s.end(), data2.m_Uint64s.begin(), data2.m_Uint64s.end());
+				assertTrue(readColumn&lt;uint64_t&gt;(reader, 4) == expectedUint64s, sCodec + &quot;uint64 column is exact&quot;);
+
+				std::vector&lt;uint8_t&gt; expectedBools = data1.m_Bools;
+				expectedBools.insert(expectedBools.end(), data2.m_Bools.begin(), data2.m_Bools.end());
+				assertTrue(readColumn&lt;uint8_t&gt;(reader, 5) == expectedBools, sCodec + &quot;bool column is exact&quot;);
+
+				std::vector&lt;float&gt; expectedFloats = data1.m_Floats;
+				expectedFloats.insert(expectedFloats.end(), data2.m_Floats.begin(), data2.m_Floats.end());
+				assertTrue(readColumn&lt;float&gt;(reader, 6) == expectedFloats, sCodec + &quot;float column is bit-exact&quot;);
+
+				std::vector&lt;double&gt; expectedDoubles = data1.m_Doubles;
+				expectedDoubles.insert(expectedDoubles.end(), data2.m_Doubles.begin(), data2.m_Doubles.end());
+				assertTrue(readColumn&lt;double&gt;(reader, 8) == expectedDoubles, sCodec + &quot;unquantised double column is bit-exact&quot;);
+
+				// The quantised column is exact to half a step and holds integer multiples of the step.
+				auto quantized = readColumn&lt;double&gt;(reader, 7);
+				for (size_t nIndex = 0; nIndex &lt; 1000; nIndex++) {
+					double dOriginal = data1.m_Quantized[nIndex];
+					assertTrue(std::fabs(quantized[nIndex] - dOriginal) &lt;= 0.0005 + 1.0e-9, sCodec + &quot;quantised value &quot; + std::to_string(nIndex) + &quot; is within half a step&quot;);
+					assertTrue(quantized[nIndex] == (double)std::llround(dOriginal / 0.001) * 0.001, sCodec + &quot;quantised value &quot; + std::to_string(nIndex) + &quot; is a multiple of the step&quot;);
+				}
+
+				// The statistics of the quantised page describe the values as they are read back.
+				double dPageMin = AMC::CDataTableV2::statisticsValueToDouble(AMC::eDataTableV2DataType::Double, quantizedEntry.m_nMinValue);
+				double dPageMax = AMC::CDataTableV2::statisticsValueToDouble(AMC::eDataTableV2DataType::Double, quantizedEntry.m_nMaxValue);
+				double dReadMin = quantized[0];
+				double dReadMax = quantized[0];
+				for (size_t nIndex = 0; nIndex &lt; 1000; nIndex++) {
+					if (quantized[nIndex] &lt; dReadMin)
+						dReadMin = quantized[nIndex];
+					if (quantized[nIndex] &gt; dReadMax)
+						dReadMax = quantized[nIndex];
+				}
+				assertTrue((dPageMin == dReadMin) &amp;&amp; (dPageMax == dReadMax), sCodec + &quot;quantised page statistics match the values read back&quot;);
+
+				assertTrue(reader.getPageReadCount() == 18, sCodec + &quot;every page was read once&quot;);
+			}
+		}
+
+		void testFallbackToPlain()
+		{
+			uint64_t nState = 4711;
+
+			std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+			columns.push_back({ &quot;r&quot;, &quot;Random&quot;, AMC::eDataTableV2DataType::Int64, DATATABLE_V2_ENCODING_DELTA, 0.0 });
+			columns.push_back({ &quot;q&quot;, &quot;Quantised with NaN&quot;, AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.5 });
+			columns.push_back({ &quot;b&quot;, &quot;Bool&quot;, AMC::eDataTableV2DataType::Bool, DATATABLE_V2_ENCODING_BITPACK, 0.0 });
+
+			// Full range random integers have deltas as wide as the values.
+			std::vector&lt;int64_t&gt; random(200);
+			for (auto&amp; nValue : random)
+				nValue = (int64_t)nextRandom(nState);
+
+			// A value that can not be quantised keeps the page plain and bit-exact.
+			std::vector&lt;double&gt; withNaN(200, 1.26);
+			withNaN[17] = std::numeric_limits&lt;double&gt;::quiet_NaN();
+
+			std::vector&lt;uint8_t&gt; bools(200, 1);
+
+			AMC::CDataTableV2ChunkEncoder encoder(columns, DATATABLE_V2_CODEC_LZ4);
+			AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 200);
+			AMC::sDataTableV2EncodedChunk chunk;
+
+			std::vector&lt;uint8_t&gt; bytes;
+			builder.appendHeader(bytes);
+			encoder.encodeChunk({ (const uint8_t*)random.data(), (const uint8_t*)withNaN.data(), bools.data() }, 200, chunk);
+			builder.appendEncodedChunk(chunk, bytes);
+
+			// A single bool does not get smaller by bit packing.
+			encoder.encodeChunk({ (const uint8_t*)random.data(), (const uint8_t*)withNaN.data(), bools.data() }, 1, chunk);
+			builder.appendEncodedChunk(chunk, bytes);
+			builder.appendFooter(bytes);
+
+			AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size());
+
+			auto&amp; randomEntry = reader.getPageEntry(0, 0);
+			assertTrue(randomEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;random integers fall back to plain&quot;);
+			assertTrue(randomEntry.m_nCodec == DATATABLE_V2_CODEC_NONE, &quot;random integers stay uncompressed&quot;);
+			assertTrue(randomEntry.m_nCompressedSize == 1600, &quot;random integer page has the plain size&quot;);
+
+			auto&amp; nanEntry = reader.getPageEntry(0, 1);
+			assertTrue(nanEntry.m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;a page with NaN is not quantised&quot;);
+
+			assertTrue(reader.getPageEntry(0, 2).m_nEncoding == DATATABLE_V2_ENCODING_BITPACK, &quot;bool page of 200 rows is bit packed&quot;);
+			assertTrue(reader.getPageEntry(1, 2).m_nEncoding == DATATABLE_V2_ENCODING_PLAIN, &quot;bool page of one row stays plain&quot;);
+
+			auto randomOut = readColumn&lt;int64_t&gt;(reader, 0);
+			assertTrue(std::vector&lt;int64_t&gt;(randomOut.begin(), randomOut.begin() + 200) == random, &quot;plain fallback is exact&quot;);
+
+			auto nanOut = readColumn&lt;double&gt;(reader, 1);
+			assertTrue(nanOut[0] == 1.26, &quot;unquantised fallback page is bit-exact&quot;);
+			assertTrue(std::isnan(nanOut[17]), &quot;NaN survives in the fallback page&quot;);
+
+			// Without the NaN the same column is quantised.
+			withNaN[17] = 1.26;
+			std::vector&lt;uint8_t&gt; quantizedBytes;
+			AMC::CDataTableV2SegmentBuilder quantizedBuilder(columns, 0, 0, 200);
+			quantizedBuilder.appendHeader(quantizedBytes);
+			quantizedBuilder.appendChunk({ (const uint8_t*)random.data(), (const uint8_t*)withNaN.data(), bools.data() }, 200, quantizedBytes);
+			quantizedBuilder.appendFooter(quantizedBytes);
+
+			AMC::CDataTableV2SegmentReader quantizedReader(memoryReader(quantizedBytes), quantizedBytes.size());
+			assertTrue(quantizedReader.getPageEntry(0, 1).m_nEncoding == DATATABLE_V2_ENCODING_DELTA, &quot;the page is quantised without the NaN&quot;);
+			assertTrue(readColumn&lt;double&gt;(quantizedReader, 1)[0] == 1.5, &quot;1.26 is stored as the nearest multiple of 0.5&quot;);
+		}
+
+		void testEncodingValidation()
+		{
+			uint32_t nUnsupportedEncoding = (uint32_t)AMC::eDataTableFormatError::UnsupportedEncoding;
+
+			auto encoderError = [&amp;](AMC::eDataTableV2DataType dataType, uint32_t nEncoding, double dStep) {
+				std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+				columns.push_back({ &quot;x&quot;, &quot;X&quot;, dataType, nEncoding, dStep });
+				return formatErrorOf([&amp;]() { AMC::CDataTableV2ChunkEncoder encoder(columns, DATATABLE_V2_CODEC_NONE); });
+			};
+
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Float, DATATABLE_V2_ENCODING_DELTA, 0.0) == nUnsupportedEncoding, &quot;delta on a float column is rejected&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.0) == nUnsupportedEncoding, &quot;delta on an unquantised double column is rejected&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Int32, DATATABLE_V2_ENCODING_BITPACK, 0.0) == nUnsupportedEncoding, &quot;bit packing on an integer column is rejected&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Bool, DATATABLE_V2_ENCODING_DELTA, 0.0) == nUnsupportedEncoding, &quot;delta on a bool column is rejected&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Int32, 42, 0.0) == nUnsupportedEncoding, &quot;unknown encoding is rejected&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, -1.0) == (uint32_t)AMC::eDataTableFormatError::InvalidParam, &quot;negative quantisation step is rejected&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Double, DATATABLE_V2_ENCODING_DELTA, 0.01) == 0, &quot;delta on a quantised double column is accepted&quot;);
+			assertTrue(encoderError(AMC::eDataTableV2DataType::Timestamp, DATATABLE_V2_ENCODING_DELTA, 0.0) == 0, &quot;delta on a timestamp column is accepted&quot;);
+
+			assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Timestamp) == DATATABLE_V2_ENCODING_DELTA, &quot;timestamps default to delta&quot;);
+			assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Uint32) == DATATABLE_V2_ENCODING_DELTA, &quot;integers default to delta&quot;);
+			assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Bool) == DATATABLE_V2_ENCODING_BITPACK, &quot;bools default to bit packing&quot;);
+			assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Float) == DATATABLE_V2_ENCODING_PLAIN, &quot;floats default to plain&quot;);
+			assertTrue(AMC::CDataTableV2::getDefaultEncoding(AMC::eDataTableV2DataType::Double) == DATATABLE_V2_ENCODING_PLAIN, &quot;doubles default to plain&quot;);
+
+			// A directory that claims a delta page in a float column is rejected by the reader.
+			std::vector&lt;AMC::sDataTableV2Column&gt; columns;
+			columns.push_back({ &quot;f&quot;, &quot;Float&quot;, AMC::eDataTableV2DataType::Float });
+			std::vector&lt;float&gt; floats(10, 1.0f);
+
+			AMC::CDataTableV2SegmentBuilder builder(columns, 0, 0, 10);
+			std::vector&lt;uint8_t&gt; bytes;
+			builder.appendHeader(bytes);
+			builder.appendChunk({ (const uint8_t*)floats.data() }, 10, bytes);
+			builder.appendFooter(bytes);
+
+			AMC::sDataTableV2Trailer trailer;
+			memcpy(&amp;trailer, bytes.data() + bytes.size() - sizeof(trailer), sizeof(trailer));
+			size_t nEntryOffset = bytes.size() - sizeof(trailer) - sizeof(AMC::sDataTableV2PageEntry);
+
+			AMC::sDataTableV2PageEntry entry;
+			memcpy(&amp;entry, bytes.data() + nEntryOffset, sizeof(entry));
+			entry.m_nEncoding = DATATABLE_V2_ENCODING_DELTA;
+			memcpy(bytes.data() + nEntryOffset, &amp;entry, sizeof(entry));
+
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size()); }) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;delta page in a float column is rejected on read&quot;);
+
+			entry.m_nEncoding = DATATABLE_V2_ENCODING_BITPACK;
+			memcpy(bytes.data() + nEntryOffset, &amp;entry, sizeof(entry));
+			assertTrue(formatErrorOf([&amp;]() { AMC::CDataTableV2SegmentReader reader(memoryReader(bytes), bytes.size()); }) == (uint32_t)AMC::eDataTableFormatError::Corrupt, &quot;bit packed page in a float column is rejected on read&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_DATATABLEENCODING</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

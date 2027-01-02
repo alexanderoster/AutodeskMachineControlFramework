@@ -1,0 +1,1664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="MCInterface">
+<meta name="amcf-group-title" content="Machine interface">
+<meta name="amcf-group-summary" content="Trace requests and responses through the machine interface and its authorization checks.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_context.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="49a58b0890b56eeb81a2d94d4211a3bfad0e3515">
+<meta name="amcf-source-state" content="committed">
+<title>MCInterface · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">MCInterface</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="VersionAndLifetime" data-line="600" data-description="Acquire and release a wrapped context and check its error record" aria-labelledby="heading-VersionAndLifetime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>01 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>VersionAndLifetime</div>
+          <h1 class="compact" id="heading-VersionAndLifetime">Acquire and release a wrapped context and check its error record</h1>
+          <p class="explain">The wrapper reports its version, acquires a context and reads the error record before and after clearing it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All version components match the build. Clearing leaves no stored message.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Acquire → Error → Clear. All version components match the build. Clearing leaves no stored message.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Acquire</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Error</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Clear</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   VersionAndLifetime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!Wrapper::GetLastError(context.get(), message) &amp;&amp; message.empty());</code>
+        <template>registerTest(&quot;VersionAndLifetime&quot;, &quot;Acquire and release a wrapped context and check its error record&quot;, mandatory, [this]() {
+	CTemporaryDatabase database;
+	auto model = database.open();
+	uint32_t major = 0, minor = 0, micro = 0;
+	Wrapper::GetVersion(major, minor, micro);
+	assertTrue(major == LIBMC_VERSION_MAJOR &amp;&amp; minor == LIBMC_VERSION_MINOR &amp;&amp; micro == LIBMC_VERSION_MICRO);
+	std::unique_ptr&lt;LibMC::Impl::IMCContext, decltype(&amp;Wrapper::ReleaseInstance)&gt; context(
+		Wrapper::CreateMCContext(model), &amp;Wrapper::ReleaseInstance);
+	Wrapper::AcquireInstance(context.get());
+	Wrapper::ReleaseInstance(context.get());
+	std::string message;
+	assertTrue(!Wrapper::GetLastError(context.get(), message));
+	context-&gt;RegisterErrorMessage(&quot;fixture&quot;);
+	assertTrue(Wrapper::GetLastError(context.get(), message) &amp;&amp; message == &quot;fixture&quot;);
+	context-&gt;ClearErrorMessages();
+	assertTrue(!Wrapper::GetLastError(context.get(), message) &amp;&amp; message.empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LibraryRegistration" data-line="617" data-description="Resolve library and resource paths without loading the driver" aria-labelledby="heading-LibraryRegistration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>02 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>LibraryRegistration</div>
+          <h1 class="compact" id="heading-LibraryRegistration">Resolve library and resource paths without loading the driver</h1>
+          <p class="explain">The context registers library and resource paths, then resolves known and missing names.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The configured paths survive and an unknown lookup raises LIBRARYPATHNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Register → Resolve → Paths. The configured paths survive and an unknown lookup raises LIBRARYPATHNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Resolve</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Paths</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_LIBRARYPATHNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_LIBRARYPATHNOTFOUND</span>, [&amp;]() { f.system()-&gt;getLibraryPath(&quot;notregistered&quot;); });</code>
+        <template>registerTest(&quot;LibraryRegistration&quot;, &quot;Resolve library and resource paths without loading the driver&quot;, mandatory, [this]() {
+	CContext f;
+	f.context.RegisterLibraryPath(&quot;sensor&quot;, &quot;module&quot;, &quot;resources&quot;);
+	assertTrue(f.system()-&gt;getLibraryPath(&quot;sensor&quot;) == &quot;module&quot; &amp;&amp; f.system()-&gt;getLibraryResourcePath(&quot;sensor&quot;) == &quot;resources&quot;);
+	expectError(LIBMC_ERROR_LIBRARYPATHNOTFOUND, [&amp;]() { f.system()-&gt;getLibraryPath(&quot;notregistered&quot;); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingPlugin" data-line="623" data-description="Report a library load failure without registering the instance" aria-labelledby="heading-MissingPlugin">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>03 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MissingPlugin</div>
+          <h1 class="compact" id="heading-MissingPlugin">Report a library load failure without registering the instance</h1>
+          <p class="explain">A machine refers to an unavailable plugin library during configuration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>COULDNOTLOADPLUGIN is reported and main is absent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Missing DLL → Load → Rejected. COULDNOTLOADPLUGIN is reported and main is absent.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Missing DLL</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_COULDNOTLOADPLUGIN</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.context.findMachineInstance(&quot;main&quot;, false));</code>
+        <template>registerTest(&quot;MissingPlugin&quot;, &quot;Report a library load failure without registering the instance&quot;, mandatory, [this]() {
+	CContext f;
+	auto missing = (f.database.path() / &quot;absent.plugin&quot;).string();
+	f.context.RegisterLibraryPath(&quot;missing&quot;, missing, &quot;&quot;);
+	auto xml = machine();
+	xml.replace(xml.find(&quot;fixture&quot;), 7, &quot;missing&quot;);
+	expectError(LIBMC_ERROR_COULDNOTLOADPLUGIN, [&amp;]() { f.load(xml); });
+	assertTrue(!f.context.findMachineInstance(&quot;main&quot;, false));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TempDirectory" data-line="632" data-description="Preserve the previous driver directory when an empty path is supplied" aria-labelledby="heading-TempDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>04 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>TempDirectory</div>
+          <h1 class="compact" id="heading-TempDirectory">Preserve the previous driver directory when an empty path is supplied</h1>
+          <p class="explain">An empty path follows a valid temporary directory setting.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The driver handler retains the original directory.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Valid path → Empty → Unchanged. The driver handler retains the original directory.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Valid path</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Empty</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Unchanged</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_TEMPBASEPATHEMPTY</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.system()-&gt;driverHandler()-&gt;getTempBasePath() == path);</code>
+        <template>registerTest(&quot;TempDirectory&quot;, &quot;Preserve the previous driver directory when an empty path is supplied&quot;, mandatory, [this]() {
+	CContext f;
+	auto path = f.database.path().string();
+	f.context.SetTempBasePath(path);
+	expectError(LIBMC_ERROR_TEMPBASEPATHEMPTY, [&amp;]() { f.context.SetTempBasePath(&quot;&quot;); });
+	assertTrue(f.system()-&gt;driverHandler()-&gt;getTempBasePath() == path);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PackageResources" data-line="639" data-description="Serve the exact bytes loaded into the client and documentation routes" aria-labelledby="heading-PackageResources">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>05 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>PackageResources</div>
+          <h1 class="compact" id="heading-PackageResources">Serve the exact bytes loaded into the client and documentation routes</h1>
+          <p class="explain">The fixture loads packaged content and requests it through client and documentation routes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each returned byte vector and reported size match the source.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Package → Route → Same bytes. Each returned byte vector and reported size match the source.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Package</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Route</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   PackageResources</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data == expected &amp;&amp; size == expected.size());</code>
+        <template>registerTest(&quot;PackageResources&quot;, &quot;Serve the exact bytes loaded into the client and documentation routes&quot;, mandatory, [this]() {
+	CContext f;
+	f.load();
+	auto path = f.system()-&gt;getLibraryResourcePath(&quot;core&quot;);
+	f.context.LoadClientPackage(path);
+	f.context.LoadAPIDocumentation(path);
+	auto resources = f.system()-&gt;uiHandler()-&gt;getCoreResourcePackage();
+	auto resource = resources-&gt;getEntry(0);
+	Bytes expected;
+	resources-&gt;readEntry(resource-&gt;getName(), expected);
+	assertTrue(!expected.empty());
+	for (const std::string prefix : {&quot;/&quot;, &quot;/docs/&quot;}) {
+		RequestHandler handler(f.context.CreateAPIRequestHandler(prefix + resource-&gt;getName(), &quot;GET&quot;, &quot;&quot;));
+		uint32_t code = 0;
+		std::string type;
+		handler-&gt;Handle(0, nullptr, type, code);
+		assertTrue(code == 200 &amp;&amp; type == resource-&gt;getContentType());
+		Bytes data(expected.size());
+		uint64_t size = 0;
+		handler-&gt;GetResultData(data.size(), &amp;size, data.data());
+		assertTrue(data == expected &amp;&amp; size == expected.size());
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="LogRouting" data-line="662" data-description="Write and retrieve messages with subsystem and severity intact" aria-labelledby="heading-LogRouting">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>06 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>LogRouting</div>
+          <h1 class="compact" id="heading-LogRouting">Write and retrieve messages with subsystem and severity intact</h1>
+          <p class="explain">Several messages with different severities are recovered from the log.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All expected messages retain their assigned levels and subsystem.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Messages → Logger → Same levels. All expected messages retain their assigned levels and subsystem.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Messages</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Logger</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same levels</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   LogRouting</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(expected.empty());</code>
+        <template>registerTest(&quot;LogRouting&quot;, &quot;Write and retrieve messages with subsystem and severity intact&quot;, mandatory, [this]() {
+	CContext f;
+	auto logger = f.system()-&gt;getLoggerInstance();
+	auto first = logger-&gt;getLogMessageHeadID();
+	f.context.Log(&quot;fatal&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::FatalError);
+	f.context.Log(&quot;critical&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::CriticalError);
+	f.context.Log(&quot;network&quot;, LibMC::eLogSubSystem::Network, LibMC::eLogLevel::Message);
+	f.context.Log(&quot;system&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::Warning);
+	f.context.Log(&quot;testing&quot;, LibMC::eLogSubSystem::Testing, LibMC::eLogLevel::Info);
+	f.context.Log(&quot;debug&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::Debug);
+	f.context.Log(&quot;ack&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::UserAcknowledge);
+	f.context.Log(&quot;unknown&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::Unknown);
+	std::map&lt;std::string, AMC::eLogLevel&gt; expected = {
+		{&quot;fatal&quot;, AMC::eLogLevel::FatalError}, {&quot;critical&quot;, AMC::eLogLevel::CriticalError},
+		{&quot;network&quot;, AMC::eLogLevel::Message}, {&quot;system&quot;, AMC::eLogLevel::Warning},
+		{&quot;testing&quot;, AMC::eLogLevel::Info}, {&quot;debug&quot;, AMC::eLogLevel::Debug},
+		{&quot;ack&quot;, AMC::eLogLevel::Message}, {&quot;unknown&quot;, AMC::eLogLevel::Unknown}
+	};
+	std::vector&lt;AMC::CLoggerEntry&gt; entries;
+	logger-&gt;retrieveLogMessages(entries, first, logger-&gt;getLogMessageHeadID(), AMC::eLogLevel::Unknown);
+	for (auto&amp; entry : entries) {
+		auto message = entry.getMessage();
+		assertTrue(entry.getSubSystem() == ((message == &quot;testing&quot; || message == &quot;network&quot;) ? message : &quot;system&quot;));
+		assertTrue(entry.getlogLevel() == expected.at(message));
+		expected.erase(message);
+	}
+	assertTrue(expected.empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Authorization" data-line="690" data-description="Reject missing credentials, malformed authorization and invalid methods" aria-labelledby="heading-Authorization">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>07 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Authorization</div>
+          <h1 class="compact" id="heading-Authorization">Reject missing credentials, malformed authorization and invalid methods</h1>
+          <p class="explain">The users route receives missing or malformed authorization. A setup request uses method XYZ.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The errors distinguish INVALIDAUTHORIZATION from INVALIDAPIREQUESTTYPE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Request → Validate → Rejected. The errors distinguish INVALIDAUTHORIZATION from INVALIDAPIREQUESTTYPE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Request</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Validate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDAUTHORIZATION</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDAPIREQUESTTYPE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDAPIREQUESTTYPE</span>, [&amp;]() { RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/setup&quot;, &quot;XYZ&quot;, &quot;&quot;)); });</code>
+        <template>registerTest(&quot;Authorization&quot;, &quot;Reject missing credentials, malformed authorization and invalid methods&quot;, mandatory, [this]() {
+	CContext f;
+	f.load();
+	for (const std::string auth : {&quot;&quot;, &quot;short&quot;, &quot;Basic unexpected&quot;})
+		expectError(LIBMC_ERROR_INVALIDAUTHORIZATION, [&amp;]() { RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/users&quot;, &quot;GET&quot;, auth)); });
+	expectError(LIBMC_ERROR_INVALIDAPIREQUESTTYPE, [&amp;]() { RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/setup&quot;, &quot;XYZ&quot;, &quot;&quot;)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RequestOrder" data-line="697" data-description="Reject response access before handling and duplicate handling" aria-labelledby="heading-RequestOrder">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>08 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>RequestOrder</div>
+          <h1 class="compact" id="heading-RequestOrder">Reject response access before handling and duplicate handling</h1>
+          <p class="explain">A handler is queried before handling, then invoked twice and treated as a stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Early access, duplicate execution and finishing a missing stream each fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Before → Handle → Duplicate. Early access, duplicate execution and finishing a missing stream each fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Before</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Handle</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Duplicate</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   RequestOrder</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_NOSTREAMRESULT</span>, [&amp;]() { request-&gt;FinishStreamResult(false); });</code>
+        <template>registerTest(&quot;RequestOrder&quot;, &quot;Reject response access before handling and duplicate handling&quot;, mandatory, [this]() {
+	CContext f;
+	f.load();
+	RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/version&quot;, &quot;GET&quot;, &quot;&quot;));
+	expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;HasStreamResult(); });
+	expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;GetResultData(0, nullptr, nullptr); });
+	expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;GetContentDispositionName(); });
+	uint32_t fields = 1, code = 0;
+	std::string type;
+	assertTrue(!request-&gt;ExpectsFormData(fields) &amp;&amp; fields == 0 &amp;&amp; !request-&gt;ExpectsRawBody());
+	request-&gt;SetClientAddress(&quot;127.0.0.1&quot;);
+	request-&gt;Handle(0, nullptr, type, code);
+	assertTrue(code == 200 &amp;&amp; !request-&gt;HasStreamResult());
+	expectError(LIBMC_ERROR_APIREQUESTALREADYHANDLED, [&amp;]() { request-&gt;Handle(0, nullptr, type, code); });
+	expectError(LIBMC_ERROR_NOSTREAMRESULT, [&amp;]() { request-&gt;FinishStreamResult(false); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ResponseBuffer" data-line="713" data-description="Return the exact required size and reject short response buffers" aria-labelledby="heading-ResponseBuffer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>09 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ResponseBuffer</div>
+          <h1 class="compact" id="heading-ResponseBuffer">Return the exact required size and reject short response buffers</h1>
+          <p class="explain">A version request probes the required buffer size and retries after a short destination.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The complete JSON response identifies com.autodesk.machinecontrol.version.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Probe → Allocate → Version JSON. The complete JSON response identifies com.autodesk.machinecontrol.version.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Probe</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Allocate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Version JSON</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(textField(json, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.version&quot;);</code>
+        <template>registerTest(&quot;ResponseBuffer&quot;, &quot;Return the exact required size and reject short response buffers&quot;, mandatory, [this]() {
+	CContext f;
+	f.load();
+	RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/version&quot;, &quot;GET&quot;, &quot;&quot;));
+	uint32_t code = 0;
+	std::string type;
+	request-&gt;Handle(0, nullptr, type, code);
+	uint64_t size = 0;
+	request-&gt;GetResultData(0, &amp;size, nullptr);
+	assertTrue(code == 200 &amp;&amp; size &gt; 1);
+	Bytes data(size, 0);
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { request-&gt;GetResultData(size - 1, nullptr, data.data()); });
+	assertTrue(data.front() == 0);
+	request-&gt;GetResultData(size, nullptr, data.data());
+	rapidjson::Document json;
+	json.Parse(reinterpret_cast&lt;const char*&gt;(data.data()), data.size());
+	assertTrue(textField(json, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.version&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownStream" data-line="731" data-description="Return an inactive connection for an unregistered identifier" aria-labelledby="heading-UnknownStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>10 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>UnknownStream</div>
+          <h1 class="compact" id="heading-UnknownStream">Return an inactive connection for an unregistered identifier</h1>
+          <p class="explain">An unregistered identifier is passed to the stream factory.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned connection is inactive, has type Unknown, a positive idle delay and no content.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Unknown ID → Open → Inactive. The returned connection is inactive, has type Unknown, a positive idle delay and no content.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Open</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Inactive</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   UnknownStream</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stream-&gt;GetIdleDelay() &gt; 0 &amp;&amp; !Content(stream-&gt;GetNewContent()));</code>
+        <template>registerTest(&quot;UnknownStream&quot;, &quot;Return an inactive connection for an unregistered identifier&quot;, mandatory, [this]() {
+	CContext f;
+	Connection stream(f.context.CreateStreamConnection(Utils::createUUID()));
+	assertTrue(!stream-&gt;IsActive() &amp;&amp; stream-&gt;GetStreamType() == LibMC::eStreamConnectionType::Unknown);
+	assertTrue(stream-&gt;GetIdleDelay() &gt; 0 &amp;&amp; !Content(stream-&gt;GetNewContent()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="VideoFrames" data-line="737" data-description="Deliver a JPEG once per frame version and protect the receive buffer" aria-labelledby="heading-VideoFrames">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>11 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>VideoFrames</div>
+          <h1 class="compact" id="heading-VideoFrames">Deliver a JPEG once per frame version and protect the receive buffer</h1>
+          <p class="explain">The client polls a JPEG stream, checks its destination buffer and submits a new frame.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each frame version is delivered once. A later update produces fresh content.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Frame → Poll again → New frame. Each frame version is delivered once. A later update produces fresh content.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Frame</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Poll again</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">New frame</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bool(Content(stream-&gt;GetNewContent())));</code>
+        <template>registerTest(&quot;VideoFrames&quot;, &quot;Deliver a JPEG once per frame version and protect the receive buffer&quot;, mandatory, [this]() {
+	CContext f;
+	auto video = f.system()-&gt;getStreamRegistryInstance()-&gt;createVideoStream(4, 4, 40000, 200000, 80000);
+	Connection stream(f.context.CreateStreamConnection(video-&gt;getUUID()));
+	assertTrue(stream-&gt;IsActive() &amp;&amp; stream-&gt;GetStreamType() == LibMC::eStreamConnectionType::JPEGImageStream);
+	assertTrue(stream-&gt;GetIdleDelay() == 20 &amp;&amp; !Content(stream-&gt;GetNewContent()));
+	Bytes pixels(4 * 4 * 3, 125);
+	video-&gt;pushFrame(pixels.data(), static_cast&lt;uint32_t&gt;(pixels.size()));
+	Content frame(stream-&gt;GetNewContent());
+	assertTrue(frame &amp;&amp; frame-&gt;GetMIMEType() == &quot;image/jpeg&quot;);
+	Bytes expected;
+	assertTrue(video-&gt;getLatestJPEGFrame(expected) &amp;&amp; !expected.empty());
+	uint8_t sentinel = 42;
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { frame-&gt;GetData(0, nullptr, &amp;sentinel); });
+	assertTrue(sentinel == 42 &amp;&amp; read(frame.get()) == expected);
+	assertTrue(!Content(stream-&gt;GetNewContent()));
+	video-&gt;pushFrame(pixels.data(), static_cast&lt;uint32_t&gt;(pixels.size()));
+	assertTrue(bool(Content(stream-&gt;GetNewContent())));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StreamOwnership" data-line="756" data-description="Keep a connected source alive after registry removal until disconnect" aria-labelledby="heading-StreamOwnership">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>12 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>StreamOwnership</div>
+          <h1 class="compact" id="heading-StreamOwnership">Keep a connected source alive after registry removal until disconnect</h1>
+          <p class="explain">A live stream loses its registry entry while the client still owns the connection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>New lookup is inactive. The source survives until the retained connection is released.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Connect → Unregister → Release. New lookup is inactive. The source survives until the retained connection is released.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Connect</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Unregister</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Release</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   StreamOwnership</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(retained.expired());</code>
+        <template>registerTest(&quot;StreamOwnership&quot;, &quot;Keep a connected source alive after registry removal until disconnect&quot;, mandatory, [this]() {
+	CContext f;
+	auto registry = f.system()-&gt;getStreamRegistryInstance();
+	auto video = registry-&gt;createVideoStream(2, 2, 250000, 500000, 500000);
+	auto id = video-&gt;getUUID();
+	std::weak_ptr&lt;AMC::CVideoStreamInstance&gt; retained = video;
+	Connection stream(f.context.CreateStreamConnection(id));
+	registry-&gt;removeStream(id);
+	video.reset();
+	assertTrue(!retained.expired() &amp;&amp; stream-&gt;IsActive() &amp;&amp; stream-&gt;GetIdleDelay() == 100);
+	Connection missing(f.context.CreateStreamConnection(id));
+	assertTrue(!missing-&gt;IsActive());
+	stream.reset();
+	assertTrue(retained.expired());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EventTickets" data-line="771" data-description="Reject direct access and require a single-use ticket for event streams" aria-labelledby="heading-EventTickets">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>13 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>EventTickets</div>
+          <h1 class="compact" id="heading-EventTickets">Reject direct access and require a single-use ticket for event streams</h1>
+          <p class="explain">The client first tries direct access and then redeems a scoped event ticket twice.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the first redemption opens the event stream. Ending it makes that connection inactive.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Ticket → Redeem → Single use. Only the first redemption opens the event stream. Ending it makes that connection inactive.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Ticket</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Redeem</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Single use</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MCInterface   ·   EventTickets</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!first-&gt;IsActive());</code>
+        <template>registerTest(&quot;EventTickets&quot;, &quot;Reject direct access and require a single-use ticket for event streams&quot;, mandatory, [this]() {
+	CContext f;
+	auto events = std::make_shared&lt;CEvents&gt;(Utils::createUUID());
+	auto registry = f.system()-&gt;getStreamRegistryInstance();
+	registry-&gt;registerStream(events);
+	Connection direct(f.context.CreateStreamConnection(events-&gt;getUUID()));
+	assertTrue(!direct-&gt;IsActive());
+	auto ticket = registry-&gt;createStreamTicket(events-&gt;getUUID(), &quot;client&quot;, f.system()-&gt;getAbsoluteTimeStamp(), 60000000);
+	Connection first(f.context.CreateStreamConnection(ticket)), replay(f.context.CreateStreamConnection(ticket));
+	assertTrue(first-&gt;IsActive() &amp;&amp; !replay-&gt;IsActive());
+	assertTrue(first-&gt;GetStreamType() == LibMC::eStreamConnectionType::JSONEventStream &amp;&amp; first-&gt;GetIdleDelay() == 0);
+	events-&gt;endStream();
+	assertTrue(!first-&gt;IsActive());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EventResume" data-line="785" data-description="Pass a resume cursor and client ID to the stream and lock the cursor on first read" aria-labelledby="heading-EventResume">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MCInterface</b><span>14 / 14</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>EventResume</div>
+          <h1 class="long" id="heading-EventResume">Pass a resume cursor and client ID to the stream and lock the cursor on first read</h1>
+          <p class="explain">The client supplies its identity and resume position before reading the first event.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The change event carries ID 42 and reader. Later cursor edits fail with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Machine interface</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Machine interface — Resume → Event 42 → Cursor fixed. The change event carries ID 42 and reader. Later cursor edits fail with INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -14q-6 0 -6 6v3q0 5 -5 5q5 0 5 5v3q0 6 6 6 M6 -14q6 0 6 6v3q0 5 5 5q-5 0 -5 5v3q0 6 -6 6" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Resume</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Event 42</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Cursor fixed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!Content(stream-&gt;GetNewContent()));</code>
+        <template>registerTest(&quot;EventResume&quot;, &quot;Pass a resume cursor and client ID to the stream and lock the cursor on first read&quot;, mandatory, [this]() {
+	CContext f;
+	auto events = std::make_shared&lt;CEvents&gt;(Utils::createUUID());
+	auto registry = f.system()-&gt;getStreamRegistryInstance();
+	registry-&gt;registerStream(events);
+	auto ticket = registry-&gt;createStreamTicket(events-&gt;getUUID(), &quot;reader&quot;, f.system()-&gt;getAbsoluteTimeStamp(), 60000000);
+	Connection stream(f.context.CreateStreamConnection(ticket));
+	stream-&gt;SetResumeEventID(41);
+	Content event(stream-&gt;GetNewContent());
+	assertTrue(event &amp;&amp; event-&gt;GetMIMEType() == &quot;text/event-stream&quot;);
+	auto bytes = read(event.get());
+	assertTrue(std::string(bytes.begin(), bytes.end()) == &quot;event: change\nid: 42\ndata: reader\n\n&quot;);
+	expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { stream-&gt;SetResumeEventID(0); });
+	assertTrue(!Content(stream-&gt;GetNewContent()));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 14</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">MCInterface · 14 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_context.cpp" data-file="Implementation/UnitTest/amc_unittests_context.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 49a58b0890b56eeb81a2d94d4211a3bfad0e3515">Source e852c313553c · Git blob 49a58b0890b5</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_apifixture.hpp&quot;
+#include &quot;amc_accesscontrol.hpp&quot;
+#include &quot;amc_alerthandler.hpp&quot;
+#include &quot;amc_driverhandler.hpp&quot;
+#include &quot;amc_enumdefinition.hpp&quot;
+#include &quot;amc_telemetry.hpp&quot;
+#include &quot;amc_uuidlist.hpp&quot;
+#include &quot;amc_assetdefinition.hpp&quot;
+#include &quot;amc_firstrunhandler.hpp&quot;
+#include &quot;amc_jsoneventstreaminstance.hpp&quot;
+#include &quot;amc_logger_multi.hpp&quot;
+#include &quot;amc_parameterhandler.hpp&quot;
+#include &quot;amc_resourcepackage.hpp&quot;
+#include &quot;amc_parametergroup.hpp&quot;
+#include &quot;amc_scalarfunction.hpp&quot;
+#include &quot;amc_statemachineinstance.hpp&quot;
+#include &quot;amc_statemachinedata.hpp&quot;
+#include &quot;amc_statesignalhandler.hpp&quot;
+#include &quot;amc_streamregistry.hpp&quot;
+#include &quot;amc_ui_handler.hpp&quot;
+#include &quot;amc_usermanagementpolicy.hpp&quot;
+#include &quot;amc_videostreaminstance.hpp&quot;
+
+#include &lt;chrono&gt;
+#include &lt;map&gt;
+#include &lt;thread&gt;
+
+namespace AMCUnitTest {
+
+	namespace {
+		std::string definition(const std::string&amp; body)
+		{
+			return R&quot;(&lt;testdefinition xmlns=&quot;http://schemas.autodesk.com/amc/testdefinitions/2020/02&quot;&gt;)&quot; + body + &quot;&lt;/testdefinition&gt;&quot;;
+		}
+
+		std::string production(const std::string&amp; body)
+		{
+			return R&quot;(&lt;machinedefinition xmlns=&quot;http://schemas.autodesk.com/amc/machinedefinitions/2020/02&quot;&gt;)&quot; + body + &quot;&lt;/machinedefinition&gt;&quot;;
+		}
+
+		std::string machine(const std::string&amp; body = &quot;&quot;, const std::string&amp; name = &quot;main&quot;, const std::string&amp; initial = &quot;init&quot;)
+		{
+			return R&quot;(&lt;statemachine name=&quot;)&quot; + name + R&quot;(&quot; description=&quot;Controller&quot; library=&quot;fixture&quot; initstate=&quot;)&quot; + initial +
+				R&quot;(&quot; successstate=&quot;success&quot; failedstate=&quot;failed&quot;&gt;
+					&lt;state name=&quot;init&quot; repeatdelay=&quot;1&quot;&gt;&lt;outstate target=&quot;success&quot;/&gt;&lt;/state&gt;
+					&lt;state name=&quot;success&quot; repeatdelay=&quot;2&quot;&gt;&lt;outstate target=&quot;success&quot;/&gt;&lt;/state&gt;
+					&lt;state name=&quot;failed&quot; repeatdelay=&quot;2&quot;&gt;&lt;outstate target=&quot;failed&quot;/&gt;&lt;/state&gt;)&quot; + body + &quot;&lt;/statemachine&gt;&quot;;
+		}
+
+		std::string group(const std::string&amp; parameters, const std::string&amp; attributes = &quot;&quot;)
+		{
+			return R&quot;(&lt;parametergroup name=&quot;job&quot; description=&quot;Job&quot; )&quot; + attributes + &quot;&gt;&quot; + parameters + &quot;&lt;/parametergroup&gt;&quot;;
+		}
+
+		struct CContext : CMachineContextFixture {
+			CContext()
+			{
+				context.RegisterLibraryPath(&quot;fixture&quot;, AMC_TEST_CONTEXT_PLUGIN, &quot;&quot;);
+			}
+
+			void load(const std::string&amp; body = &quot;&quot;)
+			{
+				context.ParseConfiguration(definition(body));
+			}
+
+			AMC::PParameterGroup parameters(const std::string&amp; xml)
+			{
+				load(machine(group(xml)));
+				return context.findMachineInstance(&quot;main&quot;, true)-&gt;getParameterHandler()-&gt;findGroup(&quot;job&quot;, true);
+			}
+		};
+
+		class CContextTests : public CBehaviorTests {
+		protected:
+			const eUnitTestCategory mandatory = eUnitTestCategory::utMandatoryPass;
+
+			void rejectXML(const std::string&amp; name, const std::string&amp; xml, LibMCResult error)
+			{
+				registerTest(name, &quot;Reject configuration with error &quot; + std::to_string(error), mandatory, [this, xml, error]() {
+					CContext f;
+					expectError(error, [&amp;]() { f.context.ParseConfiguration(xml); });
+				});
+			}
+		};
+
+		class CConfigurationTests : public CContextTests {
+		public:
+			std::string getTestGroupName() override { return &quot;MCConfiguration&quot;; }
+
+			void registerTests() override
+			{
+				registerTest(&quot;MachineDefinition&quot;, &quot;Load a production definition with a UI and a state plugin&quot;, mandatory, [this]() {
+					CContext f;
+					f.context.ParseConfiguration(production(machine() +
+						R&quot;(&lt;userinterface library=&quot;fixture&quot; appname=&quot;Test&quot; copyright=&quot;AMC&quot; mainpage=&quot;home&quot;&gt;
+							&lt;page name=&quot;home&quot;/&gt;&lt;menu/&gt;&lt;toolbar/&gt;&lt;/userinterface&gt;)&quot;));
+					assertTrue(f.system()-&gt;uiHandler()-&gt;getAppName() == &quot;Test&quot;);
+					auto instance = f.context.findMachineInstance(&quot;main&quot;, true);
+					assertTrue(instance-&gt;getStateCount() == 3 &amp;&amp; instance-&gt;getDescription() == &quot;Controller&quot;);
+					assertTrue(instance-&gt;getOutstateNameOfState(0, 0) == &quot;success&quot;);
+				});
+				registerTest(&quot;TestDefinition&quot;, &quot;Allow a headless test definition without a UI&quot;, mandatory, [this]() {
+					CContext f;
+					f.load();
+					assertTrue(f.system()-&gt;uiHandler()-&gt;getCoreResourcePackage() != nullptr);
+					assertTrue(!f.context.findMachineInstance(&quot;main&quot;, false));
+				});
+				rejectXML(&quot;MalformedXML&quot;, &quot;&lt;testdefinition&gt;&quot;, LIBMC_ERROR_COULDNOTPARSECONFIGURATION);
+				rejectXML(&quot;MissingRoot&quot;, &quot;&lt;unknown/&gt;&quot;, LIBMC_ERROR_MISSINGMAINNODE);
+				rejectXML(&quot;AmbiguousRoot&quot;, &quot;&lt;testdefinition/&gt;&lt;machinedefinition/&gt;&quot;, LIBMC_ERROR_AMBIGIOUSMAINNODE);
+				rejectXML(&quot;MissingSchema&quot;, &quot;&lt;testdefinition/&gt;&quot;, LIBMC_ERROR_MISSINGXMLSCHEMA);
+				rejectXML(&quot;InvalidSchema&quot;, R&quot;(&lt;machinedefinition xmlns=&quot;wrong&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDXMLSCHEMA);
+				rejectXML(&quot;MissingUI&quot;, production(&quot;&quot;), LIBMC_ERROR_NOUSERINTERFACEDEFINITION);
+				rejectXML(&quot;MissingUIPlugin&quot;, production(&quot;&lt;userinterface/&gt;&quot;), LIBMC_ERROR_NOUSERINTERFACEPLUGIN);
+				rejectXML(&quot;DriverName&quot;, definition(&quot;&lt;driver/&gt;&quot;), LIBMC_ERROR_MISSINGDRIVERNAME);
+				rejectXML(&quot;DriverType&quot;, definition(R&quot;(&lt;driver name=&quot;io&quot;/&gt;)&quot;), LIBMC_ERROR_MISSINGDRIVERTYPE);
+				rejectXML(&quot;DriverLibrary&quot;, definition(R&quot;(&lt;driver name=&quot;io&quot; type=&quot;io&quot;/&gt;)&quot;), LIBMC_ERROR_MISSINGDRIVERLIBRARY);
+				rejectXML(&quot;DriverConflict&quot;, definition(R&quot;(&lt;driver name=&quot;io&quot; type=&quot;io&quot; library=&quot;io&quot; configurationschema=&quot;io&quot; configurationresource=&quot;cfg&quot;/&gt;)&quot;),
+					LIBMC_ERROR_AMBIGUOUSDRIVERCONFIGURATION);
+				rejectXML(&quot;UnknownDriver&quot;, definition(R&quot;(&lt;driver name=&quot;io&quot; type=&quot;io&quot; library=&quot;unregistered&quot;/&gt;)&quot;), LIBMC_ERROR_LIBRARYPATHNOTFOUND);
+				rejectXML(&quot;MissingInstanceName&quot;, definition(&quot;&lt;statemachine/&gt;&quot;), LIBMC_ERROR_MISSINGINSTANCENAME);
+				rejectXML(&quot;DuplicateInstance&quot;, definition(machine() + machine()), LIBMC_ERROR_DUPLICATESTATENAME);
+				rejectXML(&quot;InvalidInstanceName&quot;, definition(machine(&quot;&quot;, &quot;main.bad&quot;)), LIBMC_ERROR_INVALIDSTATEMACHINENAME);
+				rejectXML(&quot;UnknownInitialState&quot;, definition(machine(&quot;&quot;, &quot;main&quot;, &quot;unknown&quot;)), LIBMC_ERROR_INITSTATENOTFOUND);
+				rejectXML(&quot;DuplicateState&quot;, definition(machine(R&quot;(&lt;state name=&quot;init&quot;/&gt;)&quot;)), LIBMC_ERROR_DUPLICATESTATENAME);
+				rejectXML(&quot;UnknownTransition&quot;, definition(machine(R&quot;(&lt;state name=&quot;extra&quot;&gt;&lt;outstate target=&quot;missing&quot;/&gt;&lt;/state&gt;)&quot;)), LIBMC_ERROR_INVALIDOUTSTATETARGET);
+				rejectXML(&quot;UnknownPluginState&quot;, definition(machine(R&quot;(&lt;state name=&quot;unimplemented&quot;/&gt;)&quot;)), LIBMC_ERROR_COULDNOTCREATESTATE);
+				rejectXML(&quot;InvalidQueue&quot;, definition(machine(R&quot;(&lt;signaldefinition name=&quot;start&quot; queuesize=&quot;0&quot;/&gt;)&quot;)), LIBMC_ERROR_INVALIDSIGNALQUEUESIZE);
+				rejectXML(&quot;InvalidReactionTimeout&quot;, definition(machine(R&quot;(&lt;signaldefinition name=&quot;start&quot; reactiontimeout=&quot;0&quot;/&gt;)&quot;)), LIBMC_ERROR_INVALIDSIGNALREACTIONTIMEOUT);
+				rejectXML(&quot;MissingSignalType&quot;, definition(machine(R&quot;(&lt;signaldefinition name=&quot;start&quot;&gt;&lt;parameter name=&quot;power&quot;/&gt;&lt;/signaldefinition&gt;)&quot;)), LIBMC_ERROR_MISSINGPARAMETERTYPE);
+				rejectXML(&quot;TelemetryDescription&quot;, definition(machine(R&quot;(&lt;telemetry&gt;&lt;channel identifier=&quot;power&quot;/&gt;&lt;/telemetry&gt;)&quot;)), LIBMC_ERROR_MISSINGTELEMETRYCHANNELDESCRIPTION);
+				registerTest(&quot;SignalContract&quot;, &quot;Load required and optional signal fields and queue settings&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine(R&quot;(&lt;signaldefinition name=&quot;start&quot; queuesize=&quot;4&quot; reactiontimeout=&quot;2000&quot; archivetime=&quot;30000&quot;&gt;
+						&lt;parameter name=&quot;power&quot; type=&quot;int&quot;/&gt;&lt;optionalparameter name=&quot;label&quot; type=&quot;string&quot;/&gt;
+						&lt;result name=&quot;ok&quot; type=&quot;bool&quot;/&gt;&lt;optionalresult name=&quot;reason&quot; type=&quot;string&quot;/&gt;
+					&lt;/signaldefinition&gt;&lt;telemetry&gt;&lt;channel identifier=&quot;power&quot; description=&quot;Power&quot;/&gt;&lt;/telemetry&gt;)&quot;));
+					auto signals = f.system()-&gt;stateSignalHandler()-&gt;getInstance(&quot;main&quot;);
+					assertTrue(signals-&gt;getTotalSignalQueueSize(&quot;start&quot;) == 4 &amp;&amp; signals-&gt;getDefaultReactionTimeout(&quot;start&quot;) == 2000);
+					auto channel = f.system()-&gt;getTelemetryHandlerInstance()-&gt;findChannelByIdentifier(&quot;main.power&quot;, true);
+					assertTrue(channel-&gt;getChannelDescription() == &quot;Power&quot;);
+				});
+			}
+		};
+
+		class CLifecycleTests : public CContextTests {
+			void awaitState(CContext&amp; f, const std::string&amp; name, const std::string&amp; target)
+			{
+				auto worker = f.context.findMachineInstance(name, true);
+				auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+				while (worker-&gt;getCurrentStateName() != target &amp;&amp; std::chrono::steady_clock::now() &lt; deadline)
+					std::this_thread::sleep_for(std::chrono::milliseconds(1));
+				assertTrue(worker-&gt;getCurrentStateName() == target, name + &quot; did not reach &quot; + target);
+			}
+
+		public:
+			std::string getTestGroupName() override { return &quot;MCLifecycle&quot;; }
+
+			void registerTests() override
+			{
+				registerTest(&quot;InstanceStartStop&quot;, &quot;Run the state callbacks and clear the published state on join&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine());
+					f.context.StartInstanceThread(&quot;main&quot;);
+					awaitState(f, &quot;main&quot;, &quot;success&quot;);
+					assertTrue(f.context.InstanceStateIsSuccessful(&quot;main&quot;) &amp;&amp; !f.context.InstanceStateHasFailed(&quot;main&quot;));
+					f.context.TerminateInstanceThread(&quot;main&quot;);
+					assertTrue(f.context.findMachineInstance(&quot;main&quot;, true)-&gt;getCurrentStateName().empty());
+					assertTrue(!f.context.InstanceStateIsSuccessful(&quot;main&quot;));
+				});
+				registerTest(&quot;CallbackFailure&quot;, &quot;Move a throwing plugin to its configured failure state&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine(R&quot;(&lt;state name=&quot;fault&quot; repeatdelay=&quot;1&quot;/&gt;)&quot;, &quot;main&quot;, &quot;fault&quot;));
+					f.context.StartAllThreads();
+					awaitState(f, &quot;main&quot;, &quot;failed&quot;);
+					assertTrue(f.context.InstanceStateHasFailed(&quot;main&quot;) &amp;&amp; !f.context.InstanceStateIsSuccessful(&quot;main&quot;));
+					f.context.TerminateAllThreads();
+					assertTrue(!f.context.InstanceStateHasFailed(&quot;main&quot;));
+				});
+				registerTest(&quot;DuplicateStart&quot;, &quot;Reject a second system start without stopping its existing workers&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine());
+					f.context.StartAllThreads();
+					expectError(LIBMC_ERROR_THREADISRUNNING, [&amp;]() { f.context.StartAllThreads(); });
+					expectError(LIBMC_ERROR_THREADISRUNNING, [&amp;]() { f.context.StartInstanceThread(&quot;main&quot;); });
+					awaitState(f, &quot;main&quot;, &quot;success&quot;);
+					f.context.TerminateAllThreads();
+				});
+				registerTest(&quot;Restart&quot;, &quot;Start and stop the same two machines repeatedly&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine() + machine(&quot;&quot;, &quot;other&quot;));
+					for (unsigned cycle = 0; cycle &lt; 3; ++cycle) {
+						f.context.StartAllThreads();
+						awaitState(f, &quot;main&quot;, &quot;success&quot;);
+						awaitState(f, &quot;other&quot;, &quot;success&quot;);
+						f.context.TerminateAllThreads();
+						assertTrue(!f.context.findMachineInstance(&quot;main&quot;, true)-&gt;threadIsRunning());
+						assertTrue(!f.context.findMachineInstance(&quot;other&quot;, true)-&gt;threadIsRunning());
+					}
+				});
+				registerTest(&quot;PartialStartup&quot;, &quot;Roll back only workers started by the failed call and permit retry&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine() + machine(&quot;&quot;, &quot;busy&quot;));
+					f.context.StartInstanceThread(&quot;busy&quot;);
+					expectError(LIBMC_ERROR_THREADISRUNNING, [&amp;]() { f.context.StartAllThreads(); });
+					assertTrue(!f.context.findMachineInstance(&quot;main&quot;, true)-&gt;threadIsRunning());
+					assertTrue(f.context.findMachineInstance(&quot;busy&quot;, true)-&gt;threadIsRunning());
+					awaitState(f, &quot;busy&quot;, &quot;success&quot;);
+					f.context.TerminateInstanceThread(&quot;busy&quot;);
+					f.context.StartAllThreads();
+					awaitState(f, &quot;main&quot;, &quot;success&quot;);
+					awaitState(f, &quot;busy&quot;, &quot;success&quot;);
+					f.context.TerminateAllThreads();
+				});
+				registerTest(&quot;IndividualStop&quot;, &quot;Allow a single worker to stop while its peer keeps running&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine() + machine(&quot;&quot;, &quot;peer&quot;));
+					f.context.StartAllThreads();
+					f.context.TerminateInstanceThread(&quot;main&quot;);
+					awaitState(f, &quot;peer&quot;, &quot;success&quot;);
+					assertTrue(!f.context.findMachineInstance(&quot;main&quot;, true)-&gt;threadIsRunning());
+					f.context.TerminateAllThreads();
+					assertTrue(!f.context.findMachineInstance(&quot;peer&quot;, true)-&gt;threadIsRunning());
+				});
+				registerTest(&quot;IdleShutdown&quot;, &quot;Stop before configuration and repeat shutdown without spurious warnings&quot;, mandatory, [this]() {
+					CContext f;
+					auto logger = std::make_shared&lt;CRecordingLogger&gt;(f.system()-&gt;getGlobalChronoInstance());
+					auto loggers = std::dynamic_pointer_cast&lt;AMC::CLogger_Multi&gt;(f.system()-&gt;getLoggerInstance());
+					assertTrue(loggers != nullptr);
+					loggers-&gt;addLogger(logger);
+					f.context.TerminateAllThreads();
+					assertTrue(logger-&gt;warnings.empty());
+					f.load(machine());
+					logger-&gt;warnings.clear();
+					f.context.TerminateAllThreads();
+					f.context.TerminateAllThreads();
+					assertTrue(logger-&gt;warnings.empty());
+				});
+				registerTest(&quot;InactiveInstance&quot;, &quot;Reject stopping a worker which has never been started&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine());
+					expectError(LIBMC_ERROR_THREADISNOTRUNNING, [&amp;]() { f.context.TerminateInstanceThread(&quot;main&quot;); });
+				});
+				registerTest(&quot;InvalidInstance&quot;, &quot;Validate empty and unknown instance names on all lifecycle operations&quot;, mandatory, [this]() {
+					CContext f;
+					f.load();
+					for (const std::string name : {&quot;&quot;, &quot;absent&quot;}) {
+						auto error = name.empty() ? LIBMC_ERROR_INVALIDSTATEMACHINENAME : LIBMC_ERROR_MACHINEINSTANCENOTFOUND;
+						expectError(error, [&amp;]() { f.context.StartInstanceThread(name); });
+						expectError(error, [&amp;]() { f.context.TerminateInstanceThread(name); });
+						expectError(error, [&amp;]() { f.context.InstanceStateIsSuccessful(name); });
+						expectError(error, [&amp;]() { f.context.InstanceStateHasFailed(name); });
+					}
+				});
+				registerTest(&quot;ContextRelease&quot;, &quot;Join the system and instance workers before unloading the plugin&quot;, mandatory, [this]() {
+					std::weak_ptr&lt;AMC::CStateMachineInstance&gt; worker;
+					{
+						CContext f;
+						f.load(machine());
+						worker = f.context.findMachineInstance(&quot;main&quot;, true);
+						f.context.StartAllThreads();
+						awaitState(f, &quot;main&quot;, &quot;success&quot;);
+					}
+					assertTrue(worker.expired());
+				});
+				registerTest(&quot;IndividualRelease&quot;, &quot;Release a context with just an individual instance running&quot;, mandatory, [this]() {
+					std::weak_ptr&lt;AMC::CStateMachineInstance&gt; worker;
+					{
+						CContext f;
+						f.load(machine());
+						worker = f.context.findMachineInstance(&quot;main&quot;, true);
+						f.context.StartInstanceThread(&quot;main&quot;);
+					}
+					assertTrue(worker.expired());
+				});
+				registerTest(&quot;FactoryFailure&quot;, &quot;Convert a plugin factory exception into a catchable LibMC error&quot;, mandatory, [this]() {
+					CContext f;
+					expectError(LIBMC_ERROR_COULDNOTCREATESTATEFACTORY, [&amp;]() { f.load(machine(&quot;&quot;, &quot;reject&quot;)); });
+					assertTrue(!f.context.findMachineInstance(&quot;reject&quot;, false));
+				});
+				registerTest(&quot;ConfigurationRecovery&quot;, &quot;Release a partly configured context and reopen the same data model&quot;, mandatory, [this]() {
+					CTemporaryDatabase database;
+					auto model = database.open();
+					{
+						LibMC::Impl::CMCContext first(model);
+						CContext::registerCoreLibraries(first);
+						first.RegisterLibraryPath(&quot;fixture&quot;, AMC_TEST_CONTEXT_PLUGIN, &quot;&quot;);
+						expectError(LIBMC_ERROR_DUPLICATESTATENAME, [&amp;]() { first.ParseConfiguration(definition(machine() + machine())); });
+					}
+					LibMC::Impl::CMCContext retry(model);
+					CContext::registerCoreLibraries(retry);
+					retry.RegisterLibraryPath(&quot;fixture&quot;, AMC_TEST_CONTEXT_PLUGIN, &quot;&quot;);
+					retry.ParseConfiguration(definition(machine()));
+					assertTrue(retry.findMachineInstance(&quot;main&quot;, true)-&gt;getStateCount() == 3);
+				});
+			}
+		};
+
+		class CParameterTests : public CContextTests {
+		public:
+			std::string getTestGroupName() override { return &quot;MCParameters&quot;; }
+
+			void registerTests() override
+			{
+				auto rejectParameter = [this](const std::string&amp; name, const std::string&amp; xml, LibMCResult error) {
+					rejectXML(name, definition(machine(group(xml))), error);
+				};
+				rejectParameter(&quot;MissingDefault&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;int&quot; description=&quot;X&quot;/&gt;)&quot;, LIBMC_ERROR_MISSINGPARAMETERDEFAULTVALUE);
+				rejectParameter(&quot;MissingDescription&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;int&quot; default=&quot;1&quot;/&gt;)&quot;, LIBMC_ERROR_MISSINGPARAMETERDESCRIPTION);
+				rejectParameter(&quot;UnknownType&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;fictional&quot; description=&quot;X&quot; default=&quot;1&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDPARAMETERTYPE);
+				rejectParameter(&quot;InvalidUnits&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;double&quot; description=&quot;X&quot; default=&quot;1&quot; units=&quot;-1&quot;/&gt;)&quot;, LIBMC_ERROR_UNITSAREOUTOFRANGE);
+				rejectParameter(&quot;MissingSource&quot;, R&quot;(&lt;derivedparameter name=&quot;x&quot; group=&quot;unknown&quot;/&gt;)&quot;, LIBMC_ERROR_PARAMETERGROUPNOTFOUND);
+				rejectParameter(&quot;InvalidPath&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;int&quot; description=&quot;X&quot; default=&quot;1&quot; configschema=&quot;cfg&quot; configpath=&quot;bad//path&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDPARAM);
+				rejectParameter(&quot;InvalidScalarNumber&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;scalarfunction&quot; description=&quot;X&quot; xmin=&quot;bad&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION);
+				rejectParameter(&quot;MissingPoints&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;scalarfunction&quot; description=&quot;X&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION);
+				rejectParameter(&quot;MissingAssetClass&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;asset&quot; description=&quot;X&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDASSETDEFINITION);
+				rejectParameter(&quot;AssetSize&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;asset&quot; description=&quot;X&quot; assetclass=&quot;image&quot; maxsize=&quot;0&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDASSETDEFINITION);
+				rejectParameter(&quot;InvalidListLimits&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;uuidlist&quot; description=&quot;X&quot; minitems=&quot;4&quot; maxitems=&quot;1&quot;/&gt;)&quot;, LIBMC_ERROR_INVALIDUUIDLISTDEFINITION);
+				rejectParameter(&quot;MissingEnum&quot;, R&quot;(&lt;parameter name=&quot;x&quot; type=&quot;enum&quot; description=&quot;X&quot; enum=&quot;absent&quot; default=&quot;a&quot;/&gt;)&quot;, LIBMC_ERROR_ENUMERATIONNOTFOUND);
+				rejectXML(&quot;DuplicateOption&quot;, definition(R&quot;(&lt;enumerations&gt;&lt;enum name=&quot;mode&quot;&gt;&lt;option value=&quot;a&quot;/&gt;&lt;option value=&quot;a&quot;/&gt;&lt;/enum&gt;&lt;/enumerations&gt;)&quot;),
+					LIBMC_ERROR_INVALIDENUMERATIONDEFINITION);
+				registerTest(&quot;TypedOverrides&quot;, &quot;Read the declared defaults and override each basic value type&quot;, mandatory, [this]() {
+					CContext f;
+					auto job = f.parameters(R&quot;(&lt;parameter name=&quot;name&quot; description=&quot;Name&quot; type=&quot;string&quot; default=&quot;initial&quot;/&gt;
+						&lt;parameter name=&quot;count&quot; description=&quot;Copies&quot; type=&quot;int&quot; default=&quot;2&quot;/&gt;
+						&lt;parameter name=&quot;power&quot; description=&quot;Watts&quot; type=&quot;double&quot; default=&quot;1.5&quot; units=&quot;0.01&quot;/&gt;
+						&lt;parameter name=&quot;active&quot; description=&quot;Active&quot; type=&quot;bool&quot; default=&quot;0&quot;/&gt;
+						&lt;parameter name=&quot;id&quot; description=&quot;ID&quot; type=&quot;uuid&quot; default=&quot;00000000-0000-0000-0000-000000000000&quot;/&gt;)&quot;);
+					assertTrue(job-&gt;getParameterValueByName(&quot;name&quot;) == &quot;initial&quot; &amp;&amp; job-&gt;getIntParameterValueByName(&quot;count&quot;) == 2);
+					assertTrue(job-&gt;getDoubleParameterValueByName(&quot;power&quot;) == 1.5 &amp;&amp; !job-&gt;getBoolParameterValueByName(&quot;active&quot;));
+					auto id = Utils::createUUID();
+					f.context.SetParameterOverride(&quot;main.job.name&quot;, &quot;updated&quot;);
+					f.context.SetParameterOverride(&quot;main.job.count&quot;, &quot;-4&quot;);
+					f.context.SetParameterOverride(&quot;main.job.power&quot;, &quot;3.25&quot;);
+					f.context.SetParameterOverride(&quot;main.job.active&quot;, &quot;true&quot;);
+					f.context.SetParameterOverride(&quot;main.job.id&quot;, id);
+					assertTrue(job-&gt;getParameterValueByName(&quot;name&quot;) == &quot;updated&quot; &amp;&amp; job-&gt;getIntParameterValueByName(&quot;count&quot;) == -4);
+					assertTrue(job-&gt;getBoolParameterValueByName(&quot;active&quot;) &amp;&amp; job-&gt;getDoubleParameterValueByName(&quot;power&quot;) == 3.25);
+					assertTrue(job-&gt;getUUIDParameterValueByName(&quot;id&quot;) == id);
+				});
+				registerTest(&quot;InvalidOverrides&quot;, &quot;Reject malformed and unknown paths without changing the existing value&quot;, mandatory, [this]() {
+					CContext f;
+					auto job = f.parameters(R&quot;(&lt;parameter name=&quot;count&quot; description=&quot;Copies&quot; type=&quot;int&quot; default=&quot;7&quot;/&gt;)&quot;);
+					expectError(LIBMC_ERROR_INVALIDPARAMETERPATH, [&amp;]() { f.context.SetParameterOverride(&quot;main.job&quot;, &quot;1&quot;); });
+					expectError(LIBMC_ERROR_STATEMACHINENOTFOUND, [&amp;]() { f.context.SetParameterOverride(&quot;other.job.count&quot;, &quot;1&quot;); });
+					expectError(LIBMC_ERROR_PARAMETERGROUPNOTFOUND, [&amp;]() { f.context.SetParameterOverride(&quot;main.other.count&quot;, &quot;1&quot;); });
+					expectError(LIBMC_ERROR_PARAMETERNOTFOUND, [&amp;]() { f.context.SetParameterOverride(&quot;main.job.other&quot;, &quot;1&quot;); });
+					assertTrue(job-&gt;getIntParameterValueByName(&quot;count&quot;) == 7);
+				});
+				registerTest(&quot;DerivedParameters&quot;, &quot;Propagate overrides to local and cross-machine aliases&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine(group(R&quot;(&lt;parameter name=&quot;power&quot; description=&quot;Power&quot; type=&quot;int&quot; default=&quot;8&quot;/&gt;
+						&lt;derivedparameter name=&quot;alias&quot; parameter=&quot;power&quot;/&gt;)&quot;)) +
+						machine(group(R&quot;(&lt;derivedparameter name=&quot;power&quot; statemachine=&quot;main&quot; group=&quot;job&quot;/&gt;)&quot;), &quot;other&quot;));
+					auto source = f.context.findMachineInstance(&quot;main&quot;, true)-&gt;getParameterHandler()-&gt;findGroup(&quot;job&quot;, true);
+					auto target = f.context.findMachineInstance(&quot;other&quot;, true)-&gt;getParameterHandler()-&gt;findGroup(&quot;job&quot;, true);
+					assertTrue(source-&gt;getIntParameterValueByName(&quot;alias&quot;) == 8);
+					std::string description, defaultValue;
+					source-&gt;getParameterInfoByName(&quot;alias&quot;, description, defaultValue);
+					assertTrue(description == &quot;Power&quot; &amp;&amp; defaultValue == &quot;8&quot;);
+					assertTrue(source-&gt;getOriginalParameterPath(&quot;alias&quot;) == source-&gt;getOriginalParameterPath(&quot;power&quot;));
+					f.context.SetParameterOverride(&quot;main.job.power&quot;, &quot;9&quot;);
+					assertTrue(source-&gt;getParameterValueByName(&quot;alias&quot;) == &quot;9&quot;);
+					assertTrue(source-&gt;getChangeCounterOf(&quot;alias&quot;) == source-&gt;getChangeCounterOf(&quot;power&quot;));
+					assertTrue(target-&gt;getIntParameterValueByName(&quot;power&quot;) == 9 &amp;&amp; source-&gt;getIntParameterValueByName(&quot;alias&quot;) == 9);
+					expectError(LIBMC_ERROR_DERIVEDPARAMETERSREADONLY, [&amp;]() { f.context.SetParameterOverride(&quot;main.job.alias&quot;, &quot;1&quot;); });
+					auto copy = std::make_shared&lt;AMC::CParameterGroup&gt;(&quot;copy&quot;, &quot;Copy&quot;, f.system()-&gt;getGlobalChronoInstance());
+					source-&gt;copyToGroup(copy.get());
+					f.context.SetParameterOverride(&quot;main.job.power&quot;, &quot;10&quot;);
+					assertTrue(copy-&gt;getIntParameterValueByName(&quot;alias&quot;) == 9 &amp;&amp; source-&gt;getIntParameterValueByName(&quot;alias&quot;) == 10);
+				});
+				registerTest(&quot;ConfigurationMapping&quot;, &quot;Inherit a group path and preserve an explicit parameter mapping&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(machine(group(R&quot;(&lt;parameter name=&quot;count&quot; description=&quot;Copies&quot; type=&quot;int&quot; default=&quot;1&quot;/&gt;
+						&lt;parameter name=&quot;mode&quot; description=&quot;Mode&quot; type=&quot;string&quot; default=&quot;auto&quot; configschema=&quot;other&quot; configpath=&quot;system/mode&quot;/&gt;)&quot;,
+						R&quot;(configschema=&quot;machine&quot; configpath=&quot;settings/job&quot;)&quot;)));
+					auto job = f.context.findMachineInstance(&quot;main&quot;, true)-&gt;getParameterHandler()-&gt;findGroup(&quot;job&quot;, true);
+					std::string schema, path;
+					assertTrue(job-&gt;getParameterConfigurationMapping(&quot;count&quot;, schema, path) &amp;&amp; schema == &quot;machine&quot; &amp;&amp; path == &quot;settings/job/count&quot;);
+					assertTrue(job-&gt;getParameterConfigurationMapping(&quot;mode&quot;, schema, path) &amp;&amp; schema == &quot;other&quot; &amp;&amp; path == &quot;system/mode&quot;);
+				});
+				registerTest(&quot;PersistedValue&quot;, &quot;Restore a stored value instead of the configured default&quot;, mandatory, [this]() {
+					CContext f;
+					auto id = Utils::createUUID();
+					f.model-&gt;CreatePersistencyHandler()-&gt;StorePersistentIntegerParameter(id, &quot;job.count&quot;, 12, 1);
+					auto job = f.parameters(R&quot;(&lt;parameter name=&quot;count&quot; description=&quot;Copies&quot; type=&quot;int&quot; default=&quot;1&quot; persistent=&quot;)&quot; + id + R&quot;(&quot;/&gt;)&quot;);
+					assertTrue(job-&gt;getIntParameterValueByName(&quot;count&quot;) == 12);
+				});
+				registerTest(&quot;ScalarDefinition&quot;, &quot;Validate calibration points and preserve interpolation metadata&quot;, mandatory, [this]() {
+					CContext f;
+					auto job = f.parameters(R&quot;(&lt;parameter name=&quot;curve&quot; type=&quot;scalarfunction&quot; description=&quot;Laser&quot; xmin=&quot;0&quot; xmax=&quot;10&quot; ymin=&quot;0&quot; ymax=&quot;50&quot;
+						minpoints=&quot;2&quot; maxpoints=&quot;8&quot; xcaption=&quot;Input&quot; yunit=&quot;W&quot; interpolation=&quot;linear&quot; spanxdomain=&quot;1&quot;&gt;
+						&lt;point x=&quot;0&quot; y=&quot;0&quot;/&gt;&lt;point x=&quot;10&quot; y=&quot;45&quot;/&gt;&lt;/parameter&gt;)&quot;);
+					auto curve = job-&gt;getScalarFunctionDefinitionByName(&quot;curve&quot;);
+					assertTrue(curve-&gt;getSpanXDomain() &amp;&amp; curve-&gt;getMaxX() == 10 &amp;&amp; curve-&gt;getMaxY() == 50);
+					assertTrue(curve-&gt;getMinPoints() == 2 &amp;&amp; curve-&gt;getMaxPoints() == 8);
+					assertTrue(curve-&gt;getXCaption() == &quot;Input&quot; &amp;&amp; curve-&gt;getYUnit() == &quot;W&quot;);
+					assertTrue(job-&gt;getParameterValueByName(&quot;curve&quot;) == curve-&gt;getDefaultJSON());
+				});
+				registerTest(&quot;AssetDefinition&quot;, &quot;Preserve asset constraints and the default resource&quot;, mandatory, [this]() {
+					CContext f;
+					auto job = f.parameters(R&quot;(&lt;parameter name=&quot;asset&quot; type=&quot;asset&quot; description=&quot;Preview&quot; assetclass=&quot;image&quot; maxsize=&quot;2048&quot; accept=&quot;image/png&quot; defaultresource=&quot;preview&quot;/&gt;)&quot;);
+					auto asset = job-&gt;getAssetDefinitionByName(&quot;asset&quot;);
+					assertTrue(asset-&gt;getAssetClass() == &quot;image&quot; &amp;&amp; asset-&gt;getDefaultResource() == &quot;preview&quot;);
+					assertTrue(asset-&gt;getMaxSize() == 2048 &amp;&amp; asset-&gt;getAccept() == &quot;image/png&quot;);
+				});
+				registerTest(&quot;UUIDList&quot;, &quot;Build ordered defaults, enforce limits and accept a new list&quot;, mandatory, [this]() {
+					CContext f;
+					auto first = Utils::createUUID(), next = Utils::createUUID();
+					auto job = f.parameters(R&quot;(&lt;parameter name=&quot;parts&quot; description=&quot;Parts&quot; type=&quot;uuidlist&quot; ordered=&quot;1&quot; minitems=&quot;1&quot; maxitems=&quot;2&quot;&gt;
+						&lt;item uuid=&quot;)&quot; + first + R&quot;(&quot;/&gt;&lt;/parameter&gt;)&quot;);
+					auto parts = job-&gt;getUUIDListDefinitionByName(&quot;parts&quot;);
+					assertTrue(parts-&gt;isOrdered() &amp;&amp; parts-&gt;getMinItems() == 1 &amp;&amp; parts-&gt;getMaxItems() == 2);
+					assertTrue(job-&gt;getParameterValueByName(&quot;parts&quot;) == parts-&gt;getDefaultJSON());
+					f.context.SetParameterOverride(&quot;main.job.parts&quot;, &quot;[\&quot;&quot; + next + &quot;\&quot;]&quot;);
+					assertTrue(job-&gt;getParameterValueByName(&quot;parts&quot;).find(next) != std::string::npos);
+				});
+				registerTest(&quot;EnumRegistry&quot;, &quot;Record options and validate enum overrides&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(R&quot;(&lt;enumerations&gt;&lt;enum name=&quot;mode&quot;&gt;&lt;option value=&quot;slow&quot;/&gt;&lt;option value=&quot;fast&quot;/&gt;&lt;/enum&gt;&lt;/enumerations&gt;)&quot; +
+						machine(group(R&quot;(&lt;parameter name=&quot;speed&quot; description=&quot;Speed&quot; type=&quot;enum&quot; enum=&quot;mode&quot; default=&quot;slow&quot;/&gt;)&quot;)));
+					assertTrue(f.model-&gt;CreatePersistencyHandler()-&gt;GetKnownEnumerationOptions(&quot;mode&quot;) == &quot;fast,slow&quot;);
+					f.context.SetParameterOverride(&quot;main.job.speed&quot;, &quot;fast&quot;);
+					expectError(LIBMC_ERROR_INVALIDENUMVALUE, [&amp;]() { f.context.SetParameterOverride(&quot;main.job.speed&quot;, &quot;bad&quot;); });
+					auto job = f.context.findMachineInstance(&quot;main&quot;, true)-&gt;getParameterHandler()-&gt;findGroup(&quot;job&quot;, true);
+					assertTrue(job-&gt;getParameterValueByName(&quot;speed&quot;) == &quot;fast&quot;);
+				});
+				registerTest(&quot;RemovedEnumOption&quot;, &quot;Refuse removal of a previously recorded enum option&quot;, mandatory, [this]() {
+					CContext f;
+					auto registry = f.model-&gt;CreatePersistencyHandler();
+					registry-&gt;RecordEnumerationOption(&quot;mode&quot;, &quot;slow&quot;, &quot;active&quot;, 1);
+					expectError(LIBMC_ERROR_ENUMOPTIONREMOVED, [&amp;]() {
+						f.load(R&quot;(&lt;enumerations&gt;&lt;enum name=&quot;mode&quot;&gt;&lt;option value=&quot;fast&quot;/&gt;&lt;/enum&gt;&lt;/enumerations&gt;)&quot;);
+					});
+					assertTrue(registry-&gt;GetKnownEnumerationOptions(&quot;mode&quot;) == &quot;slow&quot;);
+				});
+			}
+		};
+
+		class CAccessTests : public CContextTests {
+			static std::string access(const std::string&amp; settings = &quot;&quot;, const std::string&amp; roles = &quot;&quot;)
+			{
+				return R&quot;(&lt;accesscontrol&gt;&lt;permissions&gt;&lt;permission identifier=&quot;manage&quot; displayname=&quot;Manage&quot; description=&quot;Users&quot;/&gt;&lt;/permissions&gt;
+					&lt;roles default=&quot;operator&quot;&gt;&lt;role identifier=&quot;operator&quot; displayname=&quot;Operator&quot; description=&quot;Operate&quot;/&gt;
+					&lt;role identifier=&quot;admin&quot; displayname=&quot;Admin&quot; description=&quot;Manage&quot;&gt;&lt;permission identifier=&quot;manage&quot;/&gt;&lt;/role&gt;)&quot;
+					+ roles + &quot;&lt;/roles&gt;&quot; + settings + &quot;&lt;/accesscontrol&gt;&quot;;
+			}
+
+		public:
+			std::string getTestGroupName() override { return &quot;MCAccess&quot;; }
+
+			void registerTests() override
+			{
+				rejectXML(&quot;MissingPermissions&quot;, definition(&quot;&lt;accesscontrol/&gt;&quot;), LIBMC_ERROR_MISSINGACCESSCONTROLPERMISSIONS);
+				rejectXML(&quot;MissingDefaultRole&quot;, definition(&quot;&lt;accesscontrol&gt;&lt;permissions/&gt;&lt;roles/&gt;&lt;/accesscontrol&gt;&quot;), LIBMC_ERROR_MISSINGDEFAULTACCESSROLE);
+				rejectXML(&quot;DuplicateRole&quot;, definition(access(&quot;&quot;, R&quot;(&lt;role identifier=&quot;operator&quot;/&gt;)&quot;)), LIBMC_ERROR_DUPLICATEROLEIDENTIFIER);
+				rejectXML(&quot;UnknownPermission&quot;, definition(access(R&quot;(&lt;usermanagement guardpermission=&quot;absent&quot;/&gt;)&quot;)), LIBMC_ERROR_PERMISSIONNOTFOUND);
+				rejectXML(&quot;MigrationCycle&quot;, definition(access(&quot;&quot;, R&quot;(&lt;role identifier=&quot;a&quot; migrateto=&quot;b&quot;/&gt;&lt;role identifier=&quot;b&quot; migrateto=&quot;a&quot;/&gt;)&quot;)),
+					LIBMC_ERROR_INVALIDACCESSROLEIDENTIFIER);
+				rejectXML(&quot;MissingAdminRole&quot;, definition(access(R&quot;(&lt;firstrun adminrole=&quot;absent&quot;/&gt;)&quot;)), LIBMC_ERROR_FIRSTRUNADMINROLEINVALID);
+				rejectXML(&quot;MissingAdminPermission&quot;, definition(access(R&quot;(&lt;usermanagement guardpermission=&quot;manage&quot;/&gt;&lt;firstrun adminrole=&quot;operator&quot;/&gt;)&quot;)),
+					LIBMC_ERROR_FIRSTRUNADMINROLEINVALID);
+				rejectXML(&quot;InvalidSetupMode&quot;, definition(access(R&quot;(&lt;firstrun setupcode=&quot;invalid&quot;/&gt;)&quot;)), LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE);
+				rejectXML(&quot;DuplicateCapability&quot;, definition(access(R&quot;(&lt;usermanagement&gt;&lt;capability name=&quot;assignrole&quot;/&gt;
+					&lt;capability name=&quot;assignrole&quot;/&gt;&lt;/usermanagement&gt;)&quot;)), LIBMC_ERROR_DUPLICATEUSERMANAGEMENTCAPABILITY);
+				registerTest(&quot;RolePermissions&quot;, &quot;Enforce role grants, guard permission and assignable roles from XML&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(access(R&quot;(&lt;usermanagement minimummanagers=&quot;2&quot;&gt;&lt;capability name=&quot;assignrole&quot; permission=&quot;manage&quot;/&gt;
+						&lt;assignableroles&gt;&lt;role identifier=&quot;operator&quot;/&gt;&lt;/assignableroles&gt;
+						&lt;passwordpolicy mincharacters=&quot;12&quot; enforcedigit=&quot;true&quot; enforceletter=&quot;true&quot;/&gt;&lt;/usermanagement&gt;)&quot;));
+					auto roles = f.system()-&gt;accessControl();
+					auto policy = roles-&gt;getUserManagementPolicy();
+					assertTrue(roles-&gt;getDefaultRole()-&gt;getIdentifier() == &quot;operator&quot;);
+					assertTrue(roles-&gt;findRole(&quot;admin&quot;, true)-&gt;hasPermission(&quot;manage&quot;) &amp;&amp; !roles-&gt;getDefaultRole()-&gt;hasPermission(&quot;manage&quot;));
+					assertTrue(policy-&gt;getGuardPermission() == &quot;manage&quot; &amp;&amp; policy-&gt;getMinimumManagers() == 2);
+					assertTrue(policy-&gt;isAssignableRolesRestricted() &amp;&amp; policy-&gt;roleIsInAssignableList(&quot;operator&quot;) &amp;&amp; !policy-&gt;roleIsInAssignableList(&quot;admin&quot;));
+					assertTrue(policy-&gt;getPasswordMinimumLength() == 12 &amp;&amp; policy-&gt;passwordRequiresDigit() &amp;&amp; policy-&gt;passwordRequiresLetter());
+				});
+				registerTest(&quot;PasswordFloor&quot;, &quot;Clamp a short minimum without enabling disabled capabilities&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(access(R&quot;(&lt;usermanagement&gt;&lt;capability name=&quot;assignrole&quot; enabled=&quot;false&quot;/&gt;
+						&lt;passwordpolicy mincharacters=&quot;2&quot;/&gt;&lt;/usermanagement&gt;)&quot;));
+					auto policy = f.system()-&gt;accessControl()-&gt;getUserManagementPolicy();
+					assertTrue(policy-&gt;getPasswordMinimumLength() == 5);
+					assertTrue(!policy-&gt;getCapability(AMC::eUserManagementCapability::AssignRole).m_bEnabled);
+				});
+				registerTest(&quot;RoleMigration&quot;, &quot;Resolve a configured migration through two roles&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(access(&quot;&quot;, R&quot;(&lt;role identifier=&quot;old&quot; migrateto=&quot;previous&quot;/&gt;&lt;role identifier=&quot;previous&quot; migrateto=&quot;operator&quot;/&gt;)&quot;));
+					assertTrue(f.system()-&gt;accessControl()-&gt;resolveMigratedRole(&quot;old&quot;) == &quot;operator&quot;);
+				});
+				registerTest(&quot;FirstRun&quot;, &quot;Use the configured administrator and server code on an empty installation&quot;, mandatory, [this]() {
+					CContext f;
+					expectError(LIBMC_ERROR_INVALIDSERVERSETUPCODE, [&amp;]() { f.context.SetFirstRunSetupCode(&quot;bad&quot;); });
+					f.context.SetFirstRunSetupCode(&quot;ABC1-DEF2&quot;);
+					f.load(access(R&quot;(&lt;firstrun adminrole=&quot;admin&quot; setupcode=&quot;server&quot; welcometitle=&quot;Setup&quot; welcometext=&quot;Welcome&quot;&gt;
+						&lt;nextstep text=&quot;Configure&quot; page=&quot;config&quot;/&gt;&lt;/firstrun&gt;)&quot;));
+					auto first = f.system()-&gt;getFirstRunHandlerInstance();
+					assertTrue(first-&gt;isFirstRun() &amp;&amp; first-&gt;getAdminRoleIdentifier() == &quot;admin&quot;);
+					assertTrue(first-&gt;getWelcomeTitle() == &quot;Setup&quot; &amp;&amp; first-&gt;getWelcomeText() == &quot;Welcome&quot;);
+					auto steps = first-&gt;getNextSteps();
+					assertTrue(steps.size() == 1 &amp;&amp; steps[0].m_sPage == &quot;config&quot;);
+					assertTrue(first-&gt;hasServerSetupCode() &amp;&amp; first-&gt;setupCodeIsRequiredFor(&quot;127.0.0.1&quot;));
+					first-&gt;verifySetupCode(&quot;ABC1-DEF2&quot;, &quot;127.0.0.1&quot;, 1);
+				});
+				registerTest(&quot;LocalSetup&quot;, &quot;Limit local setup mode to loopback addresses&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(access(R&quot;(&lt;firstrun setupcode=&quot;localhost&quot;/&gt;)&quot;));
+					auto first = f.system()-&gt;getFirstRunHandlerInstance();
+					assertTrue(first-&gt;getAdminRoleIdentifier() == &quot;admin&quot;);
+					assertTrue(first-&gt;getUnavailableReason(&quot;127.0.0.1&quot;).empty() &amp;&amp; first-&gt;getUnavailableReason(&quot;::1&quot;).empty());
+					assertTrue(first-&gt;getUnavailableReason(&quot;192.0.2.1&quot;) == &quot;localonly&quot;);
+				});
+				registerTest(&quot;ExistingUser&quot;, &quot;Skip initial setup for an installation with active users&quot;, mandatory, [this]() {
+					CContext f;
+					f.model-&gt;CreateLoginHandler()-&gt;CreateUser(&quot;owner&quot;, &quot;admin&quot;, std::string(64, &#x27;a&#x27;), std::string(64, &#x27;b&#x27;), &quot;Owner&quot;);
+					f.load(access(R&quot;(&lt;firstrun adminrole=&quot;admin&quot; setupcode=&quot;generated&quot;/&gt;)&quot;));
+					auto first = f.system()-&gt;getFirstRunHandlerInstance();
+					assertTrue(!first-&gt;isFirstRun() &amp;&amp; first-&gt;getCurrentSetupCode().empty());
+				});
+				registerTest(&quot;Languages&quot;, &quot;Register language choices without duplicating a repeated identifier&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(access() + R&quot;(&lt;internationalization&gt;&lt;language identifier=&quot;de&quot; name=&quot;Deutsch&quot;/&gt;
+						&lt;language identifier=&quot;de&quot; name=&quot;German&quot;/&gt;&lt;language identifier=&quot;fr&quot; name=&quot;French&quot;/&gt;&lt;/internationalization&gt;)&quot;);
+					auto policy = f.system()-&gt;accessControl()-&gt;getUserManagementPolicy();
+					assertTrue(policy-&gt;hasLanguage(&quot;de&quot;) &amp;&amp; policy-&gt;hasLanguage(&quot;fr&quot;) &amp;&amp; policy-&gt;getLanguages().size() == 2);
+				});
+				registerTest(&quot;AlertPermission&quot;, &quot;Connect an alert acknowledgement to a declared permission&quot;, mandatory, [this]() {
+					CContext f;
+					f.load(access() + R&quot;(&lt;alerts&gt;&lt;alert identifier=&quot;temperature&quot; level=&quot;warning&quot; description=&quot;Warm&quot; acknowledgepermission=&quot;manage&quot;/&gt;&lt;/alerts&gt;)&quot;);
+					auto alert = f.system()-&gt;alertHandler()-&gt;findDefinition(&quot;temperature&quot;, true);
+					assertTrue(alert-&gt;getAckPermissionIdentifier() == &quot;manage&quot; &amp;&amp; alert-&gt;getAlertLevel() == LibMCData::eAlertLevel::Warning);
+				});
+			}
+		};
+
+		class CInterfaceTests : public CContextTests {
+			using Wrapper = LibMC::Impl::CWrapper;
+			using RequestHandler = std::unique_ptr&lt;LibMC::Impl::IAPIRequestHandler&gt;;
+			using Connection = std::unique_ptr&lt;LibMC::Impl::IStreamConnection&gt;;
+			using Content = std::unique_ptr&lt;LibMC::Impl::IStreamData&gt;;
+
+			class CEvents : public AMC::CJSONEventStreamInstance {
+			public:
+				using CJSONEventStreamInstance::CJSONEventStreamInstance;
+
+				std::string waitForNextEvent(AMC::sJSONEventStreamCursor&amp; cursor) override
+				{
+					if (cursor.m_bStarted)
+						return &quot;&quot;;
+					cursor.m_bStarted = true;
+					return formatEvent(&quot;change&quot;, ++cursor.m_nLastEventID, cursor.m_sClientID);
+				}
+			};
+
+			Bytes read(LibMC::Impl::IStreamData* data)
+			{
+				uint64_t size = 0;
+				data-&gt;GetData(0, &amp;size, nullptr);
+				Bytes bytes(size);
+				data-&gt;GetData(size, nullptr, bytes.data());
+				return bytes;
+			}
+
+		public:
+			std::string getTestGroupName() override { return &quot;MCInterface&quot;; }
+
+			void registerTests() override
+			{
+				registerTest(&quot;VersionAndLifetime&quot;, &quot;Acquire and release a wrapped context and check its error record&quot;, mandatory, [this]() {
+					CTemporaryDatabase database;
+					auto model = database.open();
+					uint32_t major = 0, minor = 0, micro = 0;
+					Wrapper::GetVersion(major, minor, micro);
+					assertTrue(major == LIBMC_VERSION_MAJOR &amp;&amp; minor == LIBMC_VERSION_MINOR &amp;&amp; micro == LIBMC_VERSION_MICRO);
+					std::unique_ptr&lt;LibMC::Impl::IMCContext, decltype(&amp;Wrapper::ReleaseInstance)&gt; context(
+						Wrapper::CreateMCContext(model), &amp;Wrapper::ReleaseInstance);
+					Wrapper::AcquireInstance(context.get());
+					Wrapper::ReleaseInstance(context.get());
+					std::string message;
+					assertTrue(!Wrapper::GetLastError(context.get(), message));
+					context-&gt;RegisterErrorMessage(&quot;fixture&quot;);
+					assertTrue(Wrapper::GetLastError(context.get(), message) &amp;&amp; message == &quot;fixture&quot;);
+					context-&gt;ClearErrorMessages();
+					assertTrue(!Wrapper::GetLastError(context.get(), message) &amp;&amp; message.empty());
+				});
+				registerTest(&quot;LibraryRegistration&quot;, &quot;Resolve library and resource paths without loading the driver&quot;, mandatory, [this]() {
+					CContext f;
+					f.context.RegisterLibraryPath(&quot;sensor&quot;, &quot;module&quot;, &quot;resources&quot;);
+					assertTrue(f.system()-&gt;getLibraryPath(&quot;sensor&quot;) == &quot;module&quot; &amp;&amp; f.system()-&gt;getLibraryResourcePath(&quot;sensor&quot;) == &quot;resources&quot;);
+					expectError(LIBMC_ERROR_LIBRARYPATHNOTFOUND, [&amp;]() { f.system()-&gt;getLibraryPath(&quot;notregistered&quot;); });
+				});
+				registerTest(&quot;MissingPlugin&quot;, &quot;Report a library load failure without registering the instance&quot;, mandatory, [this]() {
+					CContext f;
+					auto missing = (f.database.path() / &quot;absent.plugin&quot;).string();
+					f.context.RegisterLibraryPath(&quot;missing&quot;, missing, &quot;&quot;);
+					auto xml = machine();
+					xml.replace(xml.find(&quot;fixture&quot;), 7, &quot;missing&quot;);
+					expectError(LIBMC_ERROR_COULDNOTLOADPLUGIN, [&amp;]() { f.load(xml); });
+					assertTrue(!f.context.findMachineInstance(&quot;main&quot;, false));
+				});
+				registerTest(&quot;TempDirectory&quot;, &quot;Preserve the previous driver directory when an empty path is supplied&quot;, mandatory, [this]() {
+					CContext f;
+					auto path = f.database.path().string();
+					f.context.SetTempBasePath(path);
+					expectError(LIBMC_ERROR_TEMPBASEPATHEMPTY, [&amp;]() { f.context.SetTempBasePath(&quot;&quot;); });
+					assertTrue(f.system()-&gt;driverHandler()-&gt;getTempBasePath() == path);
+				});
+				registerTest(&quot;PackageResources&quot;, &quot;Serve the exact bytes loaded into the client and documentation routes&quot;, mandatory, [this]() {
+					CContext f;
+					f.load();
+					auto path = f.system()-&gt;getLibraryResourcePath(&quot;core&quot;);
+					f.context.LoadClientPackage(path);
+					f.context.LoadAPIDocumentation(path);
+					auto resources = f.system()-&gt;uiHandler()-&gt;getCoreResourcePackage();
+					auto resource = resources-&gt;getEntry(0);
+					Bytes expected;
+					resources-&gt;readEntry(resource-&gt;getName(), expected);
+					assertTrue(!expected.empty());
+					for (const std::string prefix : {&quot;/&quot;, &quot;/docs/&quot;}) {
+						RequestHandler handler(f.context.CreateAPIRequestHandler(prefix + resource-&gt;getName(), &quot;GET&quot;, &quot;&quot;));
+						uint32_t code = 0;
+						std::string type;
+						handler-&gt;Handle(0, nullptr, type, code);
+						assertTrue(code == 200 &amp;&amp; type == resource-&gt;getContentType());
+						Bytes data(expected.size());
+						uint64_t size = 0;
+						handler-&gt;GetResultData(data.size(), &amp;size, data.data());
+						assertTrue(data == expected &amp;&amp; size == expected.size());
+					}
+				});
+				registerTest(&quot;LogRouting&quot;, &quot;Write and retrieve messages with subsystem and severity intact&quot;, mandatory, [this]() {
+					CContext f;
+					auto logger = f.system()-&gt;getLoggerInstance();
+					auto first = logger-&gt;getLogMessageHeadID();
+					f.context.Log(&quot;fatal&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::FatalError);
+					f.context.Log(&quot;critical&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::CriticalError);
+					f.context.Log(&quot;network&quot;, LibMC::eLogSubSystem::Network, LibMC::eLogLevel::Message);
+					f.context.Log(&quot;system&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::Warning);
+					f.context.Log(&quot;testing&quot;, LibMC::eLogSubSystem::Testing, LibMC::eLogLevel::Info);
+					f.context.Log(&quot;debug&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::Debug);
+					f.context.Log(&quot;ack&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::UserAcknowledge);
+					f.context.Log(&quot;unknown&quot;, LibMC::eLogSubSystem::System, LibMC::eLogLevel::Unknown);
+					std::map&lt;std::string, AMC::eLogLevel&gt; expected = {
+						{&quot;fatal&quot;, AMC::eLogLevel::FatalError}, {&quot;critical&quot;, AMC::eLogLevel::CriticalError},
+						{&quot;network&quot;, AMC::eLogLevel::Message}, {&quot;system&quot;, AMC::eLogLevel::Warning},
+						{&quot;testing&quot;, AMC::eLogLevel::Info}, {&quot;debug&quot;, AMC::eLogLevel::Debug},
+						{&quot;ack&quot;, AMC::eLogLevel::Message}, {&quot;unknown&quot;, AMC::eLogLevel::Unknown}
+					};
+					std::vector&lt;AMC::CLoggerEntry&gt; entries;
+					logger-&gt;retrieveLogMessages(entries, first, logger-&gt;getLogMessageHeadID(), AMC::eLogLevel::Unknown);
+					for (auto&amp; entry : entries) {
+						auto message = entry.getMessage();
+						assertTrue(entry.getSubSystem() == ((message == &quot;testing&quot; || message == &quot;network&quot;) ? message : &quot;system&quot;));
+						assertTrue(entry.getlogLevel() == expected.at(message));
+						expected.erase(message);
+					}
+					assertTrue(expected.empty());
+				});
+				registerTest(&quot;Authorization&quot;, &quot;Reject missing credentials, malformed authorization and invalid methods&quot;, mandatory, [this]() {
+					CContext f;
+					f.load();
+					for (const std::string auth : {&quot;&quot;, &quot;short&quot;, &quot;Basic unexpected&quot;})
+						expectError(LIBMC_ERROR_INVALIDAUTHORIZATION, [&amp;]() { RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/users&quot;, &quot;GET&quot;, auth)); });
+					expectError(LIBMC_ERROR_INVALIDAPIREQUESTTYPE, [&amp;]() { RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/setup&quot;, &quot;XYZ&quot;, &quot;&quot;)); });
+				});
+				registerTest(&quot;RequestOrder&quot;, &quot;Reject response access before handling and duplicate handling&quot;, mandatory, [this]() {
+					CContext f;
+					f.load();
+					RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/version&quot;, &quot;GET&quot;, &quot;&quot;));
+					expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;HasStreamResult(); });
+					expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;GetResultData(0, nullptr, nullptr); });
+					expectError(LIBMC_ERROR_APIREQUESTNOTHANDLED, [&amp;]() { request-&gt;GetContentDispositionName(); });
+					uint32_t fields = 1, code = 0;
+					std::string type;
+					assertTrue(!request-&gt;ExpectsFormData(fields) &amp;&amp; fields == 0 &amp;&amp; !request-&gt;ExpectsRawBody());
+					request-&gt;SetClientAddress(&quot;127.0.0.1&quot;);
+					request-&gt;Handle(0, nullptr, type, code);
+					assertTrue(code == 200 &amp;&amp; !request-&gt;HasStreamResult());
+					expectError(LIBMC_ERROR_APIREQUESTALREADYHANDLED, [&amp;]() { request-&gt;Handle(0, nullptr, type, code); });
+					expectError(LIBMC_ERROR_NOSTREAMRESULT, [&amp;]() { request-&gt;FinishStreamResult(false); });
+				});
+				registerTest(&quot;ResponseBuffer&quot;, &quot;Return the exact required size and reject short response buffers&quot;, mandatory, [this]() {
+					CContext f;
+					f.load();
+					RequestHandler request(f.context.CreateAPIRequestHandler(&quot;/api/version&quot;, &quot;GET&quot;, &quot;&quot;));
+					uint32_t code = 0;
+					std::string type;
+					request-&gt;Handle(0, nullptr, type, code);
+					uint64_t size = 0;
+					request-&gt;GetResultData(0, &amp;size, nullptr);
+					assertTrue(code == 200 &amp;&amp; size &gt; 1);
+					Bytes data(size, 0);
+					expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { request-&gt;GetResultData(size - 1, nullptr, data.data()); });
+					assertTrue(data.front() == 0);
+					request-&gt;GetResultData(size, nullptr, data.data());
+					rapidjson::Document json;
+					json.Parse(reinterpret_cast&lt;const char*&gt;(data.data()), data.size());
+					assertTrue(textField(json, &quot;protocol&quot;) == &quot;com.autodesk.machinecontrol.version&quot;);
+				});
+				registerTest(&quot;UnknownStream&quot;, &quot;Return an inactive connection for an unregistered identifier&quot;, mandatory, [this]() {
+					CContext f;
+					Connection stream(f.context.CreateStreamConnection(Utils::createUUID()));
+					assertTrue(!stream-&gt;IsActive() &amp;&amp; stream-&gt;GetStreamType() == LibMC::eStreamConnectionType::Unknown);
+					assertTrue(stream-&gt;GetIdleDelay() &gt; 0 &amp;&amp; !Content(stream-&gt;GetNewContent()));
+				});
+				registerTest(&quot;VideoFrames&quot;, &quot;Deliver a JPEG once per frame version and protect the receive buffer&quot;, mandatory, [this]() {
+					CContext f;
+					auto video = f.system()-&gt;getStreamRegistryInstance()-&gt;createVideoStream(4, 4, 40000, 200000, 80000);
+					Connection stream(f.context.CreateStreamConnection(video-&gt;getUUID()));
+					assertTrue(stream-&gt;IsActive() &amp;&amp; stream-&gt;GetStreamType() == LibMC::eStreamConnectionType::JPEGImageStream);
+					assertTrue(stream-&gt;GetIdleDelay() == 20 &amp;&amp; !Content(stream-&gt;GetNewContent()));
+					Bytes pixels(4 * 4 * 3, 125);
+					video-&gt;pushFrame(pixels.data(), static_cast&lt;uint32_t&gt;(pixels.size()));
+					Content frame(stream-&gt;GetNewContent());
+					assertTrue(frame &amp;&amp; frame-&gt;GetMIMEType() == &quot;image/jpeg&quot;);
+					Bytes expected;
+					assertTrue(video-&gt;getLatestJPEGFrame(expected) &amp;&amp; !expected.empty());
+					uint8_t sentinel = 42;
+					expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { frame-&gt;GetData(0, nullptr, &amp;sentinel); });
+					assertTrue(sentinel == 42 &amp;&amp; read(frame.get()) == expected);
+					assertTrue(!Content(stream-&gt;GetNewContent()));
+					video-&gt;pushFrame(pixels.data(), static_cast&lt;uint32_t&gt;(pixels.size()));
+					assertTrue(bool(Content(stream-&gt;GetNewContent())));
+				});
+				registerTest(&quot;StreamOwnership&quot;, &quot;Keep a connected source alive after registry removal until disconnect&quot;, mandatory, [this]() {
+					CContext f;
+					auto registry = f.system()-&gt;getStreamRegistryInstance();
+					auto video = registry-&gt;createVideoStream(2, 2, 250000, 500000, 500000);
+					auto id = video-&gt;getUUID();
+					std::weak_ptr&lt;AMC::CVideoStreamInstance&gt; retained = video;
+					Connection stream(f.context.CreateStreamConnection(id));
+					registry-&gt;removeStream(id);
+					video.reset();
+					assertTrue(!retained.expired() &amp;&amp; stream-&gt;IsActive() &amp;&amp; stream-&gt;GetIdleDelay() == 100);
+					Connection missing(f.context.CreateStreamConnection(id));
+					assertTrue(!missing-&gt;IsActive());
+					stream.reset();
+					assertTrue(retained.expired());
+				});
+				registerTest(&quot;EventTickets&quot;, &quot;Reject direct access and require a single-use ticket for event streams&quot;, mandatory, [this]() {
+					CContext f;
+					auto events = std::make_shared&lt;CEvents&gt;(Utils::createUUID());
+					auto registry = f.system()-&gt;getStreamRegistryInstance();
+					registry-&gt;registerStream(events);
+					Connection direct(f.context.CreateStreamConnection(events-&gt;getUUID()));
+					assertTrue(!direct-&gt;IsActive());
+					auto ticket = registry-&gt;createStreamTicket(events-&gt;getUUID(), &quot;client&quot;, f.system()-&gt;getAbsoluteTimeStamp(), 60000000);
+					Connection first(f.context.CreateStreamConnection(ticket)), replay(f.context.CreateStreamConnection(ticket));
+					assertTrue(first-&gt;IsActive() &amp;&amp; !replay-&gt;IsActive());
+					assertTrue(first-&gt;GetStreamType() == LibMC::eStreamConnectionType::JSONEventStream &amp;&amp; first-&gt;GetIdleDelay() == 0);
+					events-&gt;endStream();
+					assertTrue(!first-&gt;IsActive());
+				});
+				registerTest(&quot;EventResume&quot;, &quot;Pass a resume cursor and client ID to the stream and lock the cursor on first read&quot;, mandatory, [this]() {
+					CContext f;
+					auto events = std::make_shared&lt;CEvents&gt;(Utils::createUUID());
+					auto registry = f.system()-&gt;getStreamRegistryInstance();
+					registry-&gt;registerStream(events);
+					auto ticket = registry-&gt;createStreamTicket(events-&gt;getUUID(), &quot;reader&quot;, f.system()-&gt;getAbsoluteTimeStamp(), 60000000);
+					Connection stream(f.context.CreateStreamConnection(ticket));
+					stream-&gt;SetResumeEventID(41);
+					Content event(stream-&gt;GetNewContent());
+					assertTrue(event &amp;&amp; event-&gt;GetMIMEType() == &quot;text/event-stream&quot;);
+					auto bytes = read(event.get());
+					assertTrue(std::string(bytes.begin(), bytes.end()) == &quot;event: change\nid: 42\ndata: reader\n\n&quot;);
+					expectError(LIBMC_ERROR_INVALIDPARAM, [&amp;]() { stream-&gt;SetResumeEventID(0); });
+					assertTrue(!Content(stream-&gt;GetNewContent()));
+				});
+			}
+		};
+	}
+
+	void CUnitTests::registerContextTests()
+	{
+		registerTestGroup(std::make_shared&lt;CInterfaceTests&gt;());
+		registerTestGroup(std::make_shared&lt;CAccessTests&gt;());
+		registerTestGroup(std::make_shared&lt;CParameterTests&gt;());
+		registerTestGroup(std::make_shared&lt;CLifecycleTests&gt;());
+		registerTestGroup(std::make_shared&lt;CConfigurationTests&gt;());
+	}
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

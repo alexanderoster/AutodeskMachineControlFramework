@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UserService">
+<meta name="amcf-group-title" content="User service">
+<meta name="amcf-group-summary" content="Check role changes, account deletion, session expiration and targeted revocation.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_userservice.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="8a94813ff18ff1199f541a9ea1a441584f06f43b">
+<meta name="amcf-source-state" content="committed">
+<title>UserService · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UserService</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="RolePermissions" data-line="126" data-description="Reject missing capabilities and escalation without partial writes" aria-labelledby="heading-RolePermissions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>01 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>RolePermissions</div>
+          <h1 id="heading-RolePermissions">Reject role changes atomically</h1>
+          <p class="explain">An operator attempts a promotion and a manager attempts edits involving an administrator. The fixture reads persisted roles and descriptions before making an allowed edit.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Denied writes preserve the records. The allowed edit saves manager and the description edited together.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Operator → Denied edit → Unchanged. Denied writes preserve the records. The allowed edit saves manager and the description edited together.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Operator</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Denied edit</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Unchanged</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_ROLENOTASSIGNABLE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.stored(peer).m_sDescription == &quot;edited&quot;);</code>
+        <template>registerTest(&quot;RolePermissions&quot;, &quot;Reject missing capabilities and escalation without partial writes&quot;, mandatory, [this]() { rolePermissions(); });
+
+void rolePermissions()
+{
+	CUserFixture f;
+	auto admin = f.seed(&quot;rootuser&quot;, &quot;admin&quot;);
+	auto peer = f.seed(&quot;peer&quot;, &quot;operator&quot;);
+	expectError(LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED, [&amp;]() { f.changeRole(f.operatorUser, peer, &quot;manager&quot;); });
+	expectError(LIBMC_ERROR_ROLENOTASSIGNABLE, [&amp;]() { f.changeRole(f.manager, admin, &quot;operator&quot;); });
+	expectError(LIBMC_ERROR_ROLENOTASSIGNABLE, [&amp;]() { f.changeRole(f.manager, peer, &quot;admin&quot;); });
+	assertTrue(f.stored(admin).m_sRoleIdentifier == &quot;admin&quot;);
+	assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;operator&quot;);
+	assertTrue(f.stored(peer).m_sDescription == &quot;peer&quot;);
+	f.changeRole(f.manager, peer, &quot;manager&quot;);
+	assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;manager&quot;);
+	assertTrue(f.stored(peer).m_sDescription == &quot;edited&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SelfService" data-line="127" data-description="Allow profile edits but refuse self-demotion and deletion" aria-labelledby="heading-SelfService">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>02 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>SelfService</div>
+          <h1 id="heading-SelfService">Separate profile edits from self-removal</h1>
+          <p class="explain">An operator changes a description. A manager then tries to demote and delete their own account.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Bob Smith is saved. Both manager requests raise CANNOTMODIFYOWNUSER and Alice keeps the manager role.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Own account → Demote → Rejected. Bob Smith is saved. Both manager requests raise CANNOTMODIFYOWNUSER and Alice keeps the manager role.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Own account</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Demote</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_CANNOTMODIFYOWNUSER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.stored(f.manager).m_sDescription == &quot;alice&quot;);</code>
+        <template>registerTest(&quot;SelfService&quot;, &quot;Allow profile edits but refuse self-demotion and deletion&quot;, mandatory, [this]() { selfService(); });
+
+void selfService()
+{
+	CUserFixture f;
+	f.service-&gt;updateOwnProfile(f.operatorUser, true, &quot;Bob Smith&quot;, false, &quot;&quot;);
+	assertTrue(f.stored(f.operatorUser).m_sDescription == &quot;Bob Smith&quot;);
+	expectError(LIBMC_ERROR_CANNOTMODIFYOWNUSER, [&amp;]() { f.changeRole(f.manager, f.manager, &quot;operator&quot;); });
+	expectError(LIBMC_ERROR_CANNOTMODIFYOWNUSER, [&amp;]() { f.service-&gt;deleteUser(f.manager, f.manager-&gt;getUUID()); });
+	assertTrue(f.stored(f.manager).m_sRoleIdentifier == &quot;manager&quot;);
+	assertTrue(f.stored(f.manager).m_sDescription == &quot;alice&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MinimumManagers" data-line="128" data-description="Protect the configured minimum and revoke sessions on demotion" aria-labelledby="heading-MinimumManagers">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>03 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MinimumManagers</div>
+          <h1 id="heading-MinimumManagers">Revoke access only after demotion</h1>
+          <p class="explain">Demoting a peer would violate the configured manager minimum. The fixture checks the peer’s stored account and session before exercising a permitted demotion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The blocked edit leaves the session active. After a successful demotion to operator it cannot refresh.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Manager → Demote → Revoked. The blocked edit leaves the session active. After a successful demotion to operator it cannot refresh.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Manager</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Demote</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Revoked</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_LASTUSERMANAGER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.stored(peer).m_sRoleIdentifier == &quot;operator&quot;);</code>
+        <template>registerTest(&quot;MinimumManagers&quot;, &quot;Protect the configured minimum and revoke sessions on demotion&quot;, mandatory, [this]() { minimumManagers(); });
+
+void minimumManagers()
+{
+	CUserFixture f;
+	f.policy-&gt;setMinimumManagers(2);
+	auto peer = f.seed(&quot;peer&quot;, &quot;manager&quot;);
+	auto session = f.startSession(peer);
+	expectError(LIBMC_ERROR_LASTUSERMANAGER, [&amp;]() { f.changeRole(f.manager, peer, &quot;operator&quot;); });
+	assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;manager&quot;);
+	assertTrue(f.stored(peer).m_sDescription == &quot;peer&quot;);
+	assertTrue(f.sessions-&gt;sessionIsAuthenticated(session));
+	f.seed(&quot;backup&quot;, &quot;manager&quot;);
+	f.changeRole(f.manager, peer, &quot;operator&quot;);
+	assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;operator&quot;);
+	assertFalse(f.sessions-&gt;refreshSessionActivity(session));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LastManager" data-line="129" data-description="Do not count inactive accounts toward the last manager guard" aria-labelledby="heading-LastManager">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>04 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>LastManager</div>
+          <h1 id="heading-LastManager">Count only active managers</h1>
+          <p class="explain">A request retains a former manager’s role while the active manager count has changed. It attempts to remove the remaining manager.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>LASTUSERMANAGER prevents deletion. Alice still exists with the manager role.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Inactive peer → Delete Alice → Rejected. LASTUSERMANAGER prevents deletion. Alice still exists with the manager role.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Inactive peer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Delete Alice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_LASTUSERMANAGER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.stored(f.manager).m_sRoleIdentifier == &quot;manager&quot;);</code>
+        <template>registerTest(&quot;LastManager&quot;, &quot;Do not count inactive accounts toward the last manager guard&quot;, mandatory, [this]() {
+	CUserFixture f;
+	// An in-flight request can still carry the caller&#x27;s previous role.
+	auto former = f.seed(&quot;former&quot;, &quot;manager&quot;);
+	f.login-&gt;DeactivateUserByUUID(former-&gt;getUUID());
+	expectError(LIBMC_ERROR_LASTUSERMANAGER, [&amp;]() { f.service-&gt;deleteUser(former, f.manager-&gt;getUUID()); });
+	assertTrue(f.login-&gt;UserExists(&quot;alice&quot;));
+	assertTrue(f.stored(f.manager).m_sRoleIdentifier == &quot;manager&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UsersHandler" data-line="138" data-description="Check delete requests through the users API and SQLite" aria-labelledby="heading-UsersHandler">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>05 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>UsersHandler</div>
+          <h1 id="heading-UsersHandler">Check deletion through the users API</h1>
+          <p class="explain">The handler receives unauthenticated, underprivileged and manager requests. The test checks SQLite before and after the manager limit permits deletion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Rejected calls preserve the peer. The permitted call returns HTTP 200, removes the peer and keeps Alice.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — API request → HTTP 200 → Peer gone. Rejected calls preserve the peer. The permitted call returns HTTP 200, removes the peer and keeps Alice.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">API request</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">HTTP 200</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Peer gone</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">SESSIONNOTAUTHORIZED</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="13">USERMANAGEMENTNOTPERMITTED</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">LASTUSERMANAGER</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(response-&gt;getHTTPCode() == 200);</code>
+        <template>registerTest(&quot;UsersHandler&quot;, &quot;Check delete requests through the users API and SQLite&quot;, mandatory, [this]() { usersHandler(); });
+
+void usersHandler()
+{
+	CUserFixture f;
+	f.policy-&gt;setMinimumManagers(2);
+	auto peer = f.seed(&quot;peer&quot;, &quot;manager&quot;);
+	AMC::CAPIHandler_Users handler(f.system, f.service);
+	AMC::CAPIFormFields fields;
+	auto remove = [&amp;](AMC::PAPIAuth auth) {
+		return handler.handleRequest(&quot;api/users/&quot; + peer-&gt;getUUID() + &quot;/delete&quot;,
+			AMC::eAPIRequestType::rtPost, fields, nullptr, 0, auth);
+	};
+	expectError(LIBMC_ERROR_SESSIONNOTAUTHORIZED, [&amp;]() { remove(f.sessions-&gt;createEmptyAuthenticationSession()); });
+	expectError(LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED, [&amp;]() { remove(f.authenticate(f.operatorUser)); });
+	auto caller = f.authenticate(f.manager);
+	expectError(LIBMC_ERROR_LASTUSERMANAGER, [&amp;]() { remove(caller); });
+	assertTrue(f.login-&gt;UserExists(&quot;peer&quot;) &amp;&amp; f.stored(peer).m_sRoleIdentifier == &quot;manager&quot;);
+	f.policy-&gt;setMinimumManagers(1);
+	auto response = remove(caller);
+	assertTrue(response-&gt;getHTTPCode() == 200);
+	assertFalse(f.login-&gt;UserExists(&quot;peer&quot;));
+	assertTrue(f.login-&gt;UserExists(&quot;alice&quot;));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SessionExpiry" data-line="139" data-description="Check both timeout boundaries without sleeping" aria-labelledby="heading-SessionExpiry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>06 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>SessionExpiry</div>
+          <h1 id="heading-SessionExpiry">Test both session deadlines</h1>
+          <p class="explain">A manual clock samples one microsecond before, exactly at and one microsecond after the pending and active session deadlines.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Pending sessions remain known through 1 second. Authorization lasts through 2 seconds and then expires.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Pending 1 s → Active 2 s → +1 µs expires. Pending sessions remain known through 1 second. Authorization lasts through 2 seconds and then expires.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Time in µs</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Pending</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Active</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1,000,000</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Known</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">Yes</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">1,000,001</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Expired</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">Yes</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">2,000,001</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Expired</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">Expired</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">The deadline itself is inclusive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(authorized == (offset &lt;= 2000000), std::to_string(offset));</code>
+        <template>registerTest(&quot;SessionExpiry&quot;, &quot;Check both timeout boundaries without sleeping&quot;, mandatory, [this]() { sessionExpiry(); });
+
+void sessionExpiry()
+{
+	CUserFixture f;
+	f.sessions-&gt;setSessionTimeout(2, 1);
+	auto active = f.startSession(f.operatorUser);
+	auto pending = f.startSession(f.operatorUser, false);
+	uint64_t previous = 0;
+	for (auto offset : {999999, 1000000, 1000001, 1999999, 2000000, 2000001}) {
+		f.timer-&gt;advanceMicroseconds(offset - previous);
+		previous = offset;
+		f.sessions-&gt;cleanupExpiredSessions();
+		std::string owner;
+		bool authorized = f.sessions-&gt;getAuthorizedUserForSession(active, owner);
+		assertTrue(authorized == (offset &lt;= 2000000), std::to_string(offset));
+		if (authorized)
+			assertTrue(owner == f.operatorUser-&gt;getUUID());
+		if (offset &lt;= 1000000)
+			assertFalse(f.sessions-&gt;sessionIsAuthenticated(pending));
+		else
+			expectError(LIBMC_ERROR_INVALIDSESSIONUUID, [&amp;]() { f.sessions-&gt;sessionIsAuthenticated(pending); });
+	}
+	assertFalse(f.sessions-&gt;refreshSessionActivity(active));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RefreshActivity" data-line="140" data-description="Refresh starts a new inactivity interval" aria-labelledby="heading-RefreshActivity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>07 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RefreshActivity</div>
+          <h1 id="heading-RefreshActivity">Restart the inactivity clock</h1>
+          <p class="explain">The fixture refreshes at 900,000 microseconds and compares the recorded activity time with its clock. It advances one second and then one more microsecond.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The session remains authenticated at the new deadline. Refresh fails just beyond it.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Refresh → +1 s valid → +1 µs expired. The session remains authenticated at the new deadline. Refresh fails just beyond it.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Refresh</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-12 -7a14 14 0 1 1 -1 12 M-14 -14v9h9 M0 -8v8l6 4" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+1 s valid</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">+1 µs expired</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">UserService   ·   RefreshActivity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(list.size() == 1 &amp;&amp; list.front().m_nLastActivityMicroseconds == f.timer-&gt;getUTCTimeStampInMicrosecondsSince1970());</code>
+        <template>registerTest(&quot;RefreshActivity&quot;, &quot;Refresh starts a new inactivity interval&quot;, mandatory, [this]() { refreshActivity(); });
+
+void refreshActivity()
+{
+	CUserFixture f;
+	f.sessions-&gt;setSessionTimeout(1, 1);
+	auto session = f.startSession(f.manager);
+	f.timer-&gt;advanceMicroseconds(900000);
+	assertTrue(f.sessions-&gt;refreshSessionActivity(session));
+	auto list = f.sessions-&gt;getSessionsOfUser(f.manager-&gt;getUUID());
+	assertTrue(list.size() == 1 &amp;&amp; list.front().m_nLastActivityMicroseconds == f.timer-&gt;getUTCTimeStampInMicrosecondsSince1970());
+	f.timer-&gt;advanceMicroseconds(1000000);
+	f.sessions-&gt;cleanupExpiredSessions();
+	assertTrue(f.sessions-&gt;sessionIsAuthenticated(session));
+	f.timer-&gt;advanceMicroseconds(1);
+	f.sessions-&gt;cleanupExpiredSessions();
+	assertFalse(f.sessions-&gt;refreshSessionActivity(session));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="RevokeSessions" data-line="141" data-description="Revoke pending and authorized sessions only for the target" aria-labelledby="heading-RevokeSessions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UserService</b><span>08 / 8</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>RevokeSessions</div>
+          <h1 id="heading-RevokeSessions">Limit revocation to one user</h1>
+          <p class="explain">The service revokes both pending and active sessions for a target, repeats the call and then revokes the caller’s other session.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The counts are 2, 0 and 1. The initiating session remains authenticated.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">User service</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="User service — Target 2 → Repeat 0 → Other 1. The counts are 2, 0 and 1. The initiating session remains authenticated.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-6 -7a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M-13 13v-3q1 -7 13 -7t13 7v3" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Target 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Repeat 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Other 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.service-&gt;revokeSessions(f.manager, caller, target) == 2);</code>
+        <template>registerTest(&quot;RevokeSessions&quot;, &quot;Revoke pending and authorized sessions only for the target&quot;, mandatory, [this]() { revokeSessions(); });
+
+void revokeSessions()
+{
+	CUserFixture f;
+	auto caller = f.startSession(f.manager);
+	auto second = f.startSession(f.manager);
+	auto active = f.startSession(f.operatorUser);
+	auto pending = f.startSession(f.operatorUser, false);
+	auto target = f.operatorUser-&gt;getUUID();
+	expectError(LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED, [&amp;]() {
+		f.service-&gt;revokeSessions(f.operatorUser, active, f.manager-&gt;getUUID());
+	});
+	assertTrue(f.service-&gt;revokeSessions(f.manager, caller, target) == 2);
+	assertFalse(f.sessions-&gt;refreshSessionActivity(active));
+	assertFalse(f.sessions-&gt;refreshSessionActivity(pending));
+	assertTrue(f.sessions-&gt;sessionIsAuthenticated(caller));
+	assertTrue(f.sessions-&gt;sessionIsAuthenticated(second));
+	assertTrue(f.service-&gt;revokeSessions(f.manager, caller, target) == 0);
+	assertTrue(f.service-&gt;revokeSessions(f.manager, caller, f.manager-&gt;getUUID()) == 1);
+	assertTrue(f.sessions-&gt;sessionIsAuthenticated(caller));
+	assertFalse(f.sessions-&gt;refreshSessionActivity(second));
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 8</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UserService · 8 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_userservice.cpp" data-file="Implementation/UnitTest/amc_unittests_userservice.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 8a94813ff18ff1199f541a9ea1a441584f06f43b">Source e852c313553c · Git blob 8a94813ff18f</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_systemfixture.hpp&quot;
+
+#include &quot;amc_accesscontrol.hpp&quot;
+#include &quot;amc_accessrole.hpp&quot;
+#include &quot;amc_unittests_manualclock.hpp&quot;
+#include &quot;amc_api_handler_users.hpp&quot;
+#include &quot;amc_statemachinedata.hpp&quot;
+#include &quot;amc_ui_frontenddefinition.hpp&quot;
+
+namespace AMCUnitTest {
+
+	struct CUserFixture : public CSystemFixture {
+		std::shared_ptr&lt;CManualClock&gt; timer;
+		const std::string passwordHash = std::string(64, &#x27;b&#x27;);
+		LibMCData::PLoginHandler login = model-&gt;CreateLoginHandler();
+		AMC::PAPISessionHandler sessions = std::make_shared&lt;AMC::CAPISessionHandler&gt;(clock, model);
+		AMC::PUIFrontendDefinition frontend = std::make_shared&lt;AMC::CUIFrontendDefinition&gt;(
+			clock, system-&gt;stateMachineData()-&gt;getFrontendChangeCounter());
+		AMC::PUserManagementService service = std::make_shared&lt;AMC::CUserManagementService&gt;(system, sessions);
+		AMC::PUserManagementPolicy policy = system-&gt;accessControl()-&gt;getUserManagementPolicy();
+		AMC::PUserInformation manager, operatorUser;
+
+		explicit CUserFixture(std::shared_ptr&lt;CManualClock&gt; source = std::make_shared&lt;CManualClock&gt;())
+			: CSystemFixture(source), timer(source)
+		{
+			using Capability = AMC::eUserManagementCapability;
+			auto access = system-&gt;accessControl();
+			AMC::CLanguageString label(&quot;&quot;, &quot;Test&quot;);
+			auto manage = access-&gt;addPermission(&quot;manage&quot;, label, label);
+			auto configure = access-&gt;addPermission(&quot;configure&quot;, label, label);
+			access-&gt;addRole(&quot;operator&quot;, label, label);
+			access-&gt;addRole(&quot;manager&quot;, label, label)-&gt;addPermission(manage);
+			auto admin = access-&gt;addRole(&quot;admin&quot;, label, label);
+			admin-&gt;addPermission(manage);
+			admin-&gt;addPermission(configure);
+			access-&gt;setDefaultRole(&quot;operator&quot;);
+			for (auto capability : {Capability::EditDetails, Capability::AssignRole, Capability::DeleteUser, Capability::ManageSessions})
+				policy-&gt;setCapability(capability, true, &quot;manage&quot;);
+			policy-&gt;setCapability(Capability::EditOwnProfile, true, &quot;&quot;);
+			policy-&gt;setGuardPermission(&quot;manage&quot;);
+			policy-&gt;setMinimumManagers(1);
+			manager = seed(&quot;alice&quot;, &quot;manager&quot;);
+			operatorUser = seed(&quot;bob&quot;, &quot;operator&quot;);
+		}
+
+		AMC::PUserInformation seed(const std::string&amp; name, const std::string&amp; role)
+		{
+			auto id = login-&gt;CreateUser(name, role, std::string(64, &#x27;a&#x27;), passwordHash, name);
+			return std::make_shared&lt;AMC::CUserInformation&gt;(id, name, name, role, &quot;&quot;);
+		}
+
+		AMC::CUserManagementUser stored(AMC::PUserInformation user)
+		{
+			AMC::CUserManagementUser result;
+			result.m_sUUID = user-&gt;getUUID();
+			login-&gt;GetUserPropertiesByUUID(result.m_sUUID, result.m_sLogin, result.m_sDescription,
+				result.m_sRoleIdentifier, result.m_sLanguageIdentifier);
+			return result;
+		}
+
+		void changeRole(AMC::PUserInformation caller, AMC::PUserInformation target, const std::string&amp; role)
+		{
+			service-&gt;updateUser(caller, target-&gt;getUUID(), true, &quot;edited&quot;, false, &quot;&quot;, true, role);
+		}
+
+		std::string startSession(AMC::PUserInformation user, bool authorize = true)
+		{
+			auto session = sessions-&gt;createNewAuthenticationSession(frontend);
+			auto id = session-&gt;getSessionUUID();
+			sessions-&gt;setUserDetailsForSession(id, user-&gt;getLogin(), passwordHash, user-&gt;getUUID(),
+				user-&gt;getDescription(), user-&gt;getRoleIdentifier(), &quot;&quot;);
+			if (authorize) {
+				std::string clientKey(64, &#x27;c&#x27;);
+				auto keyHash = AMCCommon::CUtils::calculateSHA256FromString(clientKey + passwordHash);
+				auto proof = AMCCommon::CUtils::calculateSHA256FromString(session-&gt;getSessionKey() + keyHash);
+				sessions-&gt;authorizeSession(id, proof, clientKey);
+			}
+			return id;
+		}
+
+		AMC::PAPIAuth authenticate(AMC::PUserInformation user)
+		{
+			auto id = startSession(user);
+			std::string json = &quot;{\&quot;session\&quot;:\&quot;&quot; + id + &quot;\&quot;,\&quot;token\&quot;:\&quot;&quot; + sessions-&gt;getSessionToken(id) + &quot;\&quot;}&quot;;
+			return sessions-&gt;createAuthentication(json, clock);
+		}
+	};
+
+	class CUserServiceTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return &quot;UserService&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;RolePermissions&quot;, &quot;Reject missing capabilities and escalation without partial writes&quot;, mandatory, [this]() { rolePermissions(); });
+			registerTest(&quot;SelfService&quot;, &quot;Allow profile edits but refuse self-demotion and deletion&quot;, mandatory, [this]() { selfService(); });
+			registerTest(&quot;MinimumManagers&quot;, &quot;Protect the configured minimum and revoke sessions on demotion&quot;, mandatory, [this]() { minimumManagers(); });
+			registerTest(&quot;LastManager&quot;, &quot;Do not count inactive accounts toward the last manager guard&quot;, mandatory, [this]() {
+				CUserFixture f;
+				// An in-flight request can still carry the caller&#x27;s previous role.
+				auto former = f.seed(&quot;former&quot;, &quot;manager&quot;);
+				f.login-&gt;DeactivateUserByUUID(former-&gt;getUUID());
+				expectError(LIBMC_ERROR_LASTUSERMANAGER, [&amp;]() { f.service-&gt;deleteUser(former, f.manager-&gt;getUUID()); });
+				assertTrue(f.login-&gt;UserExists(&quot;alice&quot;));
+				assertTrue(f.stored(f.manager).m_sRoleIdentifier == &quot;manager&quot;);
+			});
+			registerTest(&quot;UsersHandler&quot;, &quot;Check delete requests through the users API and SQLite&quot;, mandatory, [this]() { usersHandler(); });
+			registerTest(&quot;SessionExpiry&quot;, &quot;Check both timeout boundaries without sleeping&quot;, mandatory, [this]() { sessionExpiry(); });
+			registerTest(&quot;RefreshActivity&quot;, &quot;Refresh starts a new inactivity interval&quot;, mandatory, [this]() { refreshActivity(); });
+			registerTest(&quot;RevokeSessions&quot;, &quot;Revoke pending and authorized sessions only for the target&quot;, mandatory, [this]() { revokeSessions(); });
+		}
+
+	private:
+		void rolePermissions()
+		{
+			CUserFixture f;
+			auto admin = f.seed(&quot;rootuser&quot;, &quot;admin&quot;);
+			auto peer = f.seed(&quot;peer&quot;, &quot;operator&quot;);
+			expectError(LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED, [&amp;]() { f.changeRole(f.operatorUser, peer, &quot;manager&quot;); });
+			expectError(LIBMC_ERROR_ROLENOTASSIGNABLE, [&amp;]() { f.changeRole(f.manager, admin, &quot;operator&quot;); });
+			expectError(LIBMC_ERROR_ROLENOTASSIGNABLE, [&amp;]() { f.changeRole(f.manager, peer, &quot;admin&quot;); });
+			assertTrue(f.stored(admin).m_sRoleIdentifier == &quot;admin&quot;);
+			assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;operator&quot;);
+			assertTrue(f.stored(peer).m_sDescription == &quot;peer&quot;);
+			f.changeRole(f.manager, peer, &quot;manager&quot;);
+			assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;manager&quot;);
+			assertTrue(f.stored(peer).m_sDescription == &quot;edited&quot;);
+		}
+
+		void selfService()
+		{
+			CUserFixture f;
+			f.service-&gt;updateOwnProfile(f.operatorUser, true, &quot;Bob Smith&quot;, false, &quot;&quot;);
+			assertTrue(f.stored(f.operatorUser).m_sDescription == &quot;Bob Smith&quot;);
+			expectError(LIBMC_ERROR_CANNOTMODIFYOWNUSER, [&amp;]() { f.changeRole(f.manager, f.manager, &quot;operator&quot;); });
+			expectError(LIBMC_ERROR_CANNOTMODIFYOWNUSER, [&amp;]() { f.service-&gt;deleteUser(f.manager, f.manager-&gt;getUUID()); });
+			assertTrue(f.stored(f.manager).m_sRoleIdentifier == &quot;manager&quot;);
+			assertTrue(f.stored(f.manager).m_sDescription == &quot;alice&quot;);
+		}
+
+		void minimumManagers()
+		{
+			CUserFixture f;
+			f.policy-&gt;setMinimumManagers(2);
+			auto peer = f.seed(&quot;peer&quot;, &quot;manager&quot;);
+			auto session = f.startSession(peer);
+			expectError(LIBMC_ERROR_LASTUSERMANAGER, [&amp;]() { f.changeRole(f.manager, peer, &quot;operator&quot;); });
+			assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;manager&quot;);
+			assertTrue(f.stored(peer).m_sDescription == &quot;peer&quot;);
+			assertTrue(f.sessions-&gt;sessionIsAuthenticated(session));
+			f.seed(&quot;backup&quot;, &quot;manager&quot;);
+			f.changeRole(f.manager, peer, &quot;operator&quot;);
+			assertTrue(f.stored(peer).m_sRoleIdentifier == &quot;operator&quot;);
+			assertFalse(f.sessions-&gt;refreshSessionActivity(session));
+		}
+
+		void usersHandler()
+		{
+			CUserFixture f;
+			f.policy-&gt;setMinimumManagers(2);
+			auto peer = f.seed(&quot;peer&quot;, &quot;manager&quot;);
+			AMC::CAPIHandler_Users handler(f.system, f.service);
+			AMC::CAPIFormFields fields;
+			auto remove = [&amp;](AMC::PAPIAuth auth) {
+				return handler.handleRequest(&quot;api/users/&quot; + peer-&gt;getUUID() + &quot;/delete&quot;,
+					AMC::eAPIRequestType::rtPost, fields, nullptr, 0, auth);
+			};
+			expectError(LIBMC_ERROR_SESSIONNOTAUTHORIZED, [&amp;]() { remove(f.sessions-&gt;createEmptyAuthenticationSession()); });
+			expectError(LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED, [&amp;]() { remove(f.authenticate(f.operatorUser)); });
+			auto caller = f.authenticate(f.manager);
+			expectError(LIBMC_ERROR_LASTUSERMANAGER, [&amp;]() { remove(caller); });
+			assertTrue(f.login-&gt;UserExists(&quot;peer&quot;) &amp;&amp; f.stored(peer).m_sRoleIdentifier == &quot;manager&quot;);
+			f.policy-&gt;setMinimumManagers(1);
+			auto response = remove(caller);
+			assertTrue(response-&gt;getHTTPCode() == 200);
+			assertFalse(f.login-&gt;UserExists(&quot;peer&quot;));
+			assertTrue(f.login-&gt;UserExists(&quot;alice&quot;));
+		}
+
+		void sessionExpiry()
+		{
+			CUserFixture f;
+			f.sessions-&gt;setSessionTimeout(2, 1);
+			auto active = f.startSession(f.operatorUser);
+			auto pending = f.startSession(f.operatorUser, false);
+			uint64_t previous = 0;
+			for (auto offset : {999999, 1000000, 1000001, 1999999, 2000000, 2000001}) {
+				f.timer-&gt;advanceMicroseconds(offset - previous);
+				previous = offset;
+				f.sessions-&gt;cleanupExpiredSessions();
+				std::string owner;
+				bool authorized = f.sessions-&gt;getAuthorizedUserForSession(active, owner);
+				assertTrue(authorized == (offset &lt;= 2000000), std::to_string(offset));
+				if (authorized)
+					assertTrue(owner == f.operatorUser-&gt;getUUID());
+				if (offset &lt;= 1000000)
+					assertFalse(f.sessions-&gt;sessionIsAuthenticated(pending));
+				else
+					expectError(LIBMC_ERROR_INVALIDSESSIONUUID, [&amp;]() { f.sessions-&gt;sessionIsAuthenticated(pending); });
+			}
+			assertFalse(f.sessions-&gt;refreshSessionActivity(active));
+		}
+
+		void refreshActivity()
+		{
+			CUserFixture f;
+			f.sessions-&gt;setSessionTimeout(1, 1);
+			auto session = f.startSession(f.manager);
+			f.timer-&gt;advanceMicroseconds(900000);
+			assertTrue(f.sessions-&gt;refreshSessionActivity(session));
+			auto list = f.sessions-&gt;getSessionsOfUser(f.manager-&gt;getUUID());
+			assertTrue(list.size() == 1 &amp;&amp; list.front().m_nLastActivityMicroseconds == f.timer-&gt;getUTCTimeStampInMicrosecondsSince1970());
+			f.timer-&gt;advanceMicroseconds(1000000);
+			f.sessions-&gt;cleanupExpiredSessions();
+			assertTrue(f.sessions-&gt;sessionIsAuthenticated(session));
+			f.timer-&gt;advanceMicroseconds(1);
+			f.sessions-&gt;cleanupExpiredSessions();
+			assertFalse(f.sessions-&gt;refreshSessionActivity(session));
+		}
+
+		void revokeSessions()
+		{
+			CUserFixture f;
+			auto caller = f.startSession(f.manager);
+			auto second = f.startSession(f.manager);
+			auto active = f.startSession(f.operatorUser);
+			auto pending = f.startSession(f.operatorUser, false);
+			auto target = f.operatorUser-&gt;getUUID();
+			expectError(LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED, [&amp;]() {
+				f.service-&gt;revokeSessions(f.operatorUser, active, f.manager-&gt;getUUID());
+			});
+			assertTrue(f.service-&gt;revokeSessions(f.manager, caller, target) == 2);
+			assertFalse(f.sessions-&gt;refreshSessionActivity(active));
+			assertFalse(f.sessions-&gt;refreshSessionActivity(pending));
+			assertTrue(f.sessions-&gt;sessionIsAuthenticated(caller));
+			assertTrue(f.sessions-&gt;sessionIsAuthenticated(second));
+			assertTrue(f.service-&gt;revokeSessions(f.manager, caller, target) == 0);
+			assertTrue(f.service-&gt;revokeSessions(f.manager, caller, f.manager-&gt;getUUID()) == 1);
+			assertTrue(f.sessions-&gt;sessionIsAuthenticated(caller));
+			assertFalse(f.sessions-&gt;refreshSessionActivity(second));
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerUserServiceTests()
+{
+	registerTestGroup(std::make_shared&lt;CUserServiceTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

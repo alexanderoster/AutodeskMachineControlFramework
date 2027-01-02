@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TemporaryStreams">
+<meta name="amcf-group-title" content="Temporary streams">
+<meta name="amcf-group-summary" content="Inspect byte positions, partial reads, copying and the transition from an open writer to stored data.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_fileio.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="12cefc99edaf5299769304454210951334c2c5cb">
+<meta name="amcf-source-state" content="committed">
+<title>TemporaryStreams · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TemporaryStreams</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ReaderIdentity" data-line="309" data-description="Read the name size UUID and MIME type from a completed stream" aria-labelledby="heading-ReaderIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ReaderIdentity</div>
+          <h1 id="heading-ReaderIdentity">Read the stream’s identity</h1>
+          <p class="explain">The sample helper stores five binary bytes in input.bin. The reader exposes the properties needed to locate and interpret that stream later.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The name is input.bin, the type is application/octet-stream, the size is five and the UUID is nonempty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — input.bin → 5 bytes → Stream ID. The name is input.bin, the type is application/octet-stream, the size is five and the UUID is nonempty.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">input.bin</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">5 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Stream ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   ReaderIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader-&gt;GetSize() == 5 &amp;&amp; reader-&gt;GetUUID() != Utils::createEmptyUUID());</code>
+        <template>registerTest(&quot;ReaderIdentity&quot;, &quot;Read the name size UUID and MIME type from a completed stream&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	assertTrue(reader-&gt;GetName() == &quot;input.bin&quot; &amp;&amp; reader-&gt;GetMIMEType() == &quot;application/octet-stream&quot;);
+	assertTrue(reader-&gt;GetSize() == 5 &amp;&amp; reader-&gt;GetUUID() != Utils::createEmptyUUID());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WriterIdentity" data-line="315" data-description="Keep stream metadata consistent across automatic finalization" aria-labelledby="heading-WriterIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>WriterIdentity</div>
+          <h1 id="heading-WriterIdentity">Opening a reader finishes writing</h1>
+          <p class="explain">After writing abc the test checks the unfinished writer, then obtains its reader. This transition must preserve the identity of the original stream.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The writer changes from unfinished at three bytes to finished. UUID, name and MIME type agree.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Write abc → Get reader → Finished. The writer changes from unfinished at three bytes to finished. UUID, name and MIME type agree.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write abc</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Finished</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   WriterIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!writer-&gt;IsFinished() &amp;&amp; writer-&gt;GetSize() == 3);</code>
+        <template>registerTest(&quot;WriterIdentity&quot;, &quot;Keep stream metadata consistent across automatic finalization&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteString(&quot;abc&quot;);
+	assertTrue(!writer-&gt;IsFinished() &amp;&amp; writer-&gt;GetSize() == 3);
+	auto reader = own(writer-&gt;GetStreamReader());
+	assertTrue(writer-&gt;IsFinished() &amp;&amp; reader-&gt;GetUUID() == writer-&gt;GetUUID());
+	assertTrue(reader-&gt;GetName() == writer-&gt;GetName() &amp;&amp; reader-&gt;GetMIMEType() == writer-&gt;GetMIMEType());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Overwrite" data-line="324" data-description="Seeking backwards overwrites selected bytes without truncating the tail" aria-labelledby="heading-Overwrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Overwrite</div>
+          <h1 id="heading-Overwrite">Overwrite only the middle bytes</h1>
+          <p class="explain">The fixture writes ABCDE, seeks to offset 1 and writes xy. Reading the result checks that the original prefix and remaining suffix survive.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The content is AxyDE. The cursor is at 3 and the size stays 5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — ABCDE → Offset 1 · xy → AxyDE. The content is AxyDE. The cursor is at 3 and the size stays 5.">
+            <g class="step" style="--i:0"><text x="280" y="45" text-anchor="middle" fill="#c6dfeb" font-size="17">Before</text><rect x="87.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="124.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">A</text><rect x="165.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="202.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">B</text><rect x="243.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="280.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">C</text><rect x="321.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="358.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">D</text><rect x="399.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="436.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">E</text></g><g class="step" style="--i:1"><text x="280" y="155" text-anchor="middle" fill="#c6dfeb" font-size="17">After</text><rect x="87.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="124.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">A</text><rect x="165.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="202.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">x</text><rect x="243.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="280.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">y</text><rect x="321.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="358.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">D</text><rect x="399.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="436.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">E</text></g><g class="step" style="--i:2"><text x="280" y="270" text-anchor="middle" fill="#61ead1" font-size="18">Start at offset 1   ·   stop at offset 3</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(own(writer-&gt;GetStreamReader()).get()) == Bytes({&#x27;A&#x27;,&#x27;x&#x27;,&#x27;y&#x27;,&#x27;D&#x27;,&#x27;E&#x27;}));</code>
+        <template>registerTest(&quot;Overwrite&quot;, &quot;Seeking backwards overwrites selected bytes without truncating the tail&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteString(&quot;ABCDE&quot;);
+	writer-&gt;Seek(1);
+	writer-&gt;WriteString(&quot;xy&quot;);
+	assertTrue(writer-&gt;GetWritePosition() == 3 &amp;&amp; writer-&gt;GetSize() == 5);
+	assertTrue(streamBytes(own(writer-&gt;GetStreamReader()).get()) == Bytes({&#x27;A&#x27;,&#x27;x&#x27;,&#x27;y&#x27;,&#x27;D&#x27;,&#x27;E&#x27;}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WriteLines" data-line="333" data-description="Write one LF per line including an empty line" aria-labelledby="heading-WriteLines">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>WriteLines</div>
+          <h1 id="heading-WriteLines">Keep an empty line</h1>
+          <p class="explain">The writer adds a line containing a, a blank line and an empty string. The test distinguishes the newline from a line write and the zero bytes of an empty string.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stream contains a followed by two LF bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — a + LF → Blank line → 3 bytes. The stream contains a followed by two LF bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">a + LF</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Blank line</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   WriteLines</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(own(writer-&gt;GetStreamReader()).get()) == Bytes({&#x27;a&#x27;,&#x27;\n&#x27;,&#x27;\n&#x27;}));</code>
+        <template>registerTest(&quot;WriteLines&quot;, &quot;Write one LF per line including an empty line&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteLine(&quot;a&quot;);
+	writer-&gt;WriteLine(&quot;&quot;);
+	writer-&gt;WriteString(&quot;&quot;);
+	assertTrue(streamBytes(own(writer-&gt;GetStreamReader()).get()) == Bytes({&#x27;a&#x27;,&#x27;\n&#x27;,&#x27;\n&#x27;}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadProbe" data-line="341" data-description="Query a partial read length without advancing the cursor" aria-labelledby="heading-ReadProbe">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ReadProbe</div>
+          <h1 id="heading-ReadProbe">Ask for capacity without advancing</h1>
+          <p class="explain">The reader seeks to position 2 in a five-byte stream. It requests a size calculation for the last three bytes without supplying a destination.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The probe reports three bytes and the cursor remains at 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Seek 2 → Probe 3 → Still at 2. The probe reports three bytes and the cursor remains at 2.">
+            <g class="step" style="--i:0"><text x="280" y="45" text-anchor="middle" fill="#c6dfeb" font-size="17">Stream</text><rect x="87.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="124.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">1</text><rect x="165.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="202.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">0</text><rect x="243.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="280.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">3</text><rect x="321.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="358.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">255</text><rect x="399.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="436.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">5</text></g><g class="step" style="--i:1"><text x="280" y="155" text-anchor="middle" fill="#c6dfeb" font-size="17">Bytes counted</text><rect x="87.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="124.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">–</text><rect x="165.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="202.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">–</text><rect x="243.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="280.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">3</text><rect x="321.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="358.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">255</text><rect x="399.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="436.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">5</text></g><g class="step" style="--i:2"><text x="280" y="270" text-anchor="middle" fill="#61ead1" font-size="18">The probe counts 3 bytes without moving</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 3 &amp;&amp; reader-&gt;GetReadPosition() == 2);</code>
+        <template>registerTest(&quot;ReadProbe&quot;, &quot;Query a partial read length without advancing the cursor&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	reader-&gt;Seek(2);
+	uint64_t needed = 0;
+	reader-&gt;ReadData(3, 0, &amp;needed, nullptr);
+	assertTrue(needed == 3 &amp;&amp; reader-&gt;GetReadPosition() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PartialRead" data-line="349" data-description="Return consecutive slices across embedded zero bytes" aria-labelledby="heading-PartialRead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>PartialRead</div>
+          <h1 id="heading-PartialRead">Join two consecutive reads</h1>
+          <p class="explain">The reader copies two bytes into a destination and then appends three more to that same array. The pattern includes both zero and 255.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The array is 1, 0, 3, 255, 5 and the final position is 5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — 2 bytes → 3 more → Position 5. The array is 1, 0, 3, 255, 5 and the final position is 5.">
+            <g class="step" style="--i:0"><text x="280" y="45" text-anchor="middle" fill="#c6dfeb" font-size="17">First read</text><rect x="87.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="124.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">1</text><rect x="165.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="202.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">0</text><rect x="243.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="280.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">–</text><rect x="321.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="358.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">–</text><rect x="399.0" y="60" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="436.0" y="93" text-anchor="middle" fill="#89ccff" font-size="21">–</text></g><g class="step" style="--i:1"><text x="280" y="155" text-anchor="middle" fill="#c6dfeb" font-size="17">Second read</text><rect x="87.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="124.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">1</text><rect x="165.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#89ccff"/><text x="202.0" y="203" text-anchor="middle" fill="#89ccff" font-size="21">0</text><rect x="243.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="280.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">3</text><rect x="321.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="358.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">255</text><rect x="399.0" y="170" width="74" height="51" rx="7" fill="#163749" stroke="#61ead1"/><text x="436.0" y="203" text-anchor="middle" fill="#61ead1" font-size="21">5</text></g><g class="step" style="--i:2"><text x="280" y="270" text-anchor="middle" fill="#61ead1" font-size="18">Read 2 bytes, then 3 more</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data == Bytes({1, 0, 3, 255, 5}) &amp;&amp; reader-&gt;GetReadPosition() == 5);</code>
+        <template>registerTest(&quot;PartialRead&quot;, &quot;Return consecutive slices across embedded zero bytes&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	Bytes data(5);
+	reader-&gt;ReadData(2, 2, nullptr, data.data());
+	reader-&gt;ReadData(3, 3, nullptr, data.data() + 2);
+	assertTrue(data == Bytes({1, 0, 3, 255, 5}) &amp;&amp; reader-&gt;GetReadPosition() == 5);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EndOfStream" data-line="357" data-description="Allow seeking to the end and refuse to read beyond it" aria-labelledby="heading-EndOfStream">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>EndOfStream</div>
+          <h1 id="heading-EndOfStream">Read just beyond the end</h1>
+          <p class="explain">A five-byte stream is positioned at its end. The caller requests another byte into a destination initialized to 7.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>STREAMREADEXCEEDSSTREAMSIZE leaves the cursor at 5 and the byte at 7.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — End at 5 → Read 1 → Guard 7. STREAMREADEXCEEDSSTREAMSIZE leaves the cursor at 5 and the byte at 7.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">End at 5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Guard 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader-&gt;GetReadPosition() == 5 &amp;&amp; guard == 7);</code>
+        <template>registerTest(&quot;EndOfStream&quot;, &quot;Allow seeking to the end and refuse to read beyond it&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	reader-&gt;Seek(reader-&gt;GetSize());
+	uint8_t guard = 7;
+	expectSDKError(LIBMCENV_ERROR_STREAMREADEXCEEDSSTREAMSIZE, [&amp;]() { reader-&gt;ReadData(1, 1, nullptr, &amp;guard); });
+	assertTrue(reader-&gt;GetReadPosition() == 5 &amp;&amp; guard == 7);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidSeek" data-line="365" data-description="Leave the previous cursor intact after a seek past the end" aria-labelledby="heading-InvalidSeek">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>InvalidSeek</div>
+          <h1 id="heading-InvalidSeek">Keep the last valid position</h1>
+          <p class="explain">After seeking to 2, the caller tries offset 6 in a five-byte stream. The failed seek must leave the prior position usable.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises INVALIDSTREAMSEEKPOSITION. The cursor stays at 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Position 2 → Seek 6 → Position 2. The SDK raises INVALIDSTREAMSEEKPOSITION. The cursor stays at 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Position 2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Seek 6</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Position 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDSTREAMSEEKPOSITION</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader-&gt;GetReadPosition() == 2);</code>
+        <template>registerTest(&quot;InvalidSeek&quot;, &quot;Leave the previous cursor intact after a seek past the end&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	reader-&gt;Seek(2);
+	expectSDKError(LIBMCENV_ERROR_INVALIDSTREAMSEEKPOSITION, [&amp;]() { reader-&gt;Seek(6); });
+	assertTrue(reader-&gt;GetReadPosition() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadSize" data-line="372" data-description="Reject zero and excessively large read requests" aria-labelledby="heading-ReadSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ReadSize</div>
+          <h1 id="heading-ReadSize">Reject impossible read sizes</h1>
+          <p class="explain">The fixture passes zero and the maximum unsigned 64-bit value to ReadData. Both calls probe size validation without allocating a destination.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both requests raise INVALIDSTREAMREADSIZE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — 0 bytes → UINT64_MAX → 2 errors. Both requests raise INVALIDSTREAMREADSIZE.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UINT64_MAX</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">2 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDSTREAMREADSIZE</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDSTREAMREADSIZE</span>, [&amp;]() { reader-&gt;ReadData(0, 0, nullptr, nullptr); });</code>
+        <template>registerTest(&quot;ReadSize&quot;, &quot;Reject zero and excessively large read requests&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	expectSDKError(LIBMCENV_ERROR_INVALIDSTREAMREADSIZE, [&amp;]() { reader-&gt;ReadData(0, 0, nullptr, nullptr); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDSTREAMREADSIZE, [&amp;]() { reader-&gt;ReadData(UINT64_MAX, 0, nullptr, nullptr); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortBuffer" data-line="378" data-description="Return the required read size and preserve the cursor on failure" aria-labelledby="heading-ShortBuffer">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ShortBuffer</div>
+          <h1 id="heading-ShortBuffer">Report the missing capacity</h1>
+          <p class="explain">The reader seeks to 1, then asks for four bytes with a single destination byte initialized to 19. The test inspects all three outputs after the failed call.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>BUFFERTOOSMALL reports four bytes. The cursor stays at 1 and the guard stays 19.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Read 4 → Capacity 1 → Guard 19. BUFFERTOOSMALL reports four bytes. The cursor stays at 1 and the guard stays 19.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Read 4</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Capacity 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Guard 19</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(guard == 19 &amp;&amp; needed == 4 &amp;&amp; reader-&gt;GetReadPosition() == 1);</code>
+        <template>registerTest(&quot;ShortBuffer&quot;, &quot;Return the required read size and preserve the cursor on failure&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	reader-&gt;Seek(1);
+	uint8_t guard = 19;
+	uint64_t needed = 0;
+	expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { reader-&gt;ReadData(4, 1, &amp;needed, &amp;guard); });
+	assertTrue(guard == 19 &amp;&amp; needed == 4 &amp;&amp; reader-&gt;GetReadPosition() == 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadAll" data-line="387" data-description="A full read starts at zero regardless of the previous seek" aria-labelledby="heading-ReadAll">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReadAll</div>
+          <h1 id="heading-ReadAll">Read the whole stream after seeking</h1>
+          <p class="explain">The caller positions the reader at the last byte before invoking ReadAllData. A read starting at that position would return only the tail.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All five bytes return in order and the reader ends at 5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Seek 4 → Read all → 5 bytes. All five bytes return in order and the reader ends at 5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Seek 4</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read all</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   ReadAll</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(reader.get()) == Bytes({1, 0, 3, 255, 5}) &amp;&amp; reader-&gt;GetReadPosition() == 5);</code>
+        <template>registerTest(&quot;ReadAll&quot;, &quot;A full read starts at zero regardless of the previous seek&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	reader-&gt;Seek(4);
+	assertTrue(streamBytes(reader.get()) == Bytes({1, 0, 3, 255, 5}) &amp;&amp; reader-&gt;GetReadPosition() == 5);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IndependentReaders" data-line="393" data-description="Maintain independent cursors for two readers on the same stream" aria-labelledby="heading-IndependentReaders">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>IndependentReaders</div>
+          <h1 id="heading-IndependentReaders">Maintain two independent cursors</h1>
+          <p class="explain">A second reader opens the same stream UUID. The first seeks to 3 while the second reads one byte from the beginning.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second reader gets 1 and advances to 1. The first stays at 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Same stream → Two readers → Positions 3 · 1. The second reader gets 1 and advances to 1. The first stays at 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Same stream</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Two readers</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">Positions 3 · 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   IndependentReaders</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(value == 1 &amp;&amp; second-&gt;GetReadPosition() == 1 &amp;&amp; reader-&gt;GetReadPosition() == 3);</code>
+        <template>registerTest(&quot;IndependentReaders&quot;, &quot;Maintain independent cursors for two readers on the same stream&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto reader = sampleReader(f);
+	auto second = own(f.state.LoadStream(reader-&gt;GetUUID(), true));
+	reader-&gt;Seek(3);
+	uint8_t value = 0;
+	second-&gt;ReadData(1, 1, nullptr, &amp;value);
+	assertTrue(value == 1 &amp;&amp; second-&gt;GetReadPosition() == 1 &amp;&amp; reader-&gt;GetReadPosition() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Copy" data-line="402" data-description="Copy the entire source into the current destination position" aria-labelledby="heading-Copy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Copy</div>
+          <h1 id="heading-Copy">Copy the entire source after a prefix</h1>
+          <p class="explain">The source is positioned at 4. The destination already contains a greater-than sign. CopyFrom should append all five source bytes, including those before the cursor.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The output is the prefix plus 1, 0, 3, 255, 5. The destination ends at 6 and the source at 5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — 1-byte prefix → Copy all 5 → 6 bytes. The output is the prefix plus 1, 0, 3, 255, 5. The destination ends at 6 and the source at 5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">1-byte prefix</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy all 5</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">6 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   Copy</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(own(writer-&gt;GetStreamReader()).get()) == Bytes({&#x27;&gt;&#x27;, 1, 0, 3, 255, 5}));</code>
+        <template>registerTest(&quot;Copy&quot;, &quot;Copy the entire source into the current destination position&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	auto reader = sampleReader(f);
+	reader-&gt;Seek(4);
+	writer-&gt;WriteString(&quot;&gt;&quot;);
+	writer-&gt;CopyFrom(reader.get());
+	assertTrue(writer-&gt;GetWritePosition() == 6 &amp;&amp; reader-&gt;GetReadPosition() == 5);
+	assertTrue(streamBytes(own(writer-&gt;GetStreamReader()).get()) == Bytes({&#x27;&gt;&#x27;, 1, 0, 3, 255, 5}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChunkedCopy" data-line="412" data-description="Copy more than one MiB without losing the partial final block" aria-labelledby="heading-ChunkedCopy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ChunkedCopy</div>
+          <h1 id="heading-ChunkedCopy">Copy beyond one mebibyte</h1>
+          <p class="explain">The fixture creates a repeatable pattern of 1,048,593 bytes. The final 17 bytes extend past one MiB, catching a lost last block.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The copied stream matches the full source byte for byte.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — 1 MiB → +17 bytes → Exact copy. The copied stream matches the full source byte for byte.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 MiB</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+17 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Exact copy</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   ChunkedCopy</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(own(writer-&gt;GetStreamReader()).get()) == data);</code>
+        <template>registerTest(&quot;ChunkedCopy&quot;, &quot;Copy more than one MiB without losing the partial final block&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	auto data = pattern(1048593);
+	auto reader = sampleReader(f, data);
+	writer-&gt;CopyFrom(reader.get());
+	assertTrue(streamBytes(own(writer-&gt;GetStreamReader()).get()) == data);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingSource" data-line="420" data-description="Reject a null copy source without changing the destination" aria-labelledby="heading-MissingSource">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>MissingSource</div>
+          <h1 id="heading-MissingSource">Keep the destination on a failed copy</h1>
+          <p class="explain">The writer already contains x when CopyFrom receives a null source. The test checks the write position before finishing normally.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The call raises INVALIDPARAM. The cursor remains at 1 and Finish succeeds.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Write x → Null source → Position 1. The call raises INVALIDPARAM. The cursor remains at 1 and Finish succeeds.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Null source</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Position 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { writer-&gt;CopyFrom(nullptr); });</code>
+        <template>registerTest(&quot;MissingSource&quot;, &quot;Reject a null copy source without changing the destination&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteString(&quot;x&quot;);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { writer-&gt;CopyFrom(nullptr); });
+	assertTrue(writer-&gt;GetWritePosition() == 1);
+	writer-&gt;Finish();
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Discard" data-line="428" data-description="Discard removes the partial stream from the storage inventory" aria-labelledby="heading-Discard">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>Discard</div>
+          <h1 id="heading-Discard">Remove an unfinished stream</h1>
+          <p class="explain">The fixture saves the UUID of a stream containing tmp and explicitly discards the writer. It tries both optional and required loads by that ID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Optional loading returns null. Required loading raises STORAGESTREAMNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Write tmp → Discard → ID absent. Optional loading returns null. Required loading raises STORAGESTREAMNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write tmp</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Discard</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">ID absent</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_STORAGESTREAMNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.state.LoadStream(id, false));</code>
+        <template>registerTest(&quot;Discard&quot;, &quot;Discard removes the partial stream from the storage inventory&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteString(&quot;tmp&quot;);
+	auto id = writer-&gt;GetUUID();
+	dynamic_cast&lt;LibMCEnv::Impl::CTempStreamWriter&amp;&gt;(*writer).Discard();
+	assertTrue(!f.state.LoadStream(id, false));
+	expectSDKError(LIBMCENV_ERROR_STORAGESTREAMNOTFOUND, [&amp;]() { own(f.state.LoadStream(id, true)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FinishedSize" data-line="437" data-description="Keep the committed byte count available after finalization" aria-labelledby="heading-FinishedSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>FinishedSize</div>
+          <h1 id="heading-FinishedSize">Keep a completed stream final</h1>
+          <p class="explain">The writer finishes four bytes of data. The test reads its final size and attempts to discard it using the concrete temporary writer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The writer reports four bytes and finished status. Discard raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Write abcd → Finish → Discard fails. The writer reports four bytes and finished status. Discard raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write abcd</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Finish</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">Discard fails</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { dynamic_cast&lt;LibMCEnv::Impl::CTempStreamWriter&amp;&gt;(*writer).Discard(); });</code>
+        <template>registerTest(&quot;FinishedSize&quot;, &quot;Keep the committed byte count available after finalization&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto writer = own(f.state.CreateTemporaryStream(&quot;data.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteString(&quot;abcd&quot;);
+	writer-&gt;Finish();
+	assertTrue(writer-&gt;GetSize() == 4 &amp;&amp; writer-&gt;IsFinished());
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { dynamic_cast&lt;LibMCEnv::Impl::CTempStreamWriter&amp;&gt;(*writer).Discard(); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Reopen" data-line="445" data-description="Read the original bytes with a fresh SQLite context" aria-labelledby="heading-Reopen">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TemporaryStreams</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>Reopen</div>
+          <h1 id="heading-Reopen">Recover a stream by UUID</h1>
+          <p class="explain">A first environment creates the five-byte sample and releases its handles. A fresh environment opens the same temporary database and loads the saved UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new reader returns 1, 0, 3, 255, 5 in order.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Temporary streams</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Temporary streams — Save ID → Reopen → 5 bytes. The new reader returns 1, 0, 3, 255, 5 in order.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-16 -8h8v16h-8z M-4 -8h8v16h-8z M8 -8h8v16h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Save ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reopen</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">5 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TemporaryStreams   ·   Reopen</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(reader.get()) == Bytes({1, 0, 3, 255, 5}));</code>
+        <template>registerTest(&quot;Reopen&quot;, &quot;Read the original bytes with a fresh SQLite context&quot;, mandatory, [this]() {
+	CTemporaryDatabase db;
+	std::string id;
+	{
+		CEnvironmentFixture first(db);
+		id = sampleReader(first)-&gt;GetUUID();
+	}
+	CEnvironmentFixture next(db);
+	auto reader = own(next.state.LoadStream(id, true));
+	assertTrue(streamBytes(reader.get()) == Bytes({1, 0, 3, 255, 5}));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TemporaryStreams · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_fileio.cpp" data-file="Implementation/UnitTest/amc_unittests_fileio.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 12cefc99edaf5299769304454210951334c2c5cb">Source e852c313553c · Git blob 12cefc99edaf</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>struct CFileFixture : CEnvironmentFixture {
+	std::unique_ptr&lt;LibMCEnv::Impl::IWorkingDirectory&gt; dir;
+
+	CFileFixture()
+	{
+		system()-&gt;driverHandler()-&gt;setTempBasePath(database.path().string());
+		dir = own(state.CreateWorkingDirectory());
+	}
+
+	void addUnmanaged()
+	{
+		std::ofstream out(std::filesystem::path(dir-&gt;GetAbsoluteFilePath()) / &quot;external.txt&quot;, std::ios::binary);
+		out &lt;&lt; &quot;external&quot;;
+		out.close();
+		if (!out.good())
+			throw std::runtime_error(&quot;Could not write unmanaged test file&quot;);
+	}
+};
+
+Bytes fileBytes(LibMCEnv::Impl::IWorkingFile* file)
+{
+	Bytes bytes(file-&gt;GetSize());
+	file-&gt;ReadContent(bytes.size(), nullptr, bytes.data());
+	return bytes;
+}
+
+std::string finishText(LibMCEnv::Impl::IWorkingFileWriter* writer)
+{
+	auto data = fileBytes(own(writer-&gt;Finish()).get());
+	return std::string(data.begin(), data.end());
+}
+
+Bytes streamBytes(LibMCEnv::Impl::IStreamReader* reader)
+{
+	Bytes data(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(data.size(), nullptr, data.data());
+	return data;
+}
+
+auto sampleReader(CEnvironmentFixture&amp; f, const Bytes&amp; bytes = {1, 0, 3, 255, 5})
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;input.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteData(bytes.size(), bytes.data());
+	return own(writer-&gt;GetStreamReader());
+}
+
+Bytes pattern(size_t length)
+{
+	Bytes data(length);
+	for (size_t i = 0; i &lt; length; ++i)
+		data[i] = static_cast&lt;uint8_t&gt;((i * 13 + i / 251) % 256);
+	return data;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

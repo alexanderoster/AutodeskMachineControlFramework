@@ -1,0 +1,2271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TCPIPConnection">
+<meta name="amcf-group-title" content="TCP and Modbus sessions">
+<meta name="amcf-group-summary" content="Check endpoint metadata, refused connections, repeated reconnects and closed handles.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_communication.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="951c7e075f6c348e87544c2849417ceb42c413df">
+<meta name="amcf-source-state" content="committed">
+<title>TCPIPConnection · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TCPIPConnection</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="TCPIdentity" data-line="91" data-description="Expose the requested TCP endpoint and timeout" aria-labelledby="heading-TCPIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>01 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>TCPIdentity</div>
+          <h1 id="heading-TCPIdentity">Expose the requested TCP endpoint and timeout</h1>
+          <p class="explain">A TCP client connects to a loopback listener on a dynamically assigned port.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The connection flag is set and address, port and timeout match the request.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Loopback → TCP → Connected. The connection flag is set and address, port and timeout match the request.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Loopback</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">TCP</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Connected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   TCPIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(tcp.IsConnected() &amp;&amp; tcp.GetTimeout() == timeout);</code>
+        <template>registerTest(&quot;TCPIdentity&quot;, &quot;Expose the requested TCP endpoint and timeout&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	assertTrue(tcp.GetIPAddress() == Device::address &amp;&amp; tcp.GetPort() == device.port());
+	assertTrue(tcp.IsConnected() &amp;&amp; tcp.GetTimeout() == timeout);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ModbusIdentity" data-line="98" data-description="Expose the requested Modbus endpoint and timeout" aria-labelledby="heading-ModbusIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>02 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ModbusIdentity</div>
+          <h1 id="heading-ModbusIdentity">Expose the requested Modbus endpoint and timeout</h1>
+          <p class="explain">A local listener accepts the Modbus client. The fixture queries its connection properties.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The address, port and timeout match the connected session.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Loopback → Modbus → Connected. The address, port and timeout match the connected session.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Loopback</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Modbus</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Connected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   ModbusIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bus.IsConnected() &amp;&amp; bus.GetTimeout() == timeout);</code>
+        <template>registerTest(&quot;ModbusIdentity&quot;, &quot;Expose the requested Modbus endpoint and timeout&quot;, mandatory, [this]() {
+	Device device;
+	Modbus bus(Device::address, device.port(), timeout);
+	device.acceptClient();
+	assertTrue(bus.GetIPAddress() == Device::address &amp;&amp; bus.GetPort() == device.port());
+	assertTrue(bus.IsConnected() &amp;&amp; bus.GetTimeout() == timeout);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TCPDisconnect" data-line="105" data-description="Close the accepted socket and allow repeated disconnect" aria-labelledby="heading-TCPDisconnect">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>03 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>TCPDisconnect</div>
+          <h1 id="heading-TCPDisconnect">Close the accepted socket and allow repeated disconnect</h1>
+          <p class="explain">The client disconnects twice from the same accepted TCP socket.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both calls complete. The client reports disconnected and the peer observes closure.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Connected → Close twice → Closed. Both calls complete. The client reports disconnected and the peer observes closure.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Connected</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Closed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   TCPDisconnect</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!tcp.IsConnected() &amp;&amp; device.clientClosed());</code>
+        <template>registerTest(&quot;TCPDisconnect&quot;, &quot;Close the accepted socket and allow repeated disconnect&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Disconnect();
+	tcp.Disconnect();
+	assertTrue(!tcp.IsConnected() &amp;&amp; device.clientClosed());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ModbusDisconnect" data-line="113" data-description="Close the Modbus session and allow repeated disconnect" aria-labelledby="heading-ModbusDisconnect">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>04 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ModbusDisconnect</div>
+          <h1 id="heading-ModbusDisconnect">Close the Modbus session and allow repeated disconnect</h1>
+          <p class="explain">The same Modbus handle receives two consecutive disconnect calls.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The local state and remote socket both show closure.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Modbus → Close twice → Closed. The local state and remote socket both show closure.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Modbus</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close twice</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Closed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   ModbusDisconnect</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!bus.IsConnected() &amp;&amp; device.clientClosed());</code>
+        <template>registerTest(&quot;ModbusDisconnect&quot;, &quot;Close the Modbus session and allow repeated disconnect&quot;, mandatory, [this]() {
+	Device device;
+	Modbus bus(Device::address, device.port(), timeout);
+	device.acceptClient();
+	bus.Disconnect();
+	bus.Disconnect();
+	assertTrue(!bus.IsConnected() &amp;&amp; device.clientClosed());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TCPDestruction" data-line="121" data-description="Release a connected TCP socket on destruction" aria-labelledby="heading-TCPDestruction">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>05 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>TCPDestruction</div>
+          <h1 id="heading-TCPDestruction">Release a connected TCP socket on destruction</h1>
+          <p class="explain">A connected TCP object leaves its local scope without an explicit disconnect.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The listener observes the client closing its socket.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — TCP → Scope ends → Closed. The listener observes the client closing its socket.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">TCP</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scope ends</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Closed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   TCPDestruction</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(device.clientClosed());</code>
+        <template>registerTest(&quot;TCPDestruction&quot;, &quot;Release a connected TCP socket on destruction&quot;, mandatory, [this]() {
+	Device device;
+	{
+		TCP client(Device::address, device.port(), timeout);
+		device.acceptClient();
+	}
+	assertTrue(device.clientClosed());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ModbusDestruction" data-line="129" data-description="Release a connected Modbus socket on destruction" aria-labelledby="heading-ModbusDestruction">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>06 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ModbusDestruction</div>
+          <h1 id="heading-ModbusDestruction">Release a connected Modbus socket on destruction</h1>
+          <p class="explain">An accepted Modbus client goes out of scope while connected.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The peer detects closure when the object is destroyed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Modbus → Scope ends → Closed. The peer detects closure when the object is destroyed.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Modbus</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scope ends</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Closed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   ModbusDestruction</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(device.clientClosed());</code>
+        <template>registerTest(&quot;ModbusDestruction&quot;, &quot;Release a connected Modbus socket on destruction&quot;, mandatory, [this]() {
+	Device device;
+	{
+		Modbus client(Device::address, device.port(), timeout);
+		device.acceptClient();
+	}
+	assertTrue(device.clientClosed());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReconnectLive" data-line="137" data-description="Replace the current session when already connected" aria-labelledby="heading-ReconnectLive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>07 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ReconnectLive</div>
+          <h1 id="heading-ReconnectLive">Replace the current session when already connected</h1>
+          <p class="explain">Reconnect runs while the original client is still live. The listener accepts a replacement.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old socket closes and the replacement receives byte 7.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Live socket → Replace → Read 7. The old socket closes and the replacement receives byte 7.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Live socket</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Replace</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read 7</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   ReconnectLive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(receive(tcp, 1) == Bytes{7});</code>
+        <template>registerTest(&quot;ReconnectLive&quot;, &quot;Replace the current session when already connected&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Reconnect();
+	assertTrue(device.clientClosed());
+	device.acceptClient();
+	device.sendBytes({7});
+	assertTrue(receive(tcp, 1) == Bytes{7});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReconnectClosed" data-line="147" data-description="Restore a disconnected session and retain metadata" aria-labelledby="heading-ReconnectClosed">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>08 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ReconnectClosed</div>
+          <h1 id="heading-ReconnectClosed">Restore a disconnected session and retain metadata</h1>
+          <p class="explain">A client explicitly disconnects and reconnects using its saved endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The session is live again with the same port and timeout.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Closed → Reconnect → Same port. The session is live again with the same port and timeout.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Closed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reconnect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same port</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   ReconnectClosed</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(tcp.IsConnected() &amp;&amp; tcp.GetPort() == device.port() &amp;&amp; tcp.GetTimeout() == timeout);</code>
+        <template>registerTest(&quot;ReconnectClosed&quot;, &quot;Restore a disconnected session and retain metadata&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Disconnect();
+	tcp.Reconnect();
+	device.acceptClient();
+	assertTrue(tcp.IsConnected() &amp;&amp; tcp.GetPort() == device.port() &amp;&amp; tcp.GetTimeout() == timeout);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReconnectModbus" data-line="156" data-description="Reconnect before reading a holding register" aria-labelledby="heading-ReconnectModbus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>09 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ReconnectModbus</div>
+          <h1 id="heading-ReconnectModbus">Reconnect before reading a holding register</h1>
+          <p class="explain">The Modbus client closes and reopens its connection before issuing a register request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The new session returns 0x1234.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Closed → Reconnect → 0x1234. The new session returns 0x1234.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Closed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reconnect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0x1234</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   ReconnectModbus</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(readValue(bus) == 0x1234);</code>
+        <template>registerTest(&quot;ReconnectModbus&quot;, &quot;Reconnect before reading a holding register&quot;, mandatory, [this]() {
+	Device device;
+	Modbus bus(Device::address, device.port(), timeout);
+	device.acceptClient();
+	bus.Disconnect();
+	bus.Reconnect();
+	device.acceptClient();
+	device.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(bus) == 0x1234); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RepeatedSessions" data-line="165" data-description="Close each old session before exchanging new data" aria-labelledby="heading-RepeatedSessions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>10 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>RepeatedSessions</div>
+          <h1 id="heading-RepeatedSessions">Close each old session before exchanging new data</h1>
+          <p class="explain">Six successive reconnects send their loop index to the newly accepted peer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each old session closes and the new one transmits its own index.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — 0 to 5 → Reconnect → 6 sessions. Each old session closes and the new one transmits its own index.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0 to 5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reconnect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">6 sessions</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   RepeatedSessions</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(device.receiveBytes(1) == Bytes{i});</code>
+        <template>registerTest(&quot;RepeatedSessions&quot;, &quot;Close each old session before exchanging new data&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	for (uint8_t i = 0; i &lt; 6; ++i) {
+		tcp.Reconnect();
+		assertTrue(device.clientClosed());
+		device.acceptClient();
+		sendBytes(tcp, {i});
+		assertTrue(device.receiveBytes(1) == Bytes{i});
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IndependentPorts" data-line="177" data-description="Keep two devices and their connection state independent" aria-labelledby="heading-IndependentPorts">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>11 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>IndependentPorts</div>
+          <h1 id="heading-IndependentPorts">Keep two devices and their connection state independent</h1>
+          <p class="explain">Two clients use different ports. The fixture changes the first connection and probes the second.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The second client remains connected and reads byte 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Port A → Port B → Read 3. The second client remains connected and reads byte 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Port A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Port B</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Read 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   IndependentPorts</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(device.port() != other.port() &amp;&amp; second.IsConnected() &amp;&amp; receive(second, 1) == Bytes{3});</code>
+        <template>registerTest(&quot;IndependentPorts&quot;, &quot;Keep two devices and their connection state independent&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	Device other;
+	TCP second(Device::address, other.port(), timeout);
+	other.acceptClient();
+	tcp.Disconnect();
+	other.sendBytes({3});
+	assertTrue(device.port() != other.port() &amp;&amp; second.IsConnected() &amp;&amp; receive(second, 1) == Bytes{3});
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TCPRefused" data-line="188" data-description="Report a connection failure on a reserved nonlistening port" aria-labelledby="heading-TCPRefused">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>12 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>TCPRefused</div>
+          <h1 class="compact" id="heading-TCPRefused">Report a connection failure on a reserved nonlistening port</h1>
+          <p class="explain">The TCP constructor targets a reserved port that has no listener.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Connection creation reports COULDNOTCONNECT.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Idle port → TCP → Refused. Connection creation reports COULDNOTCONNECT.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Idle port</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">TCP</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Refused</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COULDNOTCONNECT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_COULDNOTCONNECT</span>, [&amp;]() { TCP(Device::address, idle.port(), timeout); });</code>
+        <template>registerTest(&quot;TCPRefused&quot;, &quot;Report a connection failure on a reserved nonlistening port&quot;, mandatory, [this]() {
+	Device idle(false);
+	expectSDKError(LIBMCENV_ERROR_COULDNOTCONNECT, [&amp;]() { TCP(Device::address, idle.port(), timeout); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ModbusRefused" data-line="192" data-description="Report a Modbus connection failure on a reserved nonlistening port" aria-labelledby="heading-ModbusRefused">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>13 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ModbusRefused</div>
+          <h1 class="compact" id="heading-ModbusRefused">Report a Modbus connection failure on a reserved nonlistening port</h1>
+          <p class="explain">The Modbus constructor targets a reserved port without a listening device.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports COULDNOTCONNECT.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Idle port → Modbus → Refused. The SDK reports COULDNOTCONNECT.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Idle port</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Modbus</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Refused</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COULDNOTCONNECT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_COULDNOTCONNECT</span>, [&amp;]() { Modbus(Device::address, idle.port(), timeout); });</code>
+        <template>registerTest(&quot;ModbusRefused&quot;, &quot;Report a Modbus connection failure on a reserved nonlistening port&quot;, mandatory, [this]() {
+	Device idle(false);
+	expectSDKError(LIBMCENV_ERROR_COULDNOTCONNECT, [&amp;]() { Modbus(Device::address, idle.port(), timeout); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PortZero" data-line="196" data-description="Reject port zero before attempting a connection" aria-labelledby="heading-PortZero">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>14 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>PortZero</div>
+          <h1 id="heading-PortZero">Reject port zero before attempting a connection</h1>
+          <p class="explain">The constructor receives port 0 on the loopback address.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Validation reports INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Port 0 → Validate → Rejected. Validation reports INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Port 0</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Validate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { TCP(Device::address, 0, timeout); });</code>
+        <template>registerTest(&quot;PortZero&quot;, &quot;Reject port zero before attempting a connection&quot;, mandatory, [this]() {
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { TCP(Device::address, 0, timeout); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OversizedPort" data-line="199" data-description="Do not wrap the port into an unrelated endpoint" aria-labelledby="heading-OversizedPort">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>15 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>OversizedPort</div>
+          <h1 id="heading-OversizedPort">Do not wrap the port into an unrelated endpoint</h1>
+          <p class="explain">Adding 65,536 to a live port would wrap it onto the listener if truncated to 16 bits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The constructor reports INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Port + 65536 → Validate → Rejected. The constructor reports INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Port + 65536</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Validate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { TCP(Device::address, 65536u + device.port(), timeout); });</code>
+        <template>registerTest(&quot;OversizedPort&quot;, &quot;Do not wrap the port into an unrelated endpoint&quot;, mandatory, [this]() {
+	Device device;
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { TCP(Device::address, 65536u + device.port(), timeout); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="SendDisconnected" data-line="203" data-description="Reject a send on a closed handle" aria-labelledby="heading-SendDisconnected">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>16 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>SendDisconnected</div>
+          <h1 id="heading-SendDisconnected">Reject a send on a closed handle</h1>
+          <p class="explain">A previously accepted client disconnects before sending one byte.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The send reports SOCKETNOTCONNECTED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Closed → Send → Rejected. The send reports SOCKETNOTCONNECTED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Closed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Send</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SOCKETNOTCONNECTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SOCKETNOTCONNECTED</span>, [&amp;]() { sendBytes(tcp, {1}); });</code>
+        <template>registerTest(&quot;SendDisconnected&quot;, &quot;Reject a send on a closed handle&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Disconnect();
+	expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { sendBytes(tcp, {1}); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="WaitDisconnected" data-line="210" data-description="Reject a poll on a closed handle" aria-labelledby="heading-WaitDisconnected">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>17 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>WaitDisconnected</div>
+          <h1 id="heading-WaitDisconnected">Reject a poll on a closed handle</h1>
+          <p class="explain">The client polls with zero wait after closing its socket.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>WaitForData reports SOCKETNOTCONNECTED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Closed → Poll → Rejected. WaitForData reports SOCKETNOTCONNECTED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Closed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Poll</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SOCKETNOTCONNECTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SOCKETNOTCONNECTED</span>, [&amp;]() { tcp.WaitForData(0); });</code>
+        <template>registerTest(&quot;WaitDisconnected&quot;, &quot;Reject a poll on a closed handle&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Disconnect();
+	expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { tcp.WaitForData(0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FixedDisconnected" data-line="217" data-description="Reject a fixed read on a closed handle" aria-labelledby="heading-FixedDisconnected">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>18 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>FixedDisconnected</div>
+          <h1 id="heading-FixedDisconnected">Reject a fixed read on a closed handle</h1>
+          <p class="explain">The caller requests a one-byte fixed packet after disconnecting.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>ReceiveFixedPacket reports SOCKETNOTCONNECTED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Closed → Fixed read → Rejected. ReceiveFixedPacket reports SOCKETNOTCONNECTED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Closed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Fixed read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SOCKETNOTCONNECTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SOCKETNOTCONNECTED</span>, [&amp;]() { own(tcp.ReceiveFixedPacket(1, 0)); });</code>
+        <template>registerTest(&quot;FixedDisconnected&quot;, &quot;Reject a fixed read on a closed handle&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Disconnect();
+	expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { own(tcp.ReceiveFixedPacket(1, 0)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="VariableDisconnected" data-line="224" data-description="Reject a variable read on a closed handle" aria-labelledby="heading-VariableDisconnected">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>19 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>VariableDisconnected</div>
+          <h1 id="heading-VariableDisconnected">Reject a variable read on a closed handle</h1>
+          <p class="explain">A variable-length read asks for up to one byte on a disconnected client.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>ReceiveData reports SOCKETNOTCONNECTED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Closed → Read → Rejected. ReceiveData reports SOCKETNOTCONNECTED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Closed</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_SOCKETNOTCONNECTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_SOCKETNOTCONNECTED</span>, [&amp;]() { own(tcp.ReceiveData(1, 0)); });</code>
+        <template>registerTest(&quot;VariableDisconnected&quot;, &quot;Reject a variable read on a closed handle&quot;, mandatory, [this]() {
+	Device device;
+	TCP tcp(Device::address, device.port(), timeout);
+	device.acceptClient();
+	tcp.Disconnect();
+	expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { own(tcp.ReceiveData(1, 0)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PreserveEndpoint" data-line="231" data-description="Remember the configured endpoint after disconnect" aria-labelledby="heading-PreserveEndpoint">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TCPIPConnection</b><span>20 / 20</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>PreserveEndpoint</div>
+          <h1 id="heading-PreserveEndpoint">Remember the configured endpoint after disconnect</h1>
+          <p class="explain">The fixture reads configuration from a Modbus handle after the session closes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>IP address, port and timeout retain their configured values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">TCP and Modbus sessions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="TCP and Modbus sessions — Connected → Close → Same settings. IP address, port and timeout retain their configured values.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 0h8l5 -12 6 24 6 -12h7" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Connected</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Close</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Same settings</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TCPIPConnection   ·   PreserveEndpoint</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bus.GetIPAddress() == Device::address &amp;&amp; bus.GetPort() == device.port() &amp;&amp; bus.GetTimeout() == timeout);</code>
+        <template>registerTest(&quot;PreserveEndpoint&quot;, &quot;Remember the configured endpoint after disconnect&quot;, mandatory, [this]() {
+	Device device;
+	Modbus bus(Device::address, device.port(), timeout);
+	device.acceptClient();
+	bus.Disconnect();
+	assertTrue(bus.GetIPAddress() == Device::address &amp;&amp; bus.GetPort() == device.port() &amp;&amp; bus.GetTimeout() == timeout);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 20</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TCPIPConnection · 20 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_communication.cpp" data-file="Implementation/UnitTest/amc_unittests_communication.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 951c7e075f6c348e87544c2849417ceb42c413df">Source e852c313553c · Git blob 951c7e075f6c</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_environmentfixture.hpp&quot;
+
+#include &quot;amc_unittests_loopback.hpp&quot;
+#include &quot;libmcenv_modbustcpconnection.hpp&quot;
+#include &quot;libmcenv_modbustcpdigitaliostatus.hpp&quot;
+#include &quot;libmcenv_modbustcpregisterstatus.hpp&quot;
+#include &quot;libmcenv_tcpipconnection.hpp&quot;
+#include &quot;libmcenv_tcpippacket.hpp&quot;
+
+namespace AMCUnitTest {
+	namespace {
+		using Device = CLoopbackDevice;
+		using TCP = LibMCEnv::Impl::CTCPIPConnection;
+		using Modbus = LibMCEnv::Impl::CModbusTCPConnection;
+		using Bits = LibMCEnv::Impl::CModbusTCPDigitalIOStatus;
+		using Registers = LibMCEnv::Impl::CModbusTCPRegisterStatus;
+		using Words = std::vector&lt;uint16_t&gt;;
+		constexpr uint32_t timeout = 3000;
+
+		Bytes packetData(LibMCEnv::Impl::ITCPIPPacket* packet)
+		{
+			Bytes bytes(packet-&gt;GetSize());
+			packet-&gt;GetData(bytes.size(), nullptr, bytes.data());
+			return bytes;
+		}
+
+		Bytes receive(LibMCEnv::Impl::ITCPIPConnection&amp; client, uint32_t count)
+		{
+			return packetData(own(client.ReceiveFixedPacket(count, timeout)).get());
+		}
+
+		void sendBytes(LibMCEnv::Impl::ITCPIPConnection&amp; client, const Bytes&amp; data)
+		{
+			client.SendBuffer(data.size(), data.data());
+		}
+
+		Bytes payload(size_t size)
+		{
+			Bytes bytes(size);
+			for (size_t i = 0; i &lt; size; ++i)
+				bytes[i] = static_cast&lt;uint8_t&gt;(i * 13 + i / 251);
+			return bytes;
+		}
+
+		const Bytes readOne{3, 0, 7, 0, 1};
+		const Bytes oneReply{3, 2, 0x12, 0x34};
+
+		uint16_t readValue(LibMCEnv::Impl::IModbusTCPConnection&amp; bus)
+		{
+			return own(bus.ReadHoldingRegisters(7, 1))-&gt;GetValue(0);
+		}
+	}
+
+	class CTCPIPConnectionTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;TCPIPConnection&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;TCPIdentity&quot;, &quot;Expose the requested TCP endpoint and timeout&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				assertTrue(tcp.GetIPAddress() == Device::address &amp;&amp; tcp.GetPort() == device.port());
+				assertTrue(tcp.IsConnected() &amp;&amp; tcp.GetTimeout() == timeout);
+			});
+			registerTest(&quot;ModbusIdentity&quot;, &quot;Expose the requested Modbus endpoint and timeout&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				assertTrue(bus.GetIPAddress() == Device::address &amp;&amp; bus.GetPort() == device.port());
+				assertTrue(bus.IsConnected() &amp;&amp; bus.GetTimeout() == timeout);
+			});
+			registerTest(&quot;TCPDisconnect&quot;, &quot;Close the accepted socket and allow repeated disconnect&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Disconnect();
+				tcp.Disconnect();
+				assertTrue(!tcp.IsConnected() &amp;&amp; device.clientClosed());
+			});
+			registerTest(&quot;ModbusDisconnect&quot;, &quot;Close the Modbus session and allow repeated disconnect&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				bus.Disconnect();
+				bus.Disconnect();
+				assertTrue(!bus.IsConnected() &amp;&amp; device.clientClosed());
+			});
+			registerTest(&quot;TCPDestruction&quot;, &quot;Release a connected TCP socket on destruction&quot;, mandatory, [this]() {
+				Device device;
+				{
+					TCP client(Device::address, device.port(), timeout);
+					device.acceptClient();
+				}
+				assertTrue(device.clientClosed());
+			});
+			registerTest(&quot;ModbusDestruction&quot;, &quot;Release a connected Modbus socket on destruction&quot;, mandatory, [this]() {
+				Device device;
+				{
+					Modbus client(Device::address, device.port(), timeout);
+					device.acceptClient();
+				}
+				assertTrue(device.clientClosed());
+			});
+			registerTest(&quot;ReconnectLive&quot;, &quot;Replace the current session when already connected&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Reconnect();
+				assertTrue(device.clientClosed());
+				device.acceptClient();
+				device.sendBytes({7});
+				assertTrue(receive(tcp, 1) == Bytes{7});
+			});
+			registerTest(&quot;ReconnectClosed&quot;, &quot;Restore a disconnected session and retain metadata&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Disconnect();
+				tcp.Reconnect();
+				device.acceptClient();
+				assertTrue(tcp.IsConnected() &amp;&amp; tcp.GetPort() == device.port() &amp;&amp; tcp.GetTimeout() == timeout);
+			});
+			registerTest(&quot;ReconnectModbus&quot;, &quot;Reconnect before reading a holding register&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				bus.Disconnect();
+				bus.Reconnect();
+				device.acceptClient();
+				device.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(bus) == 0x1234); });
+			});
+			registerTest(&quot;RepeatedSessions&quot;, &quot;Close each old session before exchanging new data&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				for (uint8_t i = 0; i &lt; 6; ++i) {
+					tcp.Reconnect();
+					assertTrue(device.clientClosed());
+					device.acceptClient();
+					sendBytes(tcp, {i});
+					assertTrue(device.receiveBytes(1) == Bytes{i});
+				}
+			});
+			registerTest(&quot;IndependentPorts&quot;, &quot;Keep two devices and their connection state independent&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Device other;
+				TCP second(Device::address, other.port(), timeout);
+				other.acceptClient();
+				tcp.Disconnect();
+				other.sendBytes({3});
+				assertTrue(device.port() != other.port() &amp;&amp; second.IsConnected() &amp;&amp; receive(second, 1) == Bytes{3});
+			});
+			registerTest(&quot;TCPRefused&quot;, &quot;Report a connection failure on a reserved nonlistening port&quot;, mandatory, [this]() {
+				Device idle(false);
+				expectSDKError(LIBMCENV_ERROR_COULDNOTCONNECT, [&amp;]() { TCP(Device::address, idle.port(), timeout); });
+			});
+			registerTest(&quot;ModbusRefused&quot;, &quot;Report a Modbus connection failure on a reserved nonlistening port&quot;, mandatory, [this]() {
+				Device idle(false);
+				expectSDKError(LIBMCENV_ERROR_COULDNOTCONNECT, [&amp;]() { Modbus(Device::address, idle.port(), timeout); });
+			});
+			registerTest(&quot;PortZero&quot;, &quot;Reject port zero before attempting a connection&quot;, mandatory, [this]() {
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { TCP(Device::address, 0, timeout); });
+			});
+			registerTest(&quot;OversizedPort&quot;, &quot;Do not wrap the port into an unrelated endpoint&quot;, mandatory, [this]() {
+				Device device;
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { TCP(Device::address, 65536u + device.port(), timeout); });
+			});
+			registerTest(&quot;SendDisconnected&quot;, &quot;Reject a send on a closed handle&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Disconnect();
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { sendBytes(tcp, {1}); });
+			});
+			registerTest(&quot;WaitDisconnected&quot;, &quot;Reject a poll on a closed handle&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Disconnect();
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { tcp.WaitForData(0); });
+			});
+			registerTest(&quot;FixedDisconnected&quot;, &quot;Reject a fixed read on a closed handle&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Disconnect();
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { own(tcp.ReceiveFixedPacket(1, 0)); });
+			});
+			registerTest(&quot;VariableDisconnected&quot;, &quot;Reject a variable read on a closed handle&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				tcp.Disconnect();
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { own(tcp.ReceiveData(1, 0)); });
+			});
+			registerTest(&quot;PreserveEndpoint&quot;, &quot;Remember the configured endpoint after disconnect&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				bus.Disconnect();
+				assertTrue(bus.GetIPAddress() == Device::address &amp;&amp; bus.GetPort() == device.port() &amp;&amp; bus.GetTimeout() == timeout);
+			});
+		}
+	};
+
+	class CTCPIPTransmissionTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;TCPIPTransmission&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;BinarySend&quot;, &quot;Preserve zero and high bytes on the wire&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				sendBytes(tcp, {0, 255, 0, 128});
+				assertTrue(device.receiveBytes(4) == Bytes{0, 255, 0, 128});
+			});
+			registerTest(&quot;ConsecutiveSends&quot;, &quot;Preserve ordering across independent send calls&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				sendBytes(tcp, {1, 2});
+				sendBytes(tcp, {3, 4});
+				assertTrue(device.receiveBytes(4) == Bytes{1, 2, 3, 4});
+			});
+			registerTest(&quot;LargeSend&quot;, &quot;Transfer a payload larger than typical socket buffers&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				const auto bytes = payload(2 * 1024 * 1024 + 17);
+				Bytes actual;
+				device.run([&amp;]() { actual = device.receiveBytes(bytes.size()); }, [&amp;]() { sendBytes(tcp, bytes); });
+				assertTrue(actual == bytes);
+			});
+			registerTest(&quot;LargeReceive&quot;, &quot;Accumulate a large fixed length payload in order&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				const auto bytes = payload(1024 * 1024 + 31);
+				Bytes actual;
+				device.run([&amp;]() { device.sendBytes(bytes); }, [&amp;]() { actual = receive(tcp, uint32_t(bytes.size())); });
+				assertTrue(actual == bytes);
+			});
+			registerTest(&quot;FragmentedFixed&quot;, &quot;Reassemble fragments split inside a binary packet&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				const Bytes bytes{4, 0, 0, 255, 8, 6};
+				device.run([&amp;]() { device.sendFragments(bytes, 2); }, [&amp;]() { assertTrue(receive(tcp, 6) == bytes); });
+			});
+			registerTest(&quot;FixedBoundaries&quot;, &quot;Consume only the requested bytes from adjacent packets&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({1, 2, 3, 4, 5});
+				assertTrue(receive(tcp, 2) == Bytes{1, 2});
+				assertTrue(receive(tcp, 3) == Bytes{3, 4, 5});
+			});
+			registerTest(&quot;VariableRead&quot;, &quot;Return available data without waiting to fill the requested capacity&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({42});
+				auto packet = own(tcp.ReceiveData(1024, timeout));
+				assertTrue(packetData(packet.get()) == Bytes{42});
+			});
+			registerTest(&quot;VariableLimit&quot;, &quot;Leave bytes beyond the maximum for a later read&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({9, 8, 7});
+				assertTrue(packetData(own(tcp.ReceiveData(1, timeout)).get()) == Bytes{9});
+				assertTrue(receive(tcp, 2) == Bytes{8, 7});
+			});
+			registerTest(&quot;Readiness&quot;, &quot;Report readiness until all queued bytes have been consumed&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({1, 2});
+				assertTrue(tcp.WaitForData(timeout) &amp;&amp; receive(tcp, 1) == Bytes{1});
+				assertTrue(tcp.WaitForData(timeout) &amp;&amp; receive(tcp, 1) == Bytes{2});
+				assertTrue(!tcp.WaitForData(0));
+			});
+			registerTest(&quot;IdlePoll&quot;, &quot;A negative readiness poll leaves the connection usable&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				assertTrue(!tcp.WaitForData(5) &amp;&amp; tcp.IsConnected());
+				device.sendBytes({0});
+				assertTrue(receive(tcp, 1) == Bytes{0});
+			});
+			registerTest(&quot;ZeroVariable&quot;, &quot;A zero length variable read consumes nothing&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({42});
+				assertTrue(own(tcp.ReceiveData(0, 0))-&gt;IsEmpty() &amp;&amp; receive(tcp, 1) == Bytes{42});
+			});
+			registerTest(&quot;ZeroFixed&quot;, &quot;Require a positive fixed packet size&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(tcp.ReceiveFixedPacket(0, 0)); });
+			});
+			registerTest(&quot;EmptySend&quot;, &quot;Reject a zero byte send&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint8_t value = 42;
+				expectSDKError(LIBMCENV_ERROR_INVALIDSENDBUFFER, [&amp;]() { tcp.SendBuffer(0, &amp;value); });
+			});
+			registerTest(&quot;NullSend&quot;, &quot;Reject an absent input buffer&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_INVALIDSENDBUFFER, [&amp;]() { tcp.SendBuffer(1, nullptr); });
+			});
+			registerTest(&quot;OversizedSend&quot;, &quot;Enforce the send limit before accessing input&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint8_t value = 0;
+				expectSDKError(LIBMCENV_ERROR_SENDCOUNTEXCEEDSMAXIMUM, [&amp;]() { tcp.SendBuffer(268435457, &amp;value); });
+			});
+			registerTest(&quot;OversizedReceive&quot;, &quot;Enforce both receive limits before allocating&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_RECEIVECOUNTEXCEEDSMAXIMUM, [&amp;]() { own(tcp.ReceiveFixedPacket(268435457, 0)); });
+				expectSDKError(LIBMCENV_ERROR_RECEIVECOUNTEXCEEDSMAXIMUM, [&amp;]() { own(tcp.ReceiveData(268435457, 0)); });
+			});
+			registerTest(&quot;PacketProbe&quot;, &quot;Report size without an output buffer&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({0, 1, 255});
+				auto packet = own(tcp.ReceiveFixedPacket(3, timeout));
+				uint64_t needed = 0;
+				packet-&gt;GetData(0, &amp;needed, nullptr);
+				assertTrue(!packet-&gt;IsEmpty() &amp;&amp; needed == 3 &amp;&amp; packet-&gt;GetSize() == 3);
+			});
+			registerTest(&quot;PacketShort&quot;, &quot;Report required bytes without overwriting a short buffer&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({0, 1, 255});
+				auto packet = own(tcp.ReceiveFixedPacket(3, timeout));
+				Bytes data(2, 99);
+				uint64_t needed = 0;
+				expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { packet-&gt;GetData(2, &amp;needed, data.data()); });
+				assertTrue(needed == 3 &amp;&amp; data == Bytes(2, 99));
+			});
+			registerTest(&quot;PacketPadding&quot;, &quot;Leave extra buffer capacity intact&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({0, 1, 255});
+				auto packet = own(tcp.ReceiveFixedPacket(3, timeout));
+				Bytes data(5, 88);
+				packet-&gt;GetData(data.size(), nullptr, data.data());
+				assertTrue(data == Bytes{0, 1, 255, 88, 88});
+			});
+			registerTest(&quot;EmptyPacket&quot;, &quot;Reject reads on an empty packet&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CTCPIPPacket packet;
+				assertTrue(packet.IsEmpty() &amp;&amp; packet.GetSize() == 0);
+				expectSDKError(LIBMCENV_ERROR_EMPTYTCPIPPACKET, [&amp;]() { packet.GetData(0, nullptr, nullptr); });
+			});
+			registerTest(&quot;PacketOwnership&quot;, &quot;Keep received bytes after subsequent activity and disconnect&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({0, 1, 255});
+				auto packet = own(tcp.ReceiveFixedPacket(3, timeout));
+				device.sendBytes({8});
+				assertTrue(receive(tcp, 1) == Bytes{8});
+				tcp.Disconnect();
+				assertTrue(packetData(packet.get()) == Bytes{0, 1, 255});
+			});
+		}
+	};
+
+	class CModbusDataTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ModbusData&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;BitsMetadata&quot;, &quot;Keep the base address separate from the element count&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				assertTrue(status.GetCount() == 3 &amp;&amp; status.GetBaseAddress() == 42);
+			});
+			registerTest(&quot;BitsIndices&quot;, &quot;Read relative indices from first to last&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				assertTrue(status.GetValue(0) == 1 &amp;&amp; status.GetValue(1) == 0 &amp;&amp; status.GetValue(2) == 1);
+			});
+			registerTest(&quot;BitsEnd&quot;, &quot;Reject the first index past the end&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSIOINDEX, [&amp;]() { status.GetValue(status.GetCount()); });
+			});
+			registerTest(&quot;BitsBeyond&quot;, &quot;Reject an index beyond the end&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSIOINDEX, [&amp;]() { status.GetValue(0xffffffffu); });
+			});
+			registerTest(&quot;BitsProbe&quot;, &quot;Report the element count without copying&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				uint64_t needed = 0;
+				status.GetValues(0, &amp;needed, nullptr);
+				assertTrue(needed == 3);
+			});
+			registerTest(&quot;BitsCopy&quot;, &quot;Copy all elements and preserve their order&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				Bytes values(3);
+				status.GetValues(3, nullptr, values.data());
+				assertTrue(values == Bytes{1, 0, 1});
+			});
+			registerTest(&quot;BitsPadding&quot;, &quot;Leave unused output elements untouched&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				Bytes values(5, 77);
+				status.GetValues(5, nullptr, values.data());
+				assertTrue(values == Bytes{1, 0, 1, 77, 77});
+			});
+			registerTest(&quot;BitsShort&quot;, &quot;Return the required count before rejecting a short buffer&quot;, mandatory, [this]() {
+				Bits status(42);
+				status.getInternalData() = {true, false, true};
+				Bytes values(2, 77);
+				uint64_t needed = 0;
+				expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { status.GetValues(2, &amp;needed, values.data()); });
+				assertTrue(needed == 3 &amp;&amp; values == Bytes(2, 77));
+			});
+			registerTest(&quot;BitsEmpty&quot;, &quot;Report empty data on a bulk query&quot;, mandatory, [this]() {
+				Bits status(0);
+				assertTrue(status.GetCount() == 0);
+				expectSDKError(LIBMCENV_ERROR_MODBUSIOSTATUSEMPTY, [&amp;]() { status.GetValues(0, nullptr, nullptr); });
+			});
+			registerTest(&quot;BitsEmptyIndex&quot;, &quot;Reject the first index of an empty data set&quot;, mandatory, [this]() {
+				Bits status(0);
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSIOINDEX, [&amp;]() { status.GetValue(0); });
+			});
+			registerTest(&quot;RegistersMetadata&quot;, &quot;Keep the base address separate from the element count&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				assertTrue(status.GetCount() == 3 &amp;&amp; status.GetBaseAddress() == 65533);
+			});
+			registerTest(&quot;RegistersIndices&quot;, &quot;Read relative indices from first to last&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				assertTrue(status.GetValue(0) == 0 &amp;&amp; status.GetValue(1) == 0x1234 &amp;&amp; status.GetValue(2) == 65535);
+			});
+			registerTest(&quot;RegistersEnd&quot;, &quot;Reject the first index past the end&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSREGISTERINDEX, [&amp;]() { status.GetValue(status.GetCount()); });
+			});
+			registerTest(&quot;RegistersBeyond&quot;, &quot;Reject an index beyond the end&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSREGISTERINDEX, [&amp;]() { status.GetValue(0xffffffffu); });
+			});
+			registerTest(&quot;RegistersProbe&quot;, &quot;Report the element count without copying&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				uint64_t needed = 0;
+				status.GetValues(0, &amp;needed, nullptr);
+				assertTrue(needed == 3);
+			});
+			registerTest(&quot;RegistersCopy&quot;, &quot;Copy all elements and preserve their order&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				Words values(3);
+				status.GetValues(3, nullptr, values.data());
+				assertTrue(values == Words{0, 0x1234, 65535});
+			});
+			registerTest(&quot;RegistersPadding&quot;, &quot;Leave unused output elements untouched&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				Words values(5, 77);
+				status.GetValues(5, nullptr, values.data());
+				assertTrue(values == Words{0, 0x1234, 65535, 77, 77});
+			});
+			registerTest(&quot;RegistersShort&quot;, &quot;Return the required count before rejecting a short buffer&quot;, mandatory, [this]() {
+				Registers status(65533);
+				status.getInternalData() = {0, 0x1234, 65535};
+				Words values(2, 77);
+				uint64_t needed = 0;
+				expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() { status.GetValues(2, &amp;needed, values.data()); });
+				assertTrue(needed == 3 &amp;&amp; values == Words(2, 77));
+			});
+			registerTest(&quot;RegistersEmpty&quot;, &quot;Report empty data on a bulk query&quot;, mandatory, [this]() {
+				Registers status(0);
+				assertTrue(status.GetCount() == 0);
+				expectSDKError(LIBMCENV_ERROR_MODBUSIOSTATUSEMPTY, [&amp;]() { status.GetValues(0, nullptr, nullptr); });
+			});
+			registerTest(&quot;RegistersEmptyIndex&quot;, &quot;Reject the first index of an empty data set&quot;, mandatory, [this]() {
+				Registers status(0);
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSREGISTERINDEX, [&amp;]() { status.GetValue(0); });
+			});
+		}
+	};
+
+	class CModbusProtocolTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ModbusProtocol&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;CoilBitOrder&quot;, &quot;Interpret coil data least significant bit first&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({1, 0x12, 0x34, 0, 10}, {1, 2, 0x81, 0xfd}, [&amp;]() {
+					auto bits = own(bus.ReadCoilStatus(0x1234, 10));
+					Bytes values(10);
+					bits-&gt;GetValues(10, nullptr, values.data());
+					assertTrue(bits-&gt;GetBaseAddress() == 0x1234 &amp;&amp; bits-&gt;GetCount() == 10);
+					assertTrue(values == Bytes{1, 0, 0, 0, 0, 0, 0, 1, 1, 0});
+				});
+			});
+			registerTest(&quot;DiscreteInputs&quot;, &quot;Preserve input address and discard unused high bits&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({2, 0, 7, 0, 9}, {2, 2, 0x42, 0xfe}, [&amp;]() {
+					auto bits = own(bus.ReadInputStatus(7, 9));
+					assertTrue(bits-&gt;GetBaseAddress() == 7 &amp;&amp; bits-&gt;GetCount() == 9);
+					assertTrue(bits-&gt;GetValue(1) &amp;&amp; bits-&gt;GetValue(6) &amp;&amp; !bits-&gt;GetValue(8));
+				});
+			});
+			registerTest(&quot;HoldingOrder&quot;, &quot;Decode full width big endian holding registers&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({3, 0xab, 0xcd, 0, 3}, {3, 6, 0, 0, 0x80, 1, 255, 255}, [&amp;]() {
+					auto data = own(bus.ReadHoldingRegisters(0xabcd, 3));
+					Words values(3);
+					data-&gt;GetValues(3, nullptr, values.data());
+					assertTrue(data-&gt;GetBaseAddress() == 0xabcd &amp;&amp; values == Words{0, 0x8001, 65535});
+				});
+			});
+			registerTest(&quot;InputOrder&quot;, &quot;Read the final two register addresses without wrapping&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({4, 255, 254, 0, 2}, {4, 4, 0, 42, 18, 52}, [&amp;]() {
+					auto data = own(bus.ReadInputRegisters(65534, 2));
+					assertTrue(data-&gt;GetCount() == 2 &amp;&amp; data-&gt;GetValue(0) == 42 &amp;&amp; data-&gt;GetValue(1) == 0x1234);
+				});
+			});
+			registerTest(&quot;DiagnosticEcho&quot;, &quot;Return the nonzero diagnostic echo word&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({8, 0, 0, 0xab, 0xcd}, {8, 0, 0, 0xab, 0xcd}, [&amp;]() {
+					assertTrue(bus.DiagnosisCall(0, 0xabcd) == 0xabcd);
+				});
+			});
+			registerTest(&quot;DiagnosticCounter&quot;, &quot;Return the diagnostic counter received from the device&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({8, 0, 11, 0, 0}, {8, 0, 11, 0x43, 0x21}, [&amp;]() {
+					assertTrue(bus.DiagnosisCall(11, 0) == 0x4321);
+				});
+			});
+			registerTest(&quot;WriteCoils&quot;, &quot;Normalize nonzero states and pack a partial final byte&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Bytes values{1, 0, 0, 0, 0, 0, 0, 7, 0, 255};
+				device.transact({15, 0x12, 0x34, 0, 10, 2, 0x81, 2}, {15, 0x12, 0x34, 0, 10}, [&amp;]() {
+					bus.ForceMultipleCoils(0x1234, values.size(), values.data());
+				});
+			});
+			registerTest(&quot;WriteRegisters&quot;, &quot;Transmit register words in network order&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Words values{0, 0x1234, 65535};
+				device.transact({16, 0, 9, 0, 3, 6, 0, 0, 18, 52, 255, 255}, {16, 0, 9, 0, 3}, [&amp;]() {
+					bus.PresetMultipleRegisters(9, values.size(), values.data());
+				});
+			});
+			registerTest(&quot;MaxReadBits&quot;, &quot;Read 2000 discrete inputs spanning 250 bytes&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Bytes reply{2, 250};
+				reply.resize(252, 255);
+				device.transact({2, 0, 0, 7, 208}, reply, [&amp;]() {
+					auto bits = own(bus.ReadInputStatus(0, 2000));
+					assertTrue(bits-&gt;GetCount() == 2000 &amp;&amp; bits-&gt;GetValue(1999));
+				});
+			});
+			registerTest(&quot;MaxReadWords&quot;, &quot;Read 125 registers in a single transaction&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Bytes reply{3, 250};
+				reply.resize(252, 0x55);
+				device.transact({3, 0, 0, 0, 125}, reply, [&amp;]() {
+					auto words = own(bus.ReadHoldingRegisters(0, 125));
+					assertTrue(words-&gt;GetCount() == 125 &amp;&amp; words-&gt;GetValue(124) == 0x5555);
+				});
+			});
+			registerTest(&quot;MaxWriteCoils&quot;, &quot;Write a full SDK coil block&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Bytes values(1024, 1);
+				Bytes request{15, 0, 0, 4, 0, 128};
+				request.resize(134, 255);
+				device.transact(request, {15, 0, 0, 4, 0}, [&amp;]() { bus.ForceMultipleCoils(0, 1024, values.data()); });
+			});
+			registerTest(&quot;MaxWriteWords&quot;, &quot;Write 123 registers with a valid one byte data length&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Words values(123, 65535);
+				Bytes request{16, 0, 0, 0, 123, 246};
+				request.resize(252, 255);
+				device.transact(request, {16, 0, 0, 0, 123}, [&amp;]() { bus.PresetMultipleRegisters(0, 123, values.data()); });
+			});
+			registerTest(&quot;TransactionIDs&quot;, &quot;Use distinct transaction IDs for consecutive reads&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint16_t ids[2]{};
+				device.run([&amp;]() {
+					for (auto&amp; id : ids) {
+						id = device.expectRequest(readOne);
+						device.sendBytes(Device::response(id, oneReply));
+					}
+				}, [&amp;]() {
+					assertTrue(readValue(bus) == 0x1234 &amp;&amp; readValue(bus) == 0x1234);
+				});
+				assertTrue(ids[0] != ids[1]);
+			});
+			registerTest(&quot;EmptyCoils&quot;, &quot;Require input data for coil writes&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint8_t v = 1;
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPCOILCOUNT, [&amp;]() { bus.ForceMultipleCoils(0, 0, &amp;v); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPCOILCOUNT, [&amp;]() { bus.ForceMultipleCoils(0, 1, nullptr); });
+			});
+			registerTest(&quot;EmptyWords&quot;, &quot;Require input data for register writes&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint16_t v = 1;
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { bus.PresetMultipleRegisters(0, 0, &amp;v); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { bus.PresetMultipleRegisters(0, 1, nullptr); });
+			});
+			registerTest(&quot;TooManyCoils&quot;, &quot;Reject writes larger than the SDK coil limit&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Bytes values(1025, 1);
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPCOILCOUNT, [&amp;]() { bus.ForceMultipleCoils(0, values.size(), values.data()); });
+			});
+			registerTest(&quot;TooManyWords&quot;, &quot;Reject writes beyond the register payload limit&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Words values(124, 1);
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { bus.PresetMultipleRegisters(0, values.size(), values.data()); });
+			});
+			registerTest(&quot;CoilAddress&quot;, &quot;Reject a coil write crossing the address limit&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Bytes values{1, 0};
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { bus.ForceMultipleCoils(65535, 2, values.data()); });
+			});
+			registerTest(&quot;RegisterAddress&quot;, &quot;Reject a register write with a truncated start address&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				Words values{1};
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { bus.PresetMultipleRegisters(65536, 1, values.data()); });
+			});
+			registerTest(&quot;ReadAddress&quot;, &quot;Reject oversized and wrapping read addresses&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(bus.ReadCoilStatus(65536, 1)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(bus.ReadInputStatus(65535, 2)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(bus.ReadHoldingRegisters(0xffffffffu, 2)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(bus.ReadInputRegisters(65535, 2)); });
+			});
+			registerTest(&quot;CoilStatusCount&quot;, &quot;Reject zero and excessive CoilStatus quantities before sending&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSBITCOUNT, [&amp;]() { own(bus.ReadCoilStatus(0, 0)); });
+				expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSBITCOUNT, [&amp;]() { own(bus.ReadCoilStatus(0, 2001)); });
+				expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSBITCOUNT, [&amp;]() { own(bus.ReadCoilStatus(0, 65537)); });
+			});
+			registerTest(&quot;CoilStatusFunction&quot;, &quot;Reject a mismatched reply function for CoilStatus&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({1, 0, 0, 0, 9}, {2, 2, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSRESPONSE, [&amp;]() { own(bus.ReadCoilStatus(0, 9)); });
+				});
+			});
+			registerTest(&quot;CoilStatusEmpty&quot;, &quot;Reject a empty response for CoilStatus&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({1, 0, 0, 0, 9}, {1, 0}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPCOILSTATUSRESPONSEEMPTY, [&amp;]() { own(bus.ReadCoilStatus(0, 9)); });
+				});
+			});
+			registerTest(&quot;CoilStatusSize&quot;, &quot;Reject a self-consistent but incomplete sample count for CoilStatus&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({1, 0, 0, 0, 9}, {1, 1, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSRESPONSESIZE, [&amp;]() { own(bus.ReadCoilStatus(0, 9)); });
+				});
+			});
+			registerTest(&quot;InputStatusCount&quot;, &quot;Reject zero and excessive InputStatus quantities before sending&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTSTATUSBITCOUNT, [&amp;]() { own(bus.ReadInputStatus(0, 0)); });
+				expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTSTATUSBITCOUNT, [&amp;]() { own(bus.ReadInputStatus(0, 2001)); });
+				expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTSTATUSBITCOUNT, [&amp;]() { own(bus.ReadInputStatus(0, 65537)); });
+			});
+			registerTest(&quot;InputStatusFunction&quot;, &quot;Reject a mismatched reply function for InputStatus&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({2, 0, 0, 0, 9}, {3, 2, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTSTATUSRESPONSE, [&amp;]() { own(bus.ReadInputStatus(0, 9)); });
+				});
+			});
+			registerTest(&quot;InputStatusEmpty&quot;, &quot;Reject a empty response for InputStatus&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({2, 0, 0, 0, 9}, {2, 0}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINPUTSTATUSRESPONSEEMPTY, [&amp;]() { own(bus.ReadInputStatus(0, 9)); });
+				});
+			});
+			registerTest(&quot;InputStatusSize&quot;, &quot;Reject a self-consistent but incomplete sample count for InputStatus&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({2, 0, 0, 0, 9}, {2, 1, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTSTATUSRESPONSESIZE, [&amp;]() { own(bus.ReadInputStatus(0, 9)); });
+				});
+			});
+			registerTest(&quot;HoldingRegistersCount&quot;, &quot;Reject zero and excessive HoldingRegisters quantities before sending&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { own(bus.ReadHoldingRegisters(0, 0)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { own(bus.ReadHoldingRegisters(0, 126)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { own(bus.ReadHoldingRegisters(0, 65537)); });
+			});
+			registerTest(&quot;HoldingRegistersFunction&quot;, &quot;Reject a mismatched reply function for HoldingRegisters&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({3, 0, 0, 0, 2}, {4, 2, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDHOLDINGREGISTERSRESPONSE, [&amp;]() { own(bus.ReadHoldingRegisters(0, 2)); });
+				});
+			});
+			registerTest(&quot;HoldingRegistersEmpty&quot;, &quot;Reject a empty response for HoldingRegisters&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({3, 0, 0, 0, 2}, {3, 0}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPHOLDINGREGISTERSRESPONSEEMPTY, [&amp;]() { own(bus.ReadHoldingRegisters(0, 2)); });
+				});
+			});
+			registerTest(&quot;HoldingRegistersSize&quot;, &quot;Reject a self-consistent but incomplete sample count for HoldingRegisters&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({3, 0, 0, 0, 2}, {3, 1, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDHOLDINGREGISTERSRESPONSESIZE, [&amp;]() { own(bus.ReadHoldingRegisters(0, 2)); });
+				});
+			});
+			registerTest(&quot;InputRegistersCount&quot;, &quot;Reject zero and excessive InputRegisters quantities before sending&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { own(bus.ReadInputRegisters(0, 0)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { own(bus.ReadInputRegisters(0, 126)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT, [&amp;]() { own(bus.ReadInputRegisters(0, 65537)); });
+			});
+			registerTest(&quot;InputRegistersFunction&quot;, &quot;Reject a mismatched reply function for InputRegisters&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({4, 0, 0, 0, 2}, {5, 2, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTREGISTERSRESPONSE, [&amp;]() { own(bus.ReadInputRegisters(0, 2)); });
+				});
+			});
+			registerTest(&quot;InputRegistersEmpty&quot;, &quot;Reject a empty response for InputRegisters&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({4, 0, 0, 0, 2}, {4, 0}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINPUTREGISTERSRESPONSEEMPTY, [&amp;]() { own(bus.ReadInputRegisters(0, 2)); });
+				});
+			});
+			registerTest(&quot;InputRegistersSize&quot;, &quot;Reject a self-consistent but incomplete sample count for InputRegisters&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({4, 0, 0, 0, 2}, {4, 1, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTREGISTERSRESPONSESIZE, [&amp;]() { own(bus.ReadInputRegisters(0, 2)); });
+				});
+			});
+		}
+	};
+
+	class CCommunicationRecoveryTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;CommunicationRecovery&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;IdleFixed&quot;, &quot;Return an empty fixed packet on timeout and keep the session open&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([]() {}, [&amp;]() {
+					auto packet = own(tcp.ReceiveFixedPacket(3, 25));
+					assertTrue(packet-&gt;IsEmpty() &amp;&amp; packet-&gt;GetSize() == 0 &amp;&amp; tcp.IsConnected());
+				});
+				device.sendBytes({1, 2, 3});
+				assertTrue(receive(tcp, 3) == Bytes{1, 2, 3});
+			});
+			registerTest(&quot;IdleVariable&quot;, &quot;Return an empty packet when no bytes are available&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([]() {}, [&amp;]() { assertTrue(own(tcp.ReceiveData(128, 25))-&gt;IsEmpty()); });
+				assertTrue(tcp.IsConnected());
+			});
+			registerTest(&quot;NonblockingRead&quot;, &quot;Poll for data without waiting when the timeout is zero&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([]() {}, [&amp;]() { assertTrue(own(tcp.ReceiveData(1, 0))-&gt;IsEmpty()); });
+				device.sendBytes({55});
+				assertTrue(tcp.WaitForData(timeout));
+				assertTrue(packetData(own(tcp.ReceiveData(1, 0)).get()) == Bytes{55});
+			});
+			registerTest(&quot;RetryFixed&quot;, &quot;Keep the partial prefix for a later fixed packet retry&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({10, 11});
+				assertTrue(tcp.WaitForData(timeout));
+				device.run([]() {}, [&amp;]() { assertTrue(own(tcp.ReceiveFixedPacket(4, 25))-&gt;IsEmpty()); });
+				assertTrue(tcp.WaitForData(0));
+				device.sendBytes({12, 13});
+				assertTrue(receive(tcp, 4) == Bytes{10, 11, 12, 13});
+			});
+			registerTest(&quot;RetryVariable&quot;, &quot;Let variable reads consume a timed out fixed packet prefix&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({4, 5});
+				assertTrue(tcp.WaitForData(timeout));
+				device.run([]() {}, [&amp;]() { assertTrue(own(tcp.ReceiveFixedPacket(3, 25))-&gt;IsEmpty()); });
+				assertTrue(packetData(own(tcp.ReceiveData(1, 0)).get()) == Bytes{4});
+				assertTrue(receive(tcp, 1) == Bytes{5});
+			});
+			registerTest(&quot;DiscardPrefix&quot;, &quot;Clear incomplete bytes when reconnecting to a new session&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({7});
+				assertTrue(tcp.WaitForData(timeout));
+				device.run([]() {}, [&amp;]() { assertTrue(own(tcp.ReceiveFixedPacket(2, 20))-&gt;IsEmpty()); });
+				tcp.Reconnect();
+				device.acceptClient();
+				device.sendBytes({8, 9});
+				assertTrue(receive(tcp, 2) == Bytes{8, 9});
+			});
+			registerTest(&quot;CloseOnPoll&quot;, &quot;Distinguish a peer shutdown from available bytes&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.closeClient();
+				assertTrue(!tcp.WaitForData(timeout) &amp;&amp; !tcp.IsConnected());
+			});
+			registerTest(&quot;CloseOnRead&quot;, &quot;Report orderly peer shutdown and allow reconnect&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.closeClient();
+				expectSDKError(LIBMCENV_ERROR_CONNECTIONCLOSED, [&amp;]() { own(tcp.ReceiveData(8, timeout)); });
+				assertTrue(!tcp.IsConnected());
+				tcp.Reconnect();
+				device.acceptClient();
+				device.sendBytes({42});
+				assertTrue(receive(tcp, 1) == Bytes{42});
+			});
+			registerTest(&quot;CloseMidPacket&quot;, &quot;Never report a truncated fixed packet as successful&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({0, 5});
+				device.closeClient();
+				expectSDKError(LIBMCENV_ERROR_CONNECTIONCLOSED, [&amp;]() { own(tcp.ReceiveFixedPacket(4, timeout)); });
+				assertTrue(!tcp.IsConnected());
+			});
+			registerTest(&quot;DrainBeforeClose&quot;, &quot;Deliver queued data before observing the remote close&quot;, mandatory, [this]() {
+				Device device;
+				TCP tcp(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.sendBytes({1, 2, 3});
+				device.closeClient();
+				assertTrue(tcp.WaitForData(timeout) &amp;&amp; receive(tcp, 3) == Bytes{1, 2, 3});
+				expectSDKError(LIBMCENV_ERROR_CONNECTIONCLOSED, [&amp;]() { own(tcp.ReceiveData(1, timeout)); });
+			});
+			registerTest(&quot;DisconnectedModbus&quot;, &quot;Reject requests after explicit disconnect without dereferencing a released socket&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				bus.Disconnect();
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { readValue(bus); });
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { bus.DiagnosisCall(0, 1); });
+			});
+			registerTest(&quot;SplitHeader&quot;, &quot;Reassemble a Modbus header arriving in two fragments&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					device.sendFragments(Device::response(device.expectRequest(readOne), oneReply), 3);
+				}, [&amp;]() { assertTrue(readValue(bus) == 0x1234); });
+			});
+			registerTest(&quot;SplitPayload&quot;, &quot;Reassemble a register split across separate TCP sends&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					device.sendFragments(Device::response(device.expectRequest(readOne), oneReply), 10);
+				}, [&amp;]() { assertTrue(readValue(bus) == 0x1234); });
+			});
+			registerTest(&quot;SilentDevice&quot;, &quot;End a timed out transaction and reject further reads until reconnect&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), 150);
+				device.acceptClient();
+				device.run([&amp;]() { device.expectRequest(readOne); }, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_INSUFFICIENTMODBUSTCPRESPONSEHEADER, [&amp;]() { readValue(bus); });
+				});
+				assertTrue(!bus.IsConnected());
+				expectSDKError(LIBMCENV_ERROR_SOCKETNOTCONNECTED, [&amp;]() { readValue(bus); });
+			});
+			registerTest(&quot;PartialResponse&quot;, &quot;Disconnect when the declared payload does not arrive&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), 300);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes.pop_back();
+					device.sendBytes(bytes);
+				}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH, [&amp;]() { readValue(bus); });
+				});
+				assertTrue(!bus.IsConnected());
+			});
+			registerTest(&quot;RestartDevice&quot;, &quot;Recover after a device closes midway through a Modbus response&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes.resize(9);
+					device.sendBytes(bytes);
+					device.closeClient();
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_CONNECTIONCLOSED, [&amp;]() { readValue(bus); }); });
+				assertTrue(!bus.IsConnected());
+				bus.Reconnect();
+				device.acceptClient();
+				device.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(bus) == 0x1234); });
+			});
+			registerTest(&quot;DeviceException&quot;, &quot;Reject an exception response and consume it before the next request&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact(readOne, {0x83, 2}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, [&amp;]() { readValue(bus); });
+				});
+				assertTrue(bus.IsConnected());
+				device.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(bus) == 0x1234); });
+			});
+			registerTest(&quot;InvalidException&quot;, &quot;Reject a malformed exception payload&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact(readOne, {0x83, 2, 3}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH, [&amp;]() { readValue(bus); });
+				});
+			});
+			registerTest(&quot;WriteException&quot;, &quot;Never accept a device exception as a successful write&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint16_t value = 5;
+				device.transact({16, 0, 1, 0, 1, 2, 0, 5}, {0x90, 3}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, [&amp;]() { bus.PresetMultipleRegisters(1, 1, &amp;value); });
+				});
+			});
+			registerTest(&quot;CoilAcknowledgement&quot;, &quot;Verify the acknowledged coil address&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint8_t value = 1;
+				device.transact({15, 0, 1, 0, 1, 1, 1}, {15, 0, 2, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, [&amp;]() { bus.ForceMultipleCoils(1, 1, &amp;value); });
+				});
+			});
+			registerTest(&quot;RegisterAcknowledgement&quot;, &quot;Verify the acknowledged register count&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint16_t value = 1;
+				device.transact({16, 0, 1, 0, 1, 2, 0, 1}, {16, 0, 1, 0, 2}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, [&amp;]() { bus.PresetMultipleRegisters(1, 1, &amp;value); });
+				});
+			});
+			registerTest(&quot;ShortAcknowledgement&quot;, &quot;Reject incomplete write confirmations&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				uint8_t value = 1;
+				device.transact({15, 0, 1, 0, 1, 1, 1}, {15, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH, [&amp;]() { bus.ForceMultipleCoils(1, 1, &amp;value); });
+				});
+			});
+			registerTest(&quot;DiagnosticMismatch&quot;, &quot;Check the returned diagnostic subfunction&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.transact({8, 0, 11, 0, 0}, {8, 0, 13, 0, 1}, [&amp;]() {
+					expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, [&amp;]() { bus.DiagnosisCall(11, 0); });
+				});
+			});
+			registerTest(&quot;Transaction&quot;, &quot;Reject an invalid transaction identifier and close the mismatched session&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes[0] ^= 1;
+					device.sendBytes(bytes);
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPTRANSACTIONIDRESPONSE, [&amp;]() { readValue(bus); }); });
+				assertTrue(!bus.IsConnected());
+			});
+			registerTest(&quot;Protocol&quot;, &quot;Reject an invalid protocol identifier and close the mismatched session&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes[3] = 1;
+					device.sendBytes(bytes);
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPPROTOCOLIDRESPONSE, [&amp;]() { readValue(bus); }); });
+				assertTrue(!bus.IsConnected());
+			});
+			registerTest(&quot;Unit&quot;, &quot;Reject an invalid unit identifier and close the mismatched session&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes[6] = 42;
+					device.sendBytes(bytes);
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPUNITIDENTIFIERRESPONSE, [&amp;]() { readValue(bus); }); });
+				assertTrue(!bus.IsConnected());
+			});
+			registerTest(&quot;ShortLength&quot;, &quot;Reject an invalid frame length and close the mismatched session&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes[5] = 1;
+					device.sendBytes(bytes);
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, [&amp;]() { readValue(bus); }); });
+				assertTrue(!bus.IsConnected());
+			});
+			registerTest(&quot;ExcessLength&quot;, &quot;Reject an invalid payload length and close the mismatched session&quot;, mandatory, [this]() {
+				Device device;
+				Modbus bus(Device::address, device.port(), timeout);
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto bytes = Device::response(device.expectRequest(readOne), oneReply);
+					bytes[4] = 1;
+					device.sendBytes(bytes);
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_INVALIDMODBUSTCPPAYLOADSIZE, [&amp;]() { readValue(bus); }); });
+				assertTrue(!bus.IsConnected());
+			});
+		}
+	};
+
+	class CDriverCommunicationTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;DriverCommunication&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;TCPFactory&quot;, &quot;Open a real loopback session through the driver SDK&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto tcp = own(driver-&gt;CreateTCPIPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				assertTrue(tcp-&gt;IsConnected() &amp;&amp; tcp-&gt;GetIPAddress() == Device::address);
+				assertTrue(tcp-&gt;GetPort() == device.port() &amp;&amp; tcp-&gt;GetTimeout() == timeout);
+			});
+			registerTest(&quot;ModbusFactory&quot;, &quot;Open a Modbus session through the driver SDK&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				assertTrue(bus-&gt;IsConnected() &amp;&amp; bus-&gt;GetIPAddress() == Device::address);
+				assertTrue(bus-&gt;GetPort() == device.port() &amp;&amp; bus-&gt;GetTimeout() == timeout);
+			});
+			registerTest(&quot;TCPRoundTrip&quot;, &quot;Exchange a binary request and a fragmented response through the driver&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto tcp = own(driver-&gt;CreateTCPIPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				Bytes request{10, 0, 3, 255};
+				sendBytes(*tcp, request);
+				assertTrue(device.receiveBytes(4) == request);
+				device.run([&amp;]() { device.sendFragments({4, 5, 6}, 1); }, [&amp;]() {
+					assertTrue(receive(*tcp, 3) == Bytes{4, 5, 6});
+				});
+			});
+			registerTest(&quot;RegisterReadback&quot;, &quot;Read the actual register bytes just written by the driver&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				device.run([&amp;]() {
+					auto write = device.receiveRequest();
+					if (write.pdu != Bytes{16, 0, 7, 0, 1, 2, 0xca, 0xfe})
+						throw std::runtime_error(&quot;Unexpected register write&quot;);
+					device.sendBytes(Device::response(write.transaction, {16, 0, 7, 0, 1}));
+					device.sendBytes(Device::response(device.expectRequest(readOne), {3, 2, write.pdu[6], write.pdu[7]}));
+				}, [&amp;]() {
+					uint16_t value = 0xcafe;
+					bus-&gt;PresetMultipleRegisters(7, 1, &amp;value);
+					assertTrue(readValue(*bus) == value);
+				});
+			});
+			registerTest(&quot;DigitalIO&quot;, &quot;Write a coil pattern and read the corresponding digital inputs&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				Bytes outputs{1, 0, 1, 1};
+				device.transact({15, 0, 3, 0, 4, 1, 13}, {15, 0, 3, 0, 4}, [&amp;]() {
+					bus-&gt;ForceMultipleCoils(3, outputs.size(), outputs.data());
+				});
+				device.transact({2, 0, 3, 0, 4}, {2, 1, 13}, [&amp;]() {
+					auto inputs = own(bus-&gt;ReadInputStatus(3, 4));
+					Bytes values(4);
+					inputs-&gt;GetValues(4, nullptr, values.data());
+					assertTrue(values == outputs);
+				});
+			});
+			registerTest(&quot;IndependentSessions&quot;, &quot;Closing a TCP handle leaves the driver Modbus connection operational&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto tcp = own(driver-&gt;CreateTCPIPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				Device other;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, other.port(), timeout));
+				other.acceptClient();
+				tcp-&gt;Disconnect();
+				assertTrue(device.clientClosed() &amp;&amp; bus-&gt;IsConnected());
+				other.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(*bus) == 0x1234); });
+			});
+			registerTest(&quot;TCPAfterRelease&quot;, &quot;Retain a usable TCP handle after releasing the driver environment&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto tcp = own(driver-&gt;CreateTCPIPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				driver.reset();
+				device.sendBytes({33});
+				assertTrue(receive(*tcp, 1) == Bytes{33});
+				tcp.reset();
+				assertTrue(device.clientClosed());
+			});
+			registerTest(&quot;ModbusAfterRelease&quot;, &quot;Keep an owned Modbus session alive when the driver environment is released&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				driver.reset();
+				device.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(*bus) == 0x1234); });
+				bus.reset();
+				assertTrue(device.clientClosed());
+			});
+			registerTest(&quot;TCPRestart&quot;, &quot;Reconnect after the driver observes remote closure&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto tcp = own(driver-&gt;CreateTCPIPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				device.closeClient();
+				expectSDKError(LIBMCENV_ERROR_CONNECTIONCLOSED, [&amp;]() { own(tcp-&gt;ReceiveFixedPacket(1, timeout)); });
+				tcp-&gt;Reconnect();
+				device.acceptClient();
+				sendBytes(*tcp, {42});
+				assertTrue(device.receiveBytes(1) == Bytes{42});
+			});
+			registerTest(&quot;ModbusRestart&quot;, &quot;Use the same driver connection after a simulated controller restart&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				device.run([&amp;]() {
+					device.expectRequest(readOne);
+					device.closeClient();
+				}, [&amp;]() { expectSDKError(LIBMCENV_ERROR_CONNECTIONCLOSED, [&amp;]() { readValue(*bus); }); });
+				bus-&gt;Reconnect();
+				device.acceptClient();
+				device.transact(readOne, oneReply, [&amp;]() { assertTrue(readValue(*bus) == 0x1234); });
+			});
+			registerTest(&quot;FactoryRecovery&quot;, &quot;Recover from a refused endpoint using the same driver environment&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				Device offline(false);
+				expectSDKError(LIBMCENV_ERROR_COULDNOTCONNECT, [&amp;]() { own(driver-&gt;CreateTCPIPConnection(Device::address, offline.port(), timeout)); });
+				auto tcp = own(driver-&gt;CreateTCPIPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				assertTrue(tcp-&gt;IsConnected());
+			});
+			registerTest(&quot;StatusLifetime&quot;, &quot;Preserve a register snapshot after releasing the driver and connection&quot;, mandatory, [this]() {
+				CEnvironmentFixture f;
+				auto driver = makeDriver(f);
+				Device device;
+				auto bus = own(driver-&gt;CreateModbusTCPConnection(Device::address, device.port(), timeout));
+				device.acceptClient();
+				std::unique_ptr&lt;LibMCEnv::Impl::IModbusTCPRegisterStatus&gt; data;
+				device.transact(readOne, oneReply, [&amp;]() { data = own(bus-&gt;ReadHoldingRegisters(7, 1)); });
+				driver.reset();
+				bus.reset();
+				assertTrue(device.clientClosed() &amp;&amp; data-&gt;GetBaseAddress() == 7 &amp;&amp; data-&gt;GetValue(0) == 0x1234);
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerCommunicationTests()
+{
+	registerTestGroup(std::make_shared&lt;CTCPIPConnectionTests&gt;());
+	registerTestGroup(std::make_shared&lt;CTCPIPTransmissionTests&gt;());
+	registerTestGroup(std::make_shared&lt;CModbusDataTests&gt;());
+	registerTestGroup(std::make_shared&lt;CModbusProtocolTests&gt;());
+	registerTestGroup(std::make_shared&lt;CCommunicationRecoveryTests&gt;());
+	registerTestGroup(std::make_shared&lt;CDriverCommunicationTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

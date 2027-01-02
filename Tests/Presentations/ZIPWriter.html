@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ZIPWriter">
+<meta name="amcf-group-title" content="Writing ZIP archives">
+<meta name="amcf-group-summary" content="See how individual entries close, how readers access a finished ZIP and what happens on discard.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_fileio.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="12cefc99edaf5299769304454210951334c2c5cb">
+<meta name="amcf-source-state" content="committed">
+<title>ZIPWriter · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ZIPWriter</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="StaleEntry" data-line="466" data-description="An old handle cannot finish the next entry" aria-labelledby="heading-StaleEntry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>01 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>StaleEntry</div>
+          <h1 id="heading-StaleEntry">Close an old entry without affecting the next</h1>
+          <p class="explain">Opening a second ZIP entry implicitly closes the first. The caller tries to finish that stale handle, then writes b into the new entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old handle raises ZIPSTREAMALREADYFINISHED. The reopened next entry contains b.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Open next → Old finish fails → Read b. The old handle raises ZIPSTREAMALREADYFINISHED. The reopened next entry contains b.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open next</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="15">Old finish fails</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Read b</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED</span>, [&amp;]() { entry-&gt;Finish(); });</code>
+        <template>registerTest(&quot;StaleEntry&quot;, &quot;An old handle cannot finish the next entry&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;a&quot;);
+	auto next = own(zip-&gt;CreateZIPEntry(&quot;next&quot;));
+	expectSDKError(LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED, [&amp;]() { entry-&gt;Finish(); });
+	next-&gt;WriteString(&quot;b&quot;);
+	zip-&gt;Finish();
+	assertTrue(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;ReadEntryAsString(&quot;next&quot;, 2) == &quot;b&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Name" data-line="477" data-description="Require a nonempty archive name" aria-labelledby="heading-Name">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>02 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Name</div>
+          <h1 id="heading-Name">Require an archive name</h1>
+          <p class="explain">The fixture requests a ZIP stream with an empty name. The test checks the exact diagnostic returned by the stream creation path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Creation raises EMPTYJOURNALSTREAMNAME.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Empty name → Create ZIP → Rejected. Creation raises EMPTYJOURNALSTREAMNAME.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Create ZIP</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_EMPTYJOURNALSTREAMNAME</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_EMPTYJOURNALSTREAMNAME</span>, [&amp;]() { own(f.state.CreateZIPStream(&quot;&quot;)); });</code>
+        <template>registerTest(&quot;Name&quot;, &quot;Require a nonempty archive name&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	expectSDKError(LIBMCENV_ERROR_EMPTYJOURNALSTREAMNAME, [&amp;]() { own(f.state.CreateZIPStream(&quot;&quot;)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ArchiveIdentity" data-line="481" data-description="Expose the archive UUID and ZIP MIME type" aria-labelledby="heading-ArchiveIdentity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>03 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ArchiveIdentity</div>
+          <h1 id="heading-ArchiveIdentity">Inspect a new archive</h1>
+          <p class="explain">Before writing entries the test reads the identity and status of bundle.zip. The empty archive is discarded after inspection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The archive is unfinished, has a nonempty UUID and reports bundle.zip with type application/zip.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — bundle.zip → New UUID → Open. The archive is unfinished, has a nonempty UUID and reports bundle.zip with type application/zip.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">bundle.zip</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">New UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Open</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   ArchiveIdentity</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(zip-&gt;GetUUID() != Utils::createEmptyUUID() &amp;&amp; !zip-&gt;IsFinished());</code>
+        <template>registerTest(&quot;ArchiveIdentity&quot;, &quot;Expose the archive UUID and ZIP MIME type&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	assertTrue(zip-&gt;GetName() == &quot;bundle.zip&quot; &amp;&amp; zip-&gt;GetMIMEType() == &quot;application/zip&quot;);
+	assertTrue(zip-&gt;GetUUID() != Utils::createEmptyUUID() &amp;&amp; !zip-&gt;IsFinished());
+	zip-&gt;Discard();
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EntryMetadata" data-line="488" data-description="Return the current entry name and uncompressed size" aria-labelledby="heading-EntryMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>04 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>EntryMetadata</div>
+          <h1 id="heading-EntryMetadata">Measure an open entry</h1>
+          <p class="explain">The writer adds ABC and a line ending to root.txt. The test checks which identity the open entry shares with the archive and where the next write will land.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The entry has its own name and the archive UUID. Size and position are both 4 while it remains open.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — ABC + LF → 4 bytes → Position 4. The entry has its own name and the archive UUID. Size and position are both 4 while it remains open.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ABC + LF</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">4 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Position 4</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   EntryMetadata</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entry-&gt;GetSize() == 4 &amp;&amp; entry-&gt;GetWritePosition() == 4 &amp;&amp; !entry-&gt;IsFinished());</code>
+        <template>registerTest(&quot;EntryMetadata&quot;, &quot;Return the current entry name and uncompressed size&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteLine(&quot;ABC&quot;);
+	assertTrue(entry-&gt;GetName() == &quot;root.txt&quot; &amp;&amp; entry-&gt;GetUUID() == zip-&gt;GetUUID());
+	assertTrue(entry-&gt;GetSize() == 4 &amp;&amp; entry-&gt;GetWritePosition() == 4 &amp;&amp; !entry-&gt;IsFinished());
+	zip-&gt;Finish();
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Restrictions" data-line="497" data-description="Reject seeking reading and null sources for a sequential entry" aria-labelledby="heading-Restrictions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>05 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>Restrictions</div>
+          <h1 id="heading-Restrictions">Check entry writer restrictions</h1>
+          <p class="explain">On an open ZIP entry the test attempts a seek, a reader request and a copy from a null source. Each operation has a distinct failure mode.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The three operations raise CANNOTSEEKZIPSTREAM, CANNOTREADFROMZIPSTREAM and INVALIDPARAM respectively.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Seek → Read → Null copy. The three operations raise CANNOTSEEKZIPSTREAM, CANNOTREADFROMZIPSTREAM and INVALIDPARAM respectively.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Seek</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Null copy</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="158" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">CANNOTSEEKZIPSTREAM</text></g>
+            <g class="step" style="--i:3"><text x="403" y="232" text-anchor="middle" fill="#ffc27e" font-size="14">CANNOTREADFROMZIPSTREAM</text></g>
+            <g class="step" style="--i:3"><text x="158" y="257" text-anchor="middle" fill="#ffc27e" font-size="14">INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_CANNOTSEEKZIPSTREAM</span>, [&amp;]() { entry-&gt;Seek(0); });</code>
+        <template>registerTest(&quot;Restrictions&quot;, &quot;Reject seeking reading and null sources for a sequential entry&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	expectSDKError(LIBMCENV_ERROR_CANNOTSEEKZIPSTREAM, [&amp;]() { entry-&gt;Seek(0); });
+	expectSDKError(LIBMCENV_ERROR_CANNOTREADFROMZIPSTREAM, [&amp;]() { own(entry-&gt;GetStreamReader()); });
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { entry-&gt;CopyFrom(nullptr); });
+	zip-&gt;Discard();
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TextEntries" data-line="506" data-description="Open the generated archive and read text entries by name" aria-labelledby="heading-TextEntries">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>06 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>TextEntries</div>
+          <h1 id="heading-TextEntries">Read two entries by name</h1>
+          <p class="explain">The writer adds a line to root.txt and a plain string to second.txt. After reopening, the reader checks the entry count, full first text and second prefix.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two entries exist. The first is “first” plus LF. The second has six bytes and begins with “sec”.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — first + LF → second → 2 entries. Two entries exist. The first is “first” plus LF. The second has six bytes and begins with “sec”.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">first + LF</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">second</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   TextEntries</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(reader-&gt;GetEntrySizeByName(&quot;second.txt&quot;) == 6 &amp;&amp; reader-&gt;ReadEntryHead(&quot;second.txt&quot;, 3) == &quot;sec&quot;);</code>
+        <template>registerTest(&quot;TextEntries&quot;, &quot;Open the generated archive and read text entries by name&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteLine(&quot;first&quot;);
+	auto next = own(zip-&gt;CreateZIPEntry(&quot;second.txt&quot;));
+	next-&gt;WriteString(&quot;second&quot;);
+	zip-&gt;Finish();
+	auto reader = own(f.state.OpenZIPStream(zip-&gt;GetUUID()));
+	assertTrue(reader-&gt;GetEntryCount() == 2 &amp;&amp; reader-&gt;ReadEntryAsString(&quot;root.txt&quot;, 32) == &quot;first\n&quot;);
+	assertTrue(reader-&gt;GetEntrySizeByName(&quot;second.txt&quot;) == 6 &amp;&amp; reader-&gt;ReadEntryHead(&quot;second.txt&quot;, 3) == &quot;sec&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ImplicitClose" data-line="518" data-description="Starting a second entry closes only the first entry" aria-labelledby="heading-ImplicitClose">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>07 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ImplicitClose</div>
+          <h1 id="heading-ImplicitClose">Switch entries without calling Finish</h1>
+          <p class="explain">Writing one to root.txt is followed immediately by creating a second entry. The test inspects the completion flags before writing the new content.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first entry is finished. The second entry and the archive are still open.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Open first → Open second → First closed. The first entry is finished. The second entry and the archive are still open.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open first</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Open second</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">First closed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   ImplicitClose</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(entry-&gt;IsFinished() &amp;&amp; !next-&gt;IsFinished() &amp;&amp; !zip-&gt;IsFinished());</code>
+        <template>registerTest(&quot;ImplicitClose&quot;, &quot;Starting a second entry closes only the first entry&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;one&quot;);
+	auto next = own(zip-&gt;CreateZIPEntry(&quot;two&quot;));
+	assertTrue(entry-&gt;IsFinished() &amp;&amp; !next-&gt;IsFinished() &amp;&amp; !zip-&gt;IsFinished());
+	next-&gt;WriteString(&quot;two&quot;);
+	zip-&gt;Finish();
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ExplicitClose" data-line="528" data-description="Finishing an entry leaves the outer archive writable" aria-labelledby="heading-ExplicitClose">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>08 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ExplicitClose</div>
+          <h1 id="heading-ExplicitClose">Finish an entry and keep writing</h1>
+          <p class="explain">The first entry is finished explicitly. The writer checks the archive status and appends another entry before closing and reopening the ZIP.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first entry closes while the archive remains open. The final archive contains two entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Finish first → Add second → 2 entries. The first entry closes while the archive remains open. The final archive contains two entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Finish first</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add second</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 entries</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   ExplicitClose</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;GetEntryCount() == 2);</code>
+        <template>registerTest(&quot;ExplicitClose&quot;, &quot;Finishing an entry leaves the outer archive writable&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;one&quot;);
+	entry-&gt;Finish();
+	assertTrue(entry-&gt;IsFinished() &amp;&amp; !zip-&gt;IsFinished());
+	own(zip-&gt;CreateZIPEntry(&quot;second&quot;))-&gt;WriteString(&quot;two&quot;);
+	zip-&gt;Finish();
+	assertTrue(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;GetEntryCount() == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadAfterFinish" data-line="539" data-description="Opening a stream reader on a finished ZIP does not finalize it twice" aria-labelledby="heading-ReadAfterFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>09 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ReadAfterFinish</div>
+          <h1 id="heading-ReadAfterFinish">Read the same archive twice</h1>
+          <p class="explain">After writing content and finishing the archive, the caller obtains two stream readers. It compares their bytes and checks the first reader’s identity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader has the archive’s UUID and size. Both reads return identical bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Finish ZIP → 2 readers → Same bytes. The reader has the archive’s UUID and size. Both reads return identical bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Finish ZIP</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 readers</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   ReadAfterFinish</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(streamBytes(reader.get()) == streamBytes(own(zip-&gt;GetStreamReader()).get()));</code>
+        <template>registerTest(&quot;ReadAfterFinish&quot;, &quot;Opening a stream reader on a finished ZIP does not finalize it twice&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;content&quot;);
+	zip-&gt;Finish();
+	auto reader = own(zip-&gt;GetStreamReader());
+	assertTrue(reader-&gt;GetSize() == zip-&gt;GetSize() &amp;&amp; reader-&gt;GetUUID() == zip-&gt;GetUUID());
+	assertTrue(streamBytes(reader.get()) == streamBytes(own(zip-&gt;GetStreamReader()).get()));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="AutoFinish" data-line="549" data-description="Request a raw archive reader before closing the current entry" aria-labelledby="heading-AutoFinish">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>10 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>AutoFinish</div>
+          <h1 id="heading-AutoFinish">Request a reader on an open ZIP</h1>
+          <p class="explain">The writer adds value and asks for a stream reader without first calling Finish. The test checks the resulting status and signature bytes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The archive is finished. The payload exceeds four bytes, starts with PK and has MIME type application/zip.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Open ZIP → Get reader → PK signature. The archive is finished. The payload exceeds four bytes, starts with PK and has MIME type application/zip.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open ZIP</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">PK signature</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   AutoFinish</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(zip-&gt;IsFinished() &amp;&amp; bytes.size() &gt; 4 &amp;&amp; bytes[0] == &#x27;P&#x27; &amp;&amp; bytes[1] == &#x27;K&#x27;);</code>
+        <template>registerTest(&quot;AutoFinish&quot;, &quot;Request a raw archive reader before closing the current entry&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;value&quot;);
+	auto reader = own(zip-&gt;GetStreamReader());
+	auto bytes = streamBytes(reader.get());
+	assertTrue(zip-&gt;IsFinished() &amp;&amp; bytes.size() &gt; 4 &amp;&amp; bytes[0] == &#x27;P&#x27; &amp;&amp; bytes[1] == &#x27;K&#x27;);
+	assertTrue(reader-&gt;GetMIMEType() == &quot;application/zip&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CopySource" data-line="559" data-description="Archive a stream from its beginning after seeking the source" aria-labelledby="heading-CopySource">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>11 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>CopySource</div>
+          <h1 id="heading-CopySource">Include bytes before the source cursor</h1>
+          <p class="explain">The source holds ABC with its cursor at position 1. The fixture creates data.txt from that reader and reopens the finished ZIP.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The extracted entry contains the full string ABC.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — ABC → Seek 1 → ABC. The extracted entry contains the full string ABC.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ABC</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Seek 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">ABC</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   CopySource</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(archive-&gt;ReadEntryAsString(&quot;data.txt&quot;, 10) == &quot;ABC&quot;);</code>
+        <template>registerTest(&quot;CopySource&quot;, &quot;Archive a stream from its beginning after seeking the source&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto reader = sampleReader(f, Bytes{&#x27;A&#x27;,&#x27;B&#x27;,&#x27;C&#x27;});
+	reader-&gt;Seek(1);
+	zip-&gt;CreateZIPEntryFromStream(&quot;data.txt&quot;, reader.get());
+	zip-&gt;Finish();
+	auto archive = own(f.state.OpenZIPStream(zip-&gt;GetUUID()));
+	assertTrue(archive-&gt;ReadEntryAsString(&quot;data.txt&quot;, 10) == &quot;ABC&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CopyBlocks" data-line="569" data-description="Preserve the size and exact binary content across a chunk boundary" aria-labelledby="heading-CopyBlocks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>12 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>CopyBlocks</div>
+          <h1 id="heading-CopyBlocks">Preserve a large binary entry</h1>
+          <p class="explain">A generated pattern extends nine bytes past one MiB. The writer copies the stream into root.txt and the reader extracts it after reopening.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The entry size is 1,048,585 bytes and every byte matches the source.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — 1 MiB → +9 bytes → Exact copy. The entry size is 1,048,585 bytes and every byte matches the source.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 MiB</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">+9 bytes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Exact copy</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   CopyBlocks</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(Bytes(read.begin(), read.end()) == data);</code>
+        <template>registerTest(&quot;CopyBlocks&quot;, &quot;Preserve the size and exact binary content across a chunk boundary&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	auto data = pattern(1048585);
+	auto source = sampleReader(f, data);
+	entry-&gt;CopyFrom(source.get());
+	zip-&gt;Finish();
+	auto archive = own(f.state.OpenZIPStream(zip-&gt;GetUUID()));
+	assertTrue(archive-&gt;GetEntrySizeByName(&quot;root.txt&quot;) == data.size());
+	auto read = archive-&gt;ReadEntryAsString(&quot;root.txt&quot;, data.size());
+	assertTrue(Bytes(read.begin(), read.end()) == data);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidCopy" data-line="582" data-description="A null stream must not close the active entry" aria-labelledby="heading-InvalidCopy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>13 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>InvalidCopy</div>
+          <h1 id="heading-InvalidCopy">Retain the current entry on failure</h1>
+          <p class="explain">The writer adds a to root.txt and tries to create another entry from a null stream. It writes b through the original handle before finishing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The invalid copy raises INVALIDPARAM. The reopened root.txt contains ab.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Write a → Null source → Append b. The invalid copy raises INVALIDPARAM. The reopened root.txt contains ab.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write a</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Null source</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Append b</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;ReadEntryAsString(&quot;root.txt&quot;, 10) == &quot;ab&quot;);</code>
+        <template>registerTest(&quot;InvalidCopy&quot;, &quot;A null stream must not close the active entry&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;a&quot;);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { zip-&gt;CreateZIPEntryFromStream(&quot;other.txt&quot;, nullptr); });
+	entry-&gt;WriteString(&quot;b&quot;);
+	zip-&gt;Finish();
+	assertTrue(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;ReadEntryAsString(&quot;root.txt&quot;, 10) == &quot;ab&quot;);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DiscardArchive" data-line="592" data-description="Discard an in-progress archive and verify it is unavailable" aria-labelledby="heading-DiscardArchive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>14 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>DiscardArchive</div>
+          <h1 id="heading-DiscardArchive">Discard an open archive</h1>
+          <p class="explain">The fixture writes an entry, saves the archive UUID and discards the ZIP before finishing. It checks whether an optional load can still find it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Loading the discarded UUID returns no stream.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Write data → Discard → No stream. Loading the discarded UUID returns no stream.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Write data</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Discard</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No stream</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPWriter   ·   DiscardArchive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.state.LoadStream(id, false));</code>
+        <template>registerTest(&quot;DiscardArchive&quot;, &quot;Discard an in-progress archive and verify it is unavailable&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;data&quot;);
+	auto id = zip-&gt;GetUUID();
+	zip-&gt;Discard();
+	assertTrue(!f.state.LoadStream(id, false));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RejectDiscard" data-line="601" data-description="Keep the completed archive intact after a discard attempt" aria-labelledby="heading-RejectDiscard">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPWriter</b><span>15 / 15</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>RejectDiscard</div>
+          <h1 id="heading-RejectDiscard">Keep a completed archive accessible</h1>
+          <p class="explain">The writer adds root.txt and finishes the archive. A later discard attempt checks whether a completed ZIP can be removed through the writer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Discard raises ZIPSTREAMALREADYFINISHED. Reopening still finds root.txt.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Writing ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Writing ZIP archives — Finish → Discard fails → Entry remains. Discard raises ZIPSTREAMALREADYFINISHED. Reopening still finds root.txt.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Finish</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Discard fails</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="18">Entry remains</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;HasEntry(&quot;root.txt&quot;));</code>
+        <template>registerTest(&quot;RejectDiscard&quot;, &quot;Keep the completed archive intact after a discard attempt&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto zip = own(f.state.CreateZIPStream(&quot;bundle.zip&quot;));
+	auto entry = own(zip-&gt;CreateZIPEntry(&quot;root.txt&quot;));
+	entry-&gt;WriteString(&quot;data&quot;);
+	zip-&gt;Finish();
+	expectSDKError(LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED, [&amp;]() { zip-&gt;Discard(); });
+	assertTrue(own(f.state.OpenZIPStream(zip-&gt;GetUUID()))-&gt;HasEntry(&quot;root.txt&quot;));
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 15</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ZIPWriter · 15 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_fileio.cpp" data-file="Implementation/UnitTest/amc_unittests_fileio.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 12cefc99edaf5299769304454210951334c2c5cb">Source e852c313553c · Git blob 12cefc99edaf</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>struct CFileFixture : CEnvironmentFixture {
+	std::unique_ptr&lt;LibMCEnv::Impl::IWorkingDirectory&gt; dir;
+
+	CFileFixture()
+	{
+		system()-&gt;driverHandler()-&gt;setTempBasePath(database.path().string());
+		dir = own(state.CreateWorkingDirectory());
+	}
+
+	void addUnmanaged()
+	{
+		std::ofstream out(std::filesystem::path(dir-&gt;GetAbsoluteFilePath()) / &quot;external.txt&quot;, std::ios::binary);
+		out &lt;&lt; &quot;external&quot;;
+		out.close();
+		if (!out.good())
+			throw std::runtime_error(&quot;Could not write unmanaged test file&quot;);
+	}
+};
+
+Bytes fileBytes(LibMCEnv::Impl::IWorkingFile* file)
+{
+	Bytes bytes(file-&gt;GetSize());
+	file-&gt;ReadContent(bytes.size(), nullptr, bytes.data());
+	return bytes;
+}
+
+std::string finishText(LibMCEnv::Impl::IWorkingFileWriter* writer)
+{
+	auto data = fileBytes(own(writer-&gt;Finish()).get());
+	return std::string(data.begin(), data.end());
+}
+
+Bytes streamBytes(LibMCEnv::Impl::IStreamReader* reader)
+{
+	Bytes data(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(data.size(), nullptr, data.data());
+	return data;
+}
+
+auto sampleReader(CEnvironmentFixture&amp; f, const Bytes&amp; bytes = {1, 0, 3, 255, 5})
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;input.bin&quot;, &quot;application/octet-stream&quot;));
+	writer-&gt;WriteData(bytes.size(), bytes.data());
+	return own(writer-&gt;GetStreamReader());
+}
+
+Bytes pattern(size_t length)
+{
+	Bytes data(length);
+	for (size_t i = 0; i &lt; length; ++i)
+		data[i] = static_cast&lt;uint8_t&gt;((i * 13 + i / 251) % 256);
+	return data;
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

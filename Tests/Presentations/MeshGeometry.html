@@ -1,0 +1,1931 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="MeshGeometry">
+<meta name="amcf-group-title" content="Mesh geometry">
+<meta name="amcf-group-summary" content="Inspect vertices, faces, topology and the lifetime of registered meshes.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_geometry.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="8c224d52264dc027aa3bc8e8f42b5550fbbe1962">
+<meta name="amcf-source-state" content="committed">
+<title>MeshGeometry · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">MeshGeometry</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ReloadMesh" data-line="130" data-description="Replace topology when reloading a mesh entity" aria-labelledby="heading-ReloadMesh">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>01 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ReloadMesh</div>
+          <h1 id="heading-ReloadMesh">Replace topology when reloading a mesh entity</h1>
+          <p class="explain">Load another 3MF into an existing mesh and inspect its rebuilt edge table.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reloaded solid is watertight with six edges.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Reload → Rebuild → 6 edges. The reloaded solid is watertight with six edges.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reload</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Rebuild</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">6 edges</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   ReloadMesh</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.entity-&gt;getEdgeCount() == 6 &amp;&amp; f.mesh.IsWatertight());</code>
+        <template>registerTest(&quot;ReloadMesh&quot;, &quot;Replace topology when reloading a mesh entity&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.entity-&gt;loadFrom3MF(f.source.get());
+	assertTrue(f.entity-&gt;getEdgeCount() == 6 &amp;&amp; f.mesh.IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReloadTriangleSet" data-line="135" data-description="Replace closed topology with the three boundary edges of one triangle" aria-labelledby="heading-ReloadTriangleSet">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>02 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>ReloadTriangleSet</div>
+          <h1 class="compact" id="heading-ReloadTriangleSet">Replace closed topology with the three boundary edges of one triangle</h1>
+          <p class="explain">Replace closed geometry with a single selected triangle.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three remaining edges have valence one and angle zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Solid → 1 triangle → 3 edges. All three remaining edges have valence one and angle zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Solid</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">1 triangle</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 edges</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   ReloadTriangleSet</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(edge.m_nValence == 1 &amp;&amp; edge.m_nAngleInDegrees == 0);</code>
+        <template>registerTest(&quot;ReloadTriangleSet&quot;, &quot;Replace closed topology with the three boundary edges of one triangle&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.source-&gt;AddTriangleSet(&quot;base&quot;, &quot;Base&quot;)-&gt;AddTriangle(0);
+	f.entity-&gt;loadTriangleSetFrom3MF(f.source.get(), &quot;base&quot;);
+	assertTrue(f.entity-&gt;getEdgeCount() == 3 &amp;&amp; !f.mesh.IsWatertight());
+	for (size_t id = 1; id &lt;= 3; ++id) {
+		auto&amp; edge = f.entity-&gt;getEdge(id);
+		assertTrue(edge.m_nValence == 1 &amp;&amp; edge.m_nAngleInDegrees == 0);
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Tetrahedron" data-line="145" data-description="A closed tetrahedron has six edges and consistent winding" aria-labelledby="heading-Tetrahedron">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>03 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Tetrahedron</div>
+          <h1 class="compact" id="heading-Tetrahedron">A closed tetrahedron has six edges and consistent winding</h1>
+          <p class="explain">Inspect edge count and winding on a tetrahedral shell.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Six edges form an oriented, manifold and watertight surface.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 4 faces → 6 edges → Closed. Six edges form an oriented, manifold and watertight surface.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Shape</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Faces</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Edges</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Tetrahedron</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">4</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">6</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Cube</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">12</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">18</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Open cube</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">10</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">17</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Counting triangular faces and unique edges</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.mesh.IsManifold() &amp;&amp; f.mesh.IsOriented() &amp;&amp; f.mesh.IsWatertight());</code>
+        <template>registerTest(&quot;Tetrahedron&quot;, &quot;A closed tetrahedron has six edges and consistent winding&quot;, mandatory, [this]() {
+	CGeometry f;
+	assertTrue(f.mesh.GetVertexCount() == 4 &amp;&amp; f.mesh.GetTriangleCount() == 4 &amp;&amp; f.entity-&gt;getEdgeCount() == 6);
+	assertTrue(f.mesh.IsManifold() &amp;&amp; f.mesh.IsOriented() &amp;&amp; f.mesh.IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Cube" data-line="150" data-description="A triangulated cube includes six face diagonals" aria-labelledby="heading-Cube">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>04 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Cube</div>
+          <h1 id="heading-Cube">A triangulated cube includes six face diagonals</h1>
+          <p class="explain">Count edges after each square face of a cube is split in two.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Twelve triangles produce 18 edges and a watertight mesh.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 12 sides → 6 diagonals → 18 edges. Twelve triangles produce 18 edges and a watertight mesh.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Shape</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Faces</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Edges</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Tetrahedron</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">4</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">6</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Cube</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">12</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">18</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Open cube</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">10</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">17</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Counting triangular faces and unique edges</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.mesh.IsWatertight());</code>
+        <template>registerTest(&quot;Cube&quot;, &quot;A triangulated cube includes six face diagonals&quot;, mandatory, [this]() {
+	CGeometry f(Shape::Cube);
+	assertTrue(f.mesh.GetVertexCount() == 8 &amp;&amp; f.mesh.GetTriangleCount() == 12 &amp;&amp; f.entity-&gt;getEdgeCount() == 18);
+	assertTrue(f.mesh.IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="OpenCube" data-line="155" data-description="Removing the top face leaves four boundary edges" aria-labelledby="heading-OpenCube">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>05 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>OpenCube</div>
+          <h1 id="heading-OpenCube">Removing the top face leaves four boundary edges</h1>
+          <p class="explain">Remove the top of a cube and inspect edges incident to one face.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four boundary edges remain. Orientation holds but the manifold and watertight checks fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Open top → 4 boundaries → Open. Four boundary edges remain. Orientation holds but the manifold and watertight checks fail.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Shape</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Faces</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Edges</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Tetrahedron</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">4</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">6</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Cube</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">12</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">18</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Open cube</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">10</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">17</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Counting triangular faces and unique edges</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(boundary == 4 &amp;&amp; !f.mesh.IsManifold() &amp;&amp; !f.mesh.IsWatertight() &amp;&amp; f.mesh.IsOriented());</code>
+        <template>registerTest(&quot;OpenCube&quot;, &quot;Removing the top face leaves four boundary edges&quot;, mandatory, [this]() {
+	CGeometry f(Shape::OpenCube);
+	unsigned boundary = 0;
+	for (size_t id = 1; id &lt;= f.entity-&gt;getEdgeCount(); ++id)
+		if (f.entity-&gt;getEdge(id).m_nValence == 1)
+			++boundary;
+	assertTrue(boundary == 4 &amp;&amp; !f.mesh.IsManifold() &amp;&amp; !f.mesh.IsWatertight() &amp;&amp; f.mesh.IsOriented());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FlippedFace" data-line="163" data-description="Reversing one triangle breaks orientation without changing valence" aria-labelledby="heading-FlippedFace">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>06 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>FlippedFace</div>
+          <h1 class="compact" id="heading-FlippedFace">Reversing one triangle breaks orientation without changing valence</h1>
+          <p class="explain">Reverse winding on a single triangle of a closed mesh.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The manifold check passes while orientation and watertight checks fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Reverse face → 2 per edge → Misaligned. The manifold check passes while orientation and watertight checks fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Reverse face</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 per edge</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Misaligned</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   FlippedFace</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());</code>
+        <template>registerTest(&quot;FlippedFace&quot;, &quot;Reversing one triangle breaks orientation without changing valence&quot;, mandatory, [this]() {
+	CGeometry f(Shape::FlippedFace);
+	assertTrue(f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="NonManifold" data-line="167" data-description="A third triangle sharing an edge breaks manifold topology" aria-labelledby="heading-NonManifold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>07 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>NonManifold</div>
+          <h1 class="compact" id="heading-NonManifold">A third triangle sharing an edge breaks manifold topology</h1>
+          <p class="explain">Attach a third face along an already shared edge.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Manifold, orientation and watertight checks all fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 2 faces → Add face → Valence 3. Manifold, orientation and watertight checks all fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 faces</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add face</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Valence 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   NonManifold</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());</code>
+        <template>registerTest(&quot;NonManifold&quot;, &quot;A third triangle sharing an edge breaks manifold topology&quot;, mandatory, [this]() {
+	CGeometry f(Shape::NonManifold);
+	assertTrue(!f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Disconnected" data-line="171" data-description="Two closed shells remain separate and consistently oriented" aria-labelledby="heading-Disconnected">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>08 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Disconnected</div>
+          <h1 class="compact" id="heading-Disconnected">Two closed shells remain separate and consistently oriented</h1>
+          <p class="explain">Load two separate closed shells and compare both endpoints of every edge.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each edge stays within one shell, with both IDs on the same side of the split after 4.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Shell A → Check edges → Shell B. Each edge stays within one shell, with both IDs on the same side of the split after 4.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Shell A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Check edges</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Shell B</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   Disconnected</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>((edge.m_nNodeIDs[0] &lt;= 4) == (edge.m_nNodeIDs[1] &lt;= 4));</code>
+        <template>registerTest(&quot;Disconnected&quot;, &quot;Two closed shells remain separate and consistently oriented&quot;, mandatory, [this]() {
+	CGeometry f(Shape::Disconnected);
+	assertTrue(f.mesh.GetVertexCount() == 8 &amp;&amp; f.entity-&gt;getEdgeCount() == 12 &amp;&amp; f.mesh.IsWatertight());
+	for (size_t i = 1; i &lt;= 12; ++i) {
+		auto&amp; edge = f.entity-&gt;getEdge(i);
+		assertTrue((edge.m_nNodeIDs[0] &lt;= 4) == (edge.m_nNodeIDs[1] &lt;= 4));
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyMesh" data-line="179" data-description="An empty mesh has no surface" aria-labelledby="heading-EmptyMesh">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>09 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>EmptyMesh</div>
+          <h1 id="heading-EmptyMesh">An empty mesh has no surface</h1>
+          <p class="explain">Inspect a mesh containing no faces.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The counts are empty and all three surface predicates are false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — No faces → Inspect → No surface. The counts are empty and all three surface predicates are false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No faces</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inspect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No surface</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   EmptyMesh</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(mesh.GetVertexCount() == 0 &amp;&amp; !mesh.IsManifold() &amp;&amp; !mesh.IsOriented() &amp;&amp; !mesh.IsWatertight());</code>
+        <template>registerTest(&quot;EmptyMesh&quot;, &quot;An empty mesh has no surface&quot;, mandatory, [this]() {
+	auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;empty&quot;);
+	LibMCEnv::Impl::CMeshObject mesh(std::make_shared&lt;AMC::CMeshHandler&gt;(), entity);
+	assertTrue(mesh.GetVertexCount() == 0 &amp;&amp; !mesh.IsManifold() &amp;&amp; !mesh.IsOriented() &amp;&amp; !mesh.IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="VertexLookup" data-line="184" data-description="Read one-based vertex IDs and coordinates" aria-labelledby="heading-VertexLookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>10 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>VertexLookup</div>
+          <h1 id="heading-VertexLookup">Read one-based vertex IDs and coordinates</h1>
+          <p class="explain">Read the vertex at the maximum identifier on the tetrahedron.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>ID 4 resolves to (0, 0, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — ID 4 → Lookup → 0 · 0 · 4. ID 4 resolves to (0, 0, 4).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ID 4</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 · 0 · 4</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   VertexLookup</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 4);</code>
+        <template>registerTest(&quot;VertexLookup&quot;, &quot;Read one-based vertex IDs and coordinates&quot;, mandatory, [this]() {
+	CGeometry f;
+	double x, y, z;
+	assertTrue(f.mesh.VertexExists(4) &amp;&amp; f.mesh.GetMaxVertexID() == 4 &amp;&amp; f.mesh.GetVertex(4, x, y, z));
+	assertTrue(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidVertex" data-line="190" data-description="Reject zero and past-end vertex IDs and clear coordinates" aria-labelledby="heading-InvalidVertex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>11 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>InvalidVertex</div>
+          <h1 class="compact" id="heading-InvalidVertex">Reject zero and past-end vertex IDs and clear coordinates</h1>
+          <p class="explain">Pass zero and out-of-range IDs with prefilled coordinate outputs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Lookup reports failure and clears X, Y and Z to zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Invalid ID → Lookup → 0 · 0 · 0. Lookup reports failure and clears X, Y and Z to zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Invalid ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 · 0 · 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   InvalidVertex</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 0);</code>
+        <template>registerTest(&quot;InvalidVertex&quot;, &quot;Reject zero and past-end vertex IDs and clear coordinates&quot;, mandatory, [this]() {
+	CGeometry f;
+	for (auto id : {0u, 5u}) {
+		double x = 1, y = 2, z = 3;
+		assertTrue(!f.mesh.VertexExists(id) &amp;&amp; !f.mesh.GetVertex(id, x, y, z));
+		assertTrue(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 0);
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TriangleLookup" data-line="198" data-description="Preserve vertex order while converting 3MF indices to SDK IDs" aria-labelledby="heading-TriangleLookup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>12 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>TriangleLookup</div>
+          <h1 class="compact" id="heading-TriangleLookup">Preserve vertex order while converting 3MF indices to SDK IDs</h1>
+          <p class="explain">Read the first triangle after translating zero-based indices to SDK identifiers.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The ordered vertex IDs are 1, 3 and 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Face 1 → Translate → 1 · 3 · 2. The ordered vertex IDs are 1, 3 and 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Face 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Translate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 · 3 · 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   TriangleLookup</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a == 1 &amp;&amp; b == 3 &amp;&amp; c == 2);</code>
+        <template>registerTest(&quot;TriangleLookup&quot;, &quot;Preserve vertex order while converting 3MF indices to SDK IDs&quot;, mandatory, [this]() {
+	CGeometry f;
+	uint32_t a, b, c;
+	assertTrue(f.mesh.TriangeExists(1) &amp;&amp; f.mesh.GetMaxTriangleID() == 4 &amp;&amp; f.mesh.GetTriangle(1, a, b, c));
+	assertTrue(a == 1 &amp;&amp; b == 3 &amp;&amp; c == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidTriangle" data-line="204" data-description="Reject invalid triangle IDs without leaving stale vertex IDs" aria-labelledby="heading-InvalidTriangle">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>13 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>InvalidTriangle</div>
+          <h1 class="compact" id="heading-InvalidTriangle">Reject invalid triangle IDs without leaving stale vertex IDs</h1>
+          <p class="explain">Try unavailable triangle identifiers with prefilled vertex outputs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both existence and retrieval fail and the three IDs become zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Bad face → Lookup → 0 · 0 · 0. Both existence and retrieval fail and the three IDs become zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad face</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">0 · 0 · 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   InvalidTriangle</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a == 0 &amp;&amp; b == 0 &amp;&amp; c == 0);</code>
+        <template>registerTest(&quot;InvalidTriangle&quot;, &quot;Reject invalid triangle IDs without leaving stale vertex IDs&quot;, mandatory, [this]() {
+	CGeometry f;
+	for (auto id : {0u, 5u}) {
+		uint32_t a = 1, b = 2, c = 3;
+		assertTrue(!f.mesh.TriangeExists(id) &amp;&amp; !f.mesh.GetTriangle(id, a, b, c));
+		assertTrue(a == 0 &amp;&amp; b == 0 &amp;&amp; c == 0);
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EdgeNodes" data-line="212" data-description="Every tetrahedron edge joins two different vertices and two faces" aria-labelledby="heading-EdgeNodes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>14 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>EdgeNodes</div>
+          <h1 class="compact" id="heading-EdgeNodes">Every tetrahedron edge joins two different vertices and two faces</h1>
+          <p class="explain">Walk the tetrahedron edge table and resolve adjacent faces.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each edge has distinct endpoints and two different incident faces.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 2 vertices → Edge → 2 faces. Each edge has distinct endpoints and two different incident faces.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 vertices</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edge</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">2 faces</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   EdgeNodes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(edge.m_nValence == 2 &amp;&amp; edge.m_nFaceIDs[0] != edge.m_nFaceIDs[1]);</code>
+        <template>registerTest(&quot;EdgeNodes&quot;, &quot;Every tetrahedron edge joins two different vertices and two faces&quot;, mandatory, [this]() {
+	CGeometry f;
+	for (size_t i = 1; i &lt;= 6; ++i) {
+		AMC::sMeshEntityNode a, b;
+		f.entity-&gt;getEdgeNodes(i, a, b);
+		auto&amp; edge = f.entity-&gt;getEdge(i);
+		assertTrue(a.m_nNodeID &lt; b.m_nNodeID &amp;&amp; edge.m_nEdgeID == i);
+		assertTrue(edge.m_nValence == 2 &amp;&amp; edge.m_nFaceIDs[0] != edge.m_nFaceIDs[1]);
+	}
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FaceNodes" data-line="222" data-description="Resolve the first face to its three original coordinates" aria-labelledby="heading-FaceNodes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>15 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>FaceNodes</div>
+          <h1 id="heading-FaceNodes">Resolve the first face to its three original coordinates</h1>
+          <p class="explain">Follow the first face’s node references back to geometry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first node is ID 1, the second has Y = 3 and the third has X = 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Face 1 → Resolve → 3 nodes. The first node is ID 1, the second has Y = 3 and the third has X = 2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Face 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Resolve</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 nodes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   FaceNodes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a.m_nNodeID == 1 &amp;&amp; b.m_fCoordinates[1] == 3 &amp;&amp; c.m_fCoordinates[0] == 2);</code>
+        <template>registerTest(&quot;FaceNodes&quot;, &quot;Resolve the first face to its three original coordinates&quot;, mandatory, [this]() {
+	CGeometry f;
+	AMC::sMeshEntityNode a, b, c;
+	f.entity-&gt;getFaceNodes(1, a, b, c);
+	assertTrue(a.m_nNodeID == 1 &amp;&amp; b.m_fCoordinates[1] == 3 &amp;&amp; c.m_fCoordinates[0] == 2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="IndexErrors" data-line="228" data-description="Distinguish invalid core vertex, edge and face references" aria-labelledby="heading-IndexErrors">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>16 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>IndexErrors</div>
+          <h1 class="compact" id="heading-IndexErrors">Distinguish invalid core vertex, edge and face references</h1>
+          <p class="explain">Read out-of-range vertex, edge and face IDs directly from the core entity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each lookup reports its own mesh identifier error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Bad IDs → Core → 3 errors. Each lookup reports its own mesh identifier error.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad IDs</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Core</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3 errors</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   IndexErrors</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(<span class="fn">LIBMC_ERROR_INVALIDMESHFACEID</span>, [&amp;]() { f.entity-&gt;getFace(5); });</code>
+        <template>registerTest(&quot;IndexErrors&quot;, &quot;Distinguish invalid core vertex, edge and face references&quot;, mandatory, [this]() {
+	CGeometry f;
+	expectError(LIBMC_ERROR_INVALIDMESHNODEID, [&amp;]() { f.entity-&gt;getNode(0); });
+	expectError(LIBMC_ERROR_INVALIDMESHEDGEID, [&amp;]() { f.entity-&gt;getEdge(7); });
+	expectError(LIBMC_ERROR_INVALIDMESHFACEID, [&amp;]() { f.entity-&gt;getFace(5); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RegisterMesh" data-line="234" data-description="Promotion preserves the mesh identity and topology" aria-labelledby="heading-RegisterMesh">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>17 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>RegisterMesh</div>
+          <h1 id="heading-RegisterMesh">Promotion preserves the mesh identity and topology</h1>
+          <p class="explain">Promote a temporary mesh and query its persistent handle.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The identity survives, the handle is independent of the login session and four triangles remain.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Temporary → Promote → 4 faces. The identity survives, the handle is independent of the login session and four triangles remain.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Temporary</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Promote</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 faces</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   RegisterMesh</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!handle-&gt;IsBoundToLoginSession() &amp;&amp; handle-&gt;GetTriangleCount() == 4);</code>
+        <template>registerTest(&quot;RegisterMesh&quot;, &quot;Promotion preserves the mesh identity and topology&quot;, mandatory, [this]() {
+	CGeometry f;
+	assertTrue(!f.mesh.IsPersistent() &amp;&amp; !f.meshes-&gt;hasMeshEntity(f.mesh.GetUUID()));
+	auto handle = own(f.mesh.MakePersistent(false));
+	assertTrue(f.mesh.IsPersistent() &amp;&amp; handle-&gt;GetUUID() == f.entity-&gt;getUUID() &amp;&amp; handle-&gt;GetName() == &quot;sample&quot;);
+	assertTrue(!handle-&gt;IsBoundToLoginSession() &amp;&amp; handle-&gt;GetTriangleCount() == 4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="RepeatPromotion" data-line="241" data-description="Repeated promotion reuses the same entity" aria-labelledby="heading-RepeatPromotion">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>18 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>RepeatPromotion</div>
+          <h1 id="heading-RepeatPromotion">Repeated promotion reuses the same entity</h1>
+          <p class="explain">Promote a mesh twice and resolve its registration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both handles share a UUID and the registry points to the original entity.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Promote → Repeat → Same entity. Both handles share a UUID and the registry points to the original entity.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Promote</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Repeat</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same entity</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   RepeatPromotion</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(first-&gt;GetUUID() == second-&gt;GetUUID() &amp;&amp; f.meshes-&gt;findMeshEntity(first-&gt;GetUUID(), true) == f.entity);</code>
+        <template>registerTest(&quot;RepeatPromotion&quot;, &quot;Repeated promotion reuses the same entity&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto first = own(f.mesh.MakePersistent(false));
+	auto second = own(f.mesh.MakePersistent(false));
+	assertTrue(first-&gt;GetUUID() == second-&gt;GetUUID() &amp;&amp; f.meshes-&gt;findMeshEntity(first-&gt;GetUUID(), true) == f.entity);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Unload" data-line="247" data-description="An unloaded persistent handle fails on subsequent access" aria-labelledby="heading-Unload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>19 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>Unload</div>
+          <h1 id="heading-Unload">An unloaded persistent handle fails on subsequent access</h1>
+          <p class="explain">Unload an entity while a persistent handle still refers to it, then ask for the vertex count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises MESHISNOTREGISTERED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Registered → Unload → Rejected. The SDK raises MESHISNOTREGISTERED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Registered</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Unload</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_MESHISNOTREGISTERED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_MESHISNOTREGISTERED</span>, [&amp;]() { handle-&gt;GetVertexCount(); });</code>
+        <template>registerTest(&quot;Unload&quot;, &quot;An unloaded persistent handle fails on subsequent access&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto handle = own(f.mesh.MakePersistent(false));
+	f.meshes-&gt;unloadMeshEntity(handle-&gt;GetUUID());
+	expectSDKError(LIBMCENV_ERROR_MESHISNOTREGISTERED, [&amp;]() { handle-&gt;GetVertexCount(); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingMesh" data-line="253" data-description="Reject persistent references to unknown IDs" aria-labelledby="heading-MissingMesh">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>20 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>MissingMesh</div>
+          <h1 id="heading-MissingMesh">Reject persistent references to unknown IDs</h1>
+          <p class="explain">Construct a persistent mesh handle for a new, unregistered UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises MESHISNOTREGISTERED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — New UUID → Resolve → Rejected. The SDK raises MESHISNOTREGISTERED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Resolve</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_MESHISNOTREGISTERED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_MESHISNOTREGISTERED</span>, [&amp;]() { LibMCEnv::Impl::CMeshObject mesh(f.meshes, Utils::createUUID()); });</code>
+        <template>registerTest(&quot;MissingMesh&quot;, &quot;Reject persistent references to unknown IDs&quot;, mandatory, [this]() {
+	CGeometry f;
+	expectSDKError(LIBMCENV_ERROR_MESHISNOTREGISTERED, [&amp;]() { LibMCEnv::Impl::CMeshObject mesh(f.meshes, Utils::createUUID()); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateRegistration" data-line="257" data-description="Keep the original entity when registration fails" aria-labelledby="heading-DuplicateRegistration">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>21 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>DuplicateRegistration</div>
+          <h1 id="heading-DuplicateRegistration">Keep the original entity when registration fails</h1>
+          <p class="explain">Attempt to register the same entity a second time.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Registration fails and lookup still returns the original mesh.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Registered → Duplicate → Original. Registration fails and lookup still returns the original mesh.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Registered</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Duplicate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Original</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_MESHENTITYALREADYLOADED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.meshes-&gt;findMeshEntity(f.mesh.GetUUID(), true) == f.entity);</code>
+        <template>registerTest(&quot;DuplicateRegistration&quot;, &quot;Keep the original entity when registration fails&quot;, mandatory, [this]() {
+	CGeometry f;
+	f.meshes-&gt;registerEntity(f.entity);
+	expectError(LIBMC_ERROR_MESHENTITYALREADYLOADED, [&amp;]() { f.meshes-&gt;registerEntity(f.entity); });
+	assertTrue(f.meshes-&gt;findMeshEntity(f.mesh.GetUUID(), true) == f.entity);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MemoryAccounting" data-line="263" data-description="Account for mesh storage only while registered" aria-labelledby="heading-MemoryAccounting">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>22 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>MemoryAccounting</div>
+          <h1 id="heading-MemoryAccounting">Account for mesh storage only while registered</h1>
+          <p class="explain">Measure registered mesh storage before and after unloading all entities.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The memory counter returns to zero on unload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Register → Unload → 0 bytes. The memory counter returns to zero on unload.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Unload</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   MemoryAccounting</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == 0);</code>
+        <template>registerTest(&quot;MemoryAccounting&quot;, &quot;Account for mesh storage only while registered&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto before = f.meshes-&gt;getMeshEntityMemoryUsageInBytes();
+	f.meshes-&gt;registerEntity(f.entity);
+	assertTrue(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == before + f.entity-&gt;getMemoryUsageInBytes());
+	f.meshes-&gt;unloadAllEntities();
+	assertTrue(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="CopiedMesh" data-line="271" data-description="A copied model mesh outlives its instance without registration" aria-labelledby="heading-CopiedMesh">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>23 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>CopiedMesh</div>
+          <h1 class="compact" id="heading-CopiedMesh">A copied model mesh outlives its instance without registration</h1>
+          <p class="explain">Keep a mesh copy after releasing its model instance.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sample still has four triangles and remains nonpersistent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Copy → Release → 4 triangles. The sample still has four triangles and remains nonpersistent.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Copy</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Release</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 triangles</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   CopiedMesh</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy-&gt;GetTriangleCount() == 4 &amp;&amp; copy-&gt;GetName() == &quot;sample&quot; &amp;&amp; !copy-&gt;IsPersistent());</code>
+        <template>registerTest(&quot;CopiedMesh&quot;, &quot;A copied model mesh outlives its instance without registration&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto copy = own(f.solid()-&gt;CreateCopiedMesh());
+	assertTrue(copy-&gt;GetTriangleCount() == 4 &amp;&amp; copy-&gt;GetName() == &quot;sample&quot; &amp;&amp; !copy-&gt;IsPersistent());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingTriangleSet" data-line="276" data-description="Reject a missing named face selection" aria-labelledby="heading-MissingTriangleSet">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>24 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>MissingTriangleSet</div>
+          <h1 id="heading-MissingTriangleSet">Reject a missing named face selection</h1>
+          <p class="explain">Ask the model for a triangle set named base when that selection is absent.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK raises TRIANGLESETNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — base → Lookup → Rejected. The SDK raises TRIANGLESETNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">base</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_TRIANGLESETNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_TRIANGLESETNOTFOUND</span>, [&amp;]() { own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;)); });</code>
+        <template>registerTest(&quot;MissingTriangleSet&quot;, &quot;Reject a missing named face selection&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto solid = f.solid();
+	assertFalse(solid-&gt;HasTriangleSet(&quot;base&quot;));
+	expectSDKError(LIBMCENV_ERROR_TRIANGLESETNOTFOUND, [&amp;]() { own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TriangleSet" data-line="282" data-description="Extract a selected pair of faces while retaining vertex IDs" aria-labelledby="heading-TriangleSet">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>25 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>TriangleSet</div>
+          <h1 class="compact" id="heading-TriangleSet">Extract a selected pair of faces while retaining vertex IDs</h1>
+          <p class="explain">Copy only two selected faces of the solid.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The open copy has two triangles and retains four vertices.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Selection → 2 faces → 4 vertices. The open copy has two triangles and retains four vertices.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Selection</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2 faces</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 vertices</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   TriangleSet</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copy-&gt;GetTriangleCount() == 2 &amp;&amp; copy-&gt;GetVertexCount() == 4 &amp;&amp; !copy-&gt;IsWatertight());</code>
+        <template>registerTest(&quot;TriangleSet&quot;, &quot;Extract a selected pair of faces while retaining vertex IDs&quot;, mandatory, [this]() {
+	CGeometry f;
+	auto set = f.source-&gt;AddTriangleSet(&quot;base&quot;, &quot;Base&quot;);
+	set-&gt;AddTriangle(0);
+	set-&gt;AddTriangle(1);
+	auto solid = f.solid();
+	assertTrue(solid-&gt;HasTriangleSet(&quot;base&quot;));
+	auto copy = own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;));
+	assertTrue(copy-&gt;GetTriangleCount() == 2 &amp;&amp; copy-&gt;GetVertexCount() == 4 &amp;&amp; !copy-&gt;IsWatertight());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="VertexIDs" data-line="292" data-description="Query and fill the VertexIDs buffer for the cube" aria-labelledby="heading-VertexIDs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>26 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>VertexIDs</div>
+          <h1 id="heading-VertexIDs">Query and fill the VertexIDs buffer for the cube</h1>
+          <p class="explain">Query the cube’s vertex ID capacity before filling a caller buffer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned sequence starts at 1 and increases by one per slot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Query → Fill → 1 through 8. The returned sequence starts at 1 and increases by one per slot.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Query</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Fill</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 through 8</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   VertexIDs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values[i] == i + 1);</code>
+        <template>registerTest(&quot;VertexIDs&quot;, &quot;Query and fill the VertexIDs buffer for the cube&quot;, mandatory, [this]() {
+	CGeometry f(Shape::Cube);
+	uint64_t needed = 0;
+	f.mesh.GetVertexIDs(0, &amp;needed, nullptr);
+	assertTrue(needed == 8);
+	std::vector&lt;uint32_t&gt; values(needed);
+	f.mesh.GetVertexIDs(values.size(), nullptr, values.data());
+	for (size_t i = 0; i &lt; values.size(); ++i)
+		assertTrue(values[i] == i + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortVertexIDs" data-line="302" data-description="Report the required VertexIDs capacity before rejecting a short buffer" aria-labelledby="heading-ShortVertexIDs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>27 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>ShortVertexIDs</div>
+          <h1 class="compact" id="heading-ShortVertexIDs">Report the required VertexIDs capacity before rejecting a short buffer</h1>
+          <p class="explain">Provide a single slot for the tetrahedron’s vertex IDs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>BUFFERTOOSMALL reports a required capacity of four.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 1 slot → Query → 4 needed. BUFFERTOOSMALL reports a required capacity of four.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 slot</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Query</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">4 needed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 4);</code>
+        <template>registerTest(&quot;ShortVertexIDs&quot;, &quot;Report the required VertexIDs capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+	CGeometry f;
+	uint64_t needed = 0;
+	uint32_t value{};
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetVertexIDs(1, &amp;needed, &amp;value); });
+	assertTrue(needed == 4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TriangleIDs" data-line="309" data-description="Query and fill the TriangleIDs buffer for the cube" aria-labelledby="heading-TriangleIDs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>28 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>TriangleIDs</div>
+          <h1 id="heading-TriangleIDs">Query and fill the TriangleIDs buffer for the cube</h1>
+          <p class="explain">Allocate the reported number of cube triangle IDs and inspect every position.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The sequence is contiguous and one-based.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Query → Fill → 1 through 12. The sequence is contiguous and one-based.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Query</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Fill</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 through 12</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   TriangleIDs</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values[i] == i + 1);</code>
+        <template>registerTest(&quot;TriangleIDs&quot;, &quot;Query and fill the TriangleIDs buffer for the cube&quot;, mandatory, [this]() {
+	CGeometry f(Shape::Cube);
+	uint64_t needed = 0;
+	f.mesh.GetTriangleIDs(0, &amp;needed, nullptr);
+	assertTrue(needed == 12);
+	std::vector&lt;uint32_t&gt; values(needed);
+	f.mesh.GetTriangleIDs(values.size(), nullptr, values.data());
+	for (size_t i = 0; i &lt; values.size(); ++i)
+		assertTrue(values[i] == i + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortTriangleIDs" data-line="319" data-description="Report the required TriangleIDs capacity before rejecting a short buffer" aria-labelledby="heading-ShortTriangleIDs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>29 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>ShortTriangleIDs</div>
+          <h1 class="compact" id="heading-ShortTriangleIDs">Report the required TriangleIDs capacity before rejecting a short buffer</h1>
+          <p class="explain">Offer one triangle ID slot for a four-face solid.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The call fails with BUFFERTOOSMALL and reports four required slots.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 1 slot → Query → 4 needed. The call fails with BUFFERTOOSMALL and reports four required slots.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 slot</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Query</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">4 needed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 4);</code>
+        <template>registerTest(&quot;ShortTriangleIDs&quot;, &quot;Report the required TriangleIDs capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+	CGeometry f;
+	uint64_t needed = 0;
+	uint32_t value{};
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetTriangleIDs(1, &amp;needed, &amp;value); });
+	assertTrue(needed == 4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="AllVertices" data-line="326" data-description="Query and fill the AllVertices buffer for the cube" aria-labelledby="heading-AllVertices">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>30 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">30</span>AllVertices</div>
+          <h1 id="heading-AllVertices">Query and fill the AllVertices buffer for the cube</h1>
+          <p class="explain">Fetch all cube vertices in one call after querying capacity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>IDs increase from 1. The first four Z values are 0 and the rest are 1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Cube → Vertices → Z = 0 or 1. IDs increase from 1. The first four Z values are 0 and the rest are 1.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Cube</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Vertices</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Z = 0 or 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   AllVertices</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values[i].m_VertexID == i + 1 &amp;&amp; values[i].m_Coordinates[2] == (i &gt;= 4 ? 1 : 0));</code>
+        <template>registerTest(&quot;AllVertices&quot;, &quot;Query and fill the AllVertices buffer for the cube&quot;, mandatory, [this]() {
+	CGeometry f(Shape::Cube);
+	uint64_t needed = 0;
+	f.mesh.GetAllVertices(0, &amp;needed, nullptr);
+	assertTrue(needed == 8);
+	std::vector&lt;LibMCEnv::sMeshVertex3D&gt; values(needed);
+	f.mesh.GetAllVertices(values.size(), nullptr, values.data());
+	for (size_t i = 0; i &lt; values.size(); ++i)
+		assertTrue(values[i].m_VertexID == i + 1 &amp;&amp; values[i].m_Coordinates[2] == (i &gt;= 4 ? 1 : 0));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortAllVertices" data-line="336" data-description="Report the required AllVertices capacity before rejecting a short buffer" aria-labelledby="heading-ShortAllVertices">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>31 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">31</span>ShortAllVertices</div>
+          <h1 class="compact" id="heading-ShortAllVertices">Report the required AllVertices capacity before rejecting a short buffer</h1>
+          <p class="explain">Pass storage for just one vertex record.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The buffer error leaves the required vertex count at four.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 1 vertex → Read → 4 needed. The buffer error leaves the required vertex count at four.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 vertex</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">4 needed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 4);</code>
+        <template>registerTest(&quot;ShortAllVertices&quot;, &quot;Report the required AllVertices capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+	CGeometry f;
+	uint64_t needed = 0;
+	LibMCEnv::sMeshVertex3D value{};
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetAllVertices(1, &amp;needed, &amp;value); });
+	assertTrue(needed == 4);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="AllTriangles" data-line="343" data-description="Query and fill the AllTriangles buffer for the cube" aria-labelledby="heading-AllTriangles">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>32 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">32</span>AllTriangles</div>
+          <h1 id="heading-AllTriangles">Query and fill the AllTriangles buffer for the cube</h1>
+          <p class="explain">Fetch all cube triangles and cross-check each record with the core mesh.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>IDs start at 1 and every first vertex matches its face’s first node.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — Cube → Faces → IDs match. IDs start at 1 and every first vertex matches its face’s first node.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Cube</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Faces</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">IDs match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">MeshGeometry   ·   AllTriangles</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(values[i].m_TriangleID == i + 1 &amp;&amp; values[i].m_Vertices[0] == f.entity-&gt;getFace(i + 1).m_nNodeIDs[0]);</code>
+        <template>registerTest(&quot;AllTriangles&quot;, &quot;Query and fill the AllTriangles buffer for the cube&quot;, mandatory, [this]() {
+	CGeometry f(Shape::Cube);
+	uint64_t needed = 0;
+	f.mesh.GetAllTriangles(0, &amp;needed, nullptr);
+	assertTrue(needed == 12);
+	std::vector&lt;LibMCEnv::sMeshTriangle3D&gt; values(needed);
+	f.mesh.GetAllTriangles(values.size(), nullptr, values.data());
+	for (size_t i = 0; i &lt; values.size(); ++i)
+		assertTrue(values[i].m_TriangleID == i + 1 &amp;&amp; values[i].m_Vertices[0] == f.entity-&gt;getFace(i + 1).m_nNodeIDs[0]);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ShortAllTriangles" data-line="353" data-description="Report the required AllTriangles capacity before rejecting a short buffer" aria-labelledby="heading-ShortAllTriangles">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshGeometry</b><span>33 / 33</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">33</span>ShortAllTriangles</div>
+          <h1 class="compact" id="heading-ShortAllTriangles">Report the required AllTriangles capacity before rejecting a short buffer</h1>
+          <p class="explain">Supply space for only one triangle record on a tetrahedron.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The call reports four required records and raises BUFFERTOOSMALL.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Mesh geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Mesh geometry — 1 face → Read → 4 needed. The call reports four required records and raises BUFFERTOOSMALL.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 10l10 -24 18 23 -28 1 11 -9 17 8 M-4 -14l1 15" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 face</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">4 needed</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMC_ERROR_BUFFERTOOSMALL</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(needed == 4);</code>
+        <template>registerTest(&quot;ShortAllTriangles&quot;, &quot;Report the required AllTriangles capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+	CGeometry f;
+	uint64_t needed = 0;
+	LibMCEnv::sMeshTriangle3D value{};
+	expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetAllTriangles(1, &amp;needed, &amp;value); });
+	assertTrue(needed == 4);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 33</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">MeshGeometry · 33 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_geometry.cpp" data-file="Implementation/UnitTest/amc_unittests_geometry.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 8c224d52264dc027aa3bc8e8f42b5550fbbe1962">Source e852c313553c · Git blob 8c224d52264d</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2022 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#include &quot;amc_unittests_environmentfixture.hpp&quot;
+#include &quot;amc_meshentity.hpp&quot;
+#include &quot;amc_meshhandler.hpp&quot;
+#include &quot;amc_meshutils.hpp&quot;
+#include &quot;libmcenv_meshobject.hpp&quot;
+#include &quot;libmcenv_modeldatacomponentinstance.hpp&quot;
+#include &quot;libmcenv_boundingbox3d.hpp&quot;
+
+namespace AMCUnitTest {
+	namespace {
+		enum class Shape { Tetrahedron, Cube, OpenCube, FlippedFace, Disconnected, NonManifold };
+
+		struct CGeometry : CConfiguredAPI {
+			Lib3MF::PWrapper wrapper = system()-&gt;toolpathHandler()-&gt;getLib3MFWrapper();
+			Lib3MF::PModel model3MF = wrapper-&gt;CreateModel();
+			AMC::PMeshHandler meshes = system()-&gt;getMeshHandlerInstance();
+			Lib3MF::PMeshObject source = model3MF-&gt;AddMeshObject();
+			AMC::PMeshEntity entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;sample&quot;);
+			LibMCEnv::Impl::CMeshObject mesh{meshes, entity};
+
+			explicit CGeometry(Shape shape = Shape::Tetrahedron)
+			{
+				std::vector&lt;Lib3MF::sPosition&gt; vertices = { {{0,0,0}}, {{2,0,0}}, {{0,3,0}}, {{0,0,4}} };
+				std::vector&lt;Lib3MF::sTriangle&gt; faces = { {{0,2,1}}, {{0,1,3}}, {{0,3,2}}, {{1,2,3}} };
+				if (shape == Shape::Cube || shape == Shape::OpenCube) {
+					vertices = { {{0,0,0}}, {{1,0,0}}, {{1,1,0}}, {{0,1,0}}, {{0,0,1}}, {{1,0,1}}, {{1,1,1}}, {{0,1,1}} };
+					faces = { {{0,2,1}}, {{0,3,2}}, {{0,1,5}}, {{0,5,4}}, {{1,2,6}}, {{1,6,5}},
+						{{2,3,7}}, {{2,7,6}}, {{3,0,4}}, {{3,4,7}}, {{4,5,6}}, {{4,6,7}} };
+					if (shape == Shape::OpenCube)
+						faces.resize(10);
+				}
+				if (shape == Shape::FlippedFace)
+					faces[0] = {{0,1,2}};
+				if (shape == Shape::NonManifold) {
+					vertices.push_back({{0,-1,0}});
+					faces.push_back({{0,1,4}});
+				}
+				if (shape == Shape::Disconnected) {
+					for (auto vertex : std::vector&lt;Lib3MF::sPosition&gt;(vertices)) {
+						vertex.m_Coordinates[0] += 10;
+						vertices.push_back(vertex);
+					}
+					for (auto face : std::vector&lt;Lib3MF::sTriangle&gt;(faces)) {
+						for (auto&amp; index : face.m_Indices)
+							index += 4;
+						faces.push_back(face);
+					}
+				}
+				source-&gt;SetName(&quot;sample&quot;);
+				source-&gt;SetGeometry(vertices, faces);
+				entity-&gt;loadFrom3MF(source.get());
+			}
+
+			Lib3MF::sTransform shift(float x = 0, float y = 0, float z = 0)
+			{
+				auto transform = wrapper-&gt;GetIdentityTransform();
+				transform.m_Fields[3][0] = x;
+				transform.m_Fields[3][1] = y;
+				transform.m_Fields[3][2] = z;
+				return transform;
+			}
+
+			std::unique_ptr&lt;LibMCEnv::Impl::CModelDataComponentInstance&gt; root()
+			{
+				return std::make_unique&lt;LibMCEnv::Impl::CModelDataComponentInstance&gt;(model3MF, meshes);
+			}
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IModelDataMeshInstance&gt; solid()
+			{
+				model3MF-&gt;AddBuildItem(source.get(), shift(2, -3, 5));
+				return own(root()-&gt;GetSolidMesh(0));
+			}
+
+			void assembly(const Lib3MF::sTransform&amp; placement)
+			{
+				auto inner = model3MF-&gt;AddComponentsObject();
+				inner-&gt;SetName(&quot;holder&quot;);
+				inner-&gt;AddComponent(source.get(), shift(1, 0, 0));
+				auto outer = model3MF-&gt;AddComponentsObject();
+				outer-&gt;SetName(&quot;assembly&quot;);
+				outer-&gt;AddComponent(inner.get(), shift(2, 3, 0));
+				model3MF-&gt;AddBuildItem(outer.get(), placement);
+			}
+		};
+
+		bool nearPoint(const LibMCEnv::sFloatPosition3D&amp; point, double x, double y, double z)
+		{
+			return std::abs(point.m_Coordinates[0] - x) &lt; 1e-6 &amp;&amp; std::abs(point.m_Coordinates[1] - y) &lt; 1e-6 &amp;&amp;
+				std::abs(point.m_Coordinates[2] - z) &lt; 1e-6;
+		}
+	}
+
+	class CMeshGeometryTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;MeshGeometry&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;ReloadMesh&quot;, &quot;Replace topology when reloading a mesh entity&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.entity-&gt;loadFrom3MF(f.source.get());
+				assertTrue(f.entity-&gt;getEdgeCount() == 6 &amp;&amp; f.mesh.IsWatertight());
+			});
+			registerTest(&quot;ReloadTriangleSet&quot;, &quot;Replace closed topology with the three boundary edges of one triangle&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.source-&gt;AddTriangleSet(&quot;base&quot;, &quot;Base&quot;)-&gt;AddTriangle(0);
+				f.entity-&gt;loadTriangleSetFrom3MF(f.source.get(), &quot;base&quot;);
+				assertTrue(f.entity-&gt;getEdgeCount() == 3 &amp;&amp; !f.mesh.IsWatertight());
+				for (size_t id = 1; id &lt;= 3; ++id) {
+					auto&amp; edge = f.entity-&gt;getEdge(id);
+					assertTrue(edge.m_nValence == 1 &amp;&amp; edge.m_nAngleInDegrees == 0);
+				}
+			});
+			registerTest(&quot;Tetrahedron&quot;, &quot;A closed tetrahedron has six edges and consistent winding&quot;, mandatory, [this]() {
+				CGeometry f;
+				assertTrue(f.mesh.GetVertexCount() == 4 &amp;&amp; f.mesh.GetTriangleCount() == 4 &amp;&amp; f.entity-&gt;getEdgeCount() == 6);
+				assertTrue(f.mesh.IsManifold() &amp;&amp; f.mesh.IsOriented() &amp;&amp; f.mesh.IsWatertight());
+			});
+			registerTest(&quot;Cube&quot;, &quot;A triangulated cube includes six face diagonals&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				assertTrue(f.mesh.GetVertexCount() == 8 &amp;&amp; f.mesh.GetTriangleCount() == 12 &amp;&amp; f.entity-&gt;getEdgeCount() == 18);
+				assertTrue(f.mesh.IsWatertight());
+			});
+			registerTest(&quot;OpenCube&quot;, &quot;Removing the top face leaves four boundary edges&quot;, mandatory, [this]() {
+				CGeometry f(Shape::OpenCube);
+				unsigned boundary = 0;
+				for (size_t id = 1; id &lt;= f.entity-&gt;getEdgeCount(); ++id)
+					if (f.entity-&gt;getEdge(id).m_nValence == 1)
+						++boundary;
+				assertTrue(boundary == 4 &amp;&amp; !f.mesh.IsManifold() &amp;&amp; !f.mesh.IsWatertight() &amp;&amp; f.mesh.IsOriented());
+			});
+			registerTest(&quot;FlippedFace&quot;, &quot;Reversing one triangle breaks orientation without changing valence&quot;, mandatory, [this]() {
+				CGeometry f(Shape::FlippedFace);
+				assertTrue(f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());
+			});
+			registerTest(&quot;NonManifold&quot;, &quot;A third triangle sharing an edge breaks manifold topology&quot;, mandatory, [this]() {
+				CGeometry f(Shape::NonManifold);
+				assertTrue(!f.mesh.IsManifold() &amp;&amp; !f.mesh.IsOriented() &amp;&amp; !f.mesh.IsWatertight());
+			});
+			registerTest(&quot;Disconnected&quot;, &quot;Two closed shells remain separate and consistently oriented&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Disconnected);
+				assertTrue(f.mesh.GetVertexCount() == 8 &amp;&amp; f.entity-&gt;getEdgeCount() == 12 &amp;&amp; f.mesh.IsWatertight());
+				for (size_t i = 1; i &lt;= 12; ++i) {
+					auto&amp; edge = f.entity-&gt;getEdge(i);
+					assertTrue((edge.m_nNodeIDs[0] &lt;= 4) == (edge.m_nNodeIDs[1] &lt;= 4));
+				}
+			});
+			registerTest(&quot;EmptyMesh&quot;, &quot;An empty mesh has no surface&quot;, mandatory, [this]() {
+				auto entity = std::make_shared&lt;AMC::CMeshEntity&gt;(Utils::createUUID(), &quot;empty&quot;);
+				LibMCEnv::Impl::CMeshObject mesh(std::make_shared&lt;AMC::CMeshHandler&gt;(), entity);
+				assertTrue(mesh.GetVertexCount() == 0 &amp;&amp; !mesh.IsManifold() &amp;&amp; !mesh.IsOriented() &amp;&amp; !mesh.IsWatertight());
+			});
+			registerTest(&quot;VertexLookup&quot;, &quot;Read one-based vertex IDs and coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				double x, y, z;
+				assertTrue(f.mesh.VertexExists(4) &amp;&amp; f.mesh.GetMaxVertexID() == 4 &amp;&amp; f.mesh.GetVertex(4, x, y, z));
+				assertTrue(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 4);
+			});
+			registerTest(&quot;InvalidVertex&quot;, &quot;Reject zero and past-end vertex IDs and clear coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				for (auto id : {0u, 5u}) {
+					double x = 1, y = 2, z = 3;
+					assertTrue(!f.mesh.VertexExists(id) &amp;&amp; !f.mesh.GetVertex(id, x, y, z));
+					assertTrue(x == 0 &amp;&amp; y == 0 &amp;&amp; z == 0);
+				}
+			});
+			registerTest(&quot;TriangleLookup&quot;, &quot;Preserve vertex order while converting 3MF indices to SDK IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint32_t a, b, c;
+				assertTrue(f.mesh.TriangeExists(1) &amp;&amp; f.mesh.GetMaxTriangleID() == 4 &amp;&amp; f.mesh.GetTriangle(1, a, b, c));
+				assertTrue(a == 1 &amp;&amp; b == 3 &amp;&amp; c == 2);
+			});
+			registerTest(&quot;InvalidTriangle&quot;, &quot;Reject invalid triangle IDs without leaving stale vertex IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				for (auto id : {0u, 5u}) {
+					uint32_t a = 1, b = 2, c = 3;
+					assertTrue(!f.mesh.TriangeExists(id) &amp;&amp; !f.mesh.GetTriangle(id, a, b, c));
+					assertTrue(a == 0 &amp;&amp; b == 0 &amp;&amp; c == 0);
+				}
+			});
+			registerTest(&quot;EdgeNodes&quot;, &quot;Every tetrahedron edge joins two different vertices and two faces&quot;, mandatory, [this]() {
+				CGeometry f;
+				for (size_t i = 1; i &lt;= 6; ++i) {
+					AMC::sMeshEntityNode a, b;
+					f.entity-&gt;getEdgeNodes(i, a, b);
+					auto&amp; edge = f.entity-&gt;getEdge(i);
+					assertTrue(a.m_nNodeID &lt; b.m_nNodeID &amp;&amp; edge.m_nEdgeID == i);
+					assertTrue(edge.m_nValence == 2 &amp;&amp; edge.m_nFaceIDs[0] != edge.m_nFaceIDs[1]);
+				}
+			});
+			registerTest(&quot;FaceNodes&quot;, &quot;Resolve the first face to its three original coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				AMC::sMeshEntityNode a, b, c;
+				f.entity-&gt;getFaceNodes(1, a, b, c);
+				assertTrue(a.m_nNodeID == 1 &amp;&amp; b.m_fCoordinates[1] == 3 &amp;&amp; c.m_fCoordinates[0] == 2);
+			});
+			registerTest(&quot;IndexErrors&quot;, &quot;Distinguish invalid core vertex, edge and face references&quot;, mandatory, [this]() {
+				CGeometry f;
+				expectError(LIBMC_ERROR_INVALIDMESHNODEID, [&amp;]() { f.entity-&gt;getNode(0); });
+				expectError(LIBMC_ERROR_INVALIDMESHEDGEID, [&amp;]() { f.entity-&gt;getEdge(7); });
+				expectError(LIBMC_ERROR_INVALIDMESHFACEID, [&amp;]() { f.entity-&gt;getFace(5); });
+			});
+			registerTest(&quot;RegisterMesh&quot;, &quot;Promotion preserves the mesh identity and topology&quot;, mandatory, [this]() {
+				CGeometry f;
+				assertTrue(!f.mesh.IsPersistent() &amp;&amp; !f.meshes-&gt;hasMeshEntity(f.mesh.GetUUID()));
+				auto handle = own(f.mesh.MakePersistent(false));
+				assertTrue(f.mesh.IsPersistent() &amp;&amp; handle-&gt;GetUUID() == f.entity-&gt;getUUID() &amp;&amp; handle-&gt;GetName() == &quot;sample&quot;);
+				assertTrue(!handle-&gt;IsBoundToLoginSession() &amp;&amp; handle-&gt;GetTriangleCount() == 4);
+			});
+			registerTest(&quot;RepeatPromotion&quot;, &quot;Repeated promotion reuses the same entity&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto first = own(f.mesh.MakePersistent(false));
+				auto second = own(f.mesh.MakePersistent(false));
+				assertTrue(first-&gt;GetUUID() == second-&gt;GetUUID() &amp;&amp; f.meshes-&gt;findMeshEntity(first-&gt;GetUUID(), true) == f.entity);
+			});
+			registerTest(&quot;Unload&quot;, &quot;An unloaded persistent handle fails on subsequent access&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto handle = own(f.mesh.MakePersistent(false));
+				f.meshes-&gt;unloadMeshEntity(handle-&gt;GetUUID());
+				expectSDKError(LIBMCENV_ERROR_MESHISNOTREGISTERED, [&amp;]() { handle-&gt;GetVertexCount(); });
+			});
+			registerTest(&quot;MissingMesh&quot;, &quot;Reject persistent references to unknown IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				expectSDKError(LIBMCENV_ERROR_MESHISNOTREGISTERED, [&amp;]() { LibMCEnv::Impl::CMeshObject mesh(f.meshes, Utils::createUUID()); });
+			});
+			registerTest(&quot;DuplicateRegistration&quot;, &quot;Keep the original entity when registration fails&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.meshes-&gt;registerEntity(f.entity);
+				expectError(LIBMC_ERROR_MESHENTITYALREADYLOADED, [&amp;]() { f.meshes-&gt;registerEntity(f.entity); });
+				assertTrue(f.meshes-&gt;findMeshEntity(f.mesh.GetUUID(), true) == f.entity);
+			});
+			registerTest(&quot;MemoryAccounting&quot;, &quot;Account for mesh storage only while registered&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto before = f.meshes-&gt;getMeshEntityMemoryUsageInBytes();
+				f.meshes-&gt;registerEntity(f.entity);
+				assertTrue(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == before + f.entity-&gt;getMemoryUsageInBytes());
+				f.meshes-&gt;unloadAllEntities();
+				assertTrue(f.meshes-&gt;getMeshEntityMemoryUsageInBytes() == 0);
+			});
+			registerTest(&quot;CopiedMesh&quot;, &quot;A copied model mesh outlives its instance without registration&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto copy = own(f.solid()-&gt;CreateCopiedMesh());
+				assertTrue(copy-&gt;GetTriangleCount() == 4 &amp;&amp; copy-&gt;GetName() == &quot;sample&quot; &amp;&amp; !copy-&gt;IsPersistent());
+			});
+			registerTest(&quot;MissingTriangleSet&quot;, &quot;Reject a missing named face selection&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto solid = f.solid();
+				assertFalse(solid-&gt;HasTriangleSet(&quot;base&quot;));
+				expectSDKError(LIBMCENV_ERROR_TRIANGLESETNOTFOUND, [&amp;]() { own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;)); });
+			});
+			registerTest(&quot;TriangleSet&quot;, &quot;Extract a selected pair of faces while retaining vertex IDs&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto set = f.source-&gt;AddTriangleSet(&quot;base&quot;, &quot;Base&quot;);
+				set-&gt;AddTriangle(0);
+				set-&gt;AddTriangle(1);
+				auto solid = f.solid();
+				assertTrue(solid-&gt;HasTriangleSet(&quot;base&quot;));
+				auto copy = own(solid-&gt;CreateTriangleSetOfMesh(&quot;base&quot;));
+				assertTrue(copy-&gt;GetTriangleCount() == 2 &amp;&amp; copy-&gt;GetVertexCount() == 4 &amp;&amp; !copy-&gt;IsWatertight());
+			});
+			registerTest(&quot;VertexIDs&quot;, &quot;Query and fill the VertexIDs buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetVertexIDs(0, &amp;needed, nullptr);
+				assertTrue(needed == 8);
+				std::vector&lt;uint32_t&gt; values(needed);
+				f.mesh.GetVertexIDs(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i] == i + 1);
+			});
+			registerTest(&quot;ShortVertexIDs&quot;, &quot;Report the required VertexIDs capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				uint32_t value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetVertexIDs(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+			registerTest(&quot;TriangleIDs&quot;, &quot;Query and fill the TriangleIDs buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetTriangleIDs(0, &amp;needed, nullptr);
+				assertTrue(needed == 12);
+				std::vector&lt;uint32_t&gt; values(needed);
+				f.mesh.GetTriangleIDs(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i] == i + 1);
+			});
+			registerTest(&quot;ShortTriangleIDs&quot;, &quot;Report the required TriangleIDs capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				uint32_t value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetTriangleIDs(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+			registerTest(&quot;AllVertices&quot;, &quot;Query and fill the AllVertices buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetAllVertices(0, &amp;needed, nullptr);
+				assertTrue(needed == 8);
+				std::vector&lt;LibMCEnv::sMeshVertex3D&gt; values(needed);
+				f.mesh.GetAllVertices(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i].m_VertexID == i + 1 &amp;&amp; values[i].m_Coordinates[2] == (i &gt;= 4 ? 1 : 0));
+			});
+			registerTest(&quot;ShortAllVertices&quot;, &quot;Report the required AllVertices capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				LibMCEnv::sMeshVertex3D value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetAllVertices(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+			registerTest(&quot;AllTriangles&quot;, &quot;Query and fill the AllTriangles buffer for the cube&quot;, mandatory, [this]() {
+				CGeometry f(Shape::Cube);
+				uint64_t needed = 0;
+				f.mesh.GetAllTriangles(0, &amp;needed, nullptr);
+				assertTrue(needed == 12);
+				std::vector&lt;LibMCEnv::sMeshTriangle3D&gt; values(needed);
+				f.mesh.GetAllTriangles(values.size(), nullptr, values.data());
+				for (size_t i = 0; i &lt; values.size(); ++i)
+					assertTrue(values[i].m_TriangleID == i + 1 &amp;&amp; values[i].m_Vertices[0] == f.entity-&gt;getFace(i + 1).m_nNodeIDs[0]);
+			});
+			registerTest(&quot;ShortAllTriangles&quot;, &quot;Report the required AllTriangles capacity before rejecting a short buffer&quot;, mandatory, [this]() {
+				CGeometry f;
+				uint64_t needed = 0;
+				LibMCEnv::sMeshTriangle3D value{};
+				expectError(LIBMC_ERROR_BUFFERTOOSMALL, [&amp;]() { f.mesh.GetAllTriangles(1, &amp;needed, &amp;value); });
+				assertTrue(needed == 4);
+			});
+		}
+	};
+
+	class CModelGeometryTests : public CEnvironmentChecks {
+	public:
+		std::string getTestGroupName() override { return &quot;ModelGeometry&quot;; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest(&quot;SinglePlacement&quot;, &quot;Apply the build item translation exactly once&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto solid = f.solid();
+				auto absolute = solid-&gt;GetAbsoluteTransform();
+				assertTrue(absolute.m_Translation[0] == 2 &amp;&amp; absolute.m_Translation[1] == -3 &amp;&amp; absolute.m_Translation[2] == 5);
+			});
+			registerTest(&quot;NestedPlacement&quot;, &quot;Accumulate transforms from the entire component hierarchy&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift(10, -5, 2));
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto inner = own(outer-&gt;GetSubComponent(0));
+				auto solid = own(inner-&gt;GetSolidMesh(0));
+				auto world = solid-&gt;GetAbsoluteTransform();
+				assertTrue(world.m_Translation[0] == 13 &amp;&amp; world.m_Translation[1] == -2 &amp;&amp; world.m_Translation[2] == 2);
+			});
+			registerTest(&quot;EmptyModel&quot;, &quot;An empty model has no children and an empty volume&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto root = f.root();
+				assertTrue(root-&gt;GetSubComponentCount() == 0 &amp;&amp; root-&gt;GetSolidCount() == 0 &amp;&amp; root-&gt;GetSupportCount() == 0);
+				assertTrue(own(root-&gt;CalculateBoundingBox())-&gt;IsEmpty());
+			});
+			registerTest(&quot;Identity&quot;, &quot;An untransformed mesh keeps its identity matrix&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift());
+				auto transform = own(f.root()-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+				for (unsigned i = 0; i &lt; 3; ++i) {
+					assertTrue(transform.m_Translation[i] == 0);
+					for (unsigned j = 0; j &lt; 3; ++j)
+						assertTrue(transform.m_Matrix[i][j] == (i == j ? 1 : 0));
+				}
+			});
+			registerTest(&quot;BuildItem&quot;, &quot;Use the part number and build item UUID for a single item&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto item = f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift());
+				item-&gt;SetPartNumber(&quot;fixture&quot;);
+				auto id = Utils::createUUID();
+				item-&gt;SetUUID(id);
+				LibMCEnv::Impl::CModelDataComponentInstance component(f.model3MF, item, f.meshes);
+				assertTrue(component.GetName() == &quot;fixture&quot; &amp;&amp; component.GetUUID() == id &amp;&amp; component.GetSolidCount() == 1);
+			});
+			registerTest(&quot;ObjectIdentity&quot;, &quot;Keep the mesh resource identity across placements&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto id = Utils::createUUID();
+				f.source-&gt;SetUUID(id);
+				auto solid = f.solid();
+				assertTrue(solid-&gt;GetUUID() == id &amp;&amp; solid-&gt;GetName() == &quot;sample&quot;);
+			});
+			registerTest(&quot;NestedNames&quot;, &quot;Resolve the two component levels by name and count&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift());
+				auto root = f.root();
+				assertTrue(root-&gt;GetSubComponentCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+				auto assembly = own(root-&gt;GetSubComponent(0));
+				auto holder = own(assembly-&gt;GetSubComponent(0));
+				assertTrue(assembly-&gt;GetName() == &quot;assembly&quot; &amp;&amp; holder-&gt;GetName() == &quot;holder&quot; &amp;&amp; holder-&gt;GetSolidCount() == 1);
+			});
+			registerTest(&quot;LocalTransforms&quot;, &quot;Preserve local offsets independently of parent transforms&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift(10, -5, 2));
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto inner = own(outer-&gt;GetSubComponent(0));
+				auto solid = own(inner-&gt;GetSolidMesh(0));
+				assertTrue(inner-&gt;GetLocalTransform().m_Translation[1] == 3 &amp;&amp; inner-&gt;GetAbsoluteTransform().m_Translation[1] == -2);
+				assertTrue(solid-&gt;GetLocalTransform().m_Translation[0] == 1 &amp;&amp; solid-&gt;GetLocalTransform().m_Translation[1] == 0);
+			});
+			registerTest(&quot;NestedScale&quot;, &quot;Apply nonuniform parent scaling before world translation&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto scale = f.shift(-1, -2, 0);
+				scale.m_Fields[0][0] = 2;
+				scale.m_Fields[1][1] = 3;
+				f.assembly(scale);
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto holder = own(outer-&gt;GetSubComponent(0));
+				auto t = own(holder-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+				assertTrue(t.m_Translation[0] == 5 &amp;&amp; t.m_Translation[1] == 7 &amp;&amp; t.m_Matrix[1][1] == 3);
+			});
+			registerTest(&quot;NestedRotation&quot;, &quot;Rotate local translations around Z in 3MF coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto rotation = f.shift(10, 0, 0);
+				rotation.m_Fields[0][0] = rotation.m_Fields[1][1] = 0;
+				rotation.m_Fields[0][1] = 1;
+				rotation.m_Fields[1][0] = -1;
+				f.assembly(rotation);
+				auto outer = own(f.root()-&gt;GetSubComponent(0));
+				auto holder = own(outer-&gt;GetSubComponent(0));
+				auto t = own(holder-&gt;GetSolidMesh(0))-&gt;GetAbsoluteTransform();
+				assertTrue(t.m_Translation[0] == 7 &amp;&amp; t.m_Translation[1] == 3);
+				auto bounds = own(f.root()-&gt;CalculateBoundingBox());
+				auto nested = own(holder-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(bounds-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(bounds-&gt;GetMaximum(), 7, 5, 4));
+				assertTrue(nearPoint(nested-&gt;GetMinimum(), 4, 3, 0) &amp;&amp; nearPoint(nested-&gt;GetMaximum(), 7, 5, 4));
+			});
+			registerTest(&quot;SupportMesh&quot;, &quot;Classify support geometry separately and preserve its placement&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.source-&gt;SetType(Lib3MF::eObjectType::Support);
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-5));
+				auto root = f.root();
+				assertTrue(root-&gt;GetSupportCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+				auto support = own(root-&gt;GetSupportMesh(0));
+				assertTrue(support-&gt;GetAbsoluteTransform().m_Translation[0] == -5);
+			});
+			registerTest(&quot;SolidSupport&quot;, &quot;Treat solid supports as support geometry when computing bounds&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.source-&gt;SetType(Lib3MF::eObjectType::SolidSupport);
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(0, -4));
+				auto root = f.root();
+				assertTrue(root-&gt;GetSupportCount() == 1 &amp;&amp; root-&gt;GetSolidCount() == 0);
+				auto box = own(root-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), 0, -4, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, -1, 4));
+			});
+			registerTest(&quot;MissingIndices&quot;, &quot;Distinguish missing solid, support and component indices&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto root = f.root();
+				expectSDKError(LIBMCENV_ERROR_INVALIDSOLIDINDEX, [&amp;]() { own(root-&gt;GetSolidMesh(0)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDSUPPORTINDEX, [&amp;]() { own(root-&gt;GetSupportMesh(0)); });
+				expectSDKError(LIBMCENV_ERROR_INVALIDCOMPONENTINDEX, [&amp;]() { own(root-&gt;GetSubComponent(0)); });
+			});
+			registerTest(&quot;MeshBounds&quot;, &quot;Measure a mesh in local coordinates independently of its placement&quot;, mandatory, [this]() {
+				CGeometry f;
+				auto box = own(f.solid()-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), 0, 0, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 2, 3, 4));
+			});
+			registerTest(&quot;PlacedBounds&quot;, &quot;Measure translated model bounds in world coordinates&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-4, 1, -8));
+				auto box = own(f.root()-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), -4, 1, -8) &amp;&amp; nearPoint(box-&gt;GetMaximum(), -2, 4, -4));
+			});
+			registerTest(&quot;UnionBounds&quot;, &quot;Include all placements of the same mesh&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(-5, 2));
+				f.model3MF-&gt;AddBuildItem(f.source.get(), f.shift(3, -1));
+				auto box = own(f.root()-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), -5, -1, 0) &amp;&amp; nearPoint(box-&gt;GetMaximum(), 5, 5, 4));
+			});
+			registerTest(&quot;NestedBounds&quot;, &quot;Compare aggregate bounds with the deepest component bounds&quot;, mandatory, [this]() {
+				CGeometry f;
+				f.assembly(f.shift(10, -5, 2));
+				auto root = f.root();
+				auto box = own(root-&gt;CalculateBoundingBox());
+				auto inner = own(own(root-&gt;GetSubComponent(0))-&gt;GetSubComponent(0));
+				auto child = own(inner-&gt;CalculateBoundingBox());
+				assertTrue(nearPoint(box-&gt;GetMinimum(), 13, -2, 2) &amp;&amp; nearPoint(child-&gt;GetMaximum(), 15, 1, 6));
+			});
+			registerTest(&quot;EmptyBounds&quot;, &quot;Reject coordinate reads before the first point&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				assertTrue(box.IsEmpty() &amp;&amp; !box.HasMinimumExtents(1));
+				expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetMinimum(); });
+				expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetMaximum(); });
+			});
+			registerTest(&quot;ClearBounds&quot;, &quot;Clearing a box discards previous extrema&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box(false, -1, -2, -3, 1, 2, 3);
+				box.Clear();
+				double x, y, z;
+				expectSDKError(LIBMCENV_ERROR_ATTEMPTEDTOACCESSEMPTYBOUNDINGBOX, [&amp;]() { box.GetExtents(x, y, z); });
+				box.AddPointCoordinates(4, 5, 6);
+				assertTrue(nearPoint(box.GetMinimum(), 4, 5, 6));
+			});
+			registerTest(&quot;ReversedCorners&quot;, &quot;Sort the minimum and maximum of each coordinate independently&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				box.SetExtent({{5, -2, 1}}, {{2, 8, -9}});
+				assertTrue(nearPoint(box.GetMinimum(), 2, -2, -9) &amp;&amp; nearPoint(box.GetMaximum(), 5, 8, 1));
+			});
+			registerTest(&quot;NegativeBounds&quot;, &quot;A box containing only negative points excludes the origin&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				box.AddPointCoordinates(-5, -3, -8);
+				box.AddPointCoordinates(-6, -2, -4);
+				double x, y, z;
+				box.GetMinimumCoordinates(x, y, z);
+				assertTrue(x == -6 &amp;&amp; y == -3 &amp;&amp; z == -8);
+				box.GetMaximumCoordinates(x, y, z);
+				assertTrue(x == -5 &amp;&amp; y == -2 &amp;&amp; z == -4);
+			});
+			registerTest(&quot;SmallExtents&quot;, &quot;Preserve sub-millimeter spans away from the origin&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box;
+				box.AddPointCoordinates(10000, 0, 0);
+				box.AddPointCoordinates(10000.0001, 0.0002, 0.0003);
+				double x, y, z;
+				box.GetExtents(x, y, z);
+				assertTrue(std::abs(x - 0.0001) &lt; 1e-10 &amp;&amp; y == 0.0002 &amp;&amp; z == 0.0003);
+			});
+			registerTest(&quot;MinimumExtents&quot;, &quot;Check the threshold along all axes including equality&quot;, mandatory, [this]() {
+				for (unsigned axis = 0; axis &lt; 3; ++axis) {
+					LibMCEnv::Impl::CBoundingBox3D box;
+					LibMCEnv::sFloatPosition3D high{{5, 5, 5}};
+					high.m_Coordinates[axis] = 1;
+					box.SetExtent({{0, 0, 0}}, high);
+					assertTrue(box.HasMinimumExtents(1) &amp;&amp; !box.HasMinimumExtents(1.1));
+				}
+			});
+			registerTest(&quot;InvalidThreshold&quot;, &quot;Reject nonpositive extent requirements&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box(false, 0, 0, 0, 1, 1, 1);
+				expectSDKError(LIBMCENV_ERROR_MINIMUMEXTENTSARENOTPOSITIVE, [&amp;]() { box.HasMinimumExtents(0); });
+			});
+			registerTest(&quot;DuplicateBounds&quot;, &quot;Mutating a duplicate leaves the original volume unchanged&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box(false, 0, 0, 0, 1, 1, 1);
+				auto copy = own(box.Duplicate());
+				copy-&gt;AddPointCoordinates(5, 6, 7);
+				assertTrue(nearPoint(box.GetMaximum(), 1, 1, 1) &amp;&amp; nearPoint(copy-&gt;GetMaximum(), 5, 6, 7));
+			});
+			registerTest(&quot;MergeBounds&quot;, &quot;Ignore an empty box and merge extrema of nonempty boxes&quot;, mandatory, [this]() {
+				LibMCEnv::Impl::CBoundingBox3D box, other;
+				box.Merge(&amp;other);
+				assertTrue(box.IsEmpty());
+				other.SetExtent({{-1, 0, 3}}, {{4, 2, 6}});
+				box.AddPoint({{1, -5, 1}});
+				box.Merge(&amp;other);
+				assertTrue(nearPoint(box.GetMinimum(), -1, -5, 1) &amp;&amp; nearPoint(box.GetMaximum(), 4, 2, 6));
+			});
+		}
+	};
+}
+
+void AMCUnitTest::CUnitTests::registerGeometryTests()
+{
+	registerTestGroup(std::make_shared&lt;CMeshGeometryTests&gt;());
+	registerTestGroup(std::make_shared&lt;CModelGeometryTests&gt;());
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

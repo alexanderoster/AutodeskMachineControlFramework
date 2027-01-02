@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="FrontendSnapshot">
+<meta name="amcf-group-title" content="Frontend snapshots">
+<meta name="amcf-group-summary" content="Compare full UI states, merge revisions and inspect the resulting JSON changes.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_frontendsnapshot.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="72ce1fe01d0ebc9cd78a32d0c56019c70647de42">
+<meta name="amcf-source-state" content="committed">
+<title>FrontendSnapshot · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">FrontendSnapshot</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ReadFrontendStatus" data-line="54" data-description="Snapshot extracts items, page headers and nested module attributes" aria-labelledby="heading-ReadFrontendStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendSnapshot</b><span>01 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ReadFrontendStatus</div>
+          <h1 id="heading-ReadFrontendStatus">Extract the properties a client can update</h1>
+          <p class="explain">A frontend response contains a menu, page, module and item. The reader groups their properties by ID and separates nested structure from values that can change.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four stores remain. Captions, booleans, counters and the list survive. Structural keys such as modules and moduletype are omitted.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend snapshots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend snapshots — UI response → Extract fields → 4 stores. Four stores remain. Captions, booleans, counters and the list survive. Structural keys such as modules and moduletype are omitted.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">UI response</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="17">Extract fields</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 stores</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FrontendSnapshot   ·   ReadFrontendStatus</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(snapshot.getStores().size() == 4);</code>
+        <template>registerTest(&quot;ReadFrontendStatus&quot;, &quot;Snapshot extracts items, page headers and nested module attributes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testReadFrontendStatus, this));
+
+void testReadFrontendStatus()
+{
+	auto snapshot = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+
+	assertTrue(snapshot.getValue(&quot;m1&quot;, &quot;caption&quot;) == &quot;\&quot;Menu\&quot;&quot;);
+	assertTrue(snapshot.getValue(&quot;m1&quot;, &quot;visible&quot;) == &quot;true&quot;);
+	assertTrue(snapshot.getValue(&quot;p1&quot;, &quot;name&quot;) == &quot;\&quot;main\&quot;&quot;);
+	assertTrue(snapshot.getValue(&quot;p1&quot;, &quot;caption&quot;) == &quot;\&quot;Main\&quot;&quot;);
+	assertFalse(snapshot.hasValue(&quot;p1&quot;, &quot;modules&quot;));
+	assertFalse(snapshot.hasValue(&quot;p1&quot;, &quot;uuid&quot;));
+	assertTrue(snapshot.getValue(&quot;mod1&quot;, &quot;label&quot;) == &quot;\&quot;Hello\&quot;&quot;);
+	assertFalse(snapshot.hasValue(&quot;mod1&quot;, &quot;moduletype&quot;));
+	assertFalse(snapshot.hasValue(&quot;mod1&quot;, &quot;name&quot;));
+	assertTrue(snapshot.getValue(&quot;item1&quot;, &quot;counter&quot;) == &quot;3&quot;);
+	assertTrue(snapshot.getValue(&quot;item1&quot;, &quot;list&quot;) == &quot;[1,2]&quot;);
+	assertTrue(snapshot.getStores().size() == 4);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PatchTransformsSnapshot" data-line="55" data-description="Applying the diff of A and B to A yields B" aria-labelledby="heading-PatchTransformsSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendSnapshot</b><span>02 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>PatchTransformsSnapshot</div>
+          <h1 id="heading-PatchTransformsSnapshot">Rebuild the next view from a patch</h1>
+          <p class="explain">Two snapshots differ in page and item properties. The test inspects deletion flags and the unchanged module, then applies the difference to a copy of the first snapshot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The unchanged module is absent from the patch. Removed fields are marked and the patched copy equals the second snapshot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend snapshots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend snapshots — Snapshot A → Apply diff → Snapshot B. The unchanged module is absent from the patch. Removed fields are marked and the patched copy equals the second snapshot.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Snapshot A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Apply diff</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Snapshot B</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">FrontendSnapshot   ·   PatchTransformsSnapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(patchedSnapshot.equals(snapshotB));</code>
+        <template>registerTest(&quot;PatchTransformsSnapshot&quot;, &quot;Applying the diff of A and B to A yields B&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testPatchTransformsSnapshot, this));
+
+void testPatchTransformsSnapshot()
+{
+	auto snapshotA = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+	auto snapshotB = snapshotFromJSON(statusJSON(&quot;Overview&quot;, &quot;Hello&quot;, 4, false));
+	snapshotB.removeValue(&quot;item1&quot;, &quot;list&quot;);
+	snapshotB.setValue(&quot;item2&quot;, &quot;value&quot;, &quot;{\&quot;x\&quot;:1}&quot;);
+	snapshotA.setValue(&quot;item3&quot;, &quot;value&quot;, &quot;\&quot;gone\&quot;&quot;);
+
+	auto patch = AMC::CUIFrontendPatch::createDiff(snapshotA, snapshotB);
+	assertFalse(patch.isEmpty());
+
+	auto&amp; changes = patch.getChanges();
+	assertTrue(changes.find(&quot;mod1&quot;) == changes.end());
+	assertTrue(changes.at(&quot;p1&quot;).size() == 1);
+	assertTrue(changes.at(&quot;item1&quot;).at(&quot;list&quot;).m_bRemoved);
+	assertTrue(changes.at(&quot;item3&quot;).at(&quot;value&quot;).m_bRemoved);
+
+	auto patchedSnapshot = snapshotA;
+	patch.applyTo(patchedSnapshot);
+	assertTrue(patchedSnapshot.equals(snapshotB));
+	assertFalse(patchedSnapshot.equals(snapshotA));
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UnchangedProducesEmptyPatch" data-line="56" data-description="Unchanged attributes produce an empty patch and no new revision" aria-labelledby="heading-UnchangedProducesEmptyPatch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendSnapshot</b><span>03 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>UnchangedProducesEmptyPatch</div>
+          <h1 id="heading-UnchangedProducesEmptyPatch">Avoid advancing an unchanged view</h1>
+          <p class="explain">The fixture compares identical snapshots and publishes the same content twice. It checks how a first-time client differs from one that already holds the current revision.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The initial publish has no patch. The next keeps its revision and offers an empty patch.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend snapshots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend snapshots — First view → Same data → No changes. The initial publish has no patch. The next keeps its revision and offers an empty patch.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">First view</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Same data</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">No changes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">FrontendSnapshot   ·   UnchangedProducesEmptyPatch</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(secondResult.m_Patch.isEmpty());</code>
+        <template>registerTest(&quot;UnchangedProducesEmptyPatch&quot;, &quot;Unchanged attributes produce an empty patch and no new revision&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testUnchangedProducesEmptyPatch, this));
+
+void testUnchangedProducesEmptyPatch()
+{
+	auto snapshotA = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+	auto snapshotB = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+	assertTrue(AMC::CUIFrontendPatch::createDiff(snapshotA, snapshotB).isEmpty());
+
+	AMC::CUIFrontendRevisionLog revisionLog;
+	auto firstResult = revisionLog.publish(snapshotA, &quot;main|&quot;, 0);
+	assertFalse(firstResult.m_bPatchAvailable);
+
+	auto secondResult = revisionLog.publish(snapshotB, &quot;main|&quot;, firstResult.m_nRevision);
+	assertTrue(secondResult.m_nRevision == firstResult.m_nRevision);
+	assertTrue(secondResult.m_bPatchAvailable);
+	assertTrue(secondResult.m_Patch.isEmpty());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MergedPatchCatchesUp" data-line="57" data-description="A merged patch moves any buffered revision to the current one" aria-labelledby="heading-MergedPatchCatchesUp">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendSnapshot</b><span>04 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>MergedPatchCatchesUp</div>
+          <h1 id="heading-MergedPatchCatchesUp">Catch up from two earlier revisions</h1>
+          <p class="explain">The log publishes a sequence of snapshots. Two clients start from different older snapshots and apply a merged update for their own starting revision.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Revisions advance by one per change. Both patched clients end up equal to the latest snapshot.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend snapshots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend snapshots — Older copies → Merge changes → Latest view. Revisions advance by one per change. Both patched clients end up equal to the latest snapshot.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Older copies</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Merge changes</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Latest view</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FrontendSnapshot   ·   MergedPatchCatchesUp</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(laterSnapshot.equals(snapshots.back()));</code>
+        <template>registerTest(&quot;MergedPatchCatchesUp&quot;, &quot;A merged patch moves any buffered revision to the current one&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testMergedPatchCatchesUp, this));
+
+void testMergedPatchCatchesUp()
+{
+	AMC::CUIFrontendRevisionLog revisionLog;
+
+	std::vector&lt;AMC::CUIFrontendSnapshot&gt; snapshots;
+	snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 1, true)));
+	snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;World&quot;, 2, true)));
+	snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Other&quot;, &quot;World&quot;, 3, false)));
+	snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Other&quot;, &quot;Hello&quot;, 4, true)));
+
+	std::vector&lt;uint64_t&gt; revisions;
+	for (auto&amp; snapshot : snapshots)
+		revisions.push_back(revisionLog.publish(snapshot, &quot;main|&quot;, 0).m_nRevision);
+
+	for (size_t nIndex = 1; nIndex &lt; revisions.size(); nIndex++)
+		assertTrue(revisions[nIndex] == revisions[nIndex - 1] + 1);
+
+	for (size_t nBaseIndex = 0; nBaseIndex &lt; snapshots.size(); nBaseIndex++) {
+		auto result = revisionLog.publish(snapshots.back(), &quot;main|&quot;, revisions[nBaseIndex]);
+		assertTrue(result.m_bPatchAvailable);
+		assertTrue(result.m_nRevision == revisions.back());
+
+		auto patchedSnapshot = snapshots[nBaseIndex];
+		result.m_Patch.applyTo(patchedSnapshot);
+		assertTrue(patchedSnapshot.equals(snapshots.back()));
+
+		// Values are absolute, so the patch also applies to any later state on the same lineage.
+		for (size_t nLaterIndex = nBaseIndex; nLaterIndex &lt; snapshots.size(); nLaterIndex++) {
+			auto laterSnapshot = snapshots[nLaterIndex];
+			result.m_Patch.applyTo(laterSnapshot);
+			assertTrue(laterSnapshot.equals(snapshots.back()));
+		}
+	}
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="OldRevisionFallsBack" data-line="58" data-description="Revisions older than the buffer, unknown revisions and scope changes require a snapshot" aria-labelledby="heading-OldRevisionFallsBack">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendSnapshot</b><span>05 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>OldRevisionFallsBack</div>
+          <h1 id="heading-OldRevisionFallsBack">Respect history and view boundaries</h1>
+          <p class="explain">At revision 6 the test requests patches from retained, expired and future revisions. Opening a dialog then changes the view scope while the values stay the same.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Revision 3 can catch up. Revisions 1, 2 and 7 cannot. The new scope starts at 7 and excludes the old scope’s revision 6.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend snapshots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend snapshots — Current 6 → Change scope → New revision 7. Revision 3 can catch up. Revisions 1, 2 and 7 cannot. The new scope starts at 7 and excludes the old scope’s revision 6.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="114.66666666666667" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Base</text><rect x="198.33333333333334" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="278.0" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Revision 6</text><rect x="361.6666666666667" y="18" width="159.33333333333334" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="441.33333333333337" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Patch</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">3</text><rect x="198.33333333333334" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">Retained</text><rect x="361.6666666666667" y="69" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="99" text-anchor="middle" fill="#61ead1" font-size="18">Yes</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">2</text><rect x="198.33333333333334" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">Too old</text><rect x="361.6666666666667" y="120" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="150" text-anchor="middle" fill="#61ead1" font-size="18">No</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="114.66666666666667" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">7</text><rect x="198.33333333333334" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="278.0" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">Future</text><rect x="361.6666666666667" y="171" width="159.33333333333334" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="441.33333333333337" y="201" text-anchor="middle" fill="#61ead1" font-size="18">No</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Opening a dialog starts a new scope</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 3).m_bPatchAvailable);</code>
+        <template>registerTest(&quot;OldRevisionFallsBack&quot;, &quot;Revisions older than the buffer, unknown revisions and scope changes require a snapshot&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testOldRevisionFallsBack, this));
+
+void testOldRevisionFallsBack()
+{
+	AMC::CUIFrontendRevisionLog revisionLog(3);
+
+	uint64_t nRevision = 0;
+	for (int nCounter = 1; nCounter &lt;= 6; nCounter++)
+		nRevision = revisionLog.publish(snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, nCounter, true)), &quot;main|&quot;, 0).m_nRevision;
+	assertTrue(nRevision == 6);
+
+	auto currentSnapshot = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 6, true));
+
+	assertTrue(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 3).m_bPatchAvailable);
+	assertFalse(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 2).m_bPatchAvailable);
+	assertFalse(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 1).m_bPatchAvailable);
+	assertFalse(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 7).m_bPatchAvailable);
+	assertTrue(revisionLog.getRevision() == 6);
+
+	auto scopeResult = revisionLog.publish(currentSnapshot, &quot;main|dialog&quot;, 6);
+	assertFalse(scopeResult.m_bPatchAvailable);
+	assertTrue(scopeResult.m_nRevision == 7);
+	assertFalse(revisionLog.publish(currentSnapshot, &quot;main|dialog&quot;, 6).m_bPatchAvailable);
+	assertTrue(revisionLog.publish(currentSnapshot, &quot;main|dialog&quot;, 7).m_bPatchAvailable);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="PatchJSON" data-line="59" data-description="Patch serializes changed values and removals as null" aria-labelledby="heading-PatchJSON">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; FrontendSnapshot</b><span>06 / 6</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>PatchJSON</div>
+          <h1 id="heading-PatchJSON">Separate JSON null from deletion</h1>
+          <p class="explain">The fixture serializes a number, nested object and null caption. It then inspects the removal flags to distinguish a stored null from deleting a property.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The JSON preserves 42, nested “b” and a null caption. The caption stays present. Number removal leaves the object intact.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Frontend snapshots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Frontend snapshots — Set null → Remove number → Object retained. The JSON preserves 42, nested “b” and a null caption. The caption stays present. Number removal leaves the object intact.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Set null</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Remove number</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="16">Object retained</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">FrontendSnapshot   ·   PatchJSON</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(patch.getChanges().at(&quot;store1&quot;).at(&quot;object&quot;).m_bRemoved);</code>
+        <template>registerTest(&quot;PatchJSON&quot;, &quot;Patch serializes changed values and removals as null&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testPatchJSON, this));
+
+void testPatchJSON()
+{
+	AMC::CUIFrontendPatch patch;
+	patch.setValue(&quot;store1&quot;, &quot;number&quot;, &quot;42&quot;);
+	patch.setValue(&quot;store1&quot;, &quot;object&quot;, &quot;{\&quot;a\&quot;:[1,\&quot;b\&quot;]}&quot;);
+	patch.setRemoved(&quot;store2&quot;, &quot;caption&quot;);
+
+	AMC::CJSONWriter writer;
+	AMC::CJSONWriterObject changedObject(writer);
+	patch.writeToJSON(writer, changedObject);
+	writer.addObject(&quot;changed&quot;, changedObject);
+
+	rapidjson::Document document;
+	document.Parse(writer.saveToString().c_str());
+	assertFalse(document.HasParseError());
+
+	auto&amp; changed = document[&quot;changed&quot;];
+	assertTrue(changed[&quot;store1&quot;][&quot;number&quot;].GetInt() == 42);
+	assertTrue(changed[&quot;store1&quot;][&quot;object&quot;][&quot;a&quot;][1].GetString() == std::string(&quot;b&quot;));
+	assertTrue(changed[&quot;store2&quot;][&quot;caption&quot;].IsNull());
+
+	AMC::CUIFrontendPatch laterPatch;
+	laterPatch.setValue(&quot;store2&quot;, &quot;caption&quot;, &quot;\&quot;back\&quot;&quot;);
+	laterPatch.setRemoved(&quot;store1&quot;, &quot;number&quot;);
+	patch.merge(laterPatch);
+	assertFalse(patch.getChanges().at(&quot;store2&quot;).at(&quot;caption&quot;).m_bRemoved);
+	assertTrue(patch.getChanges().at(&quot;store1&quot;).at(&quot;number&quot;).m_bRemoved);
+	assertFalse(patch.getChanges().at(&quot;store1&quot;).at(&quot;object&quot;).m_bRemoved);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 6</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">FrontendSnapshot · 6 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_frontendsnapshot.hpp" data-file="Implementation/UnitTest/amc_unittests_frontendsnapshot.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 72ce1fe01d0ebc9cd78a32d0c56019c70647de42">Source e852c313553c · Git blob 72ce1fe01d0e</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+
+#ifndef __AMCTEST_UNITTEST_FRONTENDSNAPSHOT
+#define __AMCTEST_UNITTEST_FRONTENDSNAPSHOT
+
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_ui_frontendsnapshot.hpp&quot;
+
+#include &quot;RapidJSON/document.h&quot;
+
+#include &lt;vector&gt;
+
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_FrontendSnapshot : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;FrontendSnapshot&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;ReadFrontendStatus&quot;, &quot;Snapshot extracts items, page headers and nested module attributes&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testReadFrontendStatus, this));
+			registerTest(&quot;PatchTransformsSnapshot&quot;, &quot;Applying the diff of A and B to A yields B&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testPatchTransformsSnapshot, this));
+			registerTest(&quot;UnchangedProducesEmptyPatch&quot;, &quot;Unchanged attributes produce an empty patch and no new revision&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testUnchangedProducesEmptyPatch, this));
+			registerTest(&quot;MergedPatchCatchesUp&quot;, &quot;A merged patch moves any buffered revision to the current one&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testMergedPatchCatchesUp, this));
+			registerTest(&quot;OldRevisionFallsBack&quot;, &quot;Revisions older than the buffer, unknown revisions and scope changes require a snapshot&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testOldRevisionFallsBack, this));
+			registerTest(&quot;PatchJSON&quot;, &quot;Patch serializes changed values and removals as null&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_FrontendSnapshot::testPatchJSON, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		static AMC::CUIFrontendSnapshot snapshotFromJSON(const std::string&amp; sJSON)
+		{
+			rapidjson::Document document;
+			document.Parse(sJSON.c_str());
+
+			AMC::CUIFrontendSnapshot snapshot;
+			snapshot.readFromFrontendJSON(document);
+			return snapshot;
+		}
+
+		static std::string statusJSON(const std::string&amp; sCaption, const std::string&amp; sLabel, int nCounter, bool bMenuVisible)
+		{
+			return std::string(&quot;{\&quot;protocol\&quot;:\&quot;p\&quot;,\&quot;menuitems\&quot;:[{\&quot;uuid\&quot;:\&quot;m1\&quot;,\&quot;caption\&quot;:\&quot;Menu\&quot;,\&quot;visible\&quot;:&quot;) + (bMenuVisible ? &quot;true&quot; : &quot;false&quot;) + &quot;}],&quot;
+				&quot;\&quot;pages\&quot;:[{\&quot;name\&quot;:\&quot;main\&quot;,\&quot;uuid\&quot;:\&quot;p1\&quot;,\&quot;caption\&quot;:\&quot;&quot; + sCaption + &quot;\&quot;,\&quot;visible\&quot;:true,\&quot;modules\&quot;:[&quot;
+				&quot;{\&quot;moduletype\&quot;:\&quot;content\&quot;,\&quot;uuid\&quot;:\&quot;mod1\&quot;,\&quot;name\&quot;:\&quot;content\&quot;,\&quot;attributes\&quot;:{\&quot;label\&quot;:\&quot;&quot; + sLabel + &quot;\&quot;},&quot;
+				&quot;\&quot;submodules\&quot;:[{\&quot;moduletype\&quot;:\&quot;paragraph\&quot;,\&quot;uuid\&quot;:\&quot;item1\&quot;,\&quot;attributes\&quot;:{\&quot;counter\&quot;:&quot; + std::to_string(nCounter) + &quot;,\&quot;list\&quot;:[1,2]}}]}]}]}&quot;;
+		}
+
+		void testReadFrontendStatus()
+		{
+			auto snapshot = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+
+			assertTrue(snapshot.getValue(&quot;m1&quot;, &quot;caption&quot;) == &quot;\&quot;Menu\&quot;&quot;);
+			assertTrue(snapshot.getValue(&quot;m1&quot;, &quot;visible&quot;) == &quot;true&quot;);
+			assertTrue(snapshot.getValue(&quot;p1&quot;, &quot;name&quot;) == &quot;\&quot;main\&quot;&quot;);
+			assertTrue(snapshot.getValue(&quot;p1&quot;, &quot;caption&quot;) == &quot;\&quot;Main\&quot;&quot;);
+			assertFalse(snapshot.hasValue(&quot;p1&quot;, &quot;modules&quot;));
+			assertFalse(snapshot.hasValue(&quot;p1&quot;, &quot;uuid&quot;));
+			assertTrue(snapshot.getValue(&quot;mod1&quot;, &quot;label&quot;) == &quot;\&quot;Hello\&quot;&quot;);
+			assertFalse(snapshot.hasValue(&quot;mod1&quot;, &quot;moduletype&quot;));
+			assertFalse(snapshot.hasValue(&quot;mod1&quot;, &quot;name&quot;));
+			assertTrue(snapshot.getValue(&quot;item1&quot;, &quot;counter&quot;) == &quot;3&quot;);
+			assertTrue(snapshot.getValue(&quot;item1&quot;, &quot;list&quot;) == &quot;[1,2]&quot;);
+			assertTrue(snapshot.getStores().size() == 4);
+		}
+
+		void testPatchTransformsSnapshot()
+		{
+			auto snapshotA = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+			auto snapshotB = snapshotFromJSON(statusJSON(&quot;Overview&quot;, &quot;Hello&quot;, 4, false));
+			snapshotB.removeValue(&quot;item1&quot;, &quot;list&quot;);
+			snapshotB.setValue(&quot;item2&quot;, &quot;value&quot;, &quot;{\&quot;x\&quot;:1}&quot;);
+			snapshotA.setValue(&quot;item3&quot;, &quot;value&quot;, &quot;\&quot;gone\&quot;&quot;);
+
+			auto patch = AMC::CUIFrontendPatch::createDiff(snapshotA, snapshotB);
+			assertFalse(patch.isEmpty());
+
+			auto&amp; changes = patch.getChanges();
+			assertTrue(changes.find(&quot;mod1&quot;) == changes.end());
+			assertTrue(changes.at(&quot;p1&quot;).size() == 1);
+			assertTrue(changes.at(&quot;item1&quot;).at(&quot;list&quot;).m_bRemoved);
+			assertTrue(changes.at(&quot;item3&quot;).at(&quot;value&quot;).m_bRemoved);
+
+			auto patchedSnapshot = snapshotA;
+			patch.applyTo(patchedSnapshot);
+			assertTrue(patchedSnapshot.equals(snapshotB));
+			assertFalse(patchedSnapshot.equals(snapshotA));
+		}
+
+		void testUnchangedProducesEmptyPatch()
+		{
+			auto snapshotA = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+			auto snapshotB = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 3, true));
+			assertTrue(AMC::CUIFrontendPatch::createDiff(snapshotA, snapshotB).isEmpty());
+
+			AMC::CUIFrontendRevisionLog revisionLog;
+			auto firstResult = revisionLog.publish(snapshotA, &quot;main|&quot;, 0);
+			assertFalse(firstResult.m_bPatchAvailable);
+
+			auto secondResult = revisionLog.publish(snapshotB, &quot;main|&quot;, firstResult.m_nRevision);
+			assertTrue(secondResult.m_nRevision == firstResult.m_nRevision);
+			assertTrue(secondResult.m_bPatchAvailable);
+			assertTrue(secondResult.m_Patch.isEmpty());
+		}
+
+		void testMergedPatchCatchesUp()
+		{
+			AMC::CUIFrontendRevisionLog revisionLog;
+
+			std::vector&lt;AMC::CUIFrontendSnapshot&gt; snapshots;
+			snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 1, true)));
+			snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;World&quot;, 2, true)));
+			snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Other&quot;, &quot;World&quot;, 3, false)));
+			snapshots.push_back(snapshotFromJSON(statusJSON(&quot;Other&quot;, &quot;Hello&quot;, 4, true)));
+
+			std::vector&lt;uint64_t&gt; revisions;
+			for (auto&amp; snapshot : snapshots)
+				revisions.push_back(revisionLog.publish(snapshot, &quot;main|&quot;, 0).m_nRevision);
+
+			for (size_t nIndex = 1; nIndex &lt; revisions.size(); nIndex++)
+				assertTrue(revisions[nIndex] == revisions[nIndex - 1] + 1);
+
+			for (size_t nBaseIndex = 0; nBaseIndex &lt; snapshots.size(); nBaseIndex++) {
+				auto result = revisionLog.publish(snapshots.back(), &quot;main|&quot;, revisions[nBaseIndex]);
+				assertTrue(result.m_bPatchAvailable);
+				assertTrue(result.m_nRevision == revisions.back());
+
+				auto patchedSnapshot = snapshots[nBaseIndex];
+				result.m_Patch.applyTo(patchedSnapshot);
+				assertTrue(patchedSnapshot.equals(snapshots.back()));
+
+				// Values are absolute, so the patch also applies to any later state on the same lineage.
+				for (size_t nLaterIndex = nBaseIndex; nLaterIndex &lt; snapshots.size(); nLaterIndex++) {
+					auto laterSnapshot = snapshots[nLaterIndex];
+					result.m_Patch.applyTo(laterSnapshot);
+					assertTrue(laterSnapshot.equals(snapshots.back()));
+				}
+			}
+		}
+
+		void testOldRevisionFallsBack()
+		{
+			AMC::CUIFrontendRevisionLog revisionLog(3);
+
+			uint64_t nRevision = 0;
+			for (int nCounter = 1; nCounter &lt;= 6; nCounter++)
+				nRevision = revisionLog.publish(snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, nCounter, true)), &quot;main|&quot;, 0).m_nRevision;
+			assertTrue(nRevision == 6);
+
+			auto currentSnapshot = snapshotFromJSON(statusJSON(&quot;Main&quot;, &quot;Hello&quot;, 6, true));
+
+			assertTrue(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 3).m_bPatchAvailable);
+			assertFalse(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 2).m_bPatchAvailable);
+			assertFalse(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 1).m_bPatchAvailable);
+			assertFalse(revisionLog.publish(currentSnapshot, &quot;main|&quot;, 7).m_bPatchAvailable);
+			assertTrue(revisionLog.getRevision() == 6);
+
+			auto scopeResult = revisionLog.publish(currentSnapshot, &quot;main|dialog&quot;, 6);
+			assertFalse(scopeResult.m_bPatchAvailable);
+			assertTrue(scopeResult.m_nRevision == 7);
+			assertFalse(revisionLog.publish(currentSnapshot, &quot;main|dialog&quot;, 6).m_bPatchAvailable);
+			assertTrue(revisionLog.publish(currentSnapshot, &quot;main|dialog&quot;, 7).m_bPatchAvailable);
+		}
+
+		void testPatchJSON()
+		{
+			AMC::CUIFrontendPatch patch;
+			patch.setValue(&quot;store1&quot;, &quot;number&quot;, &quot;42&quot;);
+			patch.setValue(&quot;store1&quot;, &quot;object&quot;, &quot;{\&quot;a\&quot;:[1,\&quot;b\&quot;]}&quot;);
+			patch.setRemoved(&quot;store2&quot;, &quot;caption&quot;);
+
+			AMC::CJSONWriter writer;
+			AMC::CJSONWriterObject changedObject(writer);
+			patch.writeToJSON(writer, changedObject);
+			writer.addObject(&quot;changed&quot;, changedObject);
+
+			rapidjson::Document document;
+			document.Parse(writer.saveToString().c_str());
+			assertFalse(document.HasParseError());
+
+			auto&amp; changed = document[&quot;changed&quot;];
+			assertTrue(changed[&quot;store1&quot;][&quot;number&quot;].GetInt() == 42);
+			assertTrue(changed[&quot;store1&quot;][&quot;object&quot;][&quot;a&quot;][1].GetString() == std::string(&quot;b&quot;));
+			assertTrue(changed[&quot;store2&quot;][&quot;caption&quot;].IsNull());
+
+			AMC::CUIFrontendPatch laterPatch;
+			laterPatch.setValue(&quot;store2&quot;, &quot;caption&quot;, &quot;\&quot;back\&quot;&quot;);
+			laterPatch.setRemoved(&quot;store1&quot;, &quot;number&quot;);
+			patch.merge(laterPatch);
+			assertFalse(patch.getChanges().at(&quot;store2&quot;).at(&quot;caption&quot;).m_bRemoved);
+			assertTrue(patch.getChanges().at(&quot;store1&quot;).at(&quot;number&quot;).m_bRemoved);
+			assertFalse(patch.getChanges().at(&quot;store1&quot;).at(&quot;object&quot;).m_bRemoved);
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_FRONTENDSNAPSHOT</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

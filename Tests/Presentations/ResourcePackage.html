@@ -1,0 +1,2469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ResourcePackage">
+<meta name="amcf-group-title" content="Resource packages">
+<meta name="amcf-group-summary" content="Check package entries, streams, metadata and handling of damaged archives.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_resourcepackage.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="e395ecafc408cef860a936459c801c66d04b9579">
+<meta name="amcf-source-state" content="committed">
+<title>ResourcePackage · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ResourcePackage</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="CreateSingleEntryPackage" data-line="58" data-description="Create package and read single entry metadata" aria-labelledby="heading-CreateSingleEntryPackage">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>01 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>CreateSingleEntryPackage</div>
+          <h1 id="heading-CreateSingleEntryPackage">Create package and read single entry metadata</h1>
+          <p class="explain">Open a ZIP with one declared text resource and inspect its index entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The content type is text/plain and the size matches the payload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — ZIP → Index → Text entry. The content type is text/plain and the size matches the payload.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ZIP</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Text entry</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   CreateSingleEntryPackage</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pEntry-&gt;getSize() == entry.m_sData.size());</code>
+        <template>registerTest(&quot;CreateSingleEntryPackage&quot;, &quot;Create package and read single entry metadata&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testCreateSingleEntryPackage, this));
+
+void testCreateSingleEntryPackage()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;single_entry.zip&quot;);
+
+	auto entry = makeEntry(&quot;ReadMe&quot;, &quot;readme.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, &quot;Hello Resource&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	auto pPackage = loadPackageFromZip(zipPath);
+	assertTrue(pPackage-&gt;getEntryCount() == 1);
+
+	auto pEntry = pPackage-&gt;getEntry(0);
+	assertTrue(pEntry-&gt;getName() == &quot;readme&quot;);
+	assertTrue(pEntry-&gt;getFileName() == &quot;readme.txt&quot;);
+	assertTrue(pEntry-&gt;getExtension() == &quot;txt&quot;);
+	assertTrue(pEntry-&gt;getContentType() == &quot;text/plain&quot;);
+	assertTrue(pEntry-&gt;getSize() == entry.m_sData.size());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindEntryByNameCaseInsensitive" data-line="59" data-description="Find entry by name regardless of case" aria-labelledby="heading-FindEntryByNameCaseInsensitive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>02 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>FindEntryByNameCaseInsensitive</div>
+          <h1 id="heading-FindEntryByNameCaseInsensitive">Find entry by name regardless of case</h1>
+          <p class="explain">Look up the stored resource with the uppercase spelling README.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup resolves the entry despite the case change.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — README → Lookup → Found. The lookup resolves the entry despite the case change.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">README</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Found</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ResourcePackage   ·   FindEntryByNameCaseInsensitive</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertAssigned(pEntry.get(), &quot;Expected entry to be found by name&quot;);</code>
+        <template>registerTest(&quot;FindEntryByNameCaseInsensitive&quot;, &quot;Find entry by name regardless of case&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByNameCaseInsensitive, this));
+
+void testFindEntryByNameCaseInsensitive()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;case_insensitive.zip&quot;);
+
+	auto entry = makeEntry(&quot;ReadMe&quot;, &quot;readme.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, &quot;Data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	auto pEntry = pPackage-&gt;findEntryByName(&quot;README&quot;, true);
+	assertAssigned(pEntry.get(), &quot;Expected entry to be found by name&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindEntryByUUIDRoundTrip" data-line="60" data-description="Find entry by UUID after normalization" aria-labelledby="heading-FindEntryByUUIDRoundTrip">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>03 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>FindEntryByUUIDRoundTrip</div>
+          <h1 id="heading-FindEntryByUUIDRoundTrip">Find entry by UUID after normalization</h1>
+          <p class="explain">Take an entry’s UUID through the package lookup path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned entry preserves the same identifier.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Entry → UUID lookup → Same UUID. The returned entry preserves the same identifier.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Entry</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same UUID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   FindEntryByUUIDRoundTrip</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pFound-&gt;getUUID() == pEntry-&gt;getUUID());</code>
+        <template>registerTest(&quot;FindEntryByUUIDRoundTrip&quot;, &quot;Find entry by UUID after normalization&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByUUIDRoundTrip, this));
+
+void testFindEntryByUUIDRoundTrip()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;uuid_roundtrip.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;payload&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	auto pEntry = pPackage-&gt;getEntry(0);
+	std::string uuid = pEntry-&gt;getUUID();
+	for (char&amp; ch : uuid) {
+		ch = static_cast&lt;char&gt;(std::toupper(static_cast&lt;unsigned char&gt;(ch)));
+	}
+
+	auto pFound = pPackage-&gt;findEntryByUUID(uuid, true);
+	assertAssigned(pFound.get(), &quot;Expected entry to be found by UUID&quot;);
+	assertTrue(pFound-&gt;getUUID() == pEntry-&gt;getUUID());
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="GetEntryInvalidIndexThrows" data-line="61" data-description="Invalid entry index throws" aria-labelledby="heading-GetEntryInvalidIndexThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>04 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>GetEntryInvalidIndexThrows</div>
+          <h1 id="heading-GetEntryInvalidIndexThrows">Invalid entry index throws</h1>
+          <p class="explain">Request an entry outside the indexed range.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The accessor throws an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Bad index → Get → Exception. The accessor throws an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad index</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Get</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   GetEntryInvalidIndexThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected getEntry to throw on invalid index&quot;);</code>
+        <template>registerTest(&quot;GetEntryInvalidIndexThrows&quot;, &quot;Invalid entry index throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testGetEntryInvalidIndexThrows, this));
+
+void testGetEntryInvalidIndexThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;invalid_index.zip&quot;);
+
+	auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	bool thrown = false;
+	try {
+		pPackage-&gt;getEntry(5);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected getEntry to throw on invalid index&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindEntryByNameMissingReturnsNull" data-line="62" data-description="Missing entry name returns null when allowed" aria-labelledby="heading-FindEntryByNameMissingReturnsNull">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>05 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>FindEntryByNameMissingReturnsNull</div>
+          <h1 id="heading-FindEntryByNameMissingReturnsNull">Missing entry name returns null when allowed</h1>
+          <p class="explain">Search for an unknown name with the required flag off.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup returns a null pointer.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Unknown → Optional → Null. The lookup returns a null pointer.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Optional</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Null</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">ResourcePackage   ·   FindEntryByNameMissingReturnsNull</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertNull(pMissing.get(), &quot;Expected missing entry to return null&quot;);</code>
+        <template>registerTest(&quot;FindEntryByNameMissingReturnsNull&quot;, &quot;Missing entry name returns null when allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByNameMissingReturnsNull, this));
+
+void testFindEntryByNameMissingReturnsNull()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_name_null.zip&quot;);
+
+	auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	auto pMissing = pPackage-&gt;findEntryByName(&quot;unknown&quot;, false);
+	assertNull(pMissing.get(), &quot;Expected missing entry to return null&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindEntryByNameMissingThrows" data-line="63" data-description="Missing entry name throws when required" aria-labelledby="heading-FindEntryByNameMissingThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>06 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>FindEntryByNameMissingThrows</div>
+          <h1 id="heading-FindEntryByNameMissingThrows">Missing entry name throws when required</h1>
+          <p class="explain">Repeat an unknown name lookup with the required flag on.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup throws an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Unknown → Required → Exception. The lookup throws an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Required</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ResourcePackage   ·   FindEntryByNameMissingThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected findEntryByName to throw on missing entry&quot;);</code>
+        <template>registerTest(&quot;FindEntryByNameMissingThrows&quot;, &quot;Missing entry name throws when required&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByNameMissingThrows, this));
+
+void testFindEntryByNameMissingThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_name_throw.zip&quot;);
+
+	auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	bool thrown = false;
+	try {
+		pPackage-&gt;findEntryByName(&quot;unknown&quot;, true);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected findEntryByName to throw on missing entry&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindEntryByUUIDMissingReturnsNull" data-line="64" data-description="Missing entry UUID returns null when allowed" aria-labelledby="heading-FindEntryByUUIDMissingReturnsNull">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>07 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>FindEntryByUUIDMissingReturnsNull</div>
+          <h1 id="heading-FindEntryByUUIDMissingReturnsNull">Missing entry UUID returns null when allowed</h1>
+          <p class="explain">Search for an unregistered identifier with optional lookup enabled.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The caller receives a null pointer.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — New UUID → Optional → Null. The caller receives a null pointer.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Optional</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Null</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">ResourcePackage   ·   FindEntryByUUIDMissingReturnsNull</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code>assertNull(pMissing.get(), &quot;Expected missing UUID to return null&quot;);</code>
+        <template>registerTest(&quot;FindEntryByUUIDMissingReturnsNull&quot;, &quot;Missing entry UUID returns null when allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByUUIDMissingReturnsNull, this));
+
+void testFindEntryByUUIDMissingReturnsNull()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_uuid_null.zip&quot;);
+
+	auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	auto pMissing = pPackage-&gt;findEntryByUUID(AMCCommon::CUtils::createUUID(), false);
+	assertNull(pMissing.get(), &quot;Expected missing UUID to return null&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="FindEntryByUUIDMissingThrows" data-line="65" data-description="Missing entry UUID throws when required" aria-labelledby="heading-FindEntryByUUIDMissingThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>08 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>FindEntryByUUIDMissingThrows</div>
+          <h1 id="heading-FindEntryByUUIDMissingThrows">Missing entry UUID throws when required</h1>
+          <p class="explain">Require an entry for a UUID absent from the archive.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The missing identifier causes an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — New UUID → Required → Exception. The missing identifier causes an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">New UUID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Required</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ResourcePackage   ·   FindEntryByUUIDMissingThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected findEntryByUUID to throw on missing entry&quot;);</code>
+        <template>registerTest(&quot;FindEntryByUUIDMissingThrows&quot;, &quot;Missing entry UUID throws when required&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByUUIDMissingThrows, this));
+
+void testFindEntryByUUIDMissingThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_uuid_throw.zip&quot;);
+
+	auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	bool thrown = false;
+	try {
+		pPackage-&gt;findEntryByUUID(AMCCommon::CUtils::createUUID(), true);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected findEntryByUUID to throw on missing entry&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryBinaryDataMatches" data-line="66" data-description="Read entry returns exact binary data" aria-labelledby="heading-ReadEntryBinaryDataMatches">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>09 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ReadEntryBinaryDataMatches</div>
+          <h1 id="heading-ReadEntryBinaryDataMatches">Read entry returns exact binary data</h1>
+          <p class="explain">Extract binary content and compare the entire buffer byte by byte.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The length and every byte match the original data.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Bytes → Extract → Exact match. The length and every byte match the original data.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Extract</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Exact match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   ReadEntryBinaryDataMatches</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::memcmp(buffer.data(), binaryData.data(), buffer.size()) == 0);</code>
+        <template>registerTest(&quot;ReadEntryBinaryDataMatches&quot;, &quot;Read entry returns exact binary data&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryBinaryDataMatches, this));
+
+void testReadEntryBinaryDataMatches()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_binary.zip&quot;);
+
+	std::string binaryData = std::string(&quot;ABC&quot;) + std::string(&quot;\0\1\2&quot;, 3);
+	auto entry = makeEntry(&quot;Binary&quot;, &quot;binary.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, binaryData);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer;
+	pPackage-&gt;readEntry(&quot;binary&quot;, buffer);
+	assertTrue(buffer.size() == binaryData.size());
+	assertTrue(std::memcmp(buffer.data(), binaryData.data(), buffer.size()) == 0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryUTF8StringValid" data-line="67" data-description="Read UTF8 string entry succeeds" aria-labelledby="heading-ReadEntryUTF8StringValid">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>10 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ReadEntryUTF8StringValid</div>
+          <h1 id="heading-ReadEntryUTF8StringValid">Read UTF8 string entry succeeds</h1>
+          <p class="explain">Read a named resource through the UTF-8 string API.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The decoded string is “Hello UTF8”.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Text → Decode → Hello UTF8. The decoded string is “Hello UTF8”.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Text</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Decode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Hello UTF8</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   ReadEntryUTF8StringValid</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(value == &quot;Hello UTF8&quot;);</code>
+        <template>registerTest(&quot;ReadEntryUTF8StringValid&quot;, &quot;Read UTF8 string entry succeeds&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryUTF8StringValid, this));
+
+void testReadEntryUTF8StringValid()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_utf8.zip&quot;);
+
+	auto entry = makeEntry(&quot;Text&quot;, &quot;text.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, &quot;Hello UTF8&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::string value = pPackage-&gt;readEntryUTF8String(&quot;text&quot;);
+	assertTrue(value == &quot;Hello UTF8&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryUTF8StringInvalidThrows" data-line="68" data-description="Read UTF8 string entry rejects invalid data" aria-labelledby="heading-ReadEntryUTF8StringInvalidThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>11 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReadEntryUTF8StringInvalidThrows</div>
+          <h1 id="heading-ReadEntryUTF8StringInvalidThrows">Read UTF8 string entry rejects invalid data</h1>
+          <p class="explain">Pass malformed bytes through the string reader.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>UTF-8 decoding throws an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Bad bytes → Decode → Exception. UTF-8 decoding throws an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad bytes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Decode</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">ResourcePackage   ·   ReadEntryUTF8StringInvalidThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected readEntryUTF8String to throw on invalid UTF8&quot;);</code>
+        <template>registerTest(&quot;ReadEntryUTF8StringInvalidThrows&quot;, &quot;Read UTF8 string entry rejects invalid data&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryUTF8StringInvalidThrows, this));
+
+void testReadEntryUTF8StringInvalidThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_utf8_invalid.zip&quot;);
+
+	std::string invalidData;
+	invalidData.push_back(static_cast&lt;char&gt;(0xC3));
+	invalidData.push_back(static_cast&lt;char&gt;(0x28));
+
+	auto entry = makeEntry(&quot;Text&quot;, &quot;text.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, invalidData);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	bool thrown = false;
+	try {
+		pPackage-&gt;readEntryUTF8String(&quot;text&quot;);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected readEntryUTF8String to throw on invalid UTF8&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryExExactSize" data-line="69" data-description="Read entry with exact buffer size" aria-labelledby="heading-ReadEntryExExactSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>12 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>ReadEntryExExactSize</div>
+          <h1 id="heading-ReadEntryExExactSize">Read entry with exact buffer size</h1>
+          <p class="explain">Allocate a destination exactly as large as the indexed entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The copied buffer matches every source byte.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Exact size → Read → All bytes. The copied buffer matches every source byte.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Exact size</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">All bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ResourcePackage   ·   ReadEntryExExactSize</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::memcmp(buffer.data(), entry.m_sData.data(), buffer.size()) == 0);</code>
+        <template>registerTest(&quot;ReadEntryExExactSize&quot;, &quot;Read entry with exact buffer size&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryExExactSize, this));
+
+void testReadEntryExExactSize()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_exact.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;ExactSize&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer(entry.m_sData.size());
+	pPackage-&gt;readEntryEx(&quot;data&quot;, buffer.data(), buffer.size());
+	assertTrue(std::memcmp(buffer.data(), entry.m_sData.data(), buffer.size()) == 0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryExBufferTooSmallThrows" data-line="70" data-description="Read entry throws on too-small buffer" aria-labelledby="heading-ReadEntryExBufferTooSmallThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>13 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>ReadEntryExBufferTooSmallThrows</div>
+          <h1 id="heading-ReadEntryExBufferTooSmallThrows">Read entry throws on too-small buffer</h1>
+          <p class="explain">Supply a destination too small for the resource.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The bounded read throws an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Short buffer → Read → Exception. The bounded read throws an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Short buffer</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="14">ResourcePackage   ·   ReadEntryExBufferTooSmallThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected readEntryEx to throw on small buffer&quot;);</code>
+        <template>registerTest(&quot;ReadEntryExBufferTooSmallThrows&quot;, &quot;Read entry throws on too-small buffer&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryExBufferTooSmallThrows, this));
+
+void testReadEntryExBufferTooSmallThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_small_buffer.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;ExactSize&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer(entry.m_sData.size() - 1);
+	bool thrown = false;
+	try {
+		pPackage-&gt;readEntryEx(&quot;data&quot;, buffer.data(), buffer.size());
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected readEntryEx to throw on small buffer&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryMissingNameThrows" data-line="71" data-description="Reading missing entry throws" aria-labelledby="heading-ReadEntryMissingNameThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>14 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ReadEntryMissingNameThrows</div>
+          <h1 id="heading-ReadEntryMissingNameThrows">Reading missing entry throws</h1>
+          <p class="explain">Attempt to extract a resource absent from the index by name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The read raises an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Unknown → Extract → Exception. The read raises an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Unknown</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Extract</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   ReadEntryMissingNameThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected readEntry to throw on missing entry&quot;);</code>
+        <template>registerTest(&quot;ReadEntryMissingNameThrows&quot;, &quot;Reading missing entry throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryMissingNameThrows, this));
+
+void testReadEntryMissingNameThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_missing_entry.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer;
+	bool thrown = false;
+	try {
+		pPackage-&gt;readEntry(&quot;missing&quot;, buffer);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected readEntry to throw on missing entry&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingPackageXMLThrows" data-line="72" data-description="Package without package.xml throws" aria-labelledby="heading-MissingPackageXMLThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>15 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>MissingPackageXMLThrows</div>
+          <h1 id="heading-MissingPackageXMLThrows">Package without package.xml throws</h1>
+          <p class="explain">Open an archive that omits its resource manifest.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Loading fails because package.xml is missing.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — ZIP → No manifest → Exception. Loading fails because package.xml is missing.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">ZIP</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No manifest</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ResourcePackage   ·   MissingPackageXMLThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing package.xml to throw&quot;);</code>
+        <template>registerTest(&quot;MissingPackageXMLThrows&quot;, &quot;Package without package.xml throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingPackageXMLThrows, this));
+
+void testMissingPackageXMLThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_package_xml.zip&quot;);
+
+	std::vector&lt;CPackageEntrySpec&gt; entries;
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	entries.push_back(entry);
+
+	writeZIPFile(zipPath, &quot;&quot;, entries, false);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing package.xml to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyPackageXMLThrows" data-line="73" data-description="Empty package.xml throws" aria-labelledby="heading-EmptyPackageXMLThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>16 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>EmptyPackageXMLThrows</div>
+          <h1 id="heading-EmptyPackageXMLThrows">Empty package.xml throws</h1>
+          <p class="explain">Include package.xml with no contents in the archive.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Loading the empty manifest throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Empty XML → Load → Exception. Loading the empty manifest throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Empty XML</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ResourcePackage   ·   EmptyPackageXMLThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected empty package.xml to throw&quot;);</code>
+        <template>registerTest(&quot;EmptyPackageXMLThrows&quot;, &quot;Empty package.xml throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testEmptyPackageXMLThrows, this));
+
+void testEmptyPackageXMLThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;empty_package_xml.zip&quot;);
+
+	std::vector&lt;CPackageEntrySpec&gt; entries;
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	entries.push_back(entry);
+
+	writeZIPFile(zipPath, &quot;&quot;, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected empty package.xml to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidXMLThrows" data-line="74" data-description="Malformed package.xml throws" aria-labelledby="heading-InvalidXMLThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>17 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>InvalidXMLThrows</div>
+          <h1 id="heading-InvalidXMLThrows">Malformed package.xml throws</h1>
+          <p class="explain">Supply an XML document with invalid syntax as the index.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Parsing the package throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Broken XML → Parse → Exception. Parsing the package throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Broken XML</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Parse</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ResourcePackage   ·   InvalidXMLThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected invalid XML to throw&quot;);</code>
+        <template>registerTest(&quot;InvalidXMLThrows&quot;, &quot;Malformed package.xml throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testInvalidXMLThrows, this));
+
+void testInvalidXMLThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;invalid_xml.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = &quot;&lt;package&quot;;
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected invalid XML to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingPackageRootThrows" data-line="75" data-description="Missing package root node throws" aria-labelledby="heading-MissingPackageRootThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>18 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>MissingPackageRootThrows</div>
+          <h1 id="heading-MissingPackageRootThrows">Missing package root node throws</h1>
+          <p class="explain">Supply a document without the expected package element.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader rejects the document structure.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Wrong root → Load → Exception. The loader rejects the document structure.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Wrong root</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   MissingPackageRootThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing package root to throw&quot;);</code>
+        <template>registerTest(&quot;MissingPackageRootThrows&quot;, &quot;Missing package root node throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingPackageRootThrows, this));
+
+void testMissingPackageRootThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_root.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;root xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;/root&gt;&quot;;
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing package root to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingXMLNamespaceThrows" data-line="76" data-description="Missing XML namespace throws" aria-labelledby="heading-MissingXMLNamespaceThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>19 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>MissingXMLNamespaceThrows</div>
+          <h1 id="heading-MissingXMLNamespaceThrows">Missing XML namespace throws</h1>
+          <p class="explain">Omit the namespace declaration from the package element.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader rejects the unqualified manifest.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — No namespace → Load → Exception. The loader rejects the unqualified manifest.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No namespace</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   MissingXMLNamespaceThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing xmlns to throw&quot;);</code>
+        <template>registerTest(&quot;MissingXMLNamespaceThrows&quot;, &quot;Missing XML namespace throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingXMLNamespaceThrows, this));
+
+void testMissingXMLNamespaceThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_xmlns.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package&gt;&lt;/package&gt;&quot;;
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing xmlns to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="WrongXMLNamespaceThrows" data-line="77" data-description="Wrong XML namespace throws" aria-labelledby="heading-WrongXMLNamespaceThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>20 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>WrongXMLNamespaceThrows</div>
+          <h1 id="heading-WrongXMLNamespaceThrows">Wrong XML namespace throws</h1>
+          <p class="explain">Declare a namespace other than the package schema’s namespace.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader rejects the incompatible manifest.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Wrong schema → Load → Exception. The loader rejects the incompatible manifest.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Wrong schema</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ResourcePackage   ·   WrongXMLNamespaceThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected wrong xmlns to throw&quot;);</code>
+        <template>registerTest(&quot;WrongXMLNamespaceThrows&quot;, &quot;Wrong XML namespace throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testWrongXMLNamespaceThrows, this));
+
+void testWrongXMLNamespaceThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;wrong_xmlns.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;http://invalid\&quot;&gt;&lt;/package&gt;&quot;;
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected wrong xmlns to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingEntryNameThrows" data-line="78" data-description="Missing entry name attribute throws" aria-labelledby="heading-MissingEntryNameThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>21 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>MissingEntryNameThrows</div>
+          <h1 id="heading-MissingEntryNameThrows">Missing entry name attribute throws</h1>
+          <p class="explain">Remove the logical lookup name from an indexed resource.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Loading fails before the entry can be used.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — No name → Index → Exception. Loading fails before the entry can be used.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ResourcePackage   ·   MissingEntryNameThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing entry name to throw&quot;);</code>
+        <template>registerTest(&quot;MissingEntryNameThrows&quot;, &quot;Missing entry name attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntryNameThrows, this));
+
+void testMissingEntryNameThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_name.zip&quot;);
+
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry filename=\&quot;data.bin\&quot; size=\&quot;1\&quot; contenttype=\&quot;application/octet-stream\&quot; /&gt;&lt;/package&gt;&quot;;
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing entry name to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingEntryFilenameThrows" data-line="79" data-description="Missing entry filename attribute throws" aria-labelledby="heading-MissingEntryFilenameThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>22 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>MissingEntryFilenameThrows</div>
+          <h1 id="heading-MissingEntryFilenameThrows">Missing entry filename attribute throws</h1>
+          <p class="explain">Leave out the path that links an entry to its ZIP member.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader rejects the incomplete reference.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — No filename → Index → Exception. The loader rejects the incomplete reference.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No filename</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   MissingEntryFilenameThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing entry filename to throw&quot;);</code>
+        <template>registerTest(&quot;MissingEntryFilenameThrows&quot;, &quot;Missing entry filename attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntryFilenameThrows, this));
+
+void testMissingEntryFilenameThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_filename.zip&quot;);
+
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry name=\&quot;data\&quot; size=\&quot;1\&quot; contenttype=\&quot;application/octet-stream\&quot; /&gt;&lt;/package&gt;&quot;;
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing entry filename to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingEntrySizeThrows" data-line="80" data-description="Missing entry size attribute throws" aria-labelledby="heading-MissingEntrySizeThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>23 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>MissingEntrySizeThrows</div>
+          <h1 id="heading-MissingEntrySizeThrows">Missing entry size attribute throws</h1>
+          <p class="explain">Omit the expected byte count for an entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The manifest fails validation on load.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — No size → Index → Exception. The manifest fails validation on load.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No size</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ResourcePackage   ·   MissingEntrySizeThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing entry size to throw&quot;);</code>
+        <template>registerTest(&quot;MissingEntrySizeThrows&quot;, &quot;Missing entry size attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntrySizeThrows, this));
+
+void testMissingEntrySizeThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_size.zip&quot;);
+
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry name=\&quot;data\&quot; filename=\&quot;data.bin\&quot; contenttype=\&quot;application/octet-stream\&quot; /&gt;&lt;/package&gt;&quot;;
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing entry size to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingEntryContentTypeThrows" data-line="81" data-description="Missing entry content type attribute throws" aria-labelledby="heading-MissingEntryContentTypeThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>24 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>MissingEntryContentTypeThrows</div>
+          <h1 id="heading-MissingEntryContentTypeThrows">Missing entry content type attribute throws</h1>
+          <p class="explain">Remove the media type from the resource declaration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The package loader throws.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — No type → Index → Exception. The package loader throws.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No type</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ResourcePackage   ·   MissingEntryContentTypeThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected missing entry content type to throw&quot;);</code>
+        <template>registerTest(&quot;MissingEntryContentTypeThrows&quot;, &quot;Missing entry content type attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntryContentTypeThrows, this));
+
+void testMissingEntryContentTypeThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_contenttype.zip&quot;);
+
+	std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry name=\&quot;data\&quot; filename=\&quot;data.bin\&quot; size=\&quot;1\&quot; /&gt;&lt;/package&gt;&quot;;
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected missing entry content type to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="InvalidEntryExtensionThrows" data-line="82" data-description="Invalid entry extension throws" aria-labelledby="heading-InvalidEntryExtensionThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>25 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>InvalidEntryExtensionThrows</div>
+          <h1 id="heading-InvalidEntryExtensionThrows">Invalid entry extension throws</h1>
+          <p class="explain">Give data.bin the invalid extension value _bad.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The loader rejects the entry metadata.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — _bad → Validate → Exception. The loader rejects the entry metadata.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">_bad</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Validate</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="15">ResourcePackage   ·   InvalidEntryExtensionThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected invalid entry extension to throw&quot;);</code>
+        <template>registerTest(&quot;InvalidEntryExtensionThrows&quot;, &quot;Invalid entry extension throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testInvalidEntryExtensionThrows, this));
+
+void testInvalidEntryExtensionThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;invalid_entry_extension.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;_bad&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected invalid entry extension to throw&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SizeMismatchThrows" data-line="83" data-description="Size mismatch between index and ZIP throws" aria-labelledby="heading-SizeMismatchThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>26 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>SizeMismatchThrows</div>
+          <h1 id="heading-SizeMismatchThrows">Size mismatch between index and ZIP throws</h1>
+          <p class="explain">Declare a byte count different from the size in the ZIP directory.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The mismatch triggers an exception during loading.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Size conflict → Load → Exception. The mismatch triggers an exception during loading.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Size conflict</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Load</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ResourcePackage   ·   SizeMismatchThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected size mismatch to throw during loading&quot;);</code>
+        <template>registerTest(&quot;SizeMismatchThrows&quot;, &quot;Size mismatch between index and ZIP throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSizeMismatchThrows, this));
+
+void testSizeMismatchThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;size_mismatch.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Hello World&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXMLWithSize(m_sSchemaNamespace, entries, 999);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+
+	bool thrown = false;
+	try {
+		loadPackageFromZip(zipPath);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected size mismatch to throw during loading&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SHA256ValidEntrySucceeds" data-line="84" data-description="Valid SHA256 entry reads successfully" aria-labelledby="heading-SHA256ValidEntrySucceeds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>27 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>SHA256ValidEntrySucceeds</div>
+          <h1 id="heading-SHA256ValidEntrySucceeds">Valid SHA256 entry reads successfully</h1>
+          <p class="explain">Read a resource whose declared SHA-256 digest matches its contents.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The length and bytes match the source payload.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Valid digest → Read → Same bytes. The length and bytes match the source payload.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Valid digest</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="16">ResourcePackage   ·   SHA256ValidEntrySucceeds</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(std::memcmp(buffer.data(), sData.data(), buffer.size()) == 0);</code>
+        <template>registerTest(&quot;SHA256ValidEntrySucceeds&quot;, &quot;Valid SHA256 entry reads successfully&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSHA256ValidEntrySucceeds, this));
+
+void testSHA256ValidEntrySucceeds()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;sha256_valid.zip&quot;);
+
+	std::string sData = &quot;Hello SHA256&quot;;
+	std::string sSHA256 = AMCCommon::CUtils::calculateSHA256FromData(
+		reinterpret_cast&lt;const uint8_t*&gt;(sData.data()), sData.size());
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, sData);
+	entry.m_sSHA256 = sSHA256;
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer;
+	pPackage-&gt;readEntry(&quot;data&quot;, buffer);
+	assertTrue(buffer.size() == sData.size());
+	assertTrue(std::memcmp(buffer.data(), sData.data(), buffer.size()) == 0);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SHA256MismatchThrows" data-line="85" data-description="SHA256 mismatch on read throws" aria-labelledby="heading-SHA256MismatchThrows">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>28 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>SHA256MismatchThrows</div>
+          <h1 id="heading-SHA256MismatchThrows">SHA256 mismatch on read throws</h1>
+          <p class="explain">Load a package whose recorded digest disagrees with the extracted data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Reading the entry throws an exception.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — Bad digest → Read → Exception. Reading the entry throws an exception.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Bad digest</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Exception</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ResourcePackage   ·   SHA256MismatchThrows</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(thrown, &quot;Expected SHA256 mismatch to throw on readEntry&quot;);</code>
+        <template>registerTest(&quot;SHA256MismatchThrows&quot;, &quot;SHA256 mismatch on read throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSHA256MismatchThrows, this));
+
+void testSHA256MismatchThrows()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;sha256_mismatch.zip&quot;);
+
+	std::string sData = &quot;Hello SHA256&quot;;
+	std::string sBadSHA256 = &quot;a000000000000000000000000000000000000000000000000000000000000000&quot;;
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, sData);
+	entry.m_sSHA256 = sBadSHA256;
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer;
+	bool thrown = false;
+	try {
+		pPackage-&gt;readEntry(&quot;data&quot;, buffer);
+	}
+	catch (...) {
+		thrown = true;
+	}
+	assertTrue(thrown, &quot;Expected SHA256 mismatch to throw on readEntry&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="SHA256AbsentStillWorks" data-line="86" data-description="Missing SHA256 attribute is backwards compatible" aria-labelledby="heading-SHA256AbsentStillWorks">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ResourcePackage</b><span>29 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>SHA256AbsentStillWorks</div>
+          <h1 id="heading-SHA256AbsentStillWorks">Missing SHA256 attribute is backwards compatible</h1>
+          <p class="explain">Open a legacy manifest that omits the optional digest attribute.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The extracted text is “BackwardsCompat”.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource packages</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource packages — No digest → Read → Text intact. The extracted text is “BackwardsCompat”.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No digest</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Text intact</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">ResourcePackage   ·   SHA256AbsentStillWorks</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sResult == &quot;BackwardsCompat&quot;);</code>
+        <template>registerTest(&quot;SHA256AbsentStillWorks&quot;, &quot;Missing SHA256 attribute is backwards compatible&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSHA256AbsentStillWorks, this));
+
+void testSHA256AbsentStillWorks()
+{
+	CScopedTempDir tempDir;
+	std::string zipPath = joinPath(tempDir.m_sPath, &quot;sha256_absent.zip&quot;);
+
+	auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;BackwardsCompat&quot;);
+	std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+	std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+	writeZIPFile(zipPath, packageXML, entries, true);
+	auto pPackage = loadPackageFromZip(zipPath);
+
+	std::vector&lt;uint8_t&gt; buffer;
+	pPackage-&gt;readEntry(&quot;data&quot;, buffer);
+	std::string sResult(buffer.begin(), buffer.end());
+	assertTrue(sResult == &quot;BackwardsCompat&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 29</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ResourcePackage · 29 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_resourcepackage.hpp" data-file="Implementation/UnitTest/amc_unittests_resourcepackage.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · e395ecafc408cef860a936459c801c66d04b9579">Source e852c313553c · Git blob e395ecafc408</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_RESOURCEPACKAGE
+#define __AMCTEST_UNITTEST_RESOURCEPACKAGE
+
+
+#include &quot;amc_unittests.hpp&quot;
+
+#include &quot;amc_resourcepackage.hpp&quot;
+#include &quot;common_exportstream_native.hpp&quot;
+#include &quot;common_importstream_native.hpp&quot;
+#include &quot;common_portablezipwriter.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+
+#include &lt;sstream&gt;
+#include &lt;vector&gt;
+#include &lt;cctype&gt;
+#include &lt;cstring&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_ResourcePackage : public CUnitTestGroup {
+	public:
+
+		std::string getTestGroupName() override {
+			return &quot;ResourcePackage&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;CreateSingleEntryPackage&quot;, &quot;Create package and read single entry metadata&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testCreateSingleEntryPackage, this));
+			registerTest(&quot;FindEntryByNameCaseInsensitive&quot;, &quot;Find entry by name regardless of case&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByNameCaseInsensitive, this));
+			registerTest(&quot;FindEntryByUUIDRoundTrip&quot;, &quot;Find entry by UUID after normalization&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByUUIDRoundTrip, this));
+			registerTest(&quot;GetEntryInvalidIndexThrows&quot;, &quot;Invalid entry index throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testGetEntryInvalidIndexThrows, this));
+			registerTest(&quot;FindEntryByNameMissingReturnsNull&quot;, &quot;Missing entry name returns null when allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByNameMissingReturnsNull, this));
+			registerTest(&quot;FindEntryByNameMissingThrows&quot;, &quot;Missing entry name throws when required&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByNameMissingThrows, this));
+			registerTest(&quot;FindEntryByUUIDMissingReturnsNull&quot;, &quot;Missing entry UUID returns null when allowed&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByUUIDMissingReturnsNull, this));
+			registerTest(&quot;FindEntryByUUIDMissingThrows&quot;, &quot;Missing entry UUID throws when required&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testFindEntryByUUIDMissingThrows, this));
+			registerTest(&quot;ReadEntryBinaryDataMatches&quot;, &quot;Read entry returns exact binary data&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryBinaryDataMatches, this));
+			registerTest(&quot;ReadEntryUTF8StringValid&quot;, &quot;Read UTF8 string entry succeeds&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryUTF8StringValid, this));
+			registerTest(&quot;ReadEntryUTF8StringInvalidThrows&quot;, &quot;Read UTF8 string entry rejects invalid data&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryUTF8StringInvalidThrows, this));
+			registerTest(&quot;ReadEntryExExactSize&quot;, &quot;Read entry with exact buffer size&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryExExactSize, this));
+			registerTest(&quot;ReadEntryExBufferTooSmallThrows&quot;, &quot;Read entry throws on too-small buffer&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryExBufferTooSmallThrows, this));
+			registerTest(&quot;ReadEntryMissingNameThrows&quot;, &quot;Reading missing entry throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testReadEntryMissingNameThrows, this));
+			registerTest(&quot;MissingPackageXMLThrows&quot;, &quot;Package without package.xml throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingPackageXMLThrows, this));
+			registerTest(&quot;EmptyPackageXMLThrows&quot;, &quot;Empty package.xml throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testEmptyPackageXMLThrows, this));
+			registerTest(&quot;InvalidXMLThrows&quot;, &quot;Malformed package.xml throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testInvalidXMLThrows, this));
+			registerTest(&quot;MissingPackageRootThrows&quot;, &quot;Missing package root node throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingPackageRootThrows, this));
+			registerTest(&quot;MissingXMLNamespaceThrows&quot;, &quot;Missing XML namespace throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingXMLNamespaceThrows, this));
+			registerTest(&quot;WrongXMLNamespaceThrows&quot;, &quot;Wrong XML namespace throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testWrongXMLNamespaceThrows, this));
+			registerTest(&quot;MissingEntryNameThrows&quot;, &quot;Missing entry name attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntryNameThrows, this));
+			registerTest(&quot;MissingEntryFilenameThrows&quot;, &quot;Missing entry filename attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntryFilenameThrows, this));
+			registerTest(&quot;MissingEntrySizeThrows&quot;, &quot;Missing entry size attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntrySizeThrows, this));
+			registerTest(&quot;MissingEntryContentTypeThrows&quot;, &quot;Missing entry content type attribute throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testMissingEntryContentTypeThrows, this));
+			registerTest(&quot;InvalidEntryExtensionThrows&quot;, &quot;Invalid entry extension throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testInvalidEntryExtensionThrows, this));
+			registerTest(&quot;SizeMismatchThrows&quot;, &quot;Size mismatch between index and ZIP throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSizeMismatchThrows, this));
+			registerTest(&quot;SHA256ValidEntrySucceeds&quot;, &quot;Valid SHA256 entry reads successfully&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSHA256ValidEntrySucceeds, this));
+			registerTest(&quot;SHA256MismatchThrows&quot;, &quot;SHA256 mismatch on read throws&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSHA256MismatchThrows, this));
+			registerTest(&quot;SHA256AbsentStillWorks&quot;, &quot;Missing SHA256 attribute is backwards compatible&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ResourcePackage::testSHA256AbsentStillWorks, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		const std::string m_sSchemaNamespace = &quot;http://schemas.autodesk.com/amc/resourcepackage/2025/01&quot;;
+
+		struct CPackageEntrySpec {
+			std::string m_sName;
+			std::string m_sFileName;
+			std::string m_sExtension;
+			std::string m_sContentType;
+			std::string m_sData;
+			std::string m_sSHA256;
+		};
+
+		struct CScopedTempDir {
+			std::string m_sPath;
+			CScopedTempDir()
+			{
+				std::string sRootPath = &quot;temp&quot;;
+				if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+					AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+				m_sPath = sRootPath + &quot;/amc_unittest_resourcepackage_&quot; + AMCCommon::CUtils::createUUID();
+				AMCCommon::CUtils::createDirectoryOnDisk(m_sPath);
+			}
+			~CScopedTempDir()
+			{
+				try {
+					AMCCommon::CUtils::deleteDirectoryFromDisk(m_sPath, false);
+				}
+				catch (...) {
+				}
+			}
+		};
+
+		std::string joinPath(const std::string&amp; sBase, const std::string&amp; sEntry)
+		{
+			std::string baseWithDelimiter = AMCCommon::CUtils::includeTrailingPathDelimiter(sBase);
+			return baseWithDelimiter + sEntry;
+		}
+
+		std::string buildPackageXML(const std::string&amp; sSchemaNamespace, const std::vector&lt;CPackageEntrySpec&gt;&amp; entries)
+		{
+			std::stringstream ss;
+			ss &lt;&lt; &quot;&lt;?xml version=\&quot;1.0\&quot; encoding=\&quot;utf-8\&quot;?&gt;\n&quot;;
+			ss &lt;&lt; &quot;&lt;package xmlns=\&quot;&quot; &lt;&lt; sSchemaNamespace &lt;&lt; &quot;\&quot;&gt;\n&quot;;
+			for (const auto&amp; entry : entries) {
+				ss &lt;&lt; &quot;\t&lt;entry name=\&quot;&quot; &lt;&lt; entry.m_sName &lt;&lt; &quot;\&quot; filename=\&quot;&quot; &lt;&lt; entry.m_sFileName &lt;&lt; &quot;\&quot; size=\&quot;&quot; &lt;&lt; entry.m_sData.size() &lt;&lt; &quot;\&quot; contenttype=\&quot;&quot; &lt;&lt; entry.m_sContentType &lt;&lt; &quot;\&quot;&quot;;
+				if (!entry.m_sExtension.empty())
+					ss &lt;&lt; &quot; extension=\&quot;&quot; &lt;&lt; entry.m_sExtension &lt;&lt; &quot;\&quot;&quot;;
+				if (!entry.m_sSHA256.empty())
+					ss &lt;&lt; &quot; sha256=\&quot;&quot; &lt;&lt; entry.m_sSHA256 &lt;&lt; &quot;\&quot;&quot;;
+				ss &lt;&lt; &quot; /&gt;\n&quot;;
+			}
+			ss &lt;&lt; &quot;&lt;/package&gt;\n&quot;;
+			return ss.str();
+		}
+
+		std::string buildPackageXMLWithSize(const std::string&amp; sSchemaNamespace, const std::vector&lt;CPackageEntrySpec&gt;&amp; entries, uint64_t nOverrideSize)
+		{
+			std::stringstream ss;
+			ss &lt;&lt; &quot;&lt;?xml version=\&quot;1.0\&quot; encoding=\&quot;utf-8\&quot;?&gt;\n&quot;;
+			ss &lt;&lt; &quot;&lt;package xmlns=\&quot;&quot; &lt;&lt; sSchemaNamespace &lt;&lt; &quot;\&quot;&gt;\n&quot;;
+			for (const auto&amp; entry : entries) {
+				ss &lt;&lt; &quot;\t&lt;entry name=\&quot;&quot; &lt;&lt; entry.m_sName &lt;&lt; &quot;\&quot; filename=\&quot;&quot; &lt;&lt; entry.m_sFileName &lt;&lt; &quot;\&quot; size=\&quot;&quot; &lt;&lt; nOverrideSize &lt;&lt; &quot;\&quot; contenttype=\&quot;&quot; &lt;&lt; entry.m_sContentType &lt;&lt; &quot;\&quot;&quot;;
+				if (!entry.m_sExtension.empty())
+					ss &lt;&lt; &quot; extension=\&quot;&quot; &lt;&lt; entry.m_sExtension &lt;&lt; &quot;\&quot;&quot;;
+				if (!entry.m_sSHA256.empty())
+					ss &lt;&lt; &quot; sha256=\&quot;&quot; &lt;&lt; entry.m_sSHA256 &lt;&lt; &quot;\&quot;&quot;;
+				ss &lt;&lt; &quot; /&gt;\n&quot;;
+			}
+			ss &lt;&lt; &quot;&lt;/package&gt;\n&quot;;
+			return ss.str();
+		}
+
+		void writeZIPFile(const std::string&amp; sZipPath, const std::string&amp; sPackageXML, const std::vector&lt;CPackageEntrySpec&gt;&amp; entries, bool bIncludePackageXML)
+		{
+			auto pExportStream = std::make_shared&lt;AMCCommon::CExportStream_Native&gt;(sZipPath);
+			AMCCommon::CPortableZIPWriter zipWriter(pExportStream, true);
+
+			if (bIncludePackageXML) {
+				auto pXMLStream = zipWriter.createEntry(&quot;package.xml&quot;, 0);
+				if (!sPackageXML.empty())
+					pXMLStream-&gt;writeBuffer(sPackageXML.data(), sPackageXML.size());
+				zipWriter.closeEntry();
+			}
+
+			for (const auto&amp; entry : entries) {
+				auto pEntryStream = zipWriter.createEntry(entry.m_sFileName, 0);
+				if (!entry.m_sData.empty())
+					pEntryStream-&gt;writeBuffer(entry.m_sData.data(), entry.m_sData.size());
+				zipWriter.closeEntry();
+			}
+
+			zipWriter.writeDirectory();
+			pExportStream-&gt;flushStream();
+		}
+
+		AMC::PResourcePackage loadPackageFromZip(const std::string&amp; sZipPath)
+		{
+			AMCCommon::CImportStream_Native importStream(sZipPath);
+			return AMC::CResourcePackage::makeFromStream(&amp;importStream, &quot;UnitTestPackage&quot;, m_sSchemaNamespace);
+		}
+
+		CPackageEntrySpec makeEntry(const std::string&amp; sName, const std::string&amp; sFileName, const std::string&amp; sExtension, const std::string&amp; sContentType, const std::string&amp; sData)
+		{
+			CPackageEntrySpec entry;
+			entry.m_sName = sName;
+			entry.m_sFileName = sFileName;
+			entry.m_sExtension = sExtension;
+			entry.m_sContentType = sContentType;
+			entry.m_sData = sData;
+			return entry;
+		}
+
+		void testCreateSingleEntryPackage()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;single_entry.zip&quot;);
+
+			auto entry = makeEntry(&quot;ReadMe&quot;, &quot;readme.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, &quot;Hello Resource&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			auto pPackage = loadPackageFromZip(zipPath);
+			assertTrue(pPackage-&gt;getEntryCount() == 1);
+
+			auto pEntry = pPackage-&gt;getEntry(0);
+			assertTrue(pEntry-&gt;getName() == &quot;readme&quot;);
+			assertTrue(pEntry-&gt;getFileName() == &quot;readme.txt&quot;);
+			assertTrue(pEntry-&gt;getExtension() == &quot;txt&quot;);
+			assertTrue(pEntry-&gt;getContentType() == &quot;text/plain&quot;);
+			assertTrue(pEntry-&gt;getSize() == entry.m_sData.size());
+		}
+
+		void testFindEntryByNameCaseInsensitive()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;case_insensitive.zip&quot;);
+
+			auto entry = makeEntry(&quot;ReadMe&quot;, &quot;readme.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, &quot;Data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			auto pEntry = pPackage-&gt;findEntryByName(&quot;README&quot;, true);
+			assertAssigned(pEntry.get(), &quot;Expected entry to be found by name&quot;);
+		}
+
+		void testFindEntryByUUIDRoundTrip()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;uuid_roundtrip.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;payload&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			auto pEntry = pPackage-&gt;getEntry(0);
+			std::string uuid = pEntry-&gt;getUUID();
+			for (char&amp; ch : uuid) {
+				ch = static_cast&lt;char&gt;(std::toupper(static_cast&lt;unsigned char&gt;(ch)));
+			}
+
+			auto pFound = pPackage-&gt;findEntryByUUID(uuid, true);
+			assertAssigned(pFound.get(), &quot;Expected entry to be found by UUID&quot;);
+			assertTrue(pFound-&gt;getUUID() == pEntry-&gt;getUUID());
+		}
+
+		void testGetEntryInvalidIndexThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;invalid_index.zip&quot;);
+
+			auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			bool thrown = false;
+			try {
+				pPackage-&gt;getEntry(5);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected getEntry to throw on invalid index&quot;);
+		}
+
+		void testFindEntryByNameMissingReturnsNull()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_name_null.zip&quot;);
+
+			auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			auto pMissing = pPackage-&gt;findEntryByName(&quot;unknown&quot;, false);
+			assertNull(pMissing.get(), &quot;Expected missing entry to return null&quot;);
+		}
+
+		void testFindEntryByNameMissingThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_name_throw.zip&quot;);
+
+			auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			bool thrown = false;
+			try {
+				pPackage-&gt;findEntryByName(&quot;unknown&quot;, true);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected findEntryByName to throw on missing entry&quot;);
+		}
+
+		void testFindEntryByUUIDMissingReturnsNull()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_uuid_null.zip&quot;);
+
+			auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			auto pMissing = pPackage-&gt;findEntryByUUID(AMCCommon::CUtils::createUUID(), false);
+			assertNull(pMissing.get(), &quot;Expected missing UUID to return null&quot;);
+		}
+
+		void testFindEntryByUUIDMissingThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_uuid_throw.zip&quot;);
+
+			auto entry = makeEntry(&quot;Item&quot;, &quot;item.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			bool thrown = false;
+			try {
+				pPackage-&gt;findEntryByUUID(AMCCommon::CUtils::createUUID(), true);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected findEntryByUUID to throw on missing entry&quot;);
+		}
+
+		void testReadEntryBinaryDataMatches()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_binary.zip&quot;);
+
+			std::string binaryData = std::string(&quot;ABC&quot;) + std::string(&quot;\0\1\2&quot;, 3);
+			auto entry = makeEntry(&quot;Binary&quot;, &quot;binary.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, binaryData);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer;
+			pPackage-&gt;readEntry(&quot;binary&quot;, buffer);
+			assertTrue(buffer.size() == binaryData.size());
+			assertTrue(std::memcmp(buffer.data(), binaryData.data(), buffer.size()) == 0);
+		}
+
+		void testReadEntryUTF8StringValid()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_utf8.zip&quot;);
+
+			auto entry = makeEntry(&quot;Text&quot;, &quot;text.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, &quot;Hello UTF8&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::string value = pPackage-&gt;readEntryUTF8String(&quot;text&quot;);
+			assertTrue(value == &quot;Hello UTF8&quot;);
+		}
+
+		void testReadEntryUTF8StringInvalidThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_utf8_invalid.zip&quot;);
+
+			std::string invalidData;
+			invalidData.push_back(static_cast&lt;char&gt;(0xC3));
+			invalidData.push_back(static_cast&lt;char&gt;(0x28));
+
+			auto entry = makeEntry(&quot;Text&quot;, &quot;text.txt&quot;, &quot;txt&quot;, &quot;text/plain&quot;, invalidData);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			bool thrown = false;
+			try {
+				pPackage-&gt;readEntryUTF8String(&quot;text&quot;);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected readEntryUTF8String to throw on invalid UTF8&quot;);
+		}
+
+		void testReadEntryExExactSize()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_exact.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;ExactSize&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer(entry.m_sData.size());
+			pPackage-&gt;readEntryEx(&quot;data&quot;, buffer.data(), buffer.size());
+			assertTrue(std::memcmp(buffer.data(), entry.m_sData.data(), buffer.size()) == 0);
+		}
+
+		void testReadEntryExBufferTooSmallThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_small_buffer.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;ExactSize&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer(entry.m_sData.size() - 1);
+			bool thrown = false;
+			try {
+				pPackage-&gt;readEntryEx(&quot;data&quot;, buffer.data(), buffer.size());
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected readEntryEx to throw on small buffer&quot;);
+		}
+
+		void testReadEntryMissingNameThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;read_missing_entry.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer;
+			bool thrown = false;
+			try {
+				pPackage-&gt;readEntry(&quot;missing&quot;, buffer);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected readEntry to throw on missing entry&quot;);
+		}
+
+		void testMissingPackageXMLThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_package_xml.zip&quot;);
+
+			std::vector&lt;CPackageEntrySpec&gt; entries;
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			entries.push_back(entry);
+
+			writeZIPFile(zipPath, &quot;&quot;, entries, false);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing package.xml to throw&quot;);
+		}
+
+		void testEmptyPackageXMLThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;empty_package_xml.zip&quot;);
+
+			std::vector&lt;CPackageEntrySpec&gt; entries;
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			entries.push_back(entry);
+
+			writeZIPFile(zipPath, &quot;&quot;, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected empty package.xml to throw&quot;);
+		}
+
+		void testInvalidXMLThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;invalid_xml.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = &quot;&lt;package&quot;;
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected invalid XML to throw&quot;);
+		}
+
+		void testMissingPackageRootThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_root.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;root xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;/root&gt;&quot;;
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing package root to throw&quot;);
+		}
+
+		void testMissingXMLNamespaceThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_xmlns.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package&gt;&lt;/package&gt;&quot;;
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing xmlns to throw&quot;);
+		}
+
+		void testWrongXMLNamespaceThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;wrong_xmlns.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Data&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;http://invalid\&quot;&gt;&lt;/package&gt;&quot;;
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected wrong xmlns to throw&quot;);
+		}
+
+		void testMissingEntryNameThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_name.zip&quot;);
+
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry filename=\&quot;data.bin\&quot; size=\&quot;1\&quot; contenttype=\&quot;application/octet-stream\&quot; /&gt;&lt;/package&gt;&quot;;
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing entry name to throw&quot;);
+		}
+
+		void testMissingEntryFilenameThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_filename.zip&quot;);
+
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry name=\&quot;data\&quot; size=\&quot;1\&quot; contenttype=\&quot;application/octet-stream\&quot; /&gt;&lt;/package&gt;&quot;;
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing entry filename to throw&quot;);
+		}
+
+		void testMissingEntrySizeThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_size.zip&quot;);
+
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry name=\&quot;data\&quot; filename=\&quot;data.bin\&quot; contenttype=\&quot;application/octet-stream\&quot; /&gt;&lt;/package&gt;&quot;;
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing entry size to throw&quot;);
+		}
+
+		void testMissingEntryContentTypeThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;missing_entry_contenttype.zip&quot;);
+
+			std::string packageXML = &quot;&lt;?xml version=\&quot;1.0\&quot;?&gt;&lt;package xmlns=\&quot;&quot; + m_sSchemaNamespace + &quot;\&quot;&gt;&lt;entry name=\&quot;data\&quot; filename=\&quot;data.bin\&quot; size=\&quot;1\&quot; /&gt;&lt;/package&gt;&quot;;
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected missing entry content type to throw&quot;);
+		}
+
+		void testInvalidEntryExtensionThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;invalid_entry_extension.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;_bad&quot;, &quot;application/octet-stream&quot;, &quot;D&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected invalid entry extension to throw&quot;);
+		}
+
+		void testSizeMismatchThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;size_mismatch.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;Hello World&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXMLWithSize(m_sSchemaNamespace, entries, 999);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+
+			bool thrown = false;
+			try {
+				loadPackageFromZip(zipPath);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected size mismatch to throw during loading&quot;);
+		}
+
+		void testSHA256ValidEntrySucceeds()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;sha256_valid.zip&quot;);
+
+			std::string sData = &quot;Hello SHA256&quot;;
+			std::string sSHA256 = AMCCommon::CUtils::calculateSHA256FromData(
+				reinterpret_cast&lt;const uint8_t*&gt;(sData.data()), sData.size());
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, sData);
+			entry.m_sSHA256 = sSHA256;
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer;
+			pPackage-&gt;readEntry(&quot;data&quot;, buffer);
+			assertTrue(buffer.size() == sData.size());
+			assertTrue(std::memcmp(buffer.data(), sData.data(), buffer.size()) == 0);
+		}
+
+		void testSHA256MismatchThrows()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;sha256_mismatch.zip&quot;);
+
+			std::string sData = &quot;Hello SHA256&quot;;
+			std::string sBadSHA256 = &quot;a000000000000000000000000000000000000000000000000000000000000000&quot;;
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, sData);
+			entry.m_sSHA256 = sBadSHA256;
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer;
+			bool thrown = false;
+			try {
+				pPackage-&gt;readEntry(&quot;data&quot;, buffer);
+			}
+			catch (...) {
+				thrown = true;
+			}
+			assertTrue(thrown, &quot;Expected SHA256 mismatch to throw on readEntry&quot;);
+		}
+
+		void testSHA256AbsentStillWorks()
+		{
+			CScopedTempDir tempDir;
+			std::string zipPath = joinPath(tempDir.m_sPath, &quot;sha256_absent.zip&quot;);
+
+			auto entry = makeEntry(&quot;Data&quot;, &quot;data.bin&quot;, &quot;bin&quot;, &quot;application/octet-stream&quot;, &quot;BackwardsCompat&quot;);
+			std::vector&lt;CPackageEntrySpec&gt; entries = { entry };
+			std::string packageXML = buildPackageXML(m_sSchemaNamespace, entries);
+
+			writeZIPFile(zipPath, packageXML, entries, true);
+			auto pPackage = loadPackageFromZip(zipPath);
+
+			std::vector&lt;uint8_t&gt; buffer;
+			pPackage-&gt;readEntry(&quot;data&quot;, buffer);
+			std::string sResult(buffer.begin(), buffer.end());
+			assertTrue(sResult == &quot;BackwardsCompat&quot;);
+		}
+	};
+
+}
+
+#endif //__AMCTEST_UNITTEST_RESOURCEPACKAGE</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_Library">
+<meta name="amcf-group-title" content="Library versions">
+<meta name="amcf-group-summary" content="Track materials from schema registration to version conflict and recovery.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_library.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="0b9b07e548d4c7adcaf38d110ae856a69bb3ead0">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_Library · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_Library</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="KindsAndSchemas" data-line="52" data-description="Create library kinds and register schema versions" aria-labelledby="heading-KindsAndSchemas">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Library</b><span>01 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>KindsAndSchemas</div>
+          <h1 id="heading-KindsAndSchemas">Register a library schema once</h1>
+          <p class="explain">The fixture finds Materials by schema, searches for an unknown kind and tries duplicate registrations for the kind and its schema version.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Lookup returns the original UUIDs. The unknown kind returns null and both duplicate registrations fail.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Library versions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Library versions — Materials → Schema lookup → Same UUID. Lookup returns the original UUIDs. The unknown kind returns null and both duplicate registrations fail.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Materials</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Schema lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same UUID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pXSD-&gt;GetSchemaVersion() == 2, &quot;schema version&quot;);</code>
+        <template>registerTest(&quot;KindsAndSchemas&quot;, &quot;Create library kinds and register schema versions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testKindsAndSchemas, this));
+
+void testKindsAndSchemas()
+{
+	auto fixture = createFixture(&quot;kinds&quot;);
+	auto pDataModel = fixture.m_pDataModel;
+
+	auto pFound = pDataModel-&gt;FindLibraryKindBySchema(&quot;com.autodesk.unittest.material&quot;);
+	assertAssigned(pFound.get(), &quot;the kind is found by schema&quot;);
+	assertTrue(pFound-&gt;GetUUID() == fixture.m_pKind-&gt;GetUUID(), &quot;same kind&quot;);
+	assertTrue(pFound-&gt;GetName() == &quot;Materials&quot;, &quot;kind name&quot;);
+	assertTrue(pDataModel-&gt;FindLibraryKindBySchema(&quot;com.autodesk.unittest.unknown&quot;).get() == nullptr, &quot;an unknown kind is not found&quot;);
+
+	assertTrue(getErrorCode([&amp;]() { pDataModel-&gt;CreateLibraryKind(&quot;com.autodesk.unittest.material&quot;, &quot;Again&quot;); }) == LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS, &quot;a kind exists only once&quot;);
+
+	auto pXSD = fixture.m_pKind-&gt;FindXSDBySchemaVersion(2);
+	assertAssigned(pXSD.get(), &quot;the schema version is found&quot;);
+	assertTrue(pXSD-&gt;GetUUID() == fixture.m_pXSD2-&gt;GetUUID(), &quot;same schema&quot;);
+	assertTrue(pXSD-&gt;GetSchemaVersion() == 2, &quot;schema version&quot;);
+
+	assertTrue(getErrorCode([&amp;]() { fixture.m_pKind-&gt;RegisterXSD(getXSD(), 2); }) == LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS, &quot;a schema version exists only once&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Groups" data-line="53" data-description="Create, update and delete library groups" aria-labelledby="heading-Groups">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Library</b><span>02 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Groups</div>
+          <h1 id="heading-Groups">Protect groups that still have entries</h1>
+          <p class="explain">A group is renamed and reordered. The fixture tries to delete it with entries present and checks deletion of an empty group.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Steels has sort order 5. A populated group raises LIBRARYGROUPNOTEMPTY and the empty group disappears.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Library versions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Library versions — Populated → Delete → Rejected. Steels has sort order 5. A populated group raises LIBRARYGROUPNOTEMPTY and the empty group disappears.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Populated</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Delete</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pKind-&gt;FindGroup(pGroup-&gt;GetUUID()).get() == nullptr, &quot;the empty group is deleted&quot;);</code>
+        <template>registerTest(&quot;Groups&quot;, &quot;Create, update and delete library groups&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testGroups, this));
+
+void testGroups()
+{
+	auto fixture = createFixture(&quot;groups&quot;);
+	auto pKind = fixture.m_pKind;
+
+	auto pGroup = pKind-&gt;CreateGroup(&quot;Metals&quot;, 10);
+	pKind-&gt;UpdateGroup(pGroup-&gt;GetUUID(), &quot;Steels&quot;, 5);
+	auto pFound = pKind-&gt;FindGroup(pGroup-&gt;GetUUID());
+	assertAssigned(pFound.get(), &quot;the group is found&quot;);
+	assertTrue((pFound-&gt;GetName() == &quot;Steels&quot;) &amp;&amp; (pFound-&gt;GetSortOrder() == 5), &quot;the group is updated&quot;);
+
+	auto pEntry = pKind-&gt;CreateEntry(&quot;&quot;, &quot;316L&quot;, &quot;&quot;, pGroup-&gt;GetUUID(), &quot;&quot;);
+	assertTrue(getErrorCode([&amp;]() { pKind-&gt;DeleteGroup(pGroup-&gt;GetUUID()); }) == LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY, &quot;a group with entries can not be deleted&quot;);
+
+	pEntry-&gt;Update(&quot;316L&quot;, &quot;&quot;, &quot;&quot;, false);
+	pKind-&gt;DeleteGroup(pGroup-&gt;GetUUID());
+	assertTrue(pKind-&gt;FindGroup(pGroup-&gt;GetUUID()).get() == nullptr, &quot;the empty group is deleted&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="EntriesAndSelection" data-line="54" data-description="Create, update and select library entries" aria-labelledby="heading-EntriesAndSelection">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Library</b><span>03 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>EntriesAndSelection</div>
+          <h1 id="heading-EntriesAndSelection">Remember the selected material</h1>
+          <p class="explain">The fixture creates Ti64, imports an entry with a supplied UUID and tests rename, archive and selection. It also tries to reuse the imported ID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The renamed entry is Ti-6Al-4V. Both entries are listed, the duplicate fails and the selection persists.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Library versions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Library versions — Ti64 → Rename → Ti-6Al-4V. The renamed entry is Ti-6Al-4V. Both entries are listed, the duplicate fails and the selection persists.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Ti64</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Rename</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Ti-6Al-4V</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pFound-&gt;GetName() == &quot;Ti-6Al-4V&quot;, &quot;the name is updated&quot;);</code>
+        <template>registerTest(&quot;EntriesAndSelection&quot;, &quot;Create, update and select library entries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testEntriesAndSelection, this));
+
+void testEntriesAndSelection()
+{
+	auto fixture = createFixture(&quot;entries&quot;);
+	auto pKind = fixture.m_pKind;
+	std::string sUserUUID = AMCCommon::CUtils::createUUID();
+
+	auto pEntry = pKind-&gt;CreateEntry(&quot;&quot;, &quot;Ti64&quot;, &quot;Titanium&quot;, &quot;&quot;, sUserUUID);
+	assertTrue(pEntry-&gt;GetName() == &quot;Ti64&quot;, &quot;entry name&quot;);
+	assertTrue(pEntry-&gt;GetDescription() == &quot;Titanium&quot;, &quot;entry description&quot;);
+	assertFalse(pEntry-&gt;IsArchived(), &quot;a new entry is not archived&quot;);
+
+	// An imported entry keeps its UUID, and exists only once.
+	std::string sImportedUUID = AMCCommon::CUtils::createUUID();
+	auto pImported = pKind-&gt;CreateEntry(sImportedUUID, &quot;Imported&quot;, &quot;&quot;, &quot;&quot;, sUserUUID);
+	assertTrue(pImported-&gt;GetUUID() == sImportedUUID, &quot;the given UUID is kept&quot;);
+	assertTrue(getErrorCode([&amp;]() { pKind-&gt;CreateEntry(sImportedUUID, &quot;Twice&quot;, &quot;&quot;, &quot;&quot;, sUserUUID); }) == LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS, &quot;an entry exists only once&quot;);
+
+	pEntry-&gt;Update(&quot;Ti-6Al-4V&quot;, &quot;Grade 5&quot;, &quot;&quot;, true);
+	auto pFound = pKind-&gt;FindEntry(pEntry-&gt;GetUUID());
+	assertAssigned(pFound.get(), &quot;the entry is found&quot;);
+	assertTrue(pFound-&gt;GetName() == &quot;Ti-6Al-4V&quot;, &quot;the name is updated&quot;);
+	assertTrue(pFound-&gt;IsArchived(), &quot;the entry is archived&quot;);
+
+	uint32_t nCount = 0;
+	auto pIterator = pKind-&gt;ListEntries();
+	while (pIterator-&gt;MoveNext())
+		nCount++;
+	assertTrue(nCount == 2, &quot;both entries are listed&quot;);
+
+	assertTrue(pKind-&gt;GetSelectedEntryUUID().empty(), &quot;nothing is selected at first&quot;);
+	pKind-&gt;SetSelectedEntryUUID(pImported-&gt;GetUUID());
+	assertTrue(fixture.m_pDataModel-&gt;FindLibraryKindBySchema(&quot;com.autodesk.unittest.material&quot;)-&gt;GetSelectedEntryUUID() == pImported-&gt;GetUUID(), &quot;the selection is stored&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Versions" data-line="55" data-description="Versions are numbered per entry; the newest readable version is current" aria-labelledby="heading-Versions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Library</b><span>04 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Versions</div>
+          <h1 id="heading-Versions">Continue numbering across schemas</h1>
+          <p class="explain">A material gains two versions and then migrates to schema 2. The test checks parent links, stored sequences, history and the current readable version.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The migrated version is number 3. Parent links stay within one entry and readers can select compatible history.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Library versions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Library versions — v1 → v2 → v3 · schema 2. The migrated version is number 3. Parent links stay within one entry and readers can select compatible history.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">v1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">v2</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">v3 · schema 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pMigrated-&gt;GetVersionNumber() == 3, &quot;numbering continues across schema versions&quot;);</code>
+        <template>registerTest(&quot;Versions&quot;, &quot;Versions are numbered per entry; the newest readable version is current&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testVersions, this));
+
+void testVersions()
+{
+	auto fixture = createFixture(&quot;versions&quot;);
+	auto pEntry = fixture.m_pKind-&gt;CreateEntry(&quot;&quot;, &quot;AlSi10Mg&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;);
+	std::string sXSD1 = fixture.m_pXSD1-&gt;GetUUID();
+	std::string sXSD2 = fixture.m_pXSD2-&gt;GetUUID();
+
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(2).empty(), &quot;a new entry has no current version&quot;);
+
+	auto pV1 = pEntry-&gt;CreateVersion(sXSD1, &quot;&quot;, &quot;&quot;, &quot;Initial&quot;, getSettings(&quot;1&quot;), &quot;&quot;, &quot;&quot;, 1);
+	auto pV2 = pEntry-&gt;CreateVersion(sXSD1, pV1-&gt;GetUUID(), &quot;&quot;, &quot;Faster&quot;, getSettings(&quot;2&quot;), &quot;&lt;Sequences/&gt;&quot;, &quot;&quot;, 1);
+	assertTrue((pV1-&gt;GetVersionNumber() == 1) &amp;&amp; (pV2-&gt;GetVersionNumber() == 2), &quot;versions are numbered per entry&quot;);
+	assertTrue(pV2-&gt;GetParentUUID() == pV1-&gt;GetUUID(), &quot;the parent is stored&quot;);
+	assertTrue(pV2-&gt;GetSequencesXML() == &quot;&lt;Sequences/&gt;&quot;, &quot;the sequences are stored&quot;);
+	assertFalse(pV2-&gt;GetSHA256().empty(), &quot;a content hash is stored&quot;);
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV2-&gt;GetUUID(), &quot;the newest version is current&quot;);
+
+	// Newer software stores its migration of version 2.
+	auto pMigrated = pEntry-&gt;CreateVersion(sXSD2, pV2-&gt;GetUUID(), &quot;&quot;, &quot;Migrated&quot;, getSettings(&quot;2&quot;), &quot;&quot;, &quot;&quot;, 2);
+	assertTrue(pMigrated-&gt;GetSchemaVersion() == 2, &quot;the version has the newer schema&quot;);
+	assertTrue(pMigrated-&gt;GetVersionNumber() == 3, &quot;numbering continues across schema versions&quot;);
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(2) == pMigrated-&gt;GetUUID(), &quot;newer software uses its own version&quot;);
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV2-&gt;GetUUID(), &quot;older software skips versions it can not read&quot;);
+
+	// Restoring creates a new version on top of the current one.
+	auto pRestored = pEntry-&gt;CreateVersion(sXSD2, pMigrated-&gt;GetUUID(), pV1-&gt;GetUUID(), &quot;Restored&quot;, getSettings(&quot;1&quot;), &quot;&quot;, &quot;&quot;, 2);
+	assertTrue(pRestored-&gt;GetRestoredFromUUID() == pV1-&gt;GetUUID(), &quot;the restore source is stored&quot;);
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(2) == pRestored-&gt;GetUUID(), &quot;the restored version is current&quot;);
+
+	assertTrue(getErrorCode([&amp;]() { pEntry-&gt;CreateVersion(sXSD2, AMCCommon::CUtils::createUUID(), &quot;&quot;, &quot;Orphan&quot;, getSettings(&quot;0&quot;), &quot;&quot;, &quot;&quot;, 0); }) == LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND, &quot;the parent must belong to the entry&quot;);
+
+	uint32_t nCount = 0;
+	auto pIterator = pEntry-&gt;ListVersions();
+	while (pIterator-&gt;MoveNext())
+		nCount++;
+	assertTrue(nCount == 4, &quot;all versions are listed&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VersionConflict" data-line="56" data-description="A version that does not build on the current version is rejected" aria-labelledby="heading-VersionConflict">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Library</b><span>05 / 5</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>VersionConflict</div>
+          <h1 id="heading-VersionConflict">Prevent a lost library edit</h1>
+          <p class="explain">Two edits reference the same parent. The second arrives after the first has become current. A later write explores how older software continues its own history.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stale write raises LIBRARYVERSIONCONFLICT and leaves version 2 current. A later compatible edit succeeds.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Library versions</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Library versions — Parent v1 → Edit A wins → Edit B fails. The stale write raises LIBRARYVERSIONCONFLICT and leaves version 2 current. A later compatible edit succeeds.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -13h30v26h-30z M-15 -5h30 M-9 1h16 M-9 7h10" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Parent v1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Edit A wins</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Edit B fails</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCDATA_ERROR_LIBRARYVERSIONCONFLICT</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pEntry-&gt;GetCurrentVersionUUID(1) == pV4-&gt;GetUUID(), &quot;older software continues its history&quot;);</code>
+        <template>registerTest(&quot;VersionConflict&quot;, &quot;A version that does not build on the current version is rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testVersionConflict, this));
+
+void testVersionConflict()
+{
+	auto fixture = createFixture(&quot;conflict&quot;);
+	auto pEntry = fixture.m_pKind-&gt;CreateEntry(&quot;&quot;, &quot;CoCr&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;);
+	std::string sXSD1 = fixture.m_pXSD1-&gt;GetUUID();
+	std::string sXSD2 = fixture.m_pXSD2-&gt;GetUUID();
+
+	auto pV1 = pEntry-&gt;CreateVersion(sXSD1, &quot;&quot;, &quot;&quot;, &quot;Initial&quot;, getSettings(&quot;1&quot;), &quot;&quot;, &quot;&quot;, 1);
+	auto pV2 = pEntry-&gt;CreateVersion(sXSD1, pV1-&gt;GetUUID(), &quot;&quot;, &quot;Edit A&quot;, getSettings(&quot;2&quot;), &quot;&quot;, &quot;&quot;, 1);
+
+	// A second editor still works on version 1.
+	assertTrue(getErrorCode([&amp;]() { pEntry-&gt;CreateVersion(sXSD1, pV1-&gt;GetUUID(), &quot;&quot;, &quot;Edit B&quot;, getSettings(&quot;3&quot;), &quot;&quot;, &quot;&quot;, 1); }) == LIBMCDATA_ERROR_LIBRARYVERSIONCONFLICT, &quot;a lost update is rejected&quot;);
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV2-&gt;GetUUID(), &quot;the current version is unchanged&quot;);
+
+	// A version of newer software does not conflict with older software, which can not read it.
+	pEntry-&gt;CreateVersion(sXSD2, pV2-&gt;GetUUID(), &quot;&quot;, &quot;Newer&quot;, getSettings(&quot;4&quot;), &quot;&quot;, &quot;&quot;, 2);
+	auto pV4 = pEntry-&gt;CreateVersion(sXSD1, pV2-&gt;GetUUID(), &quot;&quot;, &quot;Edit C&quot;, getSettings(&quot;5&quot;), &quot;&quot;, &quot;&quot;, 1);
+	assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV4-&gt;GetUUID(), &quot;older software continues its history&quot;);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 5</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_Library · 5 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_library.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_library.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 0b9b07e548d4c7adcaf38d110ae856a69bb3ead0">Source e852c313553c · Git blob 0b9b07e548d4</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2026 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_LIBRARY
+#define __AMCTEST_UNITTEST_LIBMCDATA_LIBRARY
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;functional&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_Library : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_Library&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;KindsAndSchemas&quot;, &quot;Create library kinds and register schema versions&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testKindsAndSchemas, this));
+			registerTest(&quot;Groups&quot;, &quot;Create, update and delete library groups&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testGroups, this));
+			registerTest(&quot;EntriesAndSelection&quot;, &quot;Create, update and select library entries&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testEntriesAndSelection, this));
+			registerTest(&quot;Versions&quot;, &quot;Versions are numbered per entry; the newest readable version is current&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testVersions, this));
+			registerTest(&quot;VersionConflict&quot;, &quot;A version that does not build on the current version is rejected&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Library::testVersionConflict, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SLibraryFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PLibraryKind m_pKind;
+			LibMCData::PLibraryXSD m_pXSD1;
+			LibMCData::PLibraryXSD m_pXSD2;
+		};
+
+		SLibraryFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SLibraryFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			std::string sBasePath = sRootPath + &quot;/libmcdata_library_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sBasePath);
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(sBasePath, LibMCData::eDataBaseType::SqLite, sBasePath + &quot;/library.db&quot;);
+
+			fixture.m_pKind = fixture.m_pDataModel-&gt;CreateLibraryKind(&quot;com.autodesk.unittest.material&quot;, &quot;Materials&quot;);
+			fixture.m_pXSD1 = fixture.m_pKind-&gt;RegisterXSD(getXSD(), 1);
+			fixture.m_pXSD2 = fixture.m_pKind-&gt;RegisterXSD(getXSD(), 2);
+
+			return fixture;
+		}
+
+		static std::string getXSD()
+		{
+			return R&quot;(&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;xs:schema xmlns:xs=&quot;http://www.w3.org/2001/XMLSchema&quot;&gt;
+  &lt;xs:element name=&quot;Configuration&quot;/&gt;
+&lt;/xs:schema&gt;)&quot;;
+		}
+
+		static std::string getSettings(const std::string&amp; sValue)
+		{
+			return &quot;&lt;Configuration&gt;&lt;Speed value=\&quot;&quot; + sValue + &quot;\&quot;/&gt;&lt;/Configuration&gt;&quot;;
+		}
+
+		// Returns the error code of the LibMCData exception thrown by the function, or 0.
+		static LibMCDataResult getErrorCode(std::function&lt;void()&gt; func)
+		{
+			try {
+				func();
+			}
+			catch (LibMCData::ELibMCDataException&amp; E) {
+				return E.getErrorCode();
+			}
+			return 0;
+		}
+
+		void testKindsAndSchemas()
+		{
+			auto fixture = createFixture(&quot;kinds&quot;);
+			auto pDataModel = fixture.m_pDataModel;
+
+			auto pFound = pDataModel-&gt;FindLibraryKindBySchema(&quot;com.autodesk.unittest.material&quot;);
+			assertAssigned(pFound.get(), &quot;the kind is found by schema&quot;);
+			assertTrue(pFound-&gt;GetUUID() == fixture.m_pKind-&gt;GetUUID(), &quot;same kind&quot;);
+			assertTrue(pFound-&gt;GetName() == &quot;Materials&quot;, &quot;kind name&quot;);
+			assertTrue(pDataModel-&gt;FindLibraryKindBySchema(&quot;com.autodesk.unittest.unknown&quot;).get() == nullptr, &quot;an unknown kind is not found&quot;);
+
+			assertTrue(getErrorCode([&amp;]() { pDataModel-&gt;CreateLibraryKind(&quot;com.autodesk.unittest.material&quot;, &quot;Again&quot;); }) == LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS, &quot;a kind exists only once&quot;);
+
+			auto pXSD = fixture.m_pKind-&gt;FindXSDBySchemaVersion(2);
+			assertAssigned(pXSD.get(), &quot;the schema version is found&quot;);
+			assertTrue(pXSD-&gt;GetUUID() == fixture.m_pXSD2-&gt;GetUUID(), &quot;same schema&quot;);
+			assertTrue(pXSD-&gt;GetSchemaVersion() == 2, &quot;schema version&quot;);
+
+			assertTrue(getErrorCode([&amp;]() { fixture.m_pKind-&gt;RegisterXSD(getXSD(), 2); }) == LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS, &quot;a schema version exists only once&quot;);
+		}
+
+		void testGroups()
+		{
+			auto fixture = createFixture(&quot;groups&quot;);
+			auto pKind = fixture.m_pKind;
+
+			auto pGroup = pKind-&gt;CreateGroup(&quot;Metals&quot;, 10);
+			pKind-&gt;UpdateGroup(pGroup-&gt;GetUUID(), &quot;Steels&quot;, 5);
+			auto pFound = pKind-&gt;FindGroup(pGroup-&gt;GetUUID());
+			assertAssigned(pFound.get(), &quot;the group is found&quot;);
+			assertTrue((pFound-&gt;GetName() == &quot;Steels&quot;) &amp;&amp; (pFound-&gt;GetSortOrder() == 5), &quot;the group is updated&quot;);
+
+			auto pEntry = pKind-&gt;CreateEntry(&quot;&quot;, &quot;316L&quot;, &quot;&quot;, pGroup-&gt;GetUUID(), &quot;&quot;);
+			assertTrue(getErrorCode([&amp;]() { pKind-&gt;DeleteGroup(pGroup-&gt;GetUUID()); }) == LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY, &quot;a group with entries can not be deleted&quot;);
+
+			pEntry-&gt;Update(&quot;316L&quot;, &quot;&quot;, &quot;&quot;, false);
+			pKind-&gt;DeleteGroup(pGroup-&gt;GetUUID());
+			assertTrue(pKind-&gt;FindGroup(pGroup-&gt;GetUUID()).get() == nullptr, &quot;the empty group is deleted&quot;);
+		}
+
+		void testEntriesAndSelection()
+		{
+			auto fixture = createFixture(&quot;entries&quot;);
+			auto pKind = fixture.m_pKind;
+			std::string sUserUUID = AMCCommon::CUtils::createUUID();
+
+			auto pEntry = pKind-&gt;CreateEntry(&quot;&quot;, &quot;Ti64&quot;, &quot;Titanium&quot;, &quot;&quot;, sUserUUID);
+			assertTrue(pEntry-&gt;GetName() == &quot;Ti64&quot;, &quot;entry name&quot;);
+			assertTrue(pEntry-&gt;GetDescription() == &quot;Titanium&quot;, &quot;entry description&quot;);
+			assertFalse(pEntry-&gt;IsArchived(), &quot;a new entry is not archived&quot;);
+
+			// An imported entry keeps its UUID, and exists only once.
+			std::string sImportedUUID = AMCCommon::CUtils::createUUID();
+			auto pImported = pKind-&gt;CreateEntry(sImportedUUID, &quot;Imported&quot;, &quot;&quot;, &quot;&quot;, sUserUUID);
+			assertTrue(pImported-&gt;GetUUID() == sImportedUUID, &quot;the given UUID is kept&quot;);
+			assertTrue(getErrorCode([&amp;]() { pKind-&gt;CreateEntry(sImportedUUID, &quot;Twice&quot;, &quot;&quot;, &quot;&quot;, sUserUUID); }) == LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS, &quot;an entry exists only once&quot;);
+
+			pEntry-&gt;Update(&quot;Ti-6Al-4V&quot;, &quot;Grade 5&quot;, &quot;&quot;, true);
+			auto pFound = pKind-&gt;FindEntry(pEntry-&gt;GetUUID());
+			assertAssigned(pFound.get(), &quot;the entry is found&quot;);
+			assertTrue(pFound-&gt;GetName() == &quot;Ti-6Al-4V&quot;, &quot;the name is updated&quot;);
+			assertTrue(pFound-&gt;IsArchived(), &quot;the entry is archived&quot;);
+
+			uint32_t nCount = 0;
+			auto pIterator = pKind-&gt;ListEntries();
+			while (pIterator-&gt;MoveNext())
+				nCount++;
+			assertTrue(nCount == 2, &quot;both entries are listed&quot;);
+
+			assertTrue(pKind-&gt;GetSelectedEntryUUID().empty(), &quot;nothing is selected at first&quot;);
+			pKind-&gt;SetSelectedEntryUUID(pImported-&gt;GetUUID());
+			assertTrue(fixture.m_pDataModel-&gt;FindLibraryKindBySchema(&quot;com.autodesk.unittest.material&quot;)-&gt;GetSelectedEntryUUID() == pImported-&gt;GetUUID(), &quot;the selection is stored&quot;);
+		}
+
+		void testVersions()
+		{
+			auto fixture = createFixture(&quot;versions&quot;);
+			auto pEntry = fixture.m_pKind-&gt;CreateEntry(&quot;&quot;, &quot;AlSi10Mg&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;);
+			std::string sXSD1 = fixture.m_pXSD1-&gt;GetUUID();
+			std::string sXSD2 = fixture.m_pXSD2-&gt;GetUUID();
+
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(2).empty(), &quot;a new entry has no current version&quot;);
+
+			auto pV1 = pEntry-&gt;CreateVersion(sXSD1, &quot;&quot;, &quot;&quot;, &quot;Initial&quot;, getSettings(&quot;1&quot;), &quot;&quot;, &quot;&quot;, 1);
+			auto pV2 = pEntry-&gt;CreateVersion(sXSD1, pV1-&gt;GetUUID(), &quot;&quot;, &quot;Faster&quot;, getSettings(&quot;2&quot;), &quot;&lt;Sequences/&gt;&quot;, &quot;&quot;, 1);
+			assertTrue((pV1-&gt;GetVersionNumber() == 1) &amp;&amp; (pV2-&gt;GetVersionNumber() == 2), &quot;versions are numbered per entry&quot;);
+			assertTrue(pV2-&gt;GetParentUUID() == pV1-&gt;GetUUID(), &quot;the parent is stored&quot;);
+			assertTrue(pV2-&gt;GetSequencesXML() == &quot;&lt;Sequences/&gt;&quot;, &quot;the sequences are stored&quot;);
+			assertFalse(pV2-&gt;GetSHA256().empty(), &quot;a content hash is stored&quot;);
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV2-&gt;GetUUID(), &quot;the newest version is current&quot;);
+
+			// Newer software stores its migration of version 2.
+			auto pMigrated = pEntry-&gt;CreateVersion(sXSD2, pV2-&gt;GetUUID(), &quot;&quot;, &quot;Migrated&quot;, getSettings(&quot;2&quot;), &quot;&quot;, &quot;&quot;, 2);
+			assertTrue(pMigrated-&gt;GetSchemaVersion() == 2, &quot;the version has the newer schema&quot;);
+			assertTrue(pMigrated-&gt;GetVersionNumber() == 3, &quot;numbering continues across schema versions&quot;);
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(2) == pMigrated-&gt;GetUUID(), &quot;newer software uses its own version&quot;);
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV2-&gt;GetUUID(), &quot;older software skips versions it can not read&quot;);
+
+			// Restoring creates a new version on top of the current one.
+			auto pRestored = pEntry-&gt;CreateVersion(sXSD2, pMigrated-&gt;GetUUID(), pV1-&gt;GetUUID(), &quot;Restored&quot;, getSettings(&quot;1&quot;), &quot;&quot;, &quot;&quot;, 2);
+			assertTrue(pRestored-&gt;GetRestoredFromUUID() == pV1-&gt;GetUUID(), &quot;the restore source is stored&quot;);
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(2) == pRestored-&gt;GetUUID(), &quot;the restored version is current&quot;);
+
+			assertTrue(getErrorCode([&amp;]() { pEntry-&gt;CreateVersion(sXSD2, AMCCommon::CUtils::createUUID(), &quot;&quot;, &quot;Orphan&quot;, getSettings(&quot;0&quot;), &quot;&quot;, &quot;&quot;, 0); }) == LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND, &quot;the parent must belong to the entry&quot;);
+
+			uint32_t nCount = 0;
+			auto pIterator = pEntry-&gt;ListVersions();
+			while (pIterator-&gt;MoveNext())
+				nCount++;
+			assertTrue(nCount == 4, &quot;all versions are listed&quot;);
+		}
+
+		void testVersionConflict()
+		{
+			auto fixture = createFixture(&quot;conflict&quot;);
+			auto pEntry = fixture.m_pKind-&gt;CreateEntry(&quot;&quot;, &quot;CoCr&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;);
+			std::string sXSD1 = fixture.m_pXSD1-&gt;GetUUID();
+			std::string sXSD2 = fixture.m_pXSD2-&gt;GetUUID();
+
+			auto pV1 = pEntry-&gt;CreateVersion(sXSD1, &quot;&quot;, &quot;&quot;, &quot;Initial&quot;, getSettings(&quot;1&quot;), &quot;&quot;, &quot;&quot;, 1);
+			auto pV2 = pEntry-&gt;CreateVersion(sXSD1, pV1-&gt;GetUUID(), &quot;&quot;, &quot;Edit A&quot;, getSettings(&quot;2&quot;), &quot;&quot;, &quot;&quot;, 1);
+
+			// A second editor still works on version 1.
+			assertTrue(getErrorCode([&amp;]() { pEntry-&gt;CreateVersion(sXSD1, pV1-&gt;GetUUID(), &quot;&quot;, &quot;Edit B&quot;, getSettings(&quot;3&quot;), &quot;&quot;, &quot;&quot;, 1); }) == LIBMCDATA_ERROR_LIBRARYVERSIONCONFLICT, &quot;a lost update is rejected&quot;);
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV2-&gt;GetUUID(), &quot;the current version is unchanged&quot;);
+
+			// A version of newer software does not conflict with older software, which can not read it.
+			pEntry-&gt;CreateVersion(sXSD2, pV2-&gt;GetUUID(), &quot;&quot;, &quot;Newer&quot;, getSettings(&quot;4&quot;), &quot;&quot;, &quot;&quot;, 2);
+			auto pV4 = pEntry-&gt;CreateVersion(sXSD1, pV2-&gt;GetUUID(), &quot;&quot;, &quot;Edit C&quot;, getSettings(&quot;5&quot;), &quot;&quot;, &quot;&quot;, 1);
+			assertTrue(pEntry-&gt;GetCurrentVersionUUID(1) == pV4-&gt;GetUUID(), &quot;older software continues its history&quot;);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_LIBRARY</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

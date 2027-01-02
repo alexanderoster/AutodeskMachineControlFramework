@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="TableScatter">
+<meta name="amcf-group-title" content="Scatter plots">
+<meta name="amcf-group-summary" content="Map table rows to plotted coordinates and channel values, then check bounds and object lifetimes.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_tableexport.cpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="ce5cd1843f30d116c344399b7e16e0a1abb61d32">
+<meta name="amcf-source-state" content="committed">
+<title>TableScatter · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">TableScatter</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ColumnLifetime" data-line="365" data-description="Copy a borrowed column and retain its values after the source handle closes" aria-labelledby="heading-ColumnLifetime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>01 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ColumnLifetime</div>
+          <h1 id="heading-ColumnLifetime">Copy a column between channels</h1>
+          <p class="explain">The caller adds channel a’s x column to channel b, then releases the source column handle. Enumerating b again checks whether the copied column remains accessible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first column in b is x. A second column follows and the iterator then ends.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — a holds x → Copy to b → b has 2. The first column in b is x. A second column follows and the iterator then ends.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">a holds x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Copy to b</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">b has 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   ColumnLifetime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(copied-&gt;MoveNext() &amp;&amp; own(copied-&gt;GetCurrentScatterPlotDataColumn())-&gt;GetColumnIdentifier() == &quot;x&quot;);</code>
+        <template>registerTest(&quot;ColumnLifetime&quot;, &quot;Copy a borrowed column and retain its values after the source handle closes&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;a&quot;, &quot;x&quot;, 1, 0, 0);
+	axes-&gt;AddDataChannel(&quot;b&quot;, &quot;y&quot;, 2, 1, 0);
+	auto channels = own(axes-&gt;ListDataChannels());
+	assertTrue(channels-&gt;MoveNext());
+	auto channel = own(channels-&gt;GetCurrentScatterPlotDataChannel());
+	auto columns = own(channel-&gt;ListScatterPlotDataColumns());
+	assertTrue(columns-&gt;MoveNext() &amp;&amp; channels-&gt;MoveNext());
+	auto target = own(channels-&gt;GetCurrentScatterPlotDataChannel());
+	{
+		auto source = own(columns-&gt;GetCurrentScatterPlotDataColumn());
+		target-&gt;AddScatterPlotDataColumn(source.get());
+	}
+	auto copied = own(target-&gt;ListScatterPlotDataColumns());
+	assertTrue(copied-&gt;MoveNext() &amp;&amp; own(copied-&gt;GetCurrentScatterPlotDataColumn())-&gt;GetColumnIdentifier() == &quot;x&quot;);
+	assertTrue(copied-&gt;MoveNext() &amp;&amp; !copied-&gt;MoveNext());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Defaults" data-line="385" data-description="Initialize axes without identifiers and with identity transforms" aria-labelledby="heading-Defaults">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>02 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Defaults</div>
+          <h1 id="heading-Defaults">Start with neutral axis settings</h1>
+          <p class="explain">A populated table creates fresh scatter plot options. The fixture checks which columns are selected and whether any transformation is active by default.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both names are empty. Each scale is 1 and each offset is 0.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — No columns → Scale 1 → Offset 0. Both names are empty. Each scale is 1 and each offset is 0.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scale 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Offset 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Defaults</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(axes-&gt;GetXAxisOffset() == 0 &amp;&amp; axes-&gt;GetYAxisOffset() == 0);</code>
+        <template>registerTest(&quot;Defaults&quot;, &quot;Initialize axes without identifiers and with identity transforms&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = own(table-&gt;CreateScatterPlotOptions());
+	assertTrue(axes-&gt;GetXAxisColumn().empty() &amp;&amp; axes-&gt;GetYAxisColumn().empty());
+	assertTrue(axes-&gt;GetXAxisScaling() == 1 &amp;&amp; axes-&gt;GetYAxisScaling() == 1);
+	assertTrue(axes-&gt;GetXAxisOffset() == 0 &amp;&amp; axes-&gt;GetYAxisOffset() == 0);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingOptions" data-line="393" data-description="Reject null options" aria-labelledby="heading-MissingOptions">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>03 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>MissingOptions</div>
+          <h1 id="heading-MissingOptions">Require a plot configuration</h1>
+          <p class="explain">The fixture supplies a populated sample table but passes a null options pointer. This checks how the SDK reports a missing configuration before selecting axes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Calculation raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 3 rows → No options → Rejected. Calculation raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 rows</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">No options</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDPARAM</span>, [&amp;]() { own(table-&gt;CalculateScatterPlot(nullptr)); });</code>
+        <template>registerTest(&quot;MissingOptions&quot;, &quot;Reject null options&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { own(table-&gt;CalculateScatterPlot(nullptr)); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingAxis" data-line="398" data-description="Require both identifiers before calculating a plot" aria-labelledby="heading-MissingAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>04 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>MissingAxis</div>
+          <h1 id="heading-MissingAxis">Identify the first missing axis</h1>
+          <p class="explain">The caller first calculates a plot with neither axis set. After selecting x, the caller tries again to check that the error now identifies y.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first call raises NOXAXISCOLUMNGIVEN. The second raises NOYAXISCOLUMNGIVEN.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — No axes → Set x → Missing y. The first call raises NOXAXISCOLUMNGIVEN. The second raises NOYAXISCOLUMNGIVEN.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">No axes</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Set x</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Missing y</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_NOXAXISCOLUMNGIVEN</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_NOYAXISCOLUMNGIVEN</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_NOYAXISCOLUMNGIVEN</span>, [&amp;]() { own(table-&gt;CalculateScatterPlot(axes.get())); });</code>
+        <template>registerTest(&quot;MissingAxis&quot;, &quot;Require both identifiers before calculating a plot&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = own(table-&gt;CreateScatterPlotOptions());
+	expectSDKError(LIBMCENV_ERROR_NOXAXISCOLUMNGIVEN, [&amp;]() { own(table-&gt;CalculateScatterPlot(axes.get())); });
+	axes-&gt;SetXAxisColumn(&quot;x&quot;, 1, 0);
+	expectSDKError(LIBMCENV_ERROR_NOYAXISCOLUMNGIVEN, [&amp;]() { own(table-&gt;CalculateScatterPlot(axes.get())); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="UnknownAxis" data-line="406" data-description="Reject unknown column identifiers" aria-labelledby="heading-UnknownAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>05 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>UnknownAxis</div>
+          <h1 id="heading-UnknownAxis">Resolve axis names against the table</h1>
+          <p class="explain">Starting with valid x and y selections, the caller changes y to missing. The option exists, but its source column cannot be resolved.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Calculation raises COLUMNIDENTIFIERNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Select x → Unknown y → Rejected. Calculation raises COLUMNIDENTIFIERNOTFOUND.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Select x</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Unknown y</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND</span>, [&amp;]() { own(table-&gt;CalculateScatterPlot(axes.get())); });</code>
+        <template>registerTest(&quot;UnknownAxis&quot;, &quot;Reject unknown column identifiers&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;SetYAxisColumn(&quot;missing&quot;, 1, 0);
+	expectSDKError(LIBMCENV_ERROR_COLUMNIDENTIFIERNOTFOUND, [&amp;]() { own(table-&gt;CalculateScatterPlot(axes.get())); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MixedAxes" data-line="413" data-description="Use double and signed integer values in insertion order" aria-labelledby="heading-MixedAxes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>06 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>MixedAxes</div>
+          <h1 id="heading-MixedAxes">Plot doubles against integers</h1>
+          <p class="explain">The sample table pairs double positions with integer readings. The test visits all three points and checks the rectangle that contains them.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Points are (1.5, 3), (−2, 8) and (4, −1). Bounds span x from −2 to 4 and y from −1 to 8.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 3 rows → 3 points → Bounds checked. Points are (1.5, 3), (−2, 8) and (4, −1). Bounds span x from −2 to 4 and y from −1 to 8.">
+            <path d="M50 202L510 202" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><path d="M278 18L278 249" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><text x="520" y="208" text-anchor="middle" fill="#c6dfeb" font-size="16">x</text><text x="266" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">y</text><g class="step" style="--i:0"><circle cx="314.0" cy="142" r="7" fill="#61ead1"/><text x="371.0" y="129" text-anchor="middle" fill="#61ead1" font-size="18">(1.5, 3)</text></g><g class="step" style="--i:1"><circle cx="230" cy="42" r="7" fill="#89ccff"/><text x="173" y="29" text-anchor="middle" fill="#89ccff" font-size="18">(−2, 8)</text></g><g class="step" style="--i:2"><circle cx="374" cy="222" r="7" fill="#ffc27e"/><text x="431" y="209" text-anchor="middle" fill="#ffc27e" font-size="18">(4, −1)</text></g><text x="145" y="282" text-anchor="middle" fill="#61ead1" font-size="17">Point 1</text><text x="280" y="282" text-anchor="middle" fill="#89ccff" font-size="17">Point 2</text><text x="415" y="282" text-anchor="middle" fill="#ffc27e" font-size="17">Point 3</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(point(plot.get(), 1, -2, 8) &amp;&amp; point(plot.get(), 2, 4, -1));</code>
+        <template>registerTest(&quot;MixedAxes&quot;, &quot;Use double and signed integer values in insertion order&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(plot-&gt;GetPointCount() == 3 &amp;&amp; point(plot.get(), 0, 1.5, 3));
+	assertTrue(point(plot.get(), 1, -2, 8) &amp;&amp; point(plot.get(), 2, 4, -1));
+	assertTrue(bounds(plot.get(), -2, -1, 4, 8));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Transforms" data-line="422" data-description="Apply negative scale and offset before computing boundaries" aria-labelledby="heading-Transforms">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>07 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Transforms</div>
+          <h1 id="heading-Transforms">Recalculate bounds after scaling</h1>
+          <p class="explain">The x transform reverses direction using 1 − 2x. The y transform uses 0.5y − 1. The test checks the first and last points and the transformed limits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first point is (−2, 0.5) and the last is (−7, −1.5). Bounds run from (−7, −1.5) to (5, 3).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Scale → Offset → New bounds. The first point is (−2, 0.5) and the last is (−7, −1.5). Bounds run from (−7, −1.5) to (5, 3).">
+            <path d="M50 202L510 202" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><path d="M278 18L278 249" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><text x="520" y="208" text-anchor="middle" fill="#c6dfeb" font-size="16">x</text><text x="266" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">y</text><g class="step" style="--i:0"><circle cx="230" cy="192.0" r="7" fill="#61ead1"/><text x="173" y="179.0" text-anchor="middle" fill="#61ead1" font-size="18">(−2, 0.5)</text></g><g class="step" style="--i:1"><circle cx="398" cy="142" r="7" fill="#89ccff"/><text x="455" y="129" text-anchor="middle" fill="#89ccff" font-size="18">(5, 3)</text></g><g class="step" style="--i:2"><circle cx="110" cy="232.0" r="7" fill="#ffc27e"/><text x="167" y="219.0" text-anchor="middle" fill="#ffc27e" font-size="18">(−7, −1.5)</text></g><text x="145" y="282" text-anchor="middle" fill="#61ead1" font-size="17">Point 1</text><text x="280" y="282" text-anchor="middle" fill="#89ccff" font-size="17">Point 2</text><text x="415" y="282" text-anchor="middle" fill="#ffc27e" font-size="17">Point 3</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(point(plot.get(), 0, -2, 0.5) &amp;&amp; point(plot.get(), 2, -7, -1.5));</code>
+        <template>registerTest(&quot;Transforms&quot;, &quot;Apply negative scale and offset before computing boundaries&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;SetXAxisColumn(&quot;x&quot;, -2, 1);
+	axes-&gt;SetYAxisColumn(&quot;y&quot;, 0.5, -1);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, -2, 0.5) &amp;&amp; point(plot.get(), 2, -7, -1.5));
+	assertTrue(bounds(plot.get(), -7, -1.5, 5, 3));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ConstantAxis" data-line="432" data-description="Allow a constant axis and a repeated source column" aria-labelledby="heading-ConstantAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>08 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ConstantAxis</div>
+          <h1 id="heading-ConstantAxis">Collapse x onto a vertical line</h1>
+          <p class="explain">The x axis uses y as its source with scale zero and offset 7. The y axis keeps the original readings, leaving a plot of zero width.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both x bounds equal 7. The y bounds are −1 and 8.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Scale 0 → Offset 7 → x = 7. Both x bounds equal 7. The y bounds are −1 and 8.">
+            <path d="M50 202L510 202" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><path d="M278 18L278 249" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><text x="520" y="208" text-anchor="middle" fill="#c6dfeb" font-size="16">x</text><text x="266" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">y</text><g class="step" style="--i:0"><circle cx="446" cy="142" r="7" fill="#61ead1"/><text x="389" y="129" text-anchor="middle" fill="#61ead1" font-size="18">(7, 3)</text></g><g class="step" style="--i:1"><circle cx="446" cy="42" r="7" fill="#89ccff"/><text x="389" y="29" text-anchor="middle" fill="#89ccff" font-size="18">(7, 8)</text></g><g class="step" style="--i:2"><circle cx="446" cy="222" r="7" fill="#ffc27e"/><text x="389" y="209" text-anchor="middle" fill="#ffc27e" font-size="18">(7, −1)</text></g><text x="145" y="282" text-anchor="middle" fill="#61ead1" font-size="17">Point 1</text><text x="280" y="282" text-anchor="middle" fill="#89ccff" font-size="17">Point 2</text><text x="415" y="282" text-anchor="middle" fill="#ffc27e" font-size="17">Point 3</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bounds(plot.get(), 7, -1, 7, 8));</code>
+        <template>registerTest(&quot;ConstantAxis&quot;, &quot;Allow a constant axis and a repeated source column&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;SetXAxisColumn(&quot;y&quot;, 0, 7);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(bounds(plot.get(), 7, -1, 7, 8));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Empty" data-line="440" data-description="Return zero bounds for an empty table with axes" aria-labelledby="heading-Empty">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>09 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Empty</div>
+          <h1 id="heading-Empty">Define bounds for an empty plot</h1>
+          <p class="explain">The table declares float and boolean columns without populating them. The caller selects both axes and asks for point count and boundaries.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The plot has zero points. All four boundary coordinates equal zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 2 columns → 0 rows → Zero bounds. The plot has zero points. All four boundary coordinates equal zero.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 columns</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">0 rows</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Zero bounds</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Empty</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(plot-&gt;GetPointCount() == 0 &amp;&amp; bounds(plot.get(), 0, 0, 0, 0));</code>
+        <template>registerTest(&quot;Empty&quot;, &quot;Return zero bounds for an empty table with axes&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::FloatColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::BoolColumn);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(plot-&gt;GetPointCount() == 0 &amp;&amp; bounds(plot.get(), 0, 0, 0, 0));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="MissingCoordinates" data-line="449" data-description="Fill absent coordinates with zero" aria-labelledby="heading-MissingCoordinates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>10 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>MissingCoordinates</div>
+          <h1 id="heading-MissingCoordinates">Fill a missing coordinate with zero</h1>
+          <p class="explain">There are three x values but only one y value, 7. Checking the first and last rows reveals how the plot handles the shorter axis.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first point is (1.5, 7) and the last is (4, 0).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 3 x values → 1 y value → Last y = 0. The first point is (1.5, 7) and the last is (4, 0).">
+            <path d="M50 202L510 202" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><path d="M278 18L278 249" stroke="#6f91a6" stroke-width="2" stroke-linecap="round"/><text x="520" y="208" text-anchor="middle" fill="#c6dfeb" font-size="16">x</text><text x="266" y="25" text-anchor="middle" fill="#c6dfeb" font-size="16">y</text><g class="step" style="--i:0"><circle cx="314.0" cy="62" r="7" fill="#61ead1"/><text x="371.0" y="49" text-anchor="middle" fill="#61ead1" font-size="18">(1.5, 7)</text></g><g class="step" style="--i:1"><circle cx="230" cy="202" r="7" fill="#89ccff"/><text x="173" y="189" text-anchor="middle" fill="#89ccff" font-size="18">(−2, 0)</text></g><g class="step" style="--i:2"><circle cx="374" cy="202" r="7" fill="#ffc27e"/><text x="431" y="189" text-anchor="middle" fill="#ffc27e" font-size="18">(4, 0)</text></g><text x="145" y="282" text-anchor="middle" fill="#61ead1" font-size="17">Point 1</text><text x="280" y="282" text-anchor="middle" fill="#89ccff" font-size="17">Point 2</text><text x="415" y="282" text-anchor="middle" fill="#ffc27e" font-size="17">Point 3</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(point(plot.get(), 0, 1.5, 7) &amp;&amp; point(plot.get(), 2, 4, 0));</code>
+        <template>registerTest(&quot;MissingCoordinates&quot;, &quot;Fill absent coordinates with zero&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	const int32_t y[] = {7};
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, 1.5, 7) &amp;&amp; point(plot.get(), 2, 4, 0));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="PointIndex" data-line="458" data-description="Reject a point beyond the last row" aria-labelledby="heading-PointIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>11 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>PointIndex</div>
+          <h1 id="heading-PointIndex">Reject the first index past the plot</h1>
+          <p class="explain">The three rows produce point indices 0 through 2. A request at index 3 exercises the boundary immediately after the final point.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup raises INVALIDSCATTERPLOTPOINTINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 3 points → Index 3 → Rejected. The lookup raises INVALIDSCATTERPLOTPOINTINDEX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 points</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Index 3</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Rejected</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDSCATTERPLOTPOINTINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDSCATTERPLOTPOINTINDEX</span>, [&amp;]() { point(plot.get(), 3, 0, 0); });</code>
+        <template>registerTest(&quot;PointIndex&quot;, &quot;Reject a point beyond the last row&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	expectSDKError(LIBMCENV_ERROR_INVALIDSCATTERPLOTPOINTINDEX, [&amp;]() { point(plot.get(), 3, 0, 0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Snapshot" data-line="465" data-description="Keep calculated positions independent of later table edits" aria-labelledby="heading-Snapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>12 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Snapshot</div>
+          <h1 id="heading-Snapshot">Preserve points when the table clears</h1>
+          <p class="explain">The caller calculates a plot and then clears the source table. Reading the middle point checks whether the plot kept its own calculated data.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Three points remain and point 1 still equals (−2, 8).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Calculate → Clear table → 3 points stay. Three points remain and point 1 still equals (−2, 8).">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Calculate</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Clear table</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">3 points stay</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Snapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(point(plot.get(), 1, -2, 8) &amp;&amp; plot-&gt;GetPointCount() == 3);</code>
+        <template>registerTest(&quot;Snapshot&quot;, &quot;Keep calculated positions independent of later table edits&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	table-&gt;Clear();
+	assertTrue(point(plot.get(), 1, -2, 8) &amp;&amp; plot-&gt;GetPointCount() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DistinctInstances" data-line="473" data-description="Keep separately calculated plots independent after release" aria-labelledby="heading-DistinctInstances">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>13 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>DistinctInstances</div>
+          <h1 id="heading-DistinctInstances">Release one of two identical plots</h1>
+          <p class="explain">Two calculations use the same table and axis settings. The caller compares their UUIDs and releases just the first plot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UUIDs differ. Point counts become zero for the first plot and three for the second.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 2 plots → Release first → 0 vs 3. The UUIDs differ. Point counts become zero for the first plot and three for the second.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2 plots</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Release first</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">0 vs 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   DistinctInstances</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(plot-&gt;GetPointCount() == 0 &amp;&amp; second-&gt;GetPointCount() == 3);</code>
+        <template>registerTest(&quot;DistinctInstances&quot;, &quot;Keep separately calculated plots independent after release&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	auto second = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(plot-&gt;GetUUID() != second-&gt;GetUUID());
+	plot-&gt;Release();
+	assertTrue(plot-&gt;GetPointCount() == 0 &amp;&amp; second-&gt;GetPointCount() == 3);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReleasedBounds" data-line="483" data-description="Clear bounds and points together on release" aria-labelledby="heading-ReleasedBounds">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>14 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ReleasedBounds</div>
+          <h1 id="heading-ReleasedBounds">Clear the bounds on repeated release</h1>
+          <p class="explain">A populated plot is released twice. The caller reads its boundaries and then tries to access the former first point.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All boundaries are zero and index 0 raises INVALIDSCATTERPLOTPOINTINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Release twice → Zero bounds → No point 0. All boundaries are zero and index 0 raises INVALIDSCATTERPLOTPOINTINDEX.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Release twice</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Zero bounds</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">No point 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDSCATTERPLOTPOINTINDEX</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDSCATTERPLOTPOINTINDEX</span>, [&amp;]() { point(plot.get(), 0, 0, 0); });</code>
+        <template>registerTest(&quot;ReleasedBounds&quot;, &quot;Clear bounds and points together on release&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	plot-&gt;Release();
+	plot-&gt;Release();
+	assertTrue(bounds(plot.get(), 0, 0, 0, 0));
+	expectSDKError(LIBMCENV_ERROR_INVALIDSCATTERPLOTPOINTINDEX, [&amp;]() { point(plot.get(), 0, 0, 0); });
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="EmptyChannels" data-line="493" data-description="Return an empty iterator before adding any channels" aria-labelledby="heading-EmptyChannels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>15 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>EmptyChannels</div>
+          <h1 id="heading-EmptyChannels">Inspect a channel list with no entries</h1>
+          <p class="explain">The caller selects x and y without adding any data channels. It tries to read the current channel before advancing the iterator.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Reading the current channel raises INVALIDITERATOR. MoveNext returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Axes only → Read current → No channels. Reading the current channel raises INVALIDITERATOR. MoveNext returns false.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Axes only</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read current</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">No channels</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDITERATOR</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!channels-&gt;MoveNext());</code>
+        <template>registerTest(&quot;EmptyChannels&quot;, &quot;Return an empty iterator before adding any channels&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	auto channels = own(axes-&gt;ListDataChannels());
+	expectSDKError(LIBMCENV_ERROR_INVALIDITERATOR, [&amp;]() { own(channels-&gt;GetCurrentScatterPlotDataChannel()); });
+	assertTrue(!channels-&gt;MoveNext());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelMetadata" data-line="501" data-description="Expose identifiers scaling and offsets on individual channel columns" aria-labelledby="heading-ChannelMetadata">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>16 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ChannelMetadata</div>
+          <h1 id="heading-ChannelMetadata">Group two transforms under one name</h1>
+          <p class="explain">The caller adds two columns under signal. It checks access before advancing the column cursor, then inspects each column’s scale and offset.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One channel contains x with (−2, 4) and y with (2, 1). Reading before advancing raises INVALIDITERATOR.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — signal → x · −2 and 4 → y · 2 and 1. One channel contains x with (−2, 4) and y with (2, 1). Reading before advancing raises INVALIDITERATOR.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">x · −2 and 4</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">y · 2 and 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDITERATOR</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(columns-&gt;MoveNext());</code>
+        <template>registerTest(&quot;ChannelMetadata&quot;, &quot;Expose identifiers scaling and offsets on individual channel columns&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+	auto channels = own(axes-&gt;ListDataChannels());
+	assertTrue(channels-&gt;MoveNext());
+	auto channel = own(channels-&gt;GetCurrentScatterPlotDataChannel());
+	auto columns = own(channel-&gt;ListScatterPlotDataColumns());
+	assertTrue(channel-&gt;GetChannelIdentifier() == &quot;signal&quot;);
+	expectSDKError(LIBMCENV_ERROR_INVALIDITERATOR, [&amp;]() { own(columns-&gt;GetCurrentScatterPlotDataColumn()); });
+	assertTrue(columns-&gt;MoveNext());
+	auto first = own(columns-&gt;GetCurrentScatterPlotDataColumn());
+	assertTrue(first-&gt;GetColumnIdentifier() == &quot;x&quot; &amp;&amp; first-&gt;GetScaleFactor() == -2 &amp;&amp; first-&gt;GetOffsetFactor() == 4);
+	assertTrue(columns-&gt;MoveNext());
+	auto second = own(columns-&gt;GetCurrentScatterPlotDataColumn());
+	assertTrue(second-&gt;GetColumnIdentifier() == &quot;y&quot; &amp;&amp; second-&gt;GetScaleFactor() == 2 &amp;&amp; second-&gt;GetOffsetFactor() == 1);
+	assertTrue(!columns-&gt;MoveNext() &amp;&amp; !channels-&gt;MoveNext());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ChannelSnapshot" data-line="521" data-description="Keep an iterator stable after adding another channel" aria-labelledby="heading-ChannelSnapshot">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>17 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>ChannelSnapshot</div>
+          <h1 id="heading-ChannelSnapshot">Freeze the channel list on retrieval</h1>
+          <p class="explain">After defining signal the caller saves its channel iterator and adds extra. It compares the original iterator with a freshly requested list.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old iterator visits one channel. The new iterator visits two.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — List signal → Add extra → 1 vs 2. The old iterator visits one channel. The new iterator visits two.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">List signal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add extra</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1 vs 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   ChannelSnapshot</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(latest-&gt;MoveNext() &amp;&amp; latest-&gt;MoveNext() &amp;&amp; !latest-&gt;MoveNext());</code>
+        <template>registerTest(&quot;ChannelSnapshot&quot;, &quot;Keep an iterator stable after adding another channel&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+	auto channels = own(axes-&gt;ListDataChannels());
+	axes-&gt;AddDataChannel(&quot;extra&quot;, &quot;y&quot;, 1, 0, 0);
+	assertTrue(channels-&gt;MoveNext() &amp;&amp; !channels-&gt;MoveNext());
+	auto latest = own(axes-&gt;ListDataChannels());
+	assertTrue(latest-&gt;MoveNext() &amp;&amp; latest-&gt;MoveNext() &amp;&amp; !latest-&gt;MoveNext());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DuplicateColumn" data-line="533" data-description="Reject a duplicate channel column and preserve the original" aria-labelledby="heading-DuplicateColumn">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>18 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>DuplicateColumn</div>
+          <h1 id="heading-DuplicateColumn">Protect a channel’s original scale</h1>
+          <p class="explain">The signal channel already uses x with scale −2. The caller attempts to add x again with scale 1, then reads the first column’s metadata.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The duplicate raises INVALIDPARAM. The original scale remains −2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Scale −2 → Retry with 1 → Scale −2. The duplicate raises INVALIDPARAM. The original scale remains −2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Scale −2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Retry with 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#ffc27e" stroke-width="2"/><path transform="translate(461 102)" d="M0 -10v12 M0 9v1" fill="none" stroke="#ffc27e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#ffc27e" font-size="20">Scale −2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(columns-&gt;MoveNext() &amp;&amp; own(columns-&gt;GetCurrentScatterPlotDataColumn())-&gt;GetScaleFactor() == -2);</code>
+        <template>registerTest(&quot;DuplicateColumn&quot;, &quot;Reject a duplicate channel column and preserve the original&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+	expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() { axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, 1, 0, 0); });
+	auto channels = own(axes-&gt;ListDataChannels());
+	assertTrue(channels-&gt;MoveNext());
+	auto channel = own(channels-&gt;GetCurrentScatterPlotDataChannel());
+	auto columns = own(channel-&gt;ListScatterPlotDataColumns());
+	assertTrue(columns-&gt;MoveNext() &amp;&amp; own(columns-&gt;GetCurrentScatterPlotDataColumn())-&gt;GetScaleFactor() == -2);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="StoredChannels" data-line="546" data-description="Store each transformed channel column under the plot UUID" aria-labelledby="heading-StoredChannels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>19 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>StoredChannels</div>
+          <h1 id="heading-StoredChannels">Read transformed values by plot ID</h1>
+          <p class="explain">The signal channel applies 4 − 2x and 2y + 1 to the source rows. The test retrieves the stored plot by UUID to check both arrays.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The x channel holds 1, 8, −4. The y channel holds 7, 17, −1.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Table → Transform → Stored arrays. The x channel holds 1, 8, −4. The y channel holds 7, 17, −1.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="118.5" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="94.25" y="48" text-anchor="middle" fill="#89ccff" font-size="18">x</text><rect x="157.5" y="18" width="118.5" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="216.75" y="48" text-anchor="middle" fill="#89ccff" font-size="18">y</text><rect x="280.0" y="18" width="118.5" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="339.25" y="48" text-anchor="middle" fill="#89ccff" font-size="18">4 − 2x</text><rect x="402.5" y="18" width="118.5" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="461.75" y="48" text-anchor="middle" fill="#89ccff" font-size="18">2y + 1</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="94.25" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1.5</text><rect x="157.5" y="69" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="216.75" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">3</text><rect x="280.0" y="69" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="339.25" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">1</text><rect x="402.5" y="69" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="461.75" y="99" text-anchor="middle" fill="#61ead1" font-size="18">7</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="94.25" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">-2</text><rect x="157.5" y="120" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="216.75" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text><rect x="280.0" y="120" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="339.25" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">8</text><rect x="402.5" y="120" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="461.75" y="150" text-anchor="middle" fill="#61ead1" font-size="18">17</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="94.25" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">4</text><rect x="157.5" y="171" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="216.75" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">-1</text><rect x="280.0" y="171" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="339.25" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">-4</text><rect x="402.5" y="171" width="118.5" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="461.75" y="201" text-anchor="middle" fill="#61ead1" font-size="18">-1</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Signal channel values</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.at(&quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}));</code>
+        <template>registerTest(&quot;StoredChannels&quot;, &quot;Store each transformed channel column under the plot UUID&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	auto stored = storedPlot(f, plot.get());
+	const auto&amp; data = stored-&gt;getChannelEntries().at(&quot;signal&quot;);
+	assertTrue(data.at(&quot;x&quot;) == std::vector&lt;double&gt;({1,8,-4}));
+	assertTrue(data.at(&quot;y&quot;) == std::vector&lt;double&gt;({7,17,-1}));
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="ReleasedChannels" data-line="558" data-description="Drop stored channel samples together with positions" aria-labelledby="heading-ReleasedChannels">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>20 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>ReleasedChannels</div>
+          <h1 id="heading-ReleasedChannels">Clear channel data with point positions</h1>
+          <p class="explain">The test keeps a reference to the stored plot while releasing its SDK handle. It checks whether the storage object retains any channel samples after release.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored plot is empty and its channel map has no entries.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — Plot + channels → Release → Both empty. The stored plot is empty and its channel map has no entries.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="16">Plot + channels</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Release</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Both empty</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   ReleasedChannels</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;isEmpty() &amp;&amp; stored-&gt;getChannelEntries().empty());</code>
+        <template>registerTest(&quot;ReleasedChannels&quot;, &quot;Drop stored channel samples together with positions&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = sampleTable(f);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;x&quot;, -2, 4, 0xff);
+	axes-&gt;AddDataChannel(&quot;signal&quot;, &quot;y&quot;, 2, 1, 0xff00);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	auto stored = storedPlot(f, plot.get());
+	plot-&gt;Release();
+	assertTrue(stored-&gt;isEmpty() &amp;&amp; stored-&gt;getChannelEntries().empty());
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Uint32Axis" data-line="569" data-description="Map Uint32 and Int64 values to coordinates and channel data" aria-labelledby="heading-Uint32Axis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>21 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>Uint32Axis</div>
+          <h1 id="heading-Uint32Axis">Plot an unsigned x value</h1>
+          <p class="explain">The table pairs unsigned 32-bit x = 42 with signed 64-bit y = −5. The values channel applies 2x + 1 independently of the point coordinates.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point is (42, −5) and the stored x channel value is 85.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 42 → 2x + 1 → 85. The point is (42, −5) and the stored x channel value is 85.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">42</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">85</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Uint32Axis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 42 + 1);</code>
+        <template>registerTest(&quot;Uint32Axis&quot;, &quot;Map Uint32 and Int64 values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::Uint32Column);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::Int64Column);
+	const uint32_t x[] = {42};
+	const int64_t y[] = {-5};
+	table-&gt;SetUint32ColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetInt64ColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, 42, -5));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 42 + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Int64Axis" data-line="585" data-description="Map Int64 and Uint32 values to coordinates and channel data" aria-labelledby="heading-Int64Axis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>22 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>Int64Axis</div>
+          <h1 id="heading-Int64Axis">Keep a negative 64-bit x value</h1>
+          <p class="explain">The test puts −5 on the signed 64-bit x axis and 42 on the unsigned y axis. Applying 2x + 1 makes a sign conversion visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point is (−5, 42) and the stored x channel value is −9.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — −5 → 2x + 1 → −9. The point is (−5, 42) and the stored x channel value is −9.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">−5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">−9</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Int64Axis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * -5 + 1);</code>
+        <template>registerTest(&quot;Int64Axis&quot;, &quot;Map Int64 and Uint32 values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::Int64Column);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::Uint32Column);
+	const int64_t x[] = {-5};
+	const uint32_t y[] = {42};
+	table-&gt;SetInt64ColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetUint32ColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, -5, 42));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * -5 + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Uint64Axis" data-line="601" data-description="Map Uint64 and Float values to coordinates and channel data" aria-labelledby="heading-Uint64Axis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>23 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>Uint64Axis</div>
+          <h1 id="heading-Uint64Axis">Plot x beyond the 32-bit range</h1>
+          <p class="explain">A 64-bit unsigned x value of 12,345,678,900 is paired with a fractional y value. The channel doubles x and adds one to test precision beyond 32 bits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point is (12,345,678,900, 0.25). The stored x value is 24,691,357,801.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 12,345,678,900 → 2x + 1 → 24,691,357,801. The point is (12,345,678,900, 0.25). The stored x value is 24,691,357,801.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="17">12,345,678,900</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">24,691,357,801</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Uint64Axis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 12345678900 + 1);</code>
+        <template>registerTest(&quot;Uint64Axis&quot;, &quot;Map Uint64 and Float values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::Uint64Column);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::FloatColumn);
+	const uint64_t x[] = {12345678900};
+	const float y[] = {0.25f};
+	table-&gt;SetUint64ColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetFloatColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, 12345678900, 0.25f));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 12345678900 + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="FloatAxis" data-line="617" data-description="Map Float and Uint64 values to coordinates and channel data" aria-labelledby="heading-FloatAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>24 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>FloatAxis</div>
+          <h1 id="heading-FloatAxis">Preserve a fractional x value</h1>
+          <p class="explain">The table pairs a single-precision 0.25 with a large unsigned 64-bit y value. The transformed channel should keep the fractional contribution.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point has x = 0.25 and y = 12,345,678,900. The x channel stores 1.5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 0.25 → 2x + 1 → 1.5. The point has x = 0.25 and y = 12,345,678,900. The x channel stores 1.5.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">0.25</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">1.5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   FloatAxis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 0.25f + 1);</code>
+        <template>registerTest(&quot;FloatAxis&quot;, &quot;Map Float and Uint64 values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::FloatColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::Uint64Column);
+	const float x[] = {0.25f};
+	const uint64_t y[] = {12345678900};
+	table-&gt;SetFloatColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetUint64ColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, 0.25f, 12345678900));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 0.25f + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="BoolAxis" data-line="633" data-description="Map Bool and Timestamp values to coordinates and channel data" aria-labelledby="heading-BoolAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>25 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>BoolAxis</div>
+          <h1 id="heading-BoolAxis">Use a boolean as a coordinate</h1>
+          <p class="explain">The x column holds true as byte 1 and the y column holds a timestamp of 2,000,000. The test applies ordinary numeric scaling to the boolean input.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point has x = 1 and y = 2,000,000. The transformed x value is 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — True → 1 → 2x + 1 → 3. The point has x = 1 and y = 2,000,000. The transformed x value is 3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">True → 1</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   BoolAxis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 1 + 1);</code>
+        <template>registerTest(&quot;BoolAxis&quot;, &quot;Map Bool and Timestamp values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::BoolColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::TimestampColumn);
+	const uint8_t x[] = {1};
+	const uint64_t y[] = {2000000};
+	table-&gt;SetBoolColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetTimestampColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, 1, 2000000));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 1 + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="TimestampAxis" data-line="649" data-description="Map Timestamp and Bool values to coordinates and channel data" aria-labelledby="heading-TimestampAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>26 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>TimestampAxis</div>
+          <h1 id="heading-TimestampAxis">Keep the raw timestamp on x</h1>
+          <p class="explain">The x column contains timestamp 2,000,000 and y contains a true flag. The test checks the original coordinate and its channel transform for unwanted unit conversion.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point has x = 2,000,000 and y = 1. The x channel stores 4,000,001.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — 2,000,000 → 2x + 1 → 4,000,001. The point has x = 2,000,000 and y = 1. The x channel stores 4,000,001.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">2,000,000</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4,000,001</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   TimestampAxis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 2000000 + 1);</code>
+        <template>registerTest(&quot;TimestampAxis&quot;, &quot;Map Timestamp and Bool values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::TimestampColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::BoolColumn);
+	const uint64_t x[] = {2000000};
+	const uint8_t y[] = {1};
+	table-&gt;SetTimestampColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetBoolColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, 2000000, 1));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * 2000000 + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="Int32Axis" data-line="665" data-description="Map Int32 and Double values to coordinates and channel data" aria-labelledby="heading-Int32Axis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>27 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>Int32Axis</div>
+          <h1 id="heading-Int32Axis">Transform a signed integer coordinate</h1>
+          <p class="explain">A signed 32-bit x value of −2 is paired with a double y value of −1.5. Both signs must survive plotting before the independent channel calculation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point is (−2, −1.5). The transformed x value is −3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — −2 → 2x + 1 → −3. The point is (−2, −1.5). The transformed x value is −3.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">−2</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">−3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   Int32Axis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * -2 + 1);</code>
+        <template>registerTest(&quot;Int32Axis&quot;, &quot;Map Int32 and Double values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::Int32Column);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::DoubleColumn);
+	const int32_t x[] = {-2};
+	const double y[] = {-1.5};
+	table-&gt;SetInt32ColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetDoubleColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, -2, -1.5));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * -2 + 1);
+});</template>
+      </div>
+    </section>
+    <section class="slide" id="DoubleAxis" data-line="681" data-description="Map Double and Int32 values to coordinates and channel data" aria-labelledby="heading-DoubleAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; TableScatter</b><span>28 / 28</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>DoubleAxis</div>
+          <h1 id="heading-DoubleAxis">Transform a negative fraction</h1>
+          <p class="explain">The double x column holds −1.5 and the integer y column holds −2. Truncating x before computing 2x + 1 would change the channel result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The point is (−1.5, −2). The transformed x value is −2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Scatter plots</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Scatter plots — −1.5 → 2x + 1 → −2. The point is (−1.5, −2). The transformed x value is −2.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-15 -12v25h30 M-8 0h3v3h-3z M0 -10h3v3h-3z M9 5h3v3h-3z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">−1.5</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">2x + 1</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">−2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">TableScatter   ·   DoubleAxis</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * -1.5 + 1);</code>
+        <template>registerTest(&quot;DoubleAxis&quot;, &quot;Map Double and Int32 values to coordinates and channel data&quot;, mandatory, [this]() {
+	CEnvironmentFixture f;
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;X&quot;, Column::DoubleColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Y&quot;, Column::Int32Column);
+	const double x[] = {-1.5};
+	const int32_t y[] = {-2};
+	table-&gt;SetDoubleColumnValues(&quot;x&quot;, 1, x);
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 1, y);
+	auto axes = axesFor(table.get());
+	axes-&gt;AddDataChannel(&quot;values&quot;, &quot;x&quot;, 2, 1, 0);
+	auto plot = own(table-&gt;CalculateScatterPlot(axes.get()));
+	assertTrue(point(plot.get(), 0, -1.5, -2));
+	auto stored = storedPlot(f, plot.get());
+	assertTrue(stored-&gt;getChannelEntries().at(&quot;values&quot;).at(&quot;x&quot;).at(0) == 2.0 * -1.5 + 1);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 28</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">TableScatter · 28 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_tableexport.cpp" data-file="Implementation/UnitTest/amc_unittests_tableexport.cpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · ce5cd1843f30d116c344399b7e16e0a1abb61d32">Source e852c313553c · Git blob ce5cd1843f30</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Fixture and helper definitions</summary><pre>using Column = LibMCEnv::eDataTableColumnType;
+using Table = LibMCEnv::Impl::IDataTable;
+using Plot = LibMCEnv::Impl::IScatterPlot;
+
+auto sampleTable(CEnvironmentFixture&amp; f)
+{
+	auto table = own(f.state.CreateDataTable());
+	table-&gt;AddColumn(&quot;x&quot;, &quot;Position&quot;, Column::DoubleColumn);
+	table-&gt;AddColumn(&quot;y&quot;, &quot;Reading&quot;, Column::Int32Column);
+	const double x[] = {1.5, -2, 4};
+	const int32_t y[] = {3, 8, -1};
+	table-&gt;SetDoubleColumnValues(&quot;x&quot;, 3, x);
+	table-&gt;SetInt32ColumnValues(&quot;y&quot;, 3, y);
+	return table;
+}
+
+std::string exportCSV(CEnvironmentFixture&amp; f, Table* table, LibMCEnv::Impl::IDataTableCSVWriteOptions* options = nullptr)
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;measurements.csv&quot;, &quot;text/csv&quot;));
+	table-&gt;WriteCSVToStream(writer.get(), options);
+	auto reader = own(writer-&gt;GetStreamReader());
+	Bytes bytes(reader-&gt;GetSize());
+	reader-&gt;ReadAllData(bytes.size(), nullptr, bytes.data());
+	return std::string(bytes.begin(), bytes.end());
+}
+
+auto roundTrip(CEnvironmentFixture&amp; f, Table* table)
+{
+	auto writer = own(f.state.CreateTemporaryStream(&quot;measurements.bin&quot;, &quot;application/amcf-datatable&quot;));
+	auto options = own(table-&gt;CreateWriteOptions());
+	table-&gt;WriteDataToStream(writer.get(), options.get());
+	auto reader = own(writer-&gt;GetStreamReader());
+	auto loaded = own(f.state.CreateDataTable());
+	loaded-&gt;LoadFromStream(reader.get());
+	return loaded;
+}
+
+auto axesFor(Table* table)
+{
+	auto axes = own(table-&gt;CreateScatterPlotOptions());
+	axes-&gt;SetXAxisColumn(&quot;x&quot;, 1, 0);
+	axes-&gt;SetYAxisColumn(&quot;y&quot;, 1, 0);
+	return axes;
+}
+
+bool point(Plot* plot, uint32_t index, double x, double y)
+{
+	double actualX = 0, actualY = 0;
+	plot-&gt;GetPointPosition(index, actualX, actualY);
+	return actualX == x &amp;&amp; actualY == y;
+}
+
+bool bounds(Plot* plot, double minX, double minY, double maxX, double maxY)
+{
+	double a = 0, b = 0, c = 0, d = 0;
+	plot-&gt;GetBoundaries(a, b, c, d);
+	return a == minX &amp;&amp; b == minY &amp;&amp; c == maxX &amp;&amp; d == maxY;
+}
+
+AMC::PScatterplot storedPlot(CEnvironmentFixture&amp; f, Plot* plot)
+{
+	return f.system()-&gt;getToolpathHandlerInstance()-&gt;restoreScatterplot(plot-&gt;GetUUID(), true);
+}</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ZIPStreamReader">
+<meta name="amcf-group-title" content="Reading ZIP archives">
+<meta name="amcf-group-summary" content="Read entries and prefixes, recover from extraction failures and check ZIP64 sizes.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_zipstreamreader.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="903fea59f0b4589f48ccafc32cc983375cb7ce27">
+<meta name="amcf-source-state" content="committed">
+<title>ZIPStreamReader · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ZIPStreamReader</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ReadEntries" data-line="71" data-description="Entry list, sizes, content and piecewise extraction of a ZIP storage stream" aria-labelledby="heading-ReadEntries">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>01 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ReadEntries</div>
+          <h1 id="heading-ReadEntries">Find entries and extract in chunks</h1>
+          <p class="explain">The reader lists three entries, checks their names and sizes and compares extracted bytes with the original content. It varies the chunk size and includes an empty entry.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Named and indexed sizes agree. The large entry matches across many calls and a single call. The empty entry yields zero bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — 3 entries → Chunked reads → Same content. Named and indexed sizes agree. The large entry matches across many calls and a single call. The empty entry yields zero bytes.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 entries</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Chunked reads</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same content</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPStreamReader   ·   ReadEntries</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pReader-&gt;GetEntryCount() == 3, &quot;ZIP has three entries&quot;);</code>
+        <template>registerTest(&quot;ReadEntries&quot;, &quot;Entry list, sizes, content and piecewise extraction of a ZIP storage stream&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testReadEntries, this));
+
+void testReadEntries()
+{
+	auto fixture = createFixture(&quot;read&quot;);
+
+	std::vector&lt;SEntry&gt; entries;
+	entries.push_back({ &quot;large.bin&quot;, createRandomData(1500000, 17) });
+	entries.push_back({ &quot;empty.txt&quot;, {} });
+	entries.push_back({ &quot;folder/layer.csv&quot;, createTextData(2000) });
+
+	std::string sUUID = createZIPStream(fixture, &quot;entries.zip&quot;, entries);
+	auto pReader = openReader(fixture, sUUID);
+
+	assertTrue(pReader-&gt;GetEntryCount() == 3, &quot;ZIP has three entries&quot;);
+	for (size_t nIndex = 0; nIndex &lt; entries.size(); nIndex++) {
+		assertTrue(pReader-&gt;GetEntryName(nIndex) == entries[nIndex].m_sName, &quot;Entry name &quot; + entries[nIndex].m_sName);
+		assertTrue(pReader-&gt;GetEntrySize(nIndex) == entries[nIndex].m_Data.size(), &quot;Entry size by index &quot; + entries[nIndex].m_sName);
+		assertTrue(pReader-&gt;HasEntry(entries[nIndex].m_sName), &quot;Entry exists &quot; + entries[nIndex].m_sName);
+		assertTrue(pReader-&gt;GetEntrySizeByName(entries[nIndex].m_sName) == entries[nIndex].m_Data.size(), &quot;Entry size by name &quot; + entries[nIndex].m_sName);
+
+		std::string sContent = pReader-&gt;ReadEntryAsString(entries[nIndex].m_sName, 16 * 1024 * 1024);
+		assertTrue(std::vector&lt;uint8_t&gt;(sContent.begin(), sContent.end()) == entries[nIndex].m_Data, &quot;Entry content &quot; + entries[nIndex].m_sName);
+	}
+	assertFalse(pReader-&gt;HasEntry(&quot;missing.txt&quot;), &quot;A missing entry is reported as missing&quot;);
+	assertFalse(pReader-&gt;HasEntry(&quot;layer.csv&quot;), &quot;Entry names include the folder&quot;);
+
+	auto pWorkingDirectory = createWorkingDirectory(fixture);
+	uint64_t nCallCount = 0;
+
+	// Pieces of one byte: one call per byte and one more that verifies the entry.
+	auto textBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;folder/layer.csv&quot;, &quot;layer_1.csv&quot;, 1, nCallCount);
+	assertTrue(textBytes == entries[2].m_Data, &quot;Extraction byte by byte gives the entry&quot;);
+	assertTrue(nCallCount &gt;= entries[2].m_Data.size(), &quot;Extraction byte by byte needs a call per byte&quot;);
+
+	auto largeBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;large.bin&quot;, &quot;large_1000.bin&quot;, 1000, nCallCount);
+	assertTrue(largeBytes == entries[0].m_Data, &quot;Extraction in pieces of 1000 bytes gives the entry&quot;);
+	assertTrue(nCallCount &gt;= 1500, &quot;Extraction in pieces of 1000 bytes needs 1500 calls&quot;);
+
+	largeBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;large.bin&quot;, &quot;large_64mb.bin&quot;, 64ULL * 1024ULL * 1024ULL, nCallCount);
+	assertTrue(largeBytes == entries[0].m_Data, &quot;Extraction in one piece gives the entry&quot;);
+	assertTrue(nCallCount == 1, &quot;An entry smaller than the chunk size is extracted by one call&quot;);
+
+	auto emptyBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;empty.txt&quot;, &quot;empty.txt&quot;, 1000, nCallCount);
+	assertTrue(emptyBytes.empty(), &quot;An empty entry gives an empty file&quot;);
+
+	// An extractor keeps the archive alive after the reader has been released.
+	UExtractor pLateExtractor(pReader-&gt;CreateEntryExtractor(&quot;folder/layer.csv&quot;, pWorkingDirectory.get(), &quot;late.csv&quot;));
+	pReader.reset();
+	while (!pLateExtractor-&gt;ExtractChunk(4096)) {}
+	UWorkingFile pLateFile(pLateExtractor-&gt;GetWorkingFile());
+	assertTrue(readFileBytes(pLateFile-&gt;GetAbsoluteFileName()) == entries[2].m_Data, &quot;Extraction after the release of the reader gives the entry&quot;);
+
+	pLateExtractor.reset();
+	pLateFile.reset();
+	pWorkingDirectory-&gt;CleanUp();
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="Errors" data-line="72" data-description="Missing entries, invalid indices, size limits, invalid file names and streams that are no ZIP" aria-labelledby="heading-Errors">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>02 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Errors</div>
+          <h1 id="heading-Errors">Distinguish archive and entry errors</h1>
+          <p class="explain">The fixture tries missing entries, an invalid index, an undersized limit, invalid output names and a zero chunk size. It also tries opening text, random bytes and a cut-off ZIP.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each operation reports its expected SDK error. Invalid archive inputs raise COULDNOTOPENZIPSTREAM. The source lists each exact code.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — Lookup → Extract → Open archive. Each operation reports its expected SDK error. Invalid archive inputs raise COULDNOTOPENZIPSTREAM. The source lists each exact code.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Lookup</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Extract</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Open archive</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPStreamReader   ·   Errors</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectEnvError</span>(<span class="fn">LIBMCENV_ERROR_INVALIDZIPENTRYINDEX</span>, &quot;name of an invalid index&quot;, [&amp;]() { pReader-&gt;GetEntryName(1); });</code>
+        <template>registerTest(&quot;Errors&quot;, &quot;Missing entries, invalid indices, size limits, invalid file names and streams that are no ZIP&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testErrors, this));
+
+void testErrors()
+{
+	auto fixture = createFixture(&quot;errors&quot;);
+
+	std::vector&lt;SEntry&gt; entries;
+	entries.push_back({ &quot;data.csv&quot;, createTextData(100) });
+	std::string sUUID = createZIPStream(fixture, &quot;errors.zip&quot;, entries);
+	auto pReader = openReader(fixture, sUUID);
+	auto pWorkingDirectory = createWorkingDirectory(fixture);
+
+	expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;size of a missing entry&quot;, [&amp;]() { pReader-&gt;GetEntrySizeByName(&quot;missing.csv&quot;); });
+	expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;content of a missing entry&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;missing.csv&quot;, 1000); });
+	expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;head of a missing entry&quot;, [&amp;]() { pReader-&gt;ReadEntryHead(&quot;missing.csv&quot;, 1000); });
+	expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;extractor of a missing entry&quot;, [&amp;]() { UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;missing.csv&quot;, pWorkingDirectory.get(), &quot;missing.csv&quot;)); });
+
+	expectEnvError(LIBMCENV_ERROR_INVALIDZIPENTRYINDEX, &quot;name of an invalid index&quot;, [&amp;]() { pReader-&gt;GetEntryName(1); });
+	expectEnvError(LIBMCENV_ERROR_INVALIDZIPENTRYINDEX, &quot;size of an invalid index&quot;, [&amp;]() { pReader-&gt;GetEntrySize(1); });
+
+	std::string sMessage = expectEnvError(LIBMCENV_ERROR_ZIPENTRYTOOLARGE, &quot;entry larger than the limit&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;data.csv&quot;, entries[0].m_Data.size() - 1); });
+	assertTrue(sMessage.find(&quot;data.csv&quot;) != std::string::npos, &quot;The size error names the entry&quot;);
+	assertTrue(pReader-&gt;ReadEntryAsString(&quot;data.csv&quot;, entries[0].m_Data.size()).length() == entries[0].m_Data.size(), &quot;An entry of exactly the limit is read&quot;);
+
+	for (std::string sInvalidName : { &quot;..\\x&quot;, &quot;a/b&quot;, &quot;a\\b&quot;, &quot;..&quot;, &quot;&quot;, &quot;c:x&quot;, &quot;a*b&quot; }) {
+		expectEnvError(LIBMCENV_ERROR_INVALIDWORKINGFILENAME, &quot;invalid file name &#x27;&quot; + sInvalidName + &quot;&#x27;&quot;, [&amp;]() { UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;data.csv&quot;, pWorkingDirectory.get(), sInvalidName)); });
+	}
+	assertFalse(pWorkingDirectory-&gt;HasUnmanagedFiles(), &quot;A refused file name creates no file&quot;);
+	assertTrue(AMCCommon::CUtils::findContentOfDirectory(pWorkingDirectory-&gt;GetAbsoluteFilePath(), true, false).empty(), &quot;A refused extractor leaves the working directory empty&quot;);
+
+	expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;chunk size 0&quot;, [&amp;]() {
+		UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;data.csv&quot;, pWorkingDirectory.get(), &quot;zero.csv&quot;));
+		pExtractor-&gt;ExtractChunk(0);
+	});
+
+	// Streams that are no ZIP archive.
+	std::string sText = &quot;This is a text file with the extension zip.&quot;;
+	std::string sTextUUID = storeBytesAsStream(fixture, &quot;text.zip&quot;, std::vector&lt;uint8_t&gt;(sText.begin(), sText.end()));
+	sMessage = expectEnvError(LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM, &quot;text file&quot;, [&amp;]() { openReader(fixture, sTextUUID); });
+	assertTrue(sMessage.find(&quot;text.zip&quot;) != std::string::npos, &quot;The open error names the stream&quot;);
+
+	std::string sRandomUUID = storeBytesAsStream(fixture, &quot;random.zip&quot;, createRandomData(100000, 5));
+	expectEnvError(LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM, &quot;random bytes&quot;, [&amp;]() { openReader(fixture, sRandomUUID); });
+
+	// A ZIP that was cut off has no central directory.
+	auto zipBytes = readStreamBytes(fixture, sUUID);
+	zipBytes.resize(zipBytes.size() / 2);
+	std::string sCutUUID = storeBytesAsStream(fixture, &quot;cut.zip&quot;, zipBytes);
+	expectEnvError(LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM, &quot;cut off ZIP&quot;, [&amp;]() { openReader(fixture, sCutUUID); });
+
+	pWorkingDirectory-&gt;CleanUp();
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CorruptEntryAndPartialFile" data-line="73" data-description="A corrupt entry fails at extraction and no partial file is left behind" aria-labelledby="heading-CorruptEntryAndPartialFile">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>03 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>CorruptEntryAndPartialFile</div>
+          <h1 id="heading-CorruptEntryAndPartialFile">Remove partial output on corruption</h1>
+          <p class="explain">The fixture extracts a good entry, then starts extracting damaged bad.bin. It checks file visibility before completion and retries after the extraction fails.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The error names bad.bin. The partial file is removed, the extractor stays unfinished and a retry fails again.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — Start bad.bin → Detect damage → Remove partial. The error names bad.bin. The partial file is removed, the extractor stays unfinished and a retry fails again.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Start bad.bin</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="18">Detect damage</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="17">Remove partial</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="241.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED</text></g>
+            <g class="step" style="--i:3"><text x="280" y="268.5" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(fileExists(sDirectory + &quot;/bad.bin&quot;), &quot;The file of a failed extraction is deleted&quot;);</code>
+        <template>registerTest(&quot;CorruptEntryAndPartialFile&quot;, &quot;A corrupt entry fails at extraction and no partial file is left behind&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testCorruptEntryAndPartialFile, this));
+
+void testCorruptEntryAndPartialFile()
+{
+	auto fixture = createFixture(&quot;corrupt&quot;);
+
+	std::vector&lt;SEntry&gt; entries;
+	entries.push_back({ &quot;good.csv&quot;, createTextData(500) });
+	entries.push_back({ &quot;bad.bin&quot;, createRandomData(1200000, 99) });
+	std::string sUUID = createZIPStream(fixture, &quot;corrupt_source.zip&quot;, entries);
+
+	// Flips one byte in the data of bad.bin. Random data is stored nearly unchanged by deflate, so the
+	// entry still inflates and fails at its CRC, or it fails while inflating.
+	auto zipBytes = readStreamBytes(fixture, sUUID);
+	size_t nLocalHeader = findZIPHeader(zipBytes, &quot;bad.bin&quot;, false);
+	size_t nDataOffset = nLocalHeader + 30 + readUint16(zipBytes, nLocalHeader + 26) + readUint16(zipBytes, nLocalHeader + 28);
+	zipBytes.at(nDataOffset + 600000) ^= 0x5A;
+	std::string sCorruptUUID = storeBytesAsStream(fixture, &quot;corrupt.zip&quot;, zipBytes);
+
+	auto pReader = openReader(fixture, sCorruptUUID);
+	auto pWorkingDirectory = createWorkingDirectory(fixture);
+	std::string sDirectory = pWorkingDirectory-&gt;GetAbsoluteFilePath();
+
+	uint64_t nCallCount = 0;
+	assertTrue(extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;good.csv&quot;, &quot;good.csv&quot;, 1000, nCallCount) == entries[0].m_Data, &quot;The intact entry of a corrupt ZIP is extracted&quot;);
+
+	{
+		UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;bad.bin&quot;, pWorkingDirectory.get(), &quot;bad.bin&quot;));
+		assertTrue(fileExists(sDirectory + &quot;/bad.bin&quot;), &quot;The extractor creates its file&quot;);
+		expectEnvError(LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED, &quot;file of an unfinished extraction&quot;, [&amp;]() { UWorkingFile pFile(pExtractor-&gt;GetWorkingFile()); });
+
+		std::string sMessage = expectEnvError(LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY, &quot;corrupt entry&quot;, [&amp;]() { while (!pExtractor-&gt;ExtractChunk(100000)) {} });
+		assertTrue(sMessage.find(&quot;bad.bin&quot;) != std::string::npos, &quot;The extraction error names the entry&quot;);
+		assertFalse(fileExists(sDirectory + &quot;/bad.bin&quot;), &quot;The file of a failed extraction is deleted&quot;);
+		assertFalse(pExtractor-&gt;IsFinished(), &quot;A failed extraction is not finished&quot;);
+
+		expectEnvError(LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY, &quot;extraction after a failure&quot;, [&amp;]() { pExtractor-&gt;ExtractChunk(100000); });
+		expectEnvError(LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED, &quot;file of a failed extraction&quot;, [&amp;]() { UWorkingFile pFile(pExtractor-&gt;GetWorkingFile()); });
+	}
+
+	expectEnvError(LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY, &quot;corrupt entry as string&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;bad.bin&quot;, 16 * 1024 * 1024); });
+
+	// An extractor that is released before the end deletes its partial file.
+	{
+		auto pIntactReader = openReader(fixture, sUUID);
+		UExtractor pExtractor(pIntactReader-&gt;CreateEntryExtractor(&quot;bad.bin&quot;, pWorkingDirectory.get(), &quot;partial.bin&quot;));
+		assertFalse(pExtractor-&gt;ExtractChunk(300000), &quot;The first piece does not finish the entry&quot;);
+		assertTrue(pExtractor-&gt;GetExtractedBytes() == 300000, &quot;The first piece has the chunk size&quot;);
+		assertTrue(fileExists(sDirectory + &quot;/partial.bin&quot;), &quot;The partial file exists during the extraction&quot;);
+		pExtractor.reset();
+		assertFalse(fileExists(sDirectory + &quot;/partial.bin&quot;), &quot;The partial file is deleted with the extractor&quot;);
+	}
+
+	// A finished file stays when the extractor is released.
+	{
+		auto pIntactReader = openReader(fixture, sUUID);
+		UExtractor pExtractor(pIntactReader-&gt;CreateEntryExtractor(&quot;bad.bin&quot;, pWorkingDirectory.get(), &quot;complete.bin&quot;));
+		while (!pExtractor-&gt;ExtractChunk(500000)) {}
+		pExtractor.reset();
+		assertTrue(fileExists(sDirectory + &quot;/complete.bin&quot;), &quot;The finished file outlives the extractor&quot;);
+		assertTrue(readFileBytes(sDirectory + &quot;/complete.bin&quot;) == entries[1].m_Data, &quot;The finished file has the entry content&quot;);
+	}
+
+	pWorkingDirectory-&gt;CleanUp();
+	assertFalse(fileExists(sDirectory + &quot;/complete.bin&quot;), &quot;Clean up deletes the extracted files&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReadEntryHead" data-line="74" data-description="The head of an entry is read without extracting the entry" aria-labelledby="heading-ReadEntryHead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>04 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ReadEntryHead</div>
+          <h1 id="heading-ReadEntryHead">Read only the beginning of a large entry</h1>
+          <p class="explain">The reader requests the first 65,536 bytes of a large CSV and compares them with the source. It also checks a short file, an empty one, zero length and a limit over 16 MiB.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The prefix matches exactly. Short entries stop at their end, zero length returns empty and 16 MiB plus one raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — Large CSV → Read prefix → 65,536 bytes. The prefix matches exactly. Short entries stop at their end, zero length returns empty and 16 MiB plus one raises INVALIDPARAM.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Large CSV</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read prefix</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">65,536 bytes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sHead.length() == 65536, &quot;The head of a large entry has MaxBytes bytes&quot;);</code>
+        <template>registerTest(&quot;ReadEntryHead&quot;, &quot;The head of an entry is read without extracting the entry&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testReadEntryHead, this));
+
+void testReadEntryHead()
+{
+	auto fixture = createFixture(&quot;head&quot;);
+
+	std::vector&lt;SEntry&gt; entries;
+	entries.push_back({ &quot;large.csv&quot;, createTextData(200000) });
+	entries.push_back({ &quot;short.csv&quot;, createTextData(2) });
+	entries.push_back({ &quot;empty.csv&quot;, {} });
+	std::string sUUID = createZIPStream(fixture, &quot;head.zip&quot;, entries);
+	auto pReader = openReader(fixture, sUUID);
+
+	assertTrue(entries[0].m_Data.size() &gt; 65536, &quot;The large entry is larger than the head&quot;);
+	std::string sHead = pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 65536);
+	assertTrue(sHead.length() == 65536, &quot;The head of a large entry has MaxBytes bytes&quot;);
+	assertTrue(std::vector&lt;uint8_t&gt;(sHead.begin(), sHead.end()) == std::vector&lt;uint8_t&gt;(entries[0].m_Data.begin(), entries[0].m_Data.begin() + 65536), &quot;The head is the beginning of the entry&quot;);
+	assertTrue(sHead.substr(0, sHead.find(&#x27;\n&#x27;)) == &quot;Timestamp;Target X;Target Y;LaserOn&quot;, &quot;The head contains the first line&quot;);
+
+	std::string sShort = pReader-&gt;ReadEntryHead(&quot;short.csv&quot;, 65536);
+	assertTrue(std::vector&lt;uint8_t&gt;(sShort.begin(), sShort.end()) == entries[1].m_Data, &quot;An entry shorter than MaxBytes is returned completely&quot;);
+
+	assertTrue(pReader-&gt;ReadEntryHead(&quot;empty.csv&quot;, 65536).empty(), &quot;The head of an empty entry is empty&quot;);
+	assertTrue(pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 0).empty(), &quot;A head of 0 bytes is empty&quot;);
+
+	expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;head larger than 16 MiB&quot;, [&amp;]() { pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 16ULL * 1024ULL * 1024ULL + 1ULL); });
+
+	// The entry is still readable completely after its head has been read.
+	std::string sContent = pReader-&gt;ReadEntryAsString(&quot;large.csv&quot;, 64 * 1024 * 1024);
+	assertTrue(sContent.length() == entries[0].m_Data.size(), &quot;The entry is read completely after its head&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="UnsupportedCompressionMethod" data-line="75" data-description="An entry with another method than Stored and Deflate is refused with the method name" aria-labelledby="heading-UnsupportedCompressionMethod">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>05 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>UnsupportedCompressionMethod</div>
+          <h1 id="heading-UnsupportedCompressionMethod">Explain an unsupported ZIP method</h1>
+          <p class="explain">The fixture changes an entry’s method from Deflate to Deflate64 in both headers. The archive can still expose metadata, but attempts to decode the altered entry must explain the failure.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The diagnostic identifies smcdatalayer1.csv, Deflate64 and method 9. The reader reports ZIPENTRYCOMPRESSIONNOTSUPPORTED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — Method 8 → Change to 9 → Deflate64. The diagnostic identifies smcdatalayer1.csv, Deflate64 and method 9. The reader reports ZIPENTRYCOMPRESSIONNOTSUPPORTED.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Method 8</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Change to 9</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Deflate64</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="16">LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sMessage.find(&quot;Deflate64&quot;) != std::string::npos, &quot;The method error names Deflate64: &quot; + sMessage);</code>
+        <template>registerTest(&quot;UnsupportedCompressionMethod&quot;, &quot;An entry with another method than Stored and Deflate is refused with the method name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testUnsupportedCompressionMethod, this));
+
+void testUnsupportedCompressionMethod()
+{
+	auto fixture = createFixture(&quot;method&quot;);
+
+	std::vector&lt;SEntry&gt; entries;
+	entries.push_back({ &quot;smcdatalayer0.csv&quot;, createTextData(300) });
+	entries.push_back({ &quot;smcdatalayer1.csv&quot;, createTextData(400) });
+	std::string sUUID = createZIPStream(fixture, &quot;method_source.zip&quot;, entries);
+
+	// Declares smcdatalayer1.csv as Deflate64 (method 9) in its local and its central header, as the
+	// Windows Explorer writes entries of more than 2 GB.
+	auto zipBytes = readStreamBytes(fixture, sUUID);
+	size_t nLocalHeader = findZIPHeader(zipBytes, &quot;smcdatalayer1.csv&quot;, false);
+	size_t nCentralHeader = findZIPHeader(zipBytes, &quot;smcdatalayer1.csv&quot;, true);
+	assertTrue(readUint16(zipBytes, nLocalHeader + 8) == 8, &quot;The storage ZIP writer deflates its entries&quot;);
+	assertTrue(readUint16(zipBytes, nCentralHeader + 10) == 8, &quot;The central directory names Deflate&quot;);
+	zipBytes.at(nLocalHeader + 8) = 9;
+	zipBytes.at(nCentralHeader + 10) = 9;
+	std::string sPatchedUUID = storeBytesAsStream(fixture, &quot;method.zip&quot;, zipBytes);
+
+	auto pReader = openReader(fixture, sPatchedUUID);
+	auto pWorkingDirectory = createWorkingDirectory(fixture);
+
+	assertTrue(pReader-&gt;GetEntryCount() == 2, &quot;The patched ZIP lists both entries&quot;);
+	assertTrue(pReader-&gt;GetEntrySizeByName(&quot;smcdatalayer1.csv&quot;) == entries[1].m_Data.size(), &quot;The size of the unsupported entry is known&quot;);
+
+	auto checkMessage = [&amp;](const std::string&amp; sMessage) {
+		assertTrue(sMessage.find(&quot;smcdatalayer1.csv&quot;) != std::string::npos, &quot;The method error names the entry: &quot; + sMessage);
+		assertTrue(sMessage.find(&quot;Deflate64&quot;) != std::string::npos, &quot;The method error names Deflate64: &quot; + sMessage);
+		assertTrue(sMessage.find(&quot;method 9&quot;) != std::string::npos, &quot;The method error names the method number: &quot; + sMessage);
+	};
+
+	checkMessage(expectEnvError(LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED, &quot;head of a Deflate64 entry&quot;, [&amp;]() { pReader-&gt;ReadEntryHead(&quot;smcdatalayer1.csv&quot;, 65536); }));
+	checkMessage(expectEnvError(LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED, &quot;content of a Deflate64 entry&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;smcdatalayer1.csv&quot;, 1024 * 1024); }));
+	checkMessage(expectEnvError(LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED, &quot;extractor of a Deflate64 entry&quot;, [&amp;]() { UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;smcdatalayer1.csv&quot;, pWorkingDirectory.get(), &quot;layer1.csv&quot;)); }));
+	assertTrue(AMCCommon::CUtils::findContentOfDirectory(pWorkingDirectory-&gt;GetAbsoluteFilePath(), true, false).empty(), &quot;A refused extractor creates no file&quot;);
+
+	// The other entries of the same archive are readable.
+	std::string sContent = pReader-&gt;ReadEntryAsString(&quot;smcdatalayer0.csv&quot;, 1024 * 1024);
+	assertTrue(std::vector&lt;uint8_t&gt;(sContent.begin(), sContent.end()) == entries[0].m_Data, &quot;The Deflate entry of the same ZIP is read&quot;);
+	assertTrue(pReader-&gt;ReadEntryHead(&quot;smcdatalayer0.csv&quot;, 10) == &quot;Timestamp;&quot;, &quot;The head of the Deflate entry of the same ZIP is read&quot;);
+
+	pWorkingDirectory-&gt;CleanUp();
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="StateMachineWorkingDirectory" data-line="76" data-description="A working directory without resource packages stores files and cleans up" aria-labelledby="heading-StateMachineWorkingDirectory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>06 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>StateMachineWorkingDirectory</div>
+          <h1 id="heading-StateMachineWorkingDirectory">Clean up a state machine’s files</h1>
+          <p class="explain">The fixture creates an active working directory under its base path and writes a managed note and a nested file. It also tries resource operations without packages.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The note is seven bytes. Missing packages raise INVALIDPARAM. Cleanup removes both files and the directory.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — Create folder → Write files → Clean up. The note is seven bytes. Missing packages raise INVALIDPARAM. Cleanup removes both files and the directory.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">Create folder</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Write files</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Clean up</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255.0" text-anchor="middle" fill="#ffc27e" font-size="17">LIBMCENV_ERROR_INVALIDPARAM</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(fileExists(sDirectory), &quot;Clean up deletes the directory&quot;);</code>
+        <template>registerTest(&quot;StateMachineWorkingDirectory&quot;, &quot;A working directory without resource packages stores files and cleans up&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testStateMachineWorkingDirectory, this));
+
+void testStateMachineWorkingDirectory()
+{
+	auto fixture = createFixture(&quot;workdir&quot;);
+
+	auto pWorkingDirectory = createWorkingDirectory(fixture);
+	assertTrue(pWorkingDirectory-&gt;IsActive(), &quot;A new working directory is active&quot;);
+
+	std::string sDirectory = pWorkingDirectory-&gt;GetAbsoluteFilePath();
+	assertTrue(fileExists(sDirectory), &quot;The working directory exists on disk&quot;);
+	assertTrue(sDirectory.find(fixture.m_sBasePath) == 0, &quot;The working directory is below the temp base path&quot;);
+
+	UWorkingFile pFile(pWorkingDirectory-&gt;StoreCustomString(&quot;note.txt&quot;, &quot;content&quot;));
+	assertTrue(pFile-&gt;FileExists(), &quot;A stored file exists&quot;);
+	assertTrue(pFile-&gt;GetSize() == 7, &quot;A stored file has its content&quot;);
+	assertTrue(pFile-&gt;IsManaged(), &quot;A stored file is managed&quot;);
+
+	// Without resource packages only the resource methods fail.
+	expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;driver data without a driver package&quot;, [&amp;]() { UWorkingFile pResourceFile(pWorkingDirectory-&gt;StoreDriverData(&quot;driver.bin&quot;, &quot;resource&quot;)); });
+	expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;machine resource data without a machine package&quot;, [&amp;]() { UWorkingFile pResourceFile(pWorkingDirectory-&gt;StoreMachineResourceData(&quot;machine.bin&quot;, &quot;resource&quot;)); });
+
+	std::unique_ptr&lt;LibMCEnv::Impl::IWorkingDirectory&gt; pSubDirectory(pWorkingDirectory-&gt;CreateSubDirectory(&quot;sub&quot;));
+	UWorkingFile pSubFile(pSubDirectory-&gt;StoreCustomString(&quot;sub.txt&quot;, &quot;sub content&quot;));
+	std::string sSubFileName = pSubFile-&gt;GetAbsoluteFileName();
+	assertTrue(fileExists(sSubFileName), &quot;A file in a sub directory exists&quot;);
+
+	pSubFile.reset();
+	pSubDirectory.reset();
+	pFile.reset();
+
+	pWorkingDirectory-&gt;CleanUp();
+	assertFalse(fileExists(sDirectory + &quot;/note.txt&quot;), &quot;Clean up deletes the files&quot;);
+	assertFalse(fileExists(sSubFileName), &quot;Clean up deletes the files of sub directories&quot;);
+	assertFalse(fileExists(sDirectory), &quot;Clean up deletes the directory&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LargeZIP64Entry" data-line="77" data-description="An entry of more than 4 GiB is extracted" aria-labelledby="heading-LargeZIP64Entry">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ZIPStreamReader</b><span>07 / 7</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>LargeZIP64Entry</div>
+          <h1 id="heading-LargeZIP64Entry">Read past the four-GiB boundary</h1>
+          <p class="explain">With at least 10 GiB of free space, the fixture writes 257 blocks of 16 MiB between two small entries. It checks a short prefix before extracting and deleting the large file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The archive lists three entries. Both neighbors read correctly. The extracted byte count and file size equal 4,112 MiB.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reading ZIP archives</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reading ZIP archives — 257 blocks → 16 MiB each → 4,112 MiB. The archive lists three entries. Both neighbors read correctly. The extracted byte count and file size equal 4,112 MiB.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-13 -15h26v30h-26z M-2 -15v4h4v4h-4v4h4v4h-4 M-4 3h8v6h-8z" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">257 blocks</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">16 MiB each</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4,112 MiB</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">ZIPStreamReader   ·   LargeZIP64Entry</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pExtractor-&gt;GetExtractedBytes() == nBlockSize * nBlockCount, &quot;The large entry is extracted completely&quot;);</code>
+        <template>registerTest(&quot;LargeZIP64Entry&quot;, &quot;An entry of more than 4 GiB is extracted&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testLargeZIP64Entry, this));
+
+void testLargeZIP64Entry()
+{
+	const uint64_t nRequiredFreeBytes = 10ULL * 1024ULL * 1024ULL * 1024ULL;
+
+	std::error_code errorCode;
+	auto spaceInfo = std::filesystem::space(std::filesystem::current_path(), errorCode);
+	if (errorCode || (spaceInfo.available &lt; nRequiredFreeBytes)) {
+		logInfo(&quot;LargeZIP64Entry skipped: the test needs 10 GB of free disk space&quot;);
+		return;
+	}
+
+	auto fixture = createFixture(&quot;zip64&quot;);
+
+	// 4 GiB + 16 MiB of a repeating text block: the ZIP stays small, the entry needs ZIP64 sizes.
+	const uint64_t nBlockSize = 16ULL * 1024ULL * 1024ULL;
+	const uint64_t nBlockCount = 257;
+	std::vector&lt;uint8_t&gt; block((size_t)nBlockSize);
+	for (size_t nIndex = 0; nIndex &lt; block.size(); nIndex++)
+		block[nIndex] = (uint8_t)(&quot;0123456789;\n&quot;[nIndex % 12]);
+
+	std::string sUUID = AMCCommon::CUtils::createUUID();
+	auto pZIPWriter = fixture.m_pStorage-&gt;CreateZIPStream(sUUID, &quot;zip64.zip&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+	uint32_t nSmallEntryID = pZIPWriter-&gt;StartNewEntry(&quot;before.txt&quot;, getCurrentTimestamp());
+	pZIPWriter-&gt;WriteData(nSmallEntryID, std::vector&lt;uint8_t&gt;({ &#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27; }));
+	pZIPWriter-&gt;FinishCurrentEntry();
+	uint32_t nLargeEntryID = pZIPWriter-&gt;StartNewEntry(&quot;large.csv&quot;, getCurrentTimestamp());
+	for (uint64_t nBlockIndex = 0; nBlockIndex &lt; nBlockCount; nBlockIndex++)
+		pZIPWriter-&gt;WriteData(nLargeEntryID, block);
+	pZIPWriter-&gt;FinishCurrentEntry();
+	uint32_t nLastEntryID = pZIPWriter-&gt;StartNewEntry(&quot;after.txt&quot;, getCurrentTimestamp());
+	pZIPWriter-&gt;WriteData(nLastEntryID, std::vector&lt;uint8_t&gt;({ &#x27;x&#x27;, &#x27;y&#x27;, &#x27;z&#x27; }));
+	pZIPWriter-&gt;FinishCurrentEntry();
+	pZIPWriter-&gt;Finish();
+	pZIPWriter = nullptr;
+
+	auto pReader = openReader(fixture, sUUID);
+	assertTrue(pReader-&gt;GetEntryCount() == 3, &quot;The ZIP64 archive has three entries&quot;);
+	assertTrue(pReader-&gt;GetEntrySizeByName(&quot;large.csv&quot;) == nBlockSize * nBlockCount, &quot;The entry size is larger than 4 GiB&quot;);
+	assertTrue(pReader-&gt;ReadEntryAsString(&quot;before.txt&quot;, 100) == &quot;abc&quot;, &quot;The entry before the large entry is read&quot;);
+	assertTrue(pReader-&gt;ReadEntryAsString(&quot;after.txt&quot;, 100) == &quot;xyz&quot;, &quot;The entry behind the large entry is read&quot;);
+	assertTrue(pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 24) == &quot;0123456789;\n0123456789;\n&quot;, &quot;The head of the large entry is read&quot;);
+
+	auto pWorkingDirectory = createWorkingDirectory(fixture);
+	{
+		UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;large.csv&quot;, pWorkingDirectory.get(), &quot;large.csv&quot;));
+		uint64_t nCallCount = 0;
+		while (!pExtractor-&gt;ExtractChunk(64ULL * 1024ULL * 1024ULL))
+			nCallCount++;
+		assertTrue(nCallCount &gt;= 64, &quot;The large entry is extracted in pieces of 64 MB&quot;);
+		assertTrue(pExtractor-&gt;GetExtractedBytes() == nBlockSize * nBlockCount, &quot;The large entry is extracted completely&quot;);
+
+		UWorkingFile pFile(pExtractor-&gt;GetWorkingFile());
+		assertTrue(pFile-&gt;GetSize() == nBlockSize * nBlockCount, &quot;The extracted file is larger than 4 GiB&quot;);
+		assertTrue(pFile-&gt;DeleteFromDisk(), &quot;The extracted file is deleted&quot;);
+	}
+
+	pWorkingDirectory-&gt;CleanUp();
+	pReader.reset();
+	fixture.m_pStorage-&gt;DeleteStream(sUUID);
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 7</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ZIPStreamReader · 7 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_zipstreamreader.hpp" data-file="Implementation/UnitTest/amc_unittests_zipstreamreader.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · 903fea59f0b4589f48ccafc32cc983375cb7ce27">Source e852c313553c · Git blob 903fea59f0b4</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test header and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &#x27;AS IS&#x27; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_ZIPSTREAMREADER
+#define __AMCTEST_UNITTEST_ZIPSTREAMREADER
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;amc_unittests_logger.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;common_chrono.hpp&quot;
+#include &quot;common_importstream_native.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &quot;amc_processdirectory.hpp&quot;
+#include &quot;libmcenv_zipstreamreader.hpp&quot;
+#include &quot;libmcenv_workingdirectory.hpp&quot;
+#include &quot;libmcenv_workingfile.hpp&quot;
+#include &quot;libmcenv_interfaceexception.hpp&quot;
+
+#include &lt;chrono&gt;
+#include &lt;cstdint&gt;
+#include &lt;filesystem&gt;
+#include &lt;functional&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;system_error&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	// Tests of the ZIP reader of the storage (LibMCEnv ZIPStreamReader and ZIPEntryExtractor) and of the
+	// working directory that a state machine gets from its state environment.
+	//
+	// LargeZIP64Entry writes and extracts an entry of more than 4 GiB and is skipped with a message
+	// unless the disk has 10 GB of free space.
+	class CUnitTestGroup_ZIPStreamReader : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;ZIPStreamReader&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;ReadEntries&quot;, &quot;Entry list, sizes, content and piecewise extraction of a ZIP storage stream&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testReadEntries, this));
+			registerTest(&quot;Errors&quot;, &quot;Missing entries, invalid indices, size limits, invalid file names and streams that are no ZIP&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testErrors, this));
+			registerTest(&quot;CorruptEntryAndPartialFile&quot;, &quot;A corrupt entry fails at extraction and no partial file is left behind&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testCorruptEntryAndPartialFile, this));
+			registerTest(&quot;ReadEntryHead&quot;, &quot;The head of an entry is read without extracting the entry&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testReadEntryHead, this));
+			registerTest(&quot;UnsupportedCompressionMethod&quot;, &quot;An entry with another method than Stored and Deflate is refused with the method name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testUnsupportedCompressionMethod, this));
+			registerTest(&quot;StateMachineWorkingDirectory&quot;, &quot;A working directory without resource packages stores files and cleans up&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testStateMachineWorkingDirectory, this));
+			registerTest(&quot;LargeZIP64Entry&quot;, &quot;An entry of more than 4 GiB is extracted&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_ZIPStreamReader::testLargeZIP64Entry, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		typedef std::unique_ptr&lt;LibMCEnv::Impl::CZIPStreamReader&gt; UReader;
+		typedef std::unique_ptr&lt;LibMCEnv::Impl::IZIPEntryExtractor&gt; UExtractor;
+		typedef std::unique_ptr&lt;LibMCEnv::Impl::IWorkingFile&gt; UWorkingFile;
+		typedef std::unique_ptr&lt;LibMCEnv::Impl::CWorkingDirectory&gt; UWorkingDirectory;
+
+		struct SFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PStorage m_pStorage;
+			AMCCommon::PChrono m_pChrono;
+			AMC::PLogger m_pLogger;
+			std::string m_sBasePath;
+			std::string m_sUserUUID;
+		};
+
+		uint64_t getCurrentTimestamp()
+		{
+			return static_cast&lt;uint64_t&gt;(std::chrono::duration_cast&lt;std::chrono::microseconds&gt;(
+				std::chrono::system_clock::now().time_since_epoch()).count());
+		}
+
+		SFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/zipstreamreader_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/storage.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pStorage = fixture.m_pDataModel-&gt;CreateStorage();
+			fixture.m_pChrono = std::make_shared&lt;AMCCommon::CChrono&gt;();
+			fixture.m_pLogger = std::make_shared&lt;CLogger_TestRecorder&gt;(fixture.m_pChrono, false);
+			fixture.m_sUserUUID = AMCCommon::CUtils::createUUID();
+
+			return fixture;
+		}
+
+		// The working directory as CStateEnvironment::CreateWorkingDirectory creates it: no resource packages.
+		UWorkingDirectory createWorkingDirectory(SFixture&amp; fixture)
+		{
+			auto pStructure = std::make_shared&lt;AMC::CProcessDirectoryStructure&gt;(fixture.m_sBasePath, fixture.m_pChrono, fixture.m_pLogger);
+			return UWorkingDirectory(new LibMCEnv::Impl::CWorkingDirectory(pStructure, pStructure-&gt;getRootDirectory(), nullptr, nullptr, fixture.m_pChrono, fixture.m_pLogger));
+		}
+
+		// Bytes that deflate can not compress.
+		std::vector&lt;uint8_t&gt; createRandomData(size_t nSize, uint32_t nSeed)
+		{
+			std::vector&lt;uint8_t&gt; data(nSize);
+			uint32_t nState = nSeed;
+			for (size_t nIndex = 0; nIndex &lt; nSize; nIndex++) {
+				nState = nState * 1664525u + 1013904223u;
+				data[nIndex] = (uint8_t)(nState &gt;&gt; 24);
+			}
+			return data;
+		}
+
+		std::vector&lt;uint8_t&gt; createTextData(size_t nLineCount)
+		{
+			std::string sText = &quot;Timestamp;Target X;Target Y;LaserOn\n&quot;;
+			for (size_t nIndex = 0; nIndex &lt; nLineCount; nIndex++)
+				sText += std::to_string(nIndex * 10) + &quot;;&quot; + std::to_string(nIndex) + &quot;.000;-&quot; + std::to_string(nIndex) + &quot;.500;1\n&quot;;
+			return std::vector&lt;uint8_t&gt;(sText.begin(), sText.end());
+		}
+
+		struct SEntry {
+			std::string m_sName;
+			std::vector&lt;uint8_t&gt; m_Data;
+		};
+
+		// Writes a ZIP storage stream with the ZIP writer of the storage and returns its UUID.
+		std::string createZIPStream(SFixture&amp; fixture, const std::string&amp; sName, const std::vector&lt;SEntry&gt;&amp; entries)
+		{
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			auto pZIPWriter = fixture.m_pStorage-&gt;CreateZIPStream(sUUID, sName, fixture.m_sUserUUID, getCurrentTimestamp());
+
+			for (auto&amp; entry : entries) {
+				uint32_t nEntryID = pZIPWriter-&gt;StartNewEntry(entry.m_sName, getCurrentTimestamp());
+				if (!entry.m_Data.empty())
+					pZIPWriter-&gt;WriteData(nEntryID, entry.m_Data);
+				pZIPWriter-&gt;FinishCurrentEntry();
+			}
+
+			pZIPWriter-&gt;Finish();
+			return sUUID;
+		}
+
+		std::string storeBytesAsStream(SFixture&amp; fixture, const std::string&amp; sName, const std::vector&lt;uint8_t&gt;&amp; bytes)
+		{
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			fixture.m_pStorage-&gt;StoreNewStream(sUUID, sName, &quot;application/zip&quot;, bytes, fixture.m_sUserUUID, getCurrentTimestamp());
+			return sUUID;
+		}
+
+		std::vector&lt;uint8_t&gt; readStreamBytes(SFixture&amp; fixture, const std::string&amp; sUUID)
+		{
+			std::vector&lt;uint8_t&gt; bytes;
+			fixture.m_pStorage-&gt;RetrieveStream(sUUID)-&gt;GetContent(bytes);
+			return bytes;
+		}
+
+		UReader openReader(SFixture&amp; fixture, const std::string&amp; sUUID)
+		{
+			return std::make_unique&lt;LibMCEnv::Impl::CZIPStreamReader&gt;(fixture.m_pStorage-&gt;RetrieveStream(sUUID));
+		}
+
+		std::vector&lt;uint8_t&gt; readFileBytes(const std::string&amp; sAbsoluteFileName)
+		{
+			AMCCommon::CImportStream_Native stream(sAbsoluteFileName);
+			uint64_t nSize = stream.retrieveSize();
+			std::vector&lt;uint8_t&gt; bytes((size_t)nSize);
+			if (nSize &gt; 0)
+				stream.readBuffer(bytes.data(), nSize, true);
+			return bytes;
+		}
+
+		// Extracts an entry in pieces of nChunkSize bytes and returns the file content.
+		std::vector&lt;uint8_t&gt; extractEntry(LibMCEnv::Impl::CZIPStreamReader* pReader, LibMCEnv::Impl::CWorkingDirectory* pWorkingDirectory, const std::string&amp; sEntryName, const std::string&amp; sFileName, uint64_t nChunkSize, uint64_t&amp; nCallCount)
+		{
+			UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(sEntryName, pWorkingDirectory, sFileName));
+			assertFalse(pExtractor-&gt;IsFinished(), &quot;A new extractor is not finished&quot;);
+
+			nCallCount = 0;
+			uint64_t nLastExtractedBytes = 0;
+			while (!pExtractor-&gt;ExtractChunk(nChunkSize)) {
+				nCallCount++;
+				uint64_t nExtractedBytes = pExtractor-&gt;GetExtractedBytes();
+				assertTrue(nExtractedBytes - nLastExtractedBytes &lt;= nChunkSize, &quot;A piece is not larger than the chunk size&quot;);
+				nLastExtractedBytes = nExtractedBytes;
+				assertTrue(nCallCount &lt; 100000000ULL, &quot;Extraction should terminate&quot;);
+			}
+			nCallCount++;
+
+			assertTrue(pExtractor-&gt;IsFinished(), &quot;Extractor is finished&quot;);
+			assertTrue(pExtractor-&gt;GetExtractedBytes() == pExtractor-&gt;GetEntrySize(), &quot;All bytes are extracted&quot;);
+
+			UWorkingFile pFile(pExtractor-&gt;GetWorkingFile());
+			assertTrue(pFile-&gt;FileExists(), &quot;Extracted file exists&quot;);
+			assertTrue(pFile-&gt;GetSize() == pExtractor-&gt;GetEntrySize(), &quot;Extracted file has the entry size&quot;);
+
+			auto bytes = readFileBytes(pFile-&gt;GetAbsoluteFileName());
+			assertTrue(pFile-&gt;DeleteFromDisk(), &quot;Extracted file can be deleted&quot;);
+			return bytes;
+		}
+
+		// Runs the call and asserts that it fails with the given LibMCEnv error. Returns the error message.
+		std::string expectEnvError(LibMCEnvResult nExpectedError, const std::string&amp; sContext, std::function&lt;void()&gt; call)
+		{
+			bool bThrown = false;
+			std::string sMessage;
+			try {
+				call();
+			}
+			catch (ELibMCEnvInterfaceException&amp; E) {
+				bThrown = true;
+				sMessage = E.what();
+				assertTrue(E.getErrorCode() == nExpectedError, sContext + &quot;: expected error &quot; + std::to_string(nExpectedError) + &quot;, got &quot; + std::to_string(E.getErrorCode()) + &quot; (&quot; + sMessage + &quot;)&quot;);
+			}
+			assertTrue(bThrown, sContext + &quot;: the call should fail&quot;);
+			return sMessage;
+		}
+
+		bool fileExists(const std::string&amp; sFileName)
+		{
+			return AMCCommon::CUtils::fileOrPathExistsOnDisk(sFileName);
+		}
+
+		uint16_t readUint16(const std::vector&lt;uint8_t&gt;&amp; bytes, size_t nOffset)
+		{
+			return (uint16_t)(bytes.at(nOffset) | (bytes.at(nOffset + 1) &lt;&lt; 8));
+		}
+
+		// Offset of the local file header (PK 03 04) or of the central directory header (PK 01 02) of an entry.
+		size_t findZIPHeader(const std::vector&lt;uint8_t&gt;&amp; bytes, const std::string&amp; sEntryName, bool bCentralDirectory)
+		{
+			uint8_t nSignature3 = bCentralDirectory ? 0x01 : 0x03;
+			uint8_t nSignature4 = bCentralDirectory ? 0x02 : 0x04;
+			size_t nNameLengthOffset = bCentralDirectory ? 28 : 26;
+			size_t nNameOffset = bCentralDirectory ? 46 : 30;
+
+			for (size_t nOffset = 0; nOffset + nNameOffset + sEntryName.length() &lt;= bytes.size(); nOffset++) {
+				if ((bytes[nOffset] != 0x50) || (bytes[nOffset + 1] != 0x4B) || (bytes[nOffset + 2] != nSignature3) || (bytes[nOffset + 3] != nSignature4))
+					continue;
+				if (readUint16(bytes, nOffset + nNameLengthOffset) != sEntryName.length())
+					continue;
+				if (std::string(bytes.begin() + nOffset + nNameOffset, bytes.begin() + nOffset + nNameOffset + sEntryName.length()) == sEntryName)
+					return nOffset;
+			}
+
+			assertTrue(false, &quot;ZIP header of &quot; + sEntryName + &quot; not found&quot;);
+			return 0;
+		}
+
+		void testReadEntries()
+		{
+			auto fixture = createFixture(&quot;read&quot;);
+
+			std::vector&lt;SEntry&gt; entries;
+			entries.push_back({ &quot;large.bin&quot;, createRandomData(1500000, 17) });
+			entries.push_back({ &quot;empty.txt&quot;, {} });
+			entries.push_back({ &quot;folder/layer.csv&quot;, createTextData(2000) });
+
+			std::string sUUID = createZIPStream(fixture, &quot;entries.zip&quot;, entries);
+			auto pReader = openReader(fixture, sUUID);
+
+			assertTrue(pReader-&gt;GetEntryCount() == 3, &quot;ZIP has three entries&quot;);
+			for (size_t nIndex = 0; nIndex &lt; entries.size(); nIndex++) {
+				assertTrue(pReader-&gt;GetEntryName(nIndex) == entries[nIndex].m_sName, &quot;Entry name &quot; + entries[nIndex].m_sName);
+				assertTrue(pReader-&gt;GetEntrySize(nIndex) == entries[nIndex].m_Data.size(), &quot;Entry size by index &quot; + entries[nIndex].m_sName);
+				assertTrue(pReader-&gt;HasEntry(entries[nIndex].m_sName), &quot;Entry exists &quot; + entries[nIndex].m_sName);
+				assertTrue(pReader-&gt;GetEntrySizeByName(entries[nIndex].m_sName) == entries[nIndex].m_Data.size(), &quot;Entry size by name &quot; + entries[nIndex].m_sName);
+
+				std::string sContent = pReader-&gt;ReadEntryAsString(entries[nIndex].m_sName, 16 * 1024 * 1024);
+				assertTrue(std::vector&lt;uint8_t&gt;(sContent.begin(), sContent.end()) == entries[nIndex].m_Data, &quot;Entry content &quot; + entries[nIndex].m_sName);
+			}
+			assertFalse(pReader-&gt;HasEntry(&quot;missing.txt&quot;), &quot;A missing entry is reported as missing&quot;);
+			assertFalse(pReader-&gt;HasEntry(&quot;layer.csv&quot;), &quot;Entry names include the folder&quot;);
+
+			auto pWorkingDirectory = createWorkingDirectory(fixture);
+			uint64_t nCallCount = 0;
+
+			// Pieces of one byte: one call per byte and one more that verifies the entry.
+			auto textBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;folder/layer.csv&quot;, &quot;layer_1.csv&quot;, 1, nCallCount);
+			assertTrue(textBytes == entries[2].m_Data, &quot;Extraction byte by byte gives the entry&quot;);
+			assertTrue(nCallCount &gt;= entries[2].m_Data.size(), &quot;Extraction byte by byte needs a call per byte&quot;);
+
+			auto largeBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;large.bin&quot;, &quot;large_1000.bin&quot;, 1000, nCallCount);
+			assertTrue(largeBytes == entries[0].m_Data, &quot;Extraction in pieces of 1000 bytes gives the entry&quot;);
+			assertTrue(nCallCount &gt;= 1500, &quot;Extraction in pieces of 1000 bytes needs 1500 calls&quot;);
+
+			largeBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;large.bin&quot;, &quot;large_64mb.bin&quot;, 64ULL * 1024ULL * 1024ULL, nCallCount);
+			assertTrue(largeBytes == entries[0].m_Data, &quot;Extraction in one piece gives the entry&quot;);
+			assertTrue(nCallCount == 1, &quot;An entry smaller than the chunk size is extracted by one call&quot;);
+
+			auto emptyBytes = extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;empty.txt&quot;, &quot;empty.txt&quot;, 1000, nCallCount);
+			assertTrue(emptyBytes.empty(), &quot;An empty entry gives an empty file&quot;);
+
+			// An extractor keeps the archive alive after the reader has been released.
+			UExtractor pLateExtractor(pReader-&gt;CreateEntryExtractor(&quot;folder/layer.csv&quot;, pWorkingDirectory.get(), &quot;late.csv&quot;));
+			pReader.reset();
+			while (!pLateExtractor-&gt;ExtractChunk(4096)) {}
+			UWorkingFile pLateFile(pLateExtractor-&gt;GetWorkingFile());
+			assertTrue(readFileBytes(pLateFile-&gt;GetAbsoluteFileName()) == entries[2].m_Data, &quot;Extraction after the release of the reader gives the entry&quot;);
+
+			pLateExtractor.reset();
+			pLateFile.reset();
+			pWorkingDirectory-&gt;CleanUp();
+		}
+
+		void testErrors()
+		{
+			auto fixture = createFixture(&quot;errors&quot;);
+
+			std::vector&lt;SEntry&gt; entries;
+			entries.push_back({ &quot;data.csv&quot;, createTextData(100) });
+			std::string sUUID = createZIPStream(fixture, &quot;errors.zip&quot;, entries);
+			auto pReader = openReader(fixture, sUUID);
+			auto pWorkingDirectory = createWorkingDirectory(fixture);
+
+			expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;size of a missing entry&quot;, [&amp;]() { pReader-&gt;GetEntrySizeByName(&quot;missing.csv&quot;); });
+			expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;content of a missing entry&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;missing.csv&quot;, 1000); });
+			expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;head of a missing entry&quot;, [&amp;]() { pReader-&gt;ReadEntryHead(&quot;missing.csv&quot;, 1000); });
+			expectEnvError(LIBMCENV_ERROR_ZIPENTRYNOTFOUND, &quot;extractor of a missing entry&quot;, [&amp;]() { UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;missing.csv&quot;, pWorkingDirectory.get(), &quot;missing.csv&quot;)); });
+
+			expectEnvError(LIBMCENV_ERROR_INVALIDZIPENTRYINDEX, &quot;name of an invalid index&quot;, [&amp;]() { pReader-&gt;GetEntryName(1); });
+			expectEnvError(LIBMCENV_ERROR_INVALIDZIPENTRYINDEX, &quot;size of an invalid index&quot;, [&amp;]() { pReader-&gt;GetEntrySize(1); });
+
+			std::string sMessage = expectEnvError(LIBMCENV_ERROR_ZIPENTRYTOOLARGE, &quot;entry larger than the limit&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;data.csv&quot;, entries[0].m_Data.size() - 1); });
+			assertTrue(sMessage.find(&quot;data.csv&quot;) != std::string::npos, &quot;The size error names the entry&quot;);
+			assertTrue(pReader-&gt;ReadEntryAsString(&quot;data.csv&quot;, entries[0].m_Data.size()).length() == entries[0].m_Data.size(), &quot;An entry of exactly the limit is read&quot;);
+
+			for (std::string sInvalidName : { &quot;..\\x&quot;, &quot;a/b&quot;, &quot;a\\b&quot;, &quot;..&quot;, &quot;&quot;, &quot;c:x&quot;, &quot;a*b&quot; }) {
+				expectEnvError(LIBMCENV_ERROR_INVALIDWORKINGFILENAME, &quot;invalid file name &#x27;&quot; + sInvalidName + &quot;&#x27;&quot;, [&amp;]() { UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;data.csv&quot;, pWorkingDirectory.get(), sInvalidName)); });
+			}
+			assertFalse(pWorkingDirectory-&gt;HasUnmanagedFiles(), &quot;A refused file name creates no file&quot;);
+			assertTrue(AMCCommon::CUtils::findContentOfDirectory(pWorkingDirectory-&gt;GetAbsoluteFilePath(), true, false).empty(), &quot;A refused extractor leaves the working directory empty&quot;);
+
+			expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;chunk size 0&quot;, [&amp;]() {
+				UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;data.csv&quot;, pWorkingDirectory.get(), &quot;zero.csv&quot;));
+				pExtractor-&gt;ExtractChunk(0);
+			});
+
+			// Streams that are no ZIP archive.
+			std::string sText = &quot;This is a text file with the extension zip.&quot;;
+			std::string sTextUUID = storeBytesAsStream(fixture, &quot;text.zip&quot;, std::vector&lt;uint8_t&gt;(sText.begin(), sText.end()));
+			sMessage = expectEnvError(LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM, &quot;text file&quot;, [&amp;]() { openReader(fixture, sTextUUID); });
+			assertTrue(sMessage.find(&quot;text.zip&quot;) != std::string::npos, &quot;The open error names the stream&quot;);
+
+			std::string sRandomUUID = storeBytesAsStream(fixture, &quot;random.zip&quot;, createRandomData(100000, 5));
+			expectEnvError(LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM, &quot;random bytes&quot;, [&amp;]() { openReader(fixture, sRandomUUID); });
+
+			// A ZIP that was cut off has no central directory.
+			auto zipBytes = readStreamBytes(fixture, sUUID);
+			zipBytes.resize(zipBytes.size() / 2);
+			std::string sCutUUID = storeBytesAsStream(fixture, &quot;cut.zip&quot;, zipBytes);
+			expectEnvError(LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM, &quot;cut off ZIP&quot;, [&amp;]() { openReader(fixture, sCutUUID); });
+
+			pWorkingDirectory-&gt;CleanUp();
+		}
+
+		void testCorruptEntryAndPartialFile()
+		{
+			auto fixture = createFixture(&quot;corrupt&quot;);
+
+			std::vector&lt;SEntry&gt; entries;
+			entries.push_back({ &quot;good.csv&quot;, createTextData(500) });
+			entries.push_back({ &quot;bad.bin&quot;, createRandomData(1200000, 99) });
+			std::string sUUID = createZIPStream(fixture, &quot;corrupt_source.zip&quot;, entries);
+
+			// Flips one byte in the data of bad.bin. Random data is stored nearly unchanged by deflate, so the
+			// entry still inflates and fails at its CRC, or it fails while inflating.
+			auto zipBytes = readStreamBytes(fixture, sUUID);
+			size_t nLocalHeader = findZIPHeader(zipBytes, &quot;bad.bin&quot;, false);
+			size_t nDataOffset = nLocalHeader + 30 + readUint16(zipBytes, nLocalHeader + 26) + readUint16(zipBytes, nLocalHeader + 28);
+			zipBytes.at(nDataOffset + 600000) ^= 0x5A;
+			std::string sCorruptUUID = storeBytesAsStream(fixture, &quot;corrupt.zip&quot;, zipBytes);
+
+			auto pReader = openReader(fixture, sCorruptUUID);
+			auto pWorkingDirectory = createWorkingDirectory(fixture);
+			std::string sDirectory = pWorkingDirectory-&gt;GetAbsoluteFilePath();
+
+			uint64_t nCallCount = 0;
+			assertTrue(extractEntry(pReader.get(), pWorkingDirectory.get(), &quot;good.csv&quot;, &quot;good.csv&quot;, 1000, nCallCount) == entries[0].m_Data, &quot;The intact entry of a corrupt ZIP is extracted&quot;);
+
+			{
+				UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;bad.bin&quot;, pWorkingDirectory.get(), &quot;bad.bin&quot;));
+				assertTrue(fileExists(sDirectory + &quot;/bad.bin&quot;), &quot;The extractor creates its file&quot;);
+				expectEnvError(LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED, &quot;file of an unfinished extraction&quot;, [&amp;]() { UWorkingFile pFile(pExtractor-&gt;GetWorkingFile()); });
+
+				std::string sMessage = expectEnvError(LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY, &quot;corrupt entry&quot;, [&amp;]() { while (!pExtractor-&gt;ExtractChunk(100000)) {} });
+				assertTrue(sMessage.find(&quot;bad.bin&quot;) != std::string::npos, &quot;The extraction error names the entry&quot;);
+				assertFalse(fileExists(sDirectory + &quot;/bad.bin&quot;), &quot;The file of a failed extraction is deleted&quot;);
+				assertFalse(pExtractor-&gt;IsFinished(), &quot;A failed extraction is not finished&quot;);
+
+				expectEnvError(LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY, &quot;extraction after a failure&quot;, [&amp;]() { pExtractor-&gt;ExtractChunk(100000); });
+				expectEnvError(LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED, &quot;file of a failed extraction&quot;, [&amp;]() { UWorkingFile pFile(pExtractor-&gt;GetWorkingFile()); });
+			}
+
+			expectEnvError(LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY, &quot;corrupt entry as string&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;bad.bin&quot;, 16 * 1024 * 1024); });
+
+			// An extractor that is released before the end deletes its partial file.
+			{
+				auto pIntactReader = openReader(fixture, sUUID);
+				UExtractor pExtractor(pIntactReader-&gt;CreateEntryExtractor(&quot;bad.bin&quot;, pWorkingDirectory.get(), &quot;partial.bin&quot;));
+				assertFalse(pExtractor-&gt;ExtractChunk(300000), &quot;The first piece does not finish the entry&quot;);
+				assertTrue(pExtractor-&gt;GetExtractedBytes() == 300000, &quot;The first piece has the chunk size&quot;);
+				assertTrue(fileExists(sDirectory + &quot;/partial.bin&quot;), &quot;The partial file exists during the extraction&quot;);
+				pExtractor.reset();
+				assertFalse(fileExists(sDirectory + &quot;/partial.bin&quot;), &quot;The partial file is deleted with the extractor&quot;);
+			}
+
+			// A finished file stays when the extractor is released.
+			{
+				auto pIntactReader = openReader(fixture, sUUID);
+				UExtractor pExtractor(pIntactReader-&gt;CreateEntryExtractor(&quot;bad.bin&quot;, pWorkingDirectory.get(), &quot;complete.bin&quot;));
+				while (!pExtractor-&gt;ExtractChunk(500000)) {}
+				pExtractor.reset();
+				assertTrue(fileExists(sDirectory + &quot;/complete.bin&quot;), &quot;The finished file outlives the extractor&quot;);
+				assertTrue(readFileBytes(sDirectory + &quot;/complete.bin&quot;) == entries[1].m_Data, &quot;The finished file has the entry content&quot;);
+			}
+
+			pWorkingDirectory-&gt;CleanUp();
+			assertFalse(fileExists(sDirectory + &quot;/complete.bin&quot;), &quot;Clean up deletes the extracted files&quot;);
+		}
+
+		void testReadEntryHead()
+		{
+			auto fixture = createFixture(&quot;head&quot;);
+
+			std::vector&lt;SEntry&gt; entries;
+			entries.push_back({ &quot;large.csv&quot;, createTextData(200000) });
+			entries.push_back({ &quot;short.csv&quot;, createTextData(2) });
+			entries.push_back({ &quot;empty.csv&quot;, {} });
+			std::string sUUID = createZIPStream(fixture, &quot;head.zip&quot;, entries);
+			auto pReader = openReader(fixture, sUUID);
+
+			assertTrue(entries[0].m_Data.size() &gt; 65536, &quot;The large entry is larger than the head&quot;);
+			std::string sHead = pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 65536);
+			assertTrue(sHead.length() == 65536, &quot;The head of a large entry has MaxBytes bytes&quot;);
+			assertTrue(std::vector&lt;uint8_t&gt;(sHead.begin(), sHead.end()) == std::vector&lt;uint8_t&gt;(entries[0].m_Data.begin(), entries[0].m_Data.begin() + 65536), &quot;The head is the beginning of the entry&quot;);
+			assertTrue(sHead.substr(0, sHead.find(&#x27;\n&#x27;)) == &quot;Timestamp;Target X;Target Y;LaserOn&quot;, &quot;The head contains the first line&quot;);
+
+			std::string sShort = pReader-&gt;ReadEntryHead(&quot;short.csv&quot;, 65536);
+			assertTrue(std::vector&lt;uint8_t&gt;(sShort.begin(), sShort.end()) == entries[1].m_Data, &quot;An entry shorter than MaxBytes is returned completely&quot;);
+
+			assertTrue(pReader-&gt;ReadEntryHead(&quot;empty.csv&quot;, 65536).empty(), &quot;The head of an empty entry is empty&quot;);
+			assertTrue(pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 0).empty(), &quot;A head of 0 bytes is empty&quot;);
+
+			expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;head larger than 16 MiB&quot;, [&amp;]() { pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 16ULL * 1024ULL * 1024ULL + 1ULL); });
+
+			// The entry is still readable completely after its head has been read.
+			std::string sContent = pReader-&gt;ReadEntryAsString(&quot;large.csv&quot;, 64 * 1024 * 1024);
+			assertTrue(sContent.length() == entries[0].m_Data.size(), &quot;The entry is read completely after its head&quot;);
+		}
+
+		void testUnsupportedCompressionMethod()
+		{
+			auto fixture = createFixture(&quot;method&quot;);
+
+			std::vector&lt;SEntry&gt; entries;
+			entries.push_back({ &quot;smcdatalayer0.csv&quot;, createTextData(300) });
+			entries.push_back({ &quot;smcdatalayer1.csv&quot;, createTextData(400) });
+			std::string sUUID = createZIPStream(fixture, &quot;method_source.zip&quot;, entries);
+
+			// Declares smcdatalayer1.csv as Deflate64 (method 9) in its local and its central header, as the
+			// Windows Explorer writes entries of more than 2 GB.
+			auto zipBytes = readStreamBytes(fixture, sUUID);
+			size_t nLocalHeader = findZIPHeader(zipBytes, &quot;smcdatalayer1.csv&quot;, false);
+			size_t nCentralHeader = findZIPHeader(zipBytes, &quot;smcdatalayer1.csv&quot;, true);
+			assertTrue(readUint16(zipBytes, nLocalHeader + 8) == 8, &quot;The storage ZIP writer deflates its entries&quot;);
+			assertTrue(readUint16(zipBytes, nCentralHeader + 10) == 8, &quot;The central directory names Deflate&quot;);
+			zipBytes.at(nLocalHeader + 8) = 9;
+			zipBytes.at(nCentralHeader + 10) = 9;
+			std::string sPatchedUUID = storeBytesAsStream(fixture, &quot;method.zip&quot;, zipBytes);
+
+			auto pReader = openReader(fixture, sPatchedUUID);
+			auto pWorkingDirectory = createWorkingDirectory(fixture);
+
+			assertTrue(pReader-&gt;GetEntryCount() == 2, &quot;The patched ZIP lists both entries&quot;);
+			assertTrue(pReader-&gt;GetEntrySizeByName(&quot;smcdatalayer1.csv&quot;) == entries[1].m_Data.size(), &quot;The size of the unsupported entry is known&quot;);
+
+			auto checkMessage = [&amp;](const std::string&amp; sMessage) {
+				assertTrue(sMessage.find(&quot;smcdatalayer1.csv&quot;) != std::string::npos, &quot;The method error names the entry: &quot; + sMessage);
+				assertTrue(sMessage.find(&quot;Deflate64&quot;) != std::string::npos, &quot;The method error names Deflate64: &quot; + sMessage);
+				assertTrue(sMessage.find(&quot;method 9&quot;) != std::string::npos, &quot;The method error names the method number: &quot; + sMessage);
+			};
+
+			checkMessage(expectEnvError(LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED, &quot;head of a Deflate64 entry&quot;, [&amp;]() { pReader-&gt;ReadEntryHead(&quot;smcdatalayer1.csv&quot;, 65536); }));
+			checkMessage(expectEnvError(LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED, &quot;content of a Deflate64 entry&quot;, [&amp;]() { pReader-&gt;ReadEntryAsString(&quot;smcdatalayer1.csv&quot;, 1024 * 1024); }));
+			checkMessage(expectEnvError(LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED, &quot;extractor of a Deflate64 entry&quot;, [&amp;]() { UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;smcdatalayer1.csv&quot;, pWorkingDirectory.get(), &quot;layer1.csv&quot;)); }));
+			assertTrue(AMCCommon::CUtils::findContentOfDirectory(pWorkingDirectory-&gt;GetAbsoluteFilePath(), true, false).empty(), &quot;A refused extractor creates no file&quot;);
+
+			// The other entries of the same archive are readable.
+			std::string sContent = pReader-&gt;ReadEntryAsString(&quot;smcdatalayer0.csv&quot;, 1024 * 1024);
+			assertTrue(std::vector&lt;uint8_t&gt;(sContent.begin(), sContent.end()) == entries[0].m_Data, &quot;The Deflate entry of the same ZIP is read&quot;);
+			assertTrue(pReader-&gt;ReadEntryHead(&quot;smcdatalayer0.csv&quot;, 10) == &quot;Timestamp;&quot;, &quot;The head of the Deflate entry of the same ZIP is read&quot;);
+
+			pWorkingDirectory-&gt;CleanUp();
+		}
+
+		void testStateMachineWorkingDirectory()
+		{
+			auto fixture = createFixture(&quot;workdir&quot;);
+
+			auto pWorkingDirectory = createWorkingDirectory(fixture);
+			assertTrue(pWorkingDirectory-&gt;IsActive(), &quot;A new working directory is active&quot;);
+
+			std::string sDirectory = pWorkingDirectory-&gt;GetAbsoluteFilePath();
+			assertTrue(fileExists(sDirectory), &quot;The working directory exists on disk&quot;);
+			assertTrue(sDirectory.find(fixture.m_sBasePath) == 0, &quot;The working directory is below the temp base path&quot;);
+
+			UWorkingFile pFile(pWorkingDirectory-&gt;StoreCustomString(&quot;note.txt&quot;, &quot;content&quot;));
+			assertTrue(pFile-&gt;FileExists(), &quot;A stored file exists&quot;);
+			assertTrue(pFile-&gt;GetSize() == 7, &quot;A stored file has its content&quot;);
+			assertTrue(pFile-&gt;IsManaged(), &quot;A stored file is managed&quot;);
+
+			// Without resource packages only the resource methods fail.
+			expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;driver data without a driver package&quot;, [&amp;]() { UWorkingFile pResourceFile(pWorkingDirectory-&gt;StoreDriverData(&quot;driver.bin&quot;, &quot;resource&quot;)); });
+			expectEnvError(LIBMCENV_ERROR_INVALIDPARAM, &quot;machine resource data without a machine package&quot;, [&amp;]() { UWorkingFile pResourceFile(pWorkingDirectory-&gt;StoreMachineResourceData(&quot;machine.bin&quot;, &quot;resource&quot;)); });
+
+			std::unique_ptr&lt;LibMCEnv::Impl::IWorkingDirectory&gt; pSubDirectory(pWorkingDirectory-&gt;CreateSubDirectory(&quot;sub&quot;));
+			UWorkingFile pSubFile(pSubDirectory-&gt;StoreCustomString(&quot;sub.txt&quot;, &quot;sub content&quot;));
+			std::string sSubFileName = pSubFile-&gt;GetAbsoluteFileName();
+			assertTrue(fileExists(sSubFileName), &quot;A file in a sub directory exists&quot;);
+
+			pSubFile.reset();
+			pSubDirectory.reset();
+			pFile.reset();
+
+			pWorkingDirectory-&gt;CleanUp();
+			assertFalse(fileExists(sDirectory + &quot;/note.txt&quot;), &quot;Clean up deletes the files&quot;);
+			assertFalse(fileExists(sSubFileName), &quot;Clean up deletes the files of sub directories&quot;);
+			assertFalse(fileExists(sDirectory), &quot;Clean up deletes the directory&quot;);
+		}
+
+		void testLargeZIP64Entry()
+		{
+			const uint64_t nRequiredFreeBytes = 10ULL * 1024ULL * 1024ULL * 1024ULL;
+
+			std::error_code errorCode;
+			auto spaceInfo = std::filesystem::space(std::filesystem::current_path(), errorCode);
+			if (errorCode || (spaceInfo.available &lt; nRequiredFreeBytes)) {
+				logInfo(&quot;LargeZIP64Entry skipped: the test needs 10 GB of free disk space&quot;);
+				return;
+			}
+
+			auto fixture = createFixture(&quot;zip64&quot;);
+
+			// 4 GiB + 16 MiB of a repeating text block: the ZIP stays small, the entry needs ZIP64 sizes.
+			const uint64_t nBlockSize = 16ULL * 1024ULL * 1024ULL;
+			const uint64_t nBlockCount = 257;
+			std::vector&lt;uint8_t&gt; block((size_t)nBlockSize);
+			for (size_t nIndex = 0; nIndex &lt; block.size(); nIndex++)
+				block[nIndex] = (uint8_t)(&quot;0123456789;\n&quot;[nIndex % 12]);
+
+			std::string sUUID = AMCCommon::CUtils::createUUID();
+			auto pZIPWriter = fixture.m_pStorage-&gt;CreateZIPStream(sUUID, &quot;zip64.zip&quot;, fixture.m_sUserUUID, getCurrentTimestamp());
+			uint32_t nSmallEntryID = pZIPWriter-&gt;StartNewEntry(&quot;before.txt&quot;, getCurrentTimestamp());
+			pZIPWriter-&gt;WriteData(nSmallEntryID, std::vector&lt;uint8_t&gt;({ &#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27; }));
+			pZIPWriter-&gt;FinishCurrentEntry();
+			uint32_t nLargeEntryID = pZIPWriter-&gt;StartNewEntry(&quot;large.csv&quot;, getCurrentTimestamp());
+			for (uint64_t nBlockIndex = 0; nBlockIndex &lt; nBlockCount; nBlockIndex++)
+				pZIPWriter-&gt;WriteData(nLargeEntryID, block);
+			pZIPWriter-&gt;FinishCurrentEntry();
+			uint32_t nLastEntryID = pZIPWriter-&gt;StartNewEntry(&quot;after.txt&quot;, getCurrentTimestamp());
+			pZIPWriter-&gt;WriteData(nLastEntryID, std::vector&lt;uint8_t&gt;({ &#x27;x&#x27;, &#x27;y&#x27;, &#x27;z&#x27; }));
+			pZIPWriter-&gt;FinishCurrentEntry();
+			pZIPWriter-&gt;Finish();
+			pZIPWriter = nullptr;
+
+			auto pReader = openReader(fixture, sUUID);
+			assertTrue(pReader-&gt;GetEntryCount() == 3, &quot;The ZIP64 archive has three entries&quot;);
+			assertTrue(pReader-&gt;GetEntrySizeByName(&quot;large.csv&quot;) == nBlockSize * nBlockCount, &quot;The entry size is larger than 4 GiB&quot;);
+			assertTrue(pReader-&gt;ReadEntryAsString(&quot;before.txt&quot;, 100) == &quot;abc&quot;, &quot;The entry before the large entry is read&quot;);
+			assertTrue(pReader-&gt;ReadEntryAsString(&quot;after.txt&quot;, 100) == &quot;xyz&quot;, &quot;The entry behind the large entry is read&quot;);
+			assertTrue(pReader-&gt;ReadEntryHead(&quot;large.csv&quot;, 24) == &quot;0123456789;\n0123456789;\n&quot;, &quot;The head of the large entry is read&quot;);
+
+			auto pWorkingDirectory = createWorkingDirectory(fixture);
+			{
+				UExtractor pExtractor(pReader-&gt;CreateEntryExtractor(&quot;large.csv&quot;, pWorkingDirectory.get(), &quot;large.csv&quot;));
+				uint64_t nCallCount = 0;
+				while (!pExtractor-&gt;ExtractChunk(64ULL * 1024ULL * 1024ULL))
+					nCallCount++;
+				assertTrue(nCallCount &gt;= 64, &quot;The large entry is extracted in pieces of 64 MB&quot;);
+				assertTrue(pExtractor-&gt;GetExtractedBytes() == nBlockSize * nBlockCount, &quot;The large entry is extracted completely&quot;);
+
+				UWorkingFile pFile(pExtractor-&gt;GetWorkingFile());
+				assertTrue(pFile-&gt;GetSize() == nBlockSize * nBlockCount, &quot;The extracted file is larger than 4 GiB&quot;);
+				assertTrue(pFile-&gt;DeleteFromDisk(), &quot;The extracted file is deleted&quot;);
+			}
+
+			pWorkingDirectory-&gt;CleanUp();
+			pReader.reset();
+			fixture.m_pStorage-&gt;DeleteStream(sUUID);
+		}
+
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_ZIPSTREAMREADER</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

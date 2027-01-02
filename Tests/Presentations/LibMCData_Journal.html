@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="LibMCData_Journal">
+<meta name="amcf-group-title" content="Stored journals">
+<meta name="amcf-group-summary" content="Check journal definitions, aliases, recorded values and session metadata.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_libmcdata_journal.hpp">
+<meta name="amcf-source-commit" content="e852c313553cd8b7ab654b78a2171fe0c03a2ab7">
+<meta name="amcf-source-blob" content="cd22dd33813a5618754da1bdee4f9fd00bf777fd">
+<meta name="amcf-source-state" content="committed">
+<title>LibMCData_Journal · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1.compact{font-size:2.55cqw}h1.long{font-size:2.32cqw}h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source summary{cursor:pointer;color:var(--accent);font-weight:600}#source details{margin-bottom:20px}#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px;overflow-wrap:anywhere}.meta .num{flex:none}
+ h1.compact,h1.long,h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+.brand a{color:inherit;text-decoration:none}.brand a:hover span,.brand a:focus-visible span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">LibMCData_Journal</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SessionUUID" data-line="52" data-description="Verify journal session UUID" aria-labelledby="heading-SessionUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>01 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SessionUUID</div>
+          <h1 id="heading-SessionUUID">Verify journal session UUID</h1>
+          <p class="explain">The journal session returns its own identifier before any reader query.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UUID is nonempty and 36 characters long.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Session → UUID → Length 36. The UUID is nonempty and 36 characters long.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Session</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">UUID</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Length 36</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   SessionUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters&quot;);</code>
+        <template>registerTest(&quot;SessionUUID&quot;, &quot;Verify journal session UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testSessionUUID, this));
+
+void testSessionUUID()
+{
+	auto fixture = createFixture(&quot;uuid&quot;);
+
+	std::string sSessionUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+	assertTrue(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CreateVariable" data-line="53" data-description="Create variable in journal" aria-labelledby="heading-CreateVariable">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>02 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CreateVariable</div>
+          <h1 id="heading-CreateVariable">Create variable in journal</h1>
+          <p class="explain">A double named test_variable is registered with ID and index 1. A reader opens the journal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader counts at least one variable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Double → Register → ≥ 1. The reader counts at least one variable.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Double</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Register</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   CreateVariable</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);</code>
+        <template>registerTest(&quot;CreateVariable&quot;, &quot;Create variable in journal&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testCreateVariable, this));
+
+void testCreateVariable()
+{
+	auto fixture = createFixture(&quot;create_var&quot;);
+
+	// CreateVariableInJournalDB(sName, nID, nIndex, eDataType, dUnits)
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;test_variable&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	// Variable was created - we can verify via reader
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="CreateVariableAlias" data-line="54" data-description="Create variable alias" aria-labelledby="heading-CreateVariableAlias">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>03 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>CreateVariableAlias</div>
+          <h1 id="heading-CreateVariableAlias">Register a source and its alias</h1>
+          <p class="explain">The fixture defines original_variable and maps alias_name to it before opening a reader.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least one variable exists. This assertion leaves the alias mapping unchecked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Source → Add alias → Count ≥ 1. At least one variable exists. This assertion leaves the alias mapping unchecked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Source</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Add alias</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count ≥ 1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   CreateVariableAlias</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);</code>
+        <template>registerTest(&quot;CreateVariableAlias&quot;, &quot;Create variable alias&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testCreateVariableAlias, this));
+
+void testCreateVariableAlias()
+{
+	auto fixture = createFixture(&quot;alias&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;original_variable&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	// Create alias
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_name&quot;, &quot;original_variable&quot;);
+
+	// Verify via reader
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderFromUUID" data-line="55" data-description="Create reader from journal UUID" aria-labelledby="heading-ReaderFromUUID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>04 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>ReaderFromUUID</div>
+          <h1 id="heading-ReaderFromUUID">Create reader from journal UUID</h1>
+          <p class="explain">The caller creates a reader using the active journal’s session UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader exists and reports the same journal UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Session ID → Reader → Same ID. The reader exists and reports the same journal UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Session ID</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderFromUUID</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pReader-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader journal UUID should match&quot;);</code>
+        <template>registerTest(&quot;ReaderFromUUID&quot;, &quot;Create reader from journal UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderFromUUID, this));
+
+void testReaderFromUUID()
+{
+	auto fixture = createFixture(&quot;reader_uuid&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;reader_test_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+	// Create reader for same journal
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	assertAssigned(pReader.get(), &quot;Reader should be created&quot;);
+	assertTrue(pReader-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader journal UUID should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetStartTime" data-line="58" data-description="Get journal start time" aria-labelledby="heading-ReaderGetStartTime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>05 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ReaderGetStartTime</div>
+          <h1 id="heading-ReaderGetStartTime">Get journal start time</h1>
+          <p class="explain">A reader opens the journal and requests its recorded start time.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned text is nonempty. The assertion leaves its timestamp value unchecked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Session → Read start → Text present. The returned text is nonempty. The assertion leaves its timestamp value unchecked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Session</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read start</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Text present</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderGetStartTime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sStartTime.empty(), &quot;Start time should not be empty&quot;);</code>
+        <template>registerTest(&quot;ReaderGetStartTime&quot;, &quot;Get journal start time&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetStartTime, this));
+
+void testReaderGetStartTime()
+{
+	auto fixture = createFixture(&quot;start_time&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;time_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	std::string sStartTime = pReader-&gt;GetStartTime();
+	assertFalse(sStartTime.empty(), &quot;Start time should not be empty&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetLifeTime" data-line="59" data-description="Get journal lifetime" aria-labelledby="heading-ReaderGetLifeTime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>06 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>ReaderGetLifeTime</div>
+          <h1 id="heading-ReaderGetLifeTime">Get journal lifetime</h1>
+          <p class="explain">The reader reports elapsed microseconds as an unsigned 64-bit integer.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The comparison with zero passes for every possible result. It cannot verify the elapsed duration.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — uint64_t → Value ≥ 0 → Always true. The comparison with zero passes for every possible result. It cannot verify the elapsed duration.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">uint64_t</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Value ≥ 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Always true</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderGetLifeTime</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nLifeTime &gt;= 0, &quot;Lifetime should be non-negative&quot;);</code>
+        <template>registerTest(&quot;ReaderGetLifeTime&quot;, &quot;Get journal lifetime&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetLifeTime, this));
+
+void testReaderGetLifeTime()
+{
+	auto fixture = createFixture(&quot;lifetime&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;lifetime_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint64_t nLifeTime = pReader-&gt;GetLifeTimeInMicroseconds();
+	// Lifetime should be &gt;= 0 (journal was just created)
+	assertTrue(nLifeTime &gt;= 0, &quot;Lifetime should be non-negative&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetChunkCount" data-line="60" data-description="Get chunk count" aria-labelledby="heading-ReaderGetChunkCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>07 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ReaderGetChunkCount</div>
+          <h1 id="heading-ReaderGetChunkCount">Get chunk count</h1>
+          <p class="explain">The fixture declares a variable and reads the journal’s unsigned chunk count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The nonnegative check accepts any count, including zero. The number of stored chunks is unverified.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — uint32_t → Count ≥ 0 → Always true. The nonnegative check accepts any count, including zero. The number of stored chunks is unverified.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">uint32_t</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Count ≥ 0</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Always true</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderGetChunkCount</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nChunkCount &gt;= 0, &quot;Chunk count should be non-negative&quot;);</code>
+        <template>registerTest(&quot;ReaderGetChunkCount&quot;, &quot;Get chunk count&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetChunkCount, this));
+
+void testReaderGetChunkCount()
+{
+	auto fixture = createFixture(&quot;chunk_count&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;chunk_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+	// Initially might be 0 or more depending on implementation
+	assertTrue(nChunkCount &gt;= 0, &quot;Chunk count should be non-negative&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetVarInfo" data-line="61" data-description="Get variable information" aria-labelledby="heading-ReaderGetVarInfo">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>08 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ReaderGetVarInfo</div>
+          <h1 id="heading-ReaderGetVarInfo">Get variable information</h1>
+          <p class="explain">The fixture registers a double and scans the reader’s variable metadata for its name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A matching entry must exist and its data type must be Double.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Name → Search → Double. A matching entry must exist and its data type must be Double.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Name</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Search</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Double</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderGetVarInfo</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bFoundVariable, &quot;Should find the created variable&quot;);</code>
+        <template>registerTest(&quot;ReaderGetVarInfo&quot;, &quot;Get variable information&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetVarInfo, this));
+
+void testReaderGetVarInfo()
+{
+	auto fixture = createFixture(&quot;var_info&quot;);
+
+	std::string sVarName = &quot;info_variable&quot;;
+	uint32_t nVarID = 10;
+	uint32_t nVarIndex = 1;
+	double dUnits = 2.5;
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sVarName, nVarID, nVarIndex, LibMCData::eParameterDataType::Double, dUnits);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+
+	// Get variable information - search for our variable
+	bool bFoundVariable = false;
+	for (uint32_t i = 0; i &lt; nVarCount; i++) {
+		std::string sRetrievedName;
+		uint32_t nRetrievedID;
+		LibMCData::eParameterDataType eDataType;
+		double dRetrievedUnits;
+
+		pReader-&gt;GetVariableInformation(i, sRetrievedName, nRetrievedID, eDataType, dRetrievedUnits);
+
+		if (sRetrievedName == sVarName) {
+			bFoundVariable = true;
+			assertTrue(eDataType == LibMCData::eParameterDataType::Double, &quot;Data type should be Double&quot;);
+			break;
+		}
+	}
+	assertTrue(bFoundVariable, &quot;Should find the created variable&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetAliasCount" data-line="62" data-description="Get alias count" aria-labelledby="heading-ReaderGetAliasCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>09 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ReaderGetAliasCount</div>
+          <h1 id="heading-ReaderGetAliasCount">Get alias count</h1>
+          <p class="explain">The session registers aliases before a reader queries their total.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader reports at least two aliases.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Aliases → Count → ≥ 2. The reader reports at least two aliases.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Aliases</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Count</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 2</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderGetAliasCount</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nAliasCount &gt;= 2, &quot;Should have at least 2 aliases&quot;);</code>
+        <template>registerTest(&quot;ReaderGetAliasCount&quot;, &quot;Get alias count&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetAliasCount, this));
+
+void testReaderGetAliasCount()
+{
+	auto fixture = createFixture(&quot;alias_count&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;base_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias1&quot;, &quot;base_var&quot;);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias2&quot;, &quot;base_var&quot;);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+	assertTrue(nAliasCount &gt;= 2, &quot;Should have at least 2 aliases&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderGetAliasInfo" data-line="63" data-description="Get alias information" aria-labelledby="heading-ReaderGetAliasInfo">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>10 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>ReaderGetAliasInfo</div>
+          <h1 id="heading-ReaderGetAliasInfo">Get alias information</h1>
+          <p class="explain">The fixture maps my_alias to source_var and reads the alias metadata.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both strings are nonempty. This check alone does not establish their exact spelling.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — my_alias → source_var → Both present. Both strings are nonempty. This check alone does not establish their exact spelling.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">my_alias</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">source_var</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Both present</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   ReaderGetAliasInfo</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertFalse</span>(sSourceName.empty(), &quot;Source name should not be empty&quot;);</code>
+        <template>registerTest(&quot;ReaderGetAliasInfo&quot;, &quot;Get alias information&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetAliasInfo, this));
+
+void testReaderGetAliasInfo()
+{
+	auto fixture = createFixture(&quot;alias_info&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;source_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;my_alias&quot;, &quot;source_var&quot;);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+	assertTrue(nAliasCount &gt;= 1, &quot;Should have at least 1 alias&quot;);
+
+	// Get alias information
+	std::string sAliasName, sSourceName;
+	pReader-&gt;GetAliasInformation(0, sAliasName, sSourceName);
+
+	assertFalse(sAliasName.empty(), &quot;Alias name should not be empty&quot;);
+	assertFalse(sSourceName.empty(), &quot;Source name should not be empty&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleVariables" data-line="64" data-description="Multiple variables in journal" aria-labelledby="heading-MultipleVariables">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>11 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>MultipleVariables</div>
+          <h1 id="heading-MultipleVariables">Multiple variables in journal</h1>
+          <p class="explain">Several independently named variables are registered in a single journal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader sees at least five variables.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Register → Count → ≥ 5. The reader sees at least five variables.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Count</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   MultipleVariables</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nVarCount &gt;= 5, &quot;Should have at least 5 variables&quot;);</code>
+        <template>registerTest(&quot;MultipleVariables&quot;, &quot;Multiple variables in journal&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testMultipleVariables, this));
+
+void testMultipleVariables()
+{
+	auto fixture = createFixture(&quot;multi_vars&quot;);
+
+	// Create multiple variables
+	for (int i = 0; i &lt; 5; i++) {
+		std::string sName = &quot;var_&quot; + std::to_string(i);
+		fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sName, i + 1, i, LibMCData::eParameterDataType::Double, 1.0);
+	}
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 5, &quot;Should have at least 5 variables&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VariableTypes" data-line="65" data-description="Different variable types" aria-labelledby="heading-VariableTypes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>12 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>VariableTypes</div>
+          <h1 id="heading-VariableTypes">Different variable types</h1>
+          <p class="explain">Four differently typed variables are declared before reading the inventory.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The count reaches at least four. Individual type values are not compared here.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 4 types → Read → ≥ 4. The count reaches at least four. Individual type values are not compared here.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">4 types</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 4</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   VariableTypes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nVarCount &gt;= 4, &quot;Should have at least 4 variables&quot;);</code>
+        <template>registerTest(&quot;VariableTypes&quot;, &quot;Different variable types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableTypes, this));
+
+void testVariableTypes()
+{
+	auto fixture = createFixture(&quot;var_types&quot;);
+
+	// Create variables of different types
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;double_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;int_var&quot;, 2, 2, LibMCData::eParameterDataType::Integer, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;bool_var&quot;, 3, 3, LibMCData::eParameterDataType::Bool, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;string_var&quot;, 4, 4, LibMCData::eParameterDataType::String, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 4, &quot;Should have at least 4 variables&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="MultipleAliases" data-line="66" data-description="Multiple aliases" aria-labelledby="heading-MultipleAliases">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>13 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MultipleAliases</div>
+          <h1 id="heading-MultipleAliases">Multiple aliases</h1>
+          <p class="explain">The journal receives several alias definitions before the reader opens.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The alias count is at least three.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Register → Aliases → ≥ 3. The alias count is at least three.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Register</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Aliases</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">≥ 3</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   MultipleAliases</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nAliasCount &gt;= 3, &quot;Should have at least 3 aliases&quot;);</code>
+        <template>registerTest(&quot;MultipleAliases&quot;, &quot;Multiple aliases&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testMultipleAliases, this));
+
+void testMultipleAliases()
+{
+	auto fixture = createFixture(&quot;multi_aliases&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;source1&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;source2&quot;, 2, 2, LibMCData::eParameterDataType::Integer, 1.0);
+
+	// Create multiple aliases
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_a&quot;, &quot;source1&quot;);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_b&quot;, &quot;source1&quot;);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_c&quot;, &quot;source2&quot;);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+	assertTrue(nAliasCount &gt;= 3, &quot;Should have at least 3 aliases&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="JournalSessionClose" data-line="67" data-description="Close journal session" aria-labelledby="heading-JournalSessionClose">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>14 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>JournalSessionClose</div>
+          <h1 id="heading-JournalSessionClose">Read a journal while the session is open</h1>
+          <p class="explain">The fixture creates close_var and opens a reader while the session remains valid. It never calls close.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader exists and its UUID matches the active session. Behavior after closure remains untested.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Open → Reader → Same ID. The reader exists and its UUID matches the active session. Behavior after closure remains untested.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Open</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Reader</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   JournalSessionClose</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pReader-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader UUID should match session&quot;);</code>
+        <template>registerTest(&quot;JournalSessionClose&quot;, &quot;Close journal session&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testJournalSessionClose, this));
+
+void testJournalSessionClose()
+{
+	auto fixture = createFixture(&quot;session_close&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;close_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+	// Session is still valid, verify we can create a reader for it
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+	assertAssigned(pReader.get(), &quot;Reader should be created for session&quot;);
+	assertTrue(pReader-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader UUID should match session&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VariableUnits" data-line="70" data-description="Variable units in journal" aria-labelledby="heading-VariableUnits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>15 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>VariableUnits</div>
+          <h1 id="heading-VariableUnits">Variable units in journal</h1>
+          <p class="explain">The reader searches for two temperature variables and a speed variable with positive unit factors.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least one target is found and each matching factor is positive. Exact conversion factors are unchecked.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 3 names → Search → Units above 0. At least one target is found and each matching factor is positive. Exact conversion factors are unchecked.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">3 names</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Search</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="18">Units above 0</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   VariableUnits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bFoundPositiveUnits, &quot;Should find at least one of the created variables&quot;);</code>
+        <template>registerTest(&quot;VariableUnits&quot;, &quot;Variable units in journal&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableUnits, this));
+
+void testVariableUnits()
+{
+	auto fixture = createFixture(&quot;var_units&quot;);
+
+	// Create variables with different unit values
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;temp_celsius&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;temp_fahrenheit&quot;, 2, 2, LibMCData::eParameterDataType::Double, 1.8);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;speed_mps&quot;, 3, 3, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 3, &quot;Should have at least 3 variables&quot;);
+
+	// Check that we can retrieve variable info - find our variables
+	bool bFoundPositiveUnits = false;
+	for (uint32_t i = 0; i &lt; nVarCount; i++) {
+		std::string sName;
+		uint32_t nID;
+		LibMCData::eParameterDataType eDataType;
+		double dUnits;
+
+		pReader-&gt;GetVariableInformation(i, sName, nID, eDataType, dUnits);
+
+		if (sName == &quot;temp_celsius&quot; || sName == &quot;temp_fahrenheit&quot; || sName == &quot;speed_mps&quot;) {
+			assertTrue(dUnits &gt; 0.0, &quot;Units should be positive for created variables&quot;);
+			bFoundPositiveUnits = true;
+		}
+	}
+	assertTrue(bFoundPositiveUnits, &quot;Should find at least one of the created variables&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VarDataTypes" data-line="71" data-description="Variable data types" aria-labelledby="heading-VarDataTypes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>16 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>VarDataTypes</div>
+          <h1 id="heading-VarDataTypes">Variable data types</h1>
+          <p class="explain">Double, integer, Boolean, string and UUID definitions are registered in one journal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The reader counts at least five variables. The check does not inspect each returned type.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 5 types → Register → Count ≥ 5. The reader counts at least five variables. The check does not inspect each returned type.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">5 types</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Register</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Count ≥ 5</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   VarDataTypes</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nVarCount &gt;= 5, &quot;Should have at least 5 variables with different types&quot;);</code>
+        <template>registerTest(&quot;VarDataTypes&quot;, &quot;Variable data types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVarDataTypes, this));
+
+void testVarDataTypes()
+{
+	auto fixture = createFixture(&quot;data_types&quot;);
+
+	// Test all parameter data types
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;double_type&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;int_type&quot;, 2, 2, LibMCData::eParameterDataType::Integer, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;bool_type&quot;, 3, 3, LibMCData::eParameterDataType::Bool, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;string_type&quot;, 4, 4, LibMCData::eParameterDataType::String, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;uuid_type&quot;, 5, 5, LibMCData::eParameterDataType::UUID, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 5, &quot;Should have at least 5 variables with different types&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="AliasMapping" data-line="72" data-description="Verify alias to source mapping" aria-labelledby="heading-AliasMapping">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>17 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>AliasMapping</div>
+          <h1 id="heading-AliasMapping">Verify alias to source mapping</h1>
+          <p class="explain">The caller links alias_for_source to source_variable and reads the pair back.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both names exactly match their assigned roles.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Alias → Lookup → Source. Both names exactly match their assigned roles.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Alias</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Lookup</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Source</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   AliasMapping</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedSource == sSourceName, &quot;Source name should match&quot;);</code>
+        <template>registerTest(&quot;AliasMapping&quot;, &quot;Verify alias to source mapping&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testAliasMapping, this));
+
+void testAliasMapping()
+{
+	auto fixture = createFixture(&quot;alias_map&quot;);
+
+	std::string sSourceName = &quot;source_variable&quot;;
+	std::string sAliasName = &quot;alias_for_source&quot;;
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sSourceName, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(sAliasName, sSourceName);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	// Verify the alias exists and maps correctly
+	uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+	assertTrue(nAliasCount &gt;= 1, &quot;Should have at least 1 alias&quot;);
+
+	std::string sRetrievedAlias, sRetrievedSource;
+	pReader-&gt;GetAliasInformation(0, sRetrievedAlias, sRetrievedSource);
+
+	assertTrue(sRetrievedAlias == sAliasName, &quot;Alias name should match&quot;);
+	assertTrue(sRetrievedSource == sSourceName, &quot;Source name should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="JournalUUIDFormat" data-line="75" data-description="Journal UUID format" aria-labelledby="heading-JournalUUIDFormat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>18 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>JournalUUIDFormat</div>
+          <h1 id="heading-JournalUUIDFormat">Journal UUID format</h1>
+          <p class="explain">The test inspects the session identifier’s length and separators.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The UUID has 36 characters and dashes at indices 8, 13, 18 and 23.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 36 characters → Inspect → 4 dashes. The UUID has 36 characters and dashes at indices 8, 13, 18 and 23.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="18">36 characters</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Inspect</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">4 dashes</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   JournalUUIDFormat</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sJournalUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);</code>
+        <template>registerTest(&quot;JournalUUIDFormat&quot;, &quot;Journal UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testJournalUUIDFormat, this));
+
+void testJournalUUIDFormat()
+{
+	auto fixture = createFixture(&quot;uuid_format&quot;);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+	// UUID should be in standard format
+	assertTrue(sJournalUUID.length() == 36, &quot;Journal UUID should be 36 characters&quot;);
+	assertTrue(sJournalUUID[8] == &#x27;-&#x27;, &quot;UUID should have dash at position 8&quot;);
+	assertTrue(sJournalUUID[13] == &#x27;-&#x27;, &quot;UUID should have dash at position 13&quot;);
+	assertTrue(sJournalUUID[18] == &#x27;-&#x27;, &quot;UUID should have dash at position 18&quot;);
+	assertTrue(sJournalUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="ReaderMultipleAccess" data-line="76" data-description="Multiple readers access" aria-labelledby="heading-ReaderMultipleAccess">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>19 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>ReaderMultipleAccess</div>
+          <h1 id="heading-ReaderMultipleAccess">Multiple readers access</h1>
+          <p class="explain">Three independent readers are created for one journal session.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three expose the same journal UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 1 journal → 3 readers → Same ID. All three expose the same journal UUID.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">1 journal</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">3 readers</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Same ID</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Journal   ·   ReaderMultipleAccess</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(pReader3-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader3 UUID should match&quot;);</code>
+        <template>registerTest(&quot;ReaderMultipleAccess&quot;, &quot;Multiple readers access&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderMultipleAccess, this));
+
+void testReaderMultipleAccess()
+{
+	auto fixture = createFixture(&quot;multi_access&quot;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;multi_access_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+	// Create multiple readers for the same journal
+	auto pReader1 = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+	auto pReader2 = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+	auto pReader3 = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	// All should work independently
+	assertTrue(pReader1-&gt;GetVariableCount() &gt;= 1, &quot;Reader1 should see variables&quot;);
+	assertTrue(pReader2-&gt;GetVariableCount() &gt;= 1, &quot;Reader2 should see variables&quot;);
+	assertTrue(pReader3-&gt;GetVariableCount() &gt;= 1, &quot;Reader3 should see variables&quot;);
+
+	// All should have same UUID
+	assertTrue(pReader1-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader1 UUID should match&quot;);
+	assertTrue(pReader2-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader2 UUID should match&quot;);
+	assertTrue(pReader3-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader3 UUID should match&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VariableIndexUniqueness" data-line="77" data-description="Variable index uniqueness" aria-labelledby="heading-VariableIndexUniqueness">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>20 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>VariableIndexUniqueness</div>
+          <h1 id="heading-VariableIndexUniqueness">Count variables registered at distinct indices</h1>
+          <p class="explain">Three variables use indices 1, 2 and 3. The fixture queries only the total variable count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At least three entries exist. The assertion does not verify uniqueness or reject duplicate indices.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 1 · 2 · 3 → Register → Count ≥ 3. At least three entries exist. The assertion does not verify uniqueness or reject duplicate indices.">
+            <g class="step" style="--i:0"><rect x="35.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="155.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Variable</text><rect x="280.0" y="18" width="241.0" height="46" rx="7" fill="#18415a" stroke="#496477"/><text x="400.5" y="48" text-anchor="middle" fill="#89ccff" font-size="18">Input index</text></g><g class="step" style="--i:1"><rect x="35.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="99" text-anchor="middle" fill="#c6dfeb" font-size="18">var_idx_1</text><rect x="280.0" y="69" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="99" text-anchor="middle" fill="#61ead1" font-size="18">1</text></g><g class="step" style="--i:2"><rect x="35.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="150" text-anchor="middle" fill="#c6dfeb" font-size="18">var_idx_2</text><rect x="280.0" y="120" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="150" text-anchor="middle" fill="#61ead1" font-size="18">2</text></g><g class="step" style="--i:3"><rect x="35.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="155.5" y="201" text-anchor="middle" fill="#c6dfeb" font-size="18">var_idx_3</text><rect x="280.0" y="171" width="241.0" height="46" rx="7" fill="#112d41" stroke="#496477"/><text x="400.5" y="201" text-anchor="middle" fill="#61ead1" font-size="18">3</text></g><g class="step" style="--i:4"><text x="280" y="266" text-anchor="middle" fill="#c6dfeb" font-size="18">Only the total count is checked on read</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nVarCount &gt;= 3, &quot;Should have at least 3 variables&quot;);</code>
+        <template>registerTest(&quot;VariableIndexUniqueness&quot;, &quot;Variable index uniqueness&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableIndexUniqueness, this));
+
+void testVariableIndexUniqueness()
+{
+	auto fixture = createFixture(&quot;index_unique&quot;);
+
+	// Create variables with unique indices
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;var_idx_1&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;var_idx_2&quot;, 2, 2, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;var_idx_3&quot;, 3, 3, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 3, &quot;Should have at least 3 variables&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongVariableName" data-line="78" data-description="Long variable name" aria-labelledby="heading-LongVariableName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>21 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>LongVariableName</div>
+          <h1 id="heading-LongVariableName">Long variable name</h1>
+          <p class="explain">The variable name contains 200 copies of V. The test scans all returned names for an exact match.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The complete 200-character identifier is found.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 200 V → Scan → Match. The complete 200-character identifier is found.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">200 V</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Scan</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   LongVariableName</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bFound, &quot;Long variable name should be preserved&quot;);</code>
+        <template>registerTest(&quot;LongVariableName&quot;, &quot;Long variable name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testLongVariableName, this));
+
+void testLongVariableName()
+{
+	auto fixture = createFixture(&quot;long_name&quot;);
+
+	// Create a variable with a long name
+	std::string sLongName(200, &#x27;V&#x27;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sLongName, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	// Should be able to retrieve it
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+
+	// Find and verify the long name
+	bool bFound = false;
+	for (uint32_t i = 0; i &lt; nVarCount; i++) {
+		std::string sName;
+		uint32_t nID;
+		LibMCData::eParameterDataType eDataType;
+		double dUnits;
+
+		pReader-&gt;GetVariableInformation(i, sName, nID, eDataType, dUnits);
+		if (sName == sLongName) {
+			bFound = true;
+			break;
+		}
+	}
+	assertTrue(bFound, &quot;Long variable name should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="LongAliasName" data-line="79" data-description="Long alias name" aria-labelledby="heading-LongAliasName">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>22 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>LongAliasName</div>
+          <h1 id="heading-LongAliasName">Long alias name</h1>
+          <p class="explain">A 200-character alias refers to source_var. The reader retrieves the first alias pair.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The returned alias equals all 200 input characters.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — 200 A → Read → Match. The returned alias equals all 200 input characters.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">200 A</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">Read</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">Match</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="18">LibMCData_Journal   ·   LongAliasName</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(sRetrievedAlias == sLongAlias, &quot;Long alias name should be preserved&quot;);</code>
+        <template>registerTest(&quot;LongAliasName&quot;, &quot;Long alias name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testLongAliasName, this));
+
+void testLongAliasName()
+{
+	auto fixture = createFixture(&quot;long_alias&quot;);
+
+	std::string sSourceName = &quot;source_var&quot;;
+	std::string sLongAlias(200, &#x27;A&#x27;);
+
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sSourceName, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+	fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(sLongAlias, sSourceName);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+	assertTrue(nAliasCount &gt;= 1, &quot;Should have at least 1 alias&quot;);
+
+	// Verify alias name is preserved
+	std::string sRetrievedAlias, sRetrievedSource;
+	pReader-&gt;GetAliasInformation(0, sRetrievedAlias, sRetrievedSource);
+	assertTrue(sRetrievedAlias == sLongAlias, &quot;Long alias name should be preserved&quot;);
+}</template>
+      </div>
+    </section>
+    <section class="slide" id="VariableNegativeUnits" data-line="80" data-description="Variable negative units" aria-labelledby="heading-VariableNegativeUnits">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; LibMCData_Journal</b><span>23 / 23</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>VariableNegativeUnits</div>
+          <h1 id="heading-VariableNegativeUnits">Variable negative units</h1>
+          <p class="explain">The fixture registers neg_units_var with factor −1 and scans for its name.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>If found, its factor must be −1. A missing variable would also pass because there is no final presence check.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Stored journals</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Stored journals — Search → When found → −1. If found, its factor must be −1. A missing variable would also pass because there is no final presence check.">
+            <g class="step" style="--i:0"><circle cx="99" cy="102" r="41" fill="#112d41" stroke="#89ccff" stroke-width="2"/><path transform="translate(99 102)" d="M-14 -14v28h30 M-10 5l8 -11 8 7 9 -12" fill="none" stroke="#89ccff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="99" y="181" text-anchor="middle" fill="#89ccff" font-size="20">Search</text><text x="99" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">01</text></g>
+            <g class="step" style="--i:1"><path d="M141 102L235 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="280" cy="102" r="41" fill="#112d41" stroke="#c6dfeb" stroke-width="2"/><path transform="translate(280 102)" d="M-13 0h26 M6 -7l7 7 -7 7" fill="none" stroke="#c6dfeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="181" text-anchor="middle" fill="#c6dfeb" font-size="20">When found</text><text x="280" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">02</text></g>
+            <g class="step" style="--i:2"><path d="M322 102L416 102" stroke="#568196" stroke-width="2" stroke-linecap="round"/><circle cx="461" cy="102" r="41" fill="#112d41" stroke="#61ead1" stroke-width="2"/><path transform="translate(461 102)" d="M-14 0l9 9 19 -20" fill="none" stroke="#61ead1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="461" y="181" text-anchor="middle" fill="#61ead1" font-size="20">−1</text><text x="461" y="34" text-anchor="middle" fill="#c6dfeb" font-size="14">03</text></g>
+            <path d="M34 209L526 209" stroke="#385a71" stroke-width="1" stroke-linecap="round"/>
+            <g class="step" style="--i:3"><text x="280" y="255" text-anchor="middle" fill="#61ead1" font-size="17">LibMCData_Journal   ·   VariableNegativeUnits</text></g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(dUnits == -1.0, &quot;Negative units should be preserved&quot;);</code>
+        <template>registerTest(&quot;VariableNegativeUnits&quot;, &quot;Variable negative units&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableNegativeUnits, this));
+
+void testVariableNegativeUnits()
+{
+	auto fixture = createFixture(&quot;neg_units&quot;);
+
+	// Create a variable with negative units (edge case)
+	fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;neg_units_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, -1.0);
+
+	std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+	auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+	uint32_t nVarCount = pReader-&gt;GetVariableCount();
+	assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+
+	// Find and verify the units
+	for (uint32_t i = 0; i &lt; nVarCount; i++) {
+		std::string sName;
+		uint32_t nID;
+		LibMCData::eParameterDataType eDataType;
+		double dUnits;
+
+		pReader-&gt;GetVariableInformation(i, sName, nID, eDataType, dUnits);
+		if (sName == &quot;neg_units_var&quot;) {
+			assertTrue(dUnits == -1.0, &quot;Negative units should be preserved&quot;);
+			break;
+		}
+	}
+}</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 23</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">LibMCData_Journal · 23 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_libmcdata_journal.hpp" data-file="Implementation/UnitTest/amc_unittests_libmcdata_journal.hpp" target="_blank" rel="noopener"></a>
+    <p title="e852c313553cd8b7ab654b78a2171fe0c03a2ab7 · cd22dd33813a5618754da1bdee4f9fd00bf777fd">Source e852c313553c · Git blob cd22dd33813a</p>
+    <pre id="bodyCode"></pre>
+    <details><summary>Full test file and helpers</summary><pre>/*++
+
+Copyright (C) 2025 Autodesk Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+	* Redistributions of source code must retain the above copyright
+	  notice, this list of conditions and the following disclaimer.
+	* Redistributions in binary form must reproduce the above copyright
+	  notice, this list of conditions and the following disclaimer in the
+	  documentation and/or other materials provided with the distribution.
+	* Neither the name of the Autodesk Inc. nor the
+	  names of its contributors may be used to endorse or promote products
+	  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL AUTODESK INC. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+
+#ifndef __AMCTEST_UNITTEST_LIBMCDATA_JOURNAL
+#define __AMCTEST_UNITTEST_LIBMCDATA_JOURNAL
+
+#include &quot;amc_unittests.hpp&quot;
+#include &quot;amc_unittests_libmcdata.hpp&quot;
+#include &quot;common_utils.hpp&quot;
+#include &quot;libmcdata_dynamic.hpp&quot;
+
+#include &lt;cstdint&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+namespace AMCUnitTest {
+
+	class CUnitTestGroup_LibMCData_Journal : public CUnitTestGroup {
+	public:
+		std::string getTestGroupName() override {
+			return &quot;LibMCData_Journal&quot;;
+		}
+
+		void registerTests() override {
+			registerTest(&quot;SessionUUID&quot;, &quot;Verify journal session UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testSessionUUID, this));
+			registerTest(&quot;CreateVariable&quot;, &quot;Create variable in journal&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testCreateVariable, this));
+			registerTest(&quot;CreateVariableAlias&quot;, &quot;Create variable alias&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testCreateVariableAlias, this));
+			registerTest(&quot;ReaderFromUUID&quot;, &quot;Create reader from journal UUID&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderFromUUID, this));
+
+			// Additional JournalReader tests for coverage
+			registerTest(&quot;ReaderGetStartTime&quot;, &quot;Get journal start time&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetStartTime, this));
+			registerTest(&quot;ReaderGetLifeTime&quot;, &quot;Get journal lifetime&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetLifeTime, this));
+			registerTest(&quot;ReaderGetChunkCount&quot;, &quot;Get chunk count&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetChunkCount, this));
+			registerTest(&quot;ReaderGetVarInfo&quot;, &quot;Get variable information&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetVarInfo, this));
+			registerTest(&quot;ReaderGetAliasCount&quot;, &quot;Get alias count&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetAliasCount, this));
+			registerTest(&quot;ReaderGetAliasInfo&quot;, &quot;Get alias information&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderGetAliasInfo, this));
+			registerTest(&quot;MultipleVariables&quot;, &quot;Multiple variables in journal&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testMultipleVariables, this));
+			registerTest(&quot;VariableTypes&quot;, &quot;Different variable types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableTypes, this));
+			registerTest(&quot;MultipleAliases&quot;, &quot;Multiple aliases&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testMultipleAliases, this));
+			registerTest(&quot;JournalSessionClose&quot;, &quot;Close journal session&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testJournalSessionClose, this));
+
+			// Additional tests to reach 100
+			registerTest(&quot;VariableUnits&quot;, &quot;Variable units in journal&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableUnits, this));
+			registerTest(&quot;VarDataTypes&quot;, &quot;Variable data types&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVarDataTypes, this));
+			registerTest(&quot;AliasMapping&quot;, &quot;Verify alias to source mapping&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testAliasMapping, this));
+
+			// Additional Journal Tests for Coverage (6 tests)
+			registerTest(&quot;JournalUUIDFormat&quot;, &quot;Journal UUID format&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testJournalUUIDFormat, this));
+			registerTest(&quot;ReaderMultipleAccess&quot;, &quot;Multiple readers access&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testReaderMultipleAccess, this));
+			registerTest(&quot;VariableIndexUniqueness&quot;, &quot;Variable index uniqueness&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableIndexUniqueness, this));
+			registerTest(&quot;LongVariableName&quot;, &quot;Long variable name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testLongVariableName, this));
+			registerTest(&quot;LongAliasName&quot;, &quot;Long alias name&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testLongAliasName, this));
+			registerTest(&quot;VariableNegativeUnits&quot;, &quot;Variable negative units&quot;, eUnitTestCategory::utMandatoryPass, std::bind(&amp;CUnitTestGroup_LibMCData_Journal::testVariableNegativeUnits, this));
+		}
+
+		void initializeTests() override {
+		}
+
+	private:
+
+		struct SJournalFixture {
+			LibMCData::PWrapper m_pDataWrapper;
+			LibMCData::PDataModel m_pDataModel;
+			LibMCData::PJournalSession m_pJournalSession;
+			std::string m_sBasePath;
+		};
+
+		SJournalFixture createFixture(const std::string&amp; sSuffix)
+		{
+			SJournalFixture fixture;
+
+			std::string sRootPath = &quot;temp&quot;;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sRootPath))
+				AMCCommon::CUtils::createDirectoryOnDisk(sRootPath);
+
+			fixture.m_sBasePath = sRootPath + &quot;/libmcdata_journal_&quot; + sSuffix + &quot;_&quot; + AMCCommon::CUtils::createUUID();
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(fixture.m_sBasePath))
+				AMCCommon::CUtils::createDirectoryOnDisk(fixture.m_sBasePath);
+
+			std::string sDatabaseFile = fixture.m_sBasePath + &quot;/journal.db&quot;;
+
+			fixture.m_pDataWrapper = AMCUnitTest::loadLibMCDataInProcess();
+			fixture.m_pDataModel = fixture.m_pDataWrapper-&gt;CreateDataModelInstance();
+			fixture.m_pDataModel-&gt;InitialiseDatabase(fixture.m_sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
+			fixture.m_pJournalSession = fixture.m_pDataModel-&gt;CreateJournalSession();
+
+			return fixture;
+		}
+
+		void testSessionUUID()
+		{
+			auto fixture = createFixture(&quot;uuid&quot;);
+
+			std::string sSessionUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			assertFalse(sSessionUUID.empty(), &quot;Session UUID should not be empty&quot;);
+			assertTrue(sSessionUUID.length() == 36, &quot;Session UUID should be 36 characters&quot;);
+		}
+
+		void testCreateVariable()
+		{
+			auto fixture = createFixture(&quot;create_var&quot;);
+
+			// CreateVariableInJournalDB(sName, nID, nIndex, eDataType, dUnits)
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;test_variable&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			// Variable was created - we can verify via reader
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+		}
+
+		void testCreateVariableAlias()
+		{
+			auto fixture = createFixture(&quot;alias&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;original_variable&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			// Create alias
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_name&quot;, &quot;original_variable&quot;);
+
+			// Verify via reader
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+		}
+
+		void testReaderFromUUID()
+		{
+			auto fixture = createFixture(&quot;reader_uuid&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;reader_test_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+			// Create reader for same journal
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			assertAssigned(pReader.get(), &quot;Reader should be created&quot;);
+			assertTrue(pReader-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader journal UUID should match&quot;);
+		}
+
+		// ============= Additional JournalReader Tests =============
+
+		void testReaderGetStartTime()
+		{
+			auto fixture = createFixture(&quot;start_time&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;time_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			std::string sStartTime = pReader-&gt;GetStartTime();
+			assertFalse(sStartTime.empty(), &quot;Start time should not be empty&quot;);
+		}
+
+		void testReaderGetLifeTime()
+		{
+			auto fixture = createFixture(&quot;lifetime&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;lifetime_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint64_t nLifeTime = pReader-&gt;GetLifeTimeInMicroseconds();
+			// Lifetime should be &gt;= 0 (journal was just created)
+			assertTrue(nLifeTime &gt;= 0, &quot;Lifetime should be non-negative&quot;);
+		}
+
+		void testReaderGetChunkCount()
+		{
+			auto fixture = createFixture(&quot;chunk_count&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;chunk_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nChunkCount = pReader-&gt;GetChunkCount();
+			// Initially might be 0 or more depending on implementation
+			assertTrue(nChunkCount &gt;= 0, &quot;Chunk count should be non-negative&quot;);
+		}
+
+		void testReaderGetVarInfo()
+		{
+			auto fixture = createFixture(&quot;var_info&quot;);
+
+			std::string sVarName = &quot;info_variable&quot;;
+			uint32_t nVarID = 10;
+			uint32_t nVarIndex = 1;
+			double dUnits = 2.5;
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sVarName, nVarID, nVarIndex, LibMCData::eParameterDataType::Double, dUnits);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+
+			// Get variable information - search for our variable
+			bool bFoundVariable = false;
+			for (uint32_t i = 0; i &lt; nVarCount; i++) {
+				std::string sRetrievedName;
+				uint32_t nRetrievedID;
+				LibMCData::eParameterDataType eDataType;
+				double dRetrievedUnits;
+
+				pReader-&gt;GetVariableInformation(i, sRetrievedName, nRetrievedID, eDataType, dRetrievedUnits);
+
+				if (sRetrievedName == sVarName) {
+					bFoundVariable = true;
+					assertTrue(eDataType == LibMCData::eParameterDataType::Double, &quot;Data type should be Double&quot;);
+					break;
+				}
+			}
+			assertTrue(bFoundVariable, &quot;Should find the created variable&quot;);
+		}
+
+		void testReaderGetAliasCount()
+		{
+			auto fixture = createFixture(&quot;alias_count&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;base_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias1&quot;, &quot;base_var&quot;);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias2&quot;, &quot;base_var&quot;);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+			assertTrue(nAliasCount &gt;= 2, &quot;Should have at least 2 aliases&quot;);
+		}
+
+		void testReaderGetAliasInfo()
+		{
+			auto fixture = createFixture(&quot;alias_info&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;source_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;my_alias&quot;, &quot;source_var&quot;);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+			assertTrue(nAliasCount &gt;= 1, &quot;Should have at least 1 alias&quot;);
+
+			// Get alias information
+			std::string sAliasName, sSourceName;
+			pReader-&gt;GetAliasInformation(0, sAliasName, sSourceName);
+
+			assertFalse(sAliasName.empty(), &quot;Alias name should not be empty&quot;);
+			assertFalse(sSourceName.empty(), &quot;Source name should not be empty&quot;);
+		}
+
+		void testMultipleVariables()
+		{
+			auto fixture = createFixture(&quot;multi_vars&quot;);
+
+			// Create multiple variables
+			for (int i = 0; i &lt; 5; i++) {
+				std::string sName = &quot;var_&quot; + std::to_string(i);
+				fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sName, i + 1, i, LibMCData::eParameterDataType::Double, 1.0);
+			}
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 5, &quot;Should have at least 5 variables&quot;);
+		}
+
+		void testVariableTypes()
+		{
+			auto fixture = createFixture(&quot;var_types&quot;);
+
+			// Create variables of different types
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;double_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;int_var&quot;, 2, 2, LibMCData::eParameterDataType::Integer, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;bool_var&quot;, 3, 3, LibMCData::eParameterDataType::Bool, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;string_var&quot;, 4, 4, LibMCData::eParameterDataType::String, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 4, &quot;Should have at least 4 variables&quot;);
+		}
+
+		void testMultipleAliases()
+		{
+			auto fixture = createFixture(&quot;multi_aliases&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;source1&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;source2&quot;, 2, 2, LibMCData::eParameterDataType::Integer, 1.0);
+
+			// Create multiple aliases
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_a&quot;, &quot;source1&quot;);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_b&quot;, &quot;source1&quot;);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(&quot;alias_c&quot;, &quot;source2&quot;);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+			assertTrue(nAliasCount &gt;= 3, &quot;Should have at least 3 aliases&quot;);
+		}
+
+		void testJournalSessionClose()
+		{
+			auto fixture = createFixture(&quot;session_close&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;close_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+			// Session is still valid, verify we can create a reader for it
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+			assertAssigned(pReader.get(), &quot;Reader should be created for session&quot;);
+			assertTrue(pReader-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader UUID should match session&quot;);
+		}
+
+		// ============= Additional tests to reach 100 =============
+
+		void testVariableUnits()
+		{
+			auto fixture = createFixture(&quot;var_units&quot;);
+
+			// Create variables with different unit values
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;temp_celsius&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;temp_fahrenheit&quot;, 2, 2, LibMCData::eParameterDataType::Double, 1.8);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;speed_mps&quot;, 3, 3, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 3, &quot;Should have at least 3 variables&quot;);
+
+			// Check that we can retrieve variable info - find our variables
+			bool bFoundPositiveUnits = false;
+			for (uint32_t i = 0; i &lt; nVarCount; i++) {
+				std::string sName;
+				uint32_t nID;
+				LibMCData::eParameterDataType eDataType;
+				double dUnits;
+
+				pReader-&gt;GetVariableInformation(i, sName, nID, eDataType, dUnits);
+
+				if (sName == &quot;temp_celsius&quot; || sName == &quot;temp_fahrenheit&quot; || sName == &quot;speed_mps&quot;) {
+					assertTrue(dUnits &gt; 0.0, &quot;Units should be positive for created variables&quot;);
+					bFoundPositiveUnits = true;
+				}
+			}
+			assertTrue(bFoundPositiveUnits, &quot;Should find at least one of the created variables&quot;);
+		}
+
+		void testVarDataTypes()
+		{
+			auto fixture = createFixture(&quot;data_types&quot;);
+
+			// Test all parameter data types
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;double_type&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;int_type&quot;, 2, 2, LibMCData::eParameterDataType::Integer, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;bool_type&quot;, 3, 3, LibMCData::eParameterDataType::Bool, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;string_type&quot;, 4, 4, LibMCData::eParameterDataType::String, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;uuid_type&quot;, 5, 5, LibMCData::eParameterDataType::UUID, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 5, &quot;Should have at least 5 variables with different types&quot;);
+		}
+
+		void testAliasMapping()
+		{
+			auto fixture = createFixture(&quot;alias_map&quot;);
+
+			std::string sSourceName = &quot;source_variable&quot;;
+			std::string sAliasName = &quot;alias_for_source&quot;;
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sSourceName, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(sAliasName, sSourceName);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			// Verify the alias exists and maps correctly
+			uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+			assertTrue(nAliasCount &gt;= 1, &quot;Should have at least 1 alias&quot;);
+
+			std::string sRetrievedAlias, sRetrievedSource;
+			pReader-&gt;GetAliasInformation(0, sRetrievedAlias, sRetrievedSource);
+
+			assertTrue(sRetrievedAlias == sAliasName, &quot;Alias name should match&quot;);
+			assertTrue(sRetrievedSource == sSourceName, &quot;Source name should match&quot;);
+		}
+
+		// ============= Additional Journal Tests for Coverage (6 tests) =============
+
+		void testJournalUUIDFormat()
+		{
+			auto fixture = createFixture(&quot;uuid_format&quot;);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+			// UUID should be in standard format
+			assertTrue(sJournalUUID.length() == 36, &quot;Journal UUID should be 36 characters&quot;);
+			assertTrue(sJournalUUID[8] == &#x27;-&#x27;, &quot;UUID should have dash at position 8&quot;);
+			assertTrue(sJournalUUID[13] == &#x27;-&#x27;, &quot;UUID should have dash at position 13&quot;);
+			assertTrue(sJournalUUID[18] == &#x27;-&#x27;, &quot;UUID should have dash at position 18&quot;);
+			assertTrue(sJournalUUID[23] == &#x27;-&#x27;, &quot;UUID should have dash at position 23&quot;);
+		}
+
+		void testReaderMultipleAccess()
+		{
+			auto fixture = createFixture(&quot;multi_access&quot;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;multi_access_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+
+			// Create multiple readers for the same journal
+			auto pReader1 = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+			auto pReader2 = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+			auto pReader3 = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			// All should work independently
+			assertTrue(pReader1-&gt;GetVariableCount() &gt;= 1, &quot;Reader1 should see variables&quot;);
+			assertTrue(pReader2-&gt;GetVariableCount() &gt;= 1, &quot;Reader2 should see variables&quot;);
+			assertTrue(pReader3-&gt;GetVariableCount() &gt;= 1, &quot;Reader3 should see variables&quot;);
+
+			// All should have same UUID
+			assertTrue(pReader1-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader1 UUID should match&quot;);
+			assertTrue(pReader2-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader2 UUID should match&quot;);
+			assertTrue(pReader3-&gt;GetJournalUUID() == sJournalUUID, &quot;Reader3 UUID should match&quot;);
+		}
+
+		void testVariableIndexUniqueness()
+		{
+			auto fixture = createFixture(&quot;index_unique&quot;);
+
+			// Create variables with unique indices
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;var_idx_1&quot;, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;var_idx_2&quot;, 2, 2, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;var_idx_3&quot;, 3, 3, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 3, &quot;Should have at least 3 variables&quot;);
+		}
+
+		void testLongVariableName()
+		{
+			auto fixture = createFixture(&quot;long_name&quot;);
+
+			// Create a variable with a long name
+			std::string sLongName(200, &#x27;V&#x27;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sLongName, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			// Should be able to retrieve it
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+
+			// Find and verify the long name
+			bool bFound = false;
+			for (uint32_t i = 0; i &lt; nVarCount; i++) {
+				std::string sName;
+				uint32_t nID;
+				LibMCData::eParameterDataType eDataType;
+				double dUnits;
+
+				pReader-&gt;GetVariableInformation(i, sName, nID, eDataType, dUnits);
+				if (sName == sLongName) {
+					bFound = true;
+					break;
+				}
+			}
+			assertTrue(bFound, &quot;Long variable name should be preserved&quot;);
+		}
+
+		void testLongAliasName()
+		{
+			auto fixture = createFixture(&quot;long_alias&quot;);
+
+			std::string sSourceName = &quot;source_var&quot;;
+			std::string sLongAlias(200, &#x27;A&#x27;);
+
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(sSourceName, 1, 1, LibMCData::eParameterDataType::Double, 1.0);
+			fixture.m_pJournalSession-&gt;CreateVariableAliasInJournalDB(sLongAlias, sSourceName);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nAliasCount = pReader-&gt;GetAliasCount();
+			assertTrue(nAliasCount &gt;= 1, &quot;Should have at least 1 alias&quot;);
+
+			// Verify alias name is preserved
+			std::string sRetrievedAlias, sRetrievedSource;
+			pReader-&gt;GetAliasInformation(0, sRetrievedAlias, sRetrievedSource);
+			assertTrue(sRetrievedAlias == sLongAlias, &quot;Long alias name should be preserved&quot;);
+		}
+
+		void testVariableNegativeUnits()
+		{
+			auto fixture = createFixture(&quot;neg_units&quot;);
+
+			// Create a variable with negative units (edge case)
+			fixture.m_pJournalSession-&gt;CreateVariableInJournalDB(&quot;neg_units_var&quot;, 1, 1, LibMCData::eParameterDataType::Double, -1.0);
+
+			std::string sJournalUUID = fixture.m_pJournalSession-&gt;GetSessionUUID();
+			auto pReader = fixture.m_pDataModel-&gt;CreateJournalReader(sJournalUUID);
+
+			uint32_t nVarCount = pReader-&gt;GetVariableCount();
+			assertTrue(nVarCount &gt;= 1, &quot;Should have at least 1 variable&quot;);
+
+			// Find and verify the units
+			for (uint32_t i = 0; i &lt; nVarCount; i++) {
+				std::string sName;
+				uint32_t nID;
+				LibMCData::eParameterDataType eDataType;
+				double dUnits;
+
+				pReader-&gt;GetVariableInformation(i, sName, nID, eDataType, dUnits);
+				if (sName == &quot;neg_units_var&quot;) {
+					assertTrue(dUnits == -1.0, &quot;Negative units should be preserved&quot;);
+					break;
+				}
+			}
+		}
+	};
+
+}
+
+#endif // __AMCTEST_UNITTEST_LIBMCDATA_JOURNAL</pre></details>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    document.querySelector('#source details').open = false;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>
